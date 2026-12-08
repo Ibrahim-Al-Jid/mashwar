@@ -36,8 +36,10 @@ var _kind_weights: Array[int] = []
 var _kind_total := 0
 var _traffic: Dictionary = {}
 var _pedestrian_cfg: Dictionary = {}
-var _car_layer: MultiMeshInstance3D
 var _people_layer: MultiMeshInstance3D
+var _kind_layers: Array = []
+var _kind_index: Dictionary = {}
+var _kind_triangles: Array = []
 var _next_id := 1
 var _centre := Vector2.ZERO
 
@@ -56,9 +58,110 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 		_kinds.append(kind)
 		_kind_weights.append(int(kind.get("share", 1)))
 		_kind_total += int(kind.get("share", 1))
-	_car_layer = _make_layer("Traffic", Vector3(1.0, 1.0, 1.0), CAR_CAPACITY)
+	_build_kind_layers()
 	_people_layer = _make_layer("People", Vector3(1.0, 1.0, 1.0), PEOPLE_CAPACITY)
 	_centre = _centre_pos()
+
+
+## One MultiMesh per kind of vehicle, because a tuk-tuk, a motorcycle and a microbus are not the
+## same box: at thirty metres the silhouette is what a player reads, so each kind carries its own
+## body and its own draw call rather than one box scaled to a length.
+func _build_kind_layers() -> void:
+	_kind_layers.clear()
+	_kind_index.clear()
+	_kind_triangles.clear()
+	for index in _kinds.size():
+		var kind: Dictionary = _kinds[index]
+		var id := String(kind.get("id", "car"))
+		var mesh := _kind_mesh(id, kind)
+		var layer := _make_mesh_layer("Traffic_%s" % id, mesh, CAR_CAPACITY)
+		_kind_layers.append(layer)
+		_kind_index[id] = index
+		_kind_triangles.append((mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+
+
+## The body of one kind, in metres, standing on the road with its length along the local Z axis.
+## Every part is a box and the parts are merged into one mesh, so a kind still costs one draw call.
+func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
+	var length := float(kind.get("length_m", 4.4))
+	var width := maxf(length * 0.42, 0.9)
+	var parts: Array = []
+	match id:
+		"motorcycle", "bicycle":
+			# Two wheels and a rider, not a car: narrow, low, with the rider standing over it.
+			parts = [
+				{"size": Vector3(width * 0.42, 0.45, length * 0.82), "centre": Vector3(0.0, 0.35, 0.0)},
+				{"size": Vector3(width * 0.5, 0.85, length * 0.26), "centre": Vector3(0.0, 1.0, length * 0.06)},
+			]
+		"tuk_tuk":
+			# A narrow nose and a tall canopy behind it, which is the shape on every Cairo street.
+			parts = [
+				{"size": Vector3(width * 0.8, 0.75, length * 0.34), "centre": Vector3(0.0, 0.55, -length * 0.31)},
+				{"size": Vector3(width, 1.35, length * 0.62), "centre": Vector3(0.0, 1.05, length * 0.12)},
+			]
+		"microbus":
+			# One tall box with a short bonnet: a van reads as a slab next to a saloon.
+			parts = [
+				{"size": Vector3(width, 1.6, length * 0.82), "centre": Vector3(0.0, 1.15, length * 0.07)},
+				{"size": Vector3(width * 0.94, 0.7, length * 0.2), "centre": Vector3(0.0, 0.6, -length * 0.39)},
+			]
+		"pickup":
+			# A cab at the front, a low bed behind it and the tailgate that closes the bed.
+			parts = [
+				{"size": Vector3(width, 0.62, length), "centre": Vector3(0.0, 0.5, 0.0)},
+				{"size": Vector3(width, 0.9, length * 0.42), "centre": Vector3(0.0, 1.2, -length * 0.24)},
+				{"size": Vector3(width, 0.5, 0.06), "centre": Vector3(0.0, 0.95, length * 0.47)},
+			]
+		"lorry":
+			# A tall cab in front of a taller box.
+			parts = [
+				{"size": Vector3(width, 0.9, length), "centre": Vector3(0.0, 0.6, 0.0)},
+				{"size": Vector3(width, 1.6, length * 0.26), "centre": Vector3(0.0, 1.85, -length * 0.35)},
+				{"size": Vector3(width, 2.0, length * 0.66), "centre": Vector3(0.0, 1.8, length * 0.15)},
+			]
+		"bus":
+			# One long slab and the roof strip over it, taller than anything else on the road.
+			parts = [
+				{"size": Vector3(width, 2.5, length), "centre": Vector3(0.0, 1.55, 0.0)},
+				{"size": Vector3(width * 0.9, 0.2, length * 0.96), "centre": Vector3(0.0, 2.9, 0.0)},
+			]
+		_:
+			# A saloon or a taxi: a low body with a cabin set back over the middle.
+			parts = [
+				{"size": Vector3(width, 0.72, length), "centre": Vector3(0.0, 0.55, 0.0)},
+				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
+			]
+	return _merge_boxes(parts)
+
+
+## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
+func _merge_boxes(parts: Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in parts:
+		var box := BoxMesh.new()
+		box.size = part["size"]
+		tool.append_from(box, 0, Transform3D(Basis(), part["centre"]))
+	tool.index()
+	return tool.commit()
+
+
+func _make_mesh_layer(layer_name: String, mesh: Mesh, capacity: int) -> MultiMeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = capacity
+	var instance := MultiMeshInstance3D.new()
+	instance.name = layer_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	return instance
 
 
 func _make_layer(layer_name: String, _size: Vector3, capacity: int) -> MultiMeshInstance3D:
@@ -301,19 +404,28 @@ func _pick_kind() -> Dictionary:
 
 
 func _refresh_meshes() -> void:
-	_car_layer.multimesh.instance_count = maxi(_car_layer.multimesh.instance_count, 1)
-	var count := mini(cars.size(), CAR_CAPACITY)
-	for i in count:
-		var car := cars[i]
-		var length := float(car.kind.get("length_m", 4.4))
-		var width := maxf(float(car.kind.get("length_m", 4.4)) * 0.4, 1.4)
-		var height := 1.5
+	var used: Array = []
+	used.resize(_kind_layers.size())
+	used.fill(0)
+	for car in cars:
+		var index := int(_kind_index.get(String(car.kind.get("id", "car")), -1))
+		if index < 0:
+			continue
+		var layer: MultiMeshInstance3D = _kind_layers[index]
+		var slot := int(used[index])
+		if slot >= CAR_CAPACITY:
+			continue
 		var forward := Vector3(car.heading.x, 0.0, car.heading.y)
 		var right := Vector3(-forward.z, 0.0, forward.x)
-		var basis := Basis(right * width, Vector3.UP * height, -forward * length)
-		_car_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(car.pos.x, height * 0.5, car.pos.y)))
-		_car_layer.multimesh.set_instance_color(i, Color(String(car.kind.get("colour", "#c9ccd1"))))
-	_car_layer.multimesh.visible_instance_count = count
+		# The body is built in metres, so the instance is turned and placed, not scaled.
+		var basis := Basis(right, Vector3.UP, -forward)
+		layer.multimesh.set_instance_transform(slot, Transform3D(basis, Vector3(car.pos.x, 0.0, car.pos.y)))
+		layer.multimesh.set_instance_color(slot, Color(String(car.kind.get("colour", "#c9ccd1"))))
+		used[index] = slot + 1
+	for index in _kind_layers.size():
+		var layer: MultiMeshInstance3D = _kind_layers[index]
+		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
+		layer.multimesh.visible_instance_count = int(used[index])
 
 	_people_layer.multimesh.instance_count = maxi(_people_layer.multimesh.instance_count, 1)
 	var walking := mini(people.size(), PEOPLE_CAPACITY)
@@ -342,8 +454,25 @@ func people_count() -> int:
 
 
 func draw_calls() -> int:
-	return 2
+	return _kind_layers.size() + 1
 
 
 func triangles() -> int:
-	return (mini(cars.size(), CAR_CAPACITY) + mini(people.size(), PEOPLE_CAPACITY)) * 12
+	var total := 0
+	for index in _kind_layers.size():
+		var layer: MultiMeshInstance3D = _kind_layers[index]
+		total += int(layer.multimesh.visible_instance_count) * int(_kind_triangles[index])
+	return total + mini(people.size(), PEOPLE_CAPACITY) * 12
+
+
+## The mesh one kind of vehicle is drawn with, for the test that asks whether two kinds read as
+## the same box.
+func kind_mesh(id: String) -> Mesh:
+	var index := int(_kind_index.get(id, -1))
+	if index < 0:
+		return null
+	return (_kind_layers[index] as MultiMeshInstance3D).multimesh.mesh
+
+
+func kind_ids() -> Array:
+	return _kind_index.keys()

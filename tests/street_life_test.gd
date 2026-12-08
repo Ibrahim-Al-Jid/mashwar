@@ -5,10 +5,12 @@ extends SceneTree
 
 const TEN_MINUTES_S := 600.0
 
+var _checks := 0
 var _failures := 0
 
 
 func check(condition: bool, message: String) -> void:
+	_checks += 1
 	if condition:
 		print("ok    %s" % message)
 	else:
@@ -82,13 +84,44 @@ func _initialize() -> void:
 	street.tick(0.0, life.clock.minutes)
 	check(street.car_count() == 30, "18:00 fills the street again (%d)" % street.car_count())
 
+	check(street.draw_calls() == street.kind_ids().size() + 1, "one draw call per kind of vehicle and one for the crowd (%d)" % street.draw_calls())
+	check(street.triangles() > 0 and street.triangles() <= 8000, "and the traffic on the road is inside its triangle budget (%d)" % street.triangles())
+
 	# The ring: an agent far from the player is recycled rather than kept alive.
 	target.position = Vector3(spawn.x + 900.0, 0.0, spawn.y + 900.0)
 	street.tick(0.0, life.clock.minutes)
 	check(street.despawns > 0, "agents outside the ring are despawned (%d)" % street.despawns)
 
-	check(street.draw_calls() == 2, "the whole traffic and crowd are two draw calls (%d)" % street.draw_calls())
-	check(street.triangles() <= 2000, "and inside their triangle budget (%d)" % street.triangles())
+	# Every kind carries its own body. Two kinds share a silhouette only when they are the same
+	# vehicle (a taxi is a saloon); every other pair has to read differently at the distance the
+	# camera sits, which means a different number of parts or a different height or width for its
+	# length, not one box at two sizes.
+	var bodies := {"car": "saloon", "taxi": "saloon", "microbus": "van", "tuk_tuk": "tuk",
+		"motorcycle": "bike", "bicycle": "bike", "pickup": "pickup", "lorry": "lorry", "bus": "bus"}
+	var shape := {}
+	for id in street.kind_ids():
+		var mesh: Mesh = street.kind_mesh(String(id))
+		var size := mesh.get_aabb().size
+		var verts := (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		shape[String(id)] = {"parts": int(verts / 24), "tall": size.y / size.z, "wide": size.x / size.z}
+		check(size.x > 0.0 and size.y > 0.0 and size.z > 0.0, "%s is a body with a size (%s)" % [id, str(size)])
+	var alike: Array = []
+	var twins: Array = []
+	var ids: Array = shape.keys()
+	for a in ids.size():
+		for b in range(a + 1, ids.size()):
+			var first: Dictionary = shape[ids[a]]
+			var second: Dictionary = shape[ids[b]]
+			var differs := int(first["parts"]) != int(second["parts"]) \
+				or absf(float(first["tall"]) - float(second["tall"])) > 0.02 \
+				or absf(float(first["wide"]) - float(second["wide"])) > 0.02
+			var same_body := String(bodies.get(ids[a], ids[a])) == String(bodies.get(ids[b], ids[b]))
+			if same_body and not differs:
+				twins.append("%s/%s" % [ids[a], ids[b]])
+			elif not same_body and not differs:
+				alike.append("%s/%s" % [ids[a], ids[b]])
+	check(alike.is_empty(), "no two kinds of vehicle read as the same box (%s)" % str(alike))
+	check(twins.size() <= 2, "and the only shared bodies are the ones that are the same vehicle (%s)" % str(twins))
 
-	print("== street life test: %d failures" % _failures)
+	print("== street life test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

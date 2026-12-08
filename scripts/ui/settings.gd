@@ -1,0 +1,72 @@
+class_name Settings
+extends RefCounted
+## The player's settings, in a file of their own beside the save: the clock mode and the night
+## brightness today, the rest as they are built.
+##
+## A setting is written the moment it changes, so a player who closes the app without saving a
+## game still finds the settings screen the way he left it. The day itself is not stored here:
+## the clock's mode is part of the save (D-024), and the two are kept in step at boot rather than
+## left to drift.
+##
+## The brightness multiplies the sun, the moon and the ambient light, which is the number
+## SkyLight already carries; nothing in here decides what a dark street looks like.
+
+const PATH := "user://mashwar_settings.cfg"
+const SECTION := "settings"
+
+## 0.6 is a dim screen at night and 1.6 is a street read in daylight; a player who wants either
+## extreme gets it, and nothing in between is refused.
+const MIN_BRIGHTNESS := 0.6
+const MAX_BRIGHTNESS := 1.6
+const DEFAULT_BRIGHTNESS := 1.0
+
+var clock_mode := GameClock.Mode.GAME
+var brightness := DEFAULT_BRIGHTNESS
+var path := PATH
+
+
+## Read the settings file, or keep the defaults when there is none. A file that cannot be read is
+## the first run, not an error a player should see.
+func read(file_path: String = PATH) -> void:
+	path = file_path
+	var config := ConfigFile.new()
+	if config.load(path) != OK:
+		return
+	set_clock_mode(GameClock.Mode.DEVICE if String(config.get_value(SECTION, "clock_mode", "game")) == "device" else GameClock.Mode.GAME)
+	set_brightness(float(config.get_value(SECTION, "brightness", DEFAULT_BRIGHTNESS)))
+
+
+## Write every setting back. Called on each change, so there is no separate "apply" step a player
+## can leave undone, and no half-written file: the values are set on a fresh ConfigFile each time.
+func write(file_path: String = "") -> void:
+	if file_path != "":
+		path = file_path
+	var config := ConfigFile.new()
+	config.set_value(SECTION, "clock_mode", "device" if clock_mode == GameClock.Mode.DEVICE else "game")
+	config.set_value(SECTION, "brightness", brightness)
+	config.save(path)
+
+
+func set_clock_mode(value: int) -> void:
+	clock_mode = GameClock.Mode.DEVICE if value == GameClock.Mode.DEVICE else GameClock.Mode.GAME
+
+
+## The brightness a player asked for, held inside the range the screen offers.
+func set_brightness(value: float) -> float:
+	brightness = clampf(value, MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+	return brightness
+
+
+## "game" or "device", the way the clock names its own modes.
+func clock_mode_name() -> String:
+	return "device" if clock_mode == GameClock.Mode.DEVICE else "game"
+
+
+## "100%", what the slider reads out.
+func brightness_text() -> String:
+	return "%d%%" % int(round(brightness * 100.0))
+
+
+func clear() -> void:
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)

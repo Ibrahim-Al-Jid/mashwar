@@ -1,0 +1,182 @@
+extends SceneTree
+## The settings screen and the file behind it: the clock's mode and the night's brightness, and the
+## assertion that both are still there after a reload.
+##   godot --headless --path . --script res://tests/settings_test.gd
+## Rendering (not part of the suite, needs a display):
+##   MASHWAR_PREVIEW=/tmp/settings.png xvfb-run -a godot --path . --script res://tests/settings_test.gd --resolution 1280x720
+
+const SKY_PATH := "res://data/time/sky.json"
+const TEST_PATH := "user://test_mashwar_settings.cfg"
+
+var _checks := 0
+var _failures := 0
+var _frames := 0
+var preview: Control = null
+
+
+func check(condition: bool, message: String) -> void:
+	_checks += 1
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	if OS.has_environment("MASHWAR_PREVIEW"):
+		root.size = Vector2i(1280, 720)
+		var settings := Settings.new()
+		settings.read(TEST_PATH)
+		var clock := GameClock.new()
+		clock.set_minutes(1140.0)
+		preview = SettingsScreen.open(root, settings, clock)
+		preview.toggle_clock()
+		preview.set_brightness(1.15)
+		return
+	print("== settings test")
+	_clear()
+	test_defaults()
+	test_write_and_reload()
+	test_clamp()
+	test_screen_clock()
+	test_screen_brightness()
+	test_reload_through_a_second_screen()
+	test_apply_to_the_light()
+	_clear()
+	print("== settings test: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _clear() -> void:
+	var settings := Settings.new()
+	settings.path = TEST_PATH
+	settings.clear()
+
+
+## A first run, with no file yet, is the game's own defaults.
+func test_defaults() -> void:
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	check(settings.clock_mode == GameClock.Mode.GAME, "a fresh settings file starts on game time (%s)" % settings.clock_mode_name())
+	check(is_equal_approx(settings.brightness, 1.0), "and at full brightness (%.2f)" % settings.brightness)
+	check(settings.brightness_text() == "100%", "which reads 100 percent (%s)" % settings.brightness_text())
+
+
+## The gate item: what a player sets is still there when the app is started again.
+func test_write_and_reload() -> void:
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	settings.set_clock_mode(GameClock.Mode.DEVICE)
+	settings.set_brightness(1.35)
+	settings.write()
+	var again := Settings.new()
+	again.read(TEST_PATH)
+	check(again.clock_mode == GameClock.Mode.DEVICE, "the clock mode survives a reload (%s)" % again.clock_mode_name())
+	check(is_equal_approx(again.brightness, 1.35), "and so does the brightness (%.2f)" % again.brightness)
+
+
+func test_clamp() -> void:
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	check(is_equal_approx(settings.set_brightness(5.0), Settings.MAX_BRIGHTNESS), "a brightness above the range is held at the top (%.2f)" % settings.brightness)
+	check(is_equal_approx(settings.set_brightness(0.1), Settings.MIN_BRIGHTNESS), "and one below it at the bottom (%.2f)" % settings.brightness)
+	check(settings.brightness_text() == "60%", "which reads 60 percent (%s)" % settings.brightness_text())
+	settings.set_brightness(Settings.DEFAULT_BRIGHTNESS)
+
+
+func test_screen_clock() -> void:
+	_clear()
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	var clock := GameClock.new()
+	clock.set_minutes(1140.0)
+	var screen := SettingsScreen.open(root, settings, clock)
+	check(screen.clock_mode_text() == "game time", "the toggle reads the mode the clock is in (%s)" % screen.clock_mode_text())
+	check(screen.clock_now_text() == "day 1, 19:00", "and the card says which hour it is (%s)" % screen.clock_now_text())
+	var mode := screen.toggle_clock()
+	check(mode == GameClock.Mode.DEVICE and clock.mode == GameClock.Mode.DEVICE, "pressing the toggle puts the clock on phone time")
+	check(screen.clock_mode_text() == "phone time", "and the button says so (%s)" % screen.clock_mode_text())
+	check(screen.mode_note_text() == "The city keeps the hour your phone keeps.", "with the note that says what that means (%s)" % screen.mode_note_text())
+	var on_disk := Settings.new()
+	on_disk.read(TEST_PATH)
+	check(on_disk.clock_mode == GameClock.Mode.DEVICE, "and the store wrote it without waiting to be closed (%s)" % on_disk.clock_mode_name())
+	screen.close()
+
+
+func test_screen_brightness() -> void:
+	_clear()
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	var clock := GameClock.new()
+	clock.set_minutes(1140.0)
+	var screen := SettingsScreen.open(root, settings, clock)
+	check(screen.brightness_text() == "100%", "the slider starts at the default (%s)" % screen.brightness_text())
+	var held := screen.set_brightness(1.25)
+	check(is_equal_approx(held, 1.25), "the value the screen holds is the one it was given (%.2f)" % held)
+	check(screen.brightness_text() == "125%", "and the number beside the slider follows it (%s)" % screen.brightness_text())
+	check(is_equal_approx(screen.brightness_value(), 1.25), "the store holds it too (%.2f)" % screen.brightness_value())
+	var on_disk := Settings.new()
+	on_disk.read(TEST_PATH)
+	check(is_equal_approx(on_disk.brightness, 1.25), "and it is on disk at once (%.2f)" % on_disk.brightness)
+	screen.close()
+
+
+## A second run: a new store, a new clock and a new screen, from the file the first one wrote.
+func test_reload_through_a_second_screen() -> void:
+	_clear()
+	var first := Settings.new()
+	first.read(TEST_PATH)
+	first.set_clock_mode(GameClock.Mode.DEVICE)
+	first.set_brightness(1.25)
+	first.write()
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	var clock := GameClock.new()
+	var screen := SettingsScreen.open(root, settings, clock)
+	check(screen.clock_mode_text() == "phone time", "a reloaded screen opens on the mode that was set (%s)" % screen.clock_mode_text())
+	check(screen.brightness_text() == "125%", "and on the brightness that was set (%s)" % screen.brightness_text())
+	var mode := screen.toggle_clock()
+	check(mode == GameClock.Mode.GAME and clock.mode == GameClock.Mode.GAME, "and it toggles back to game time")
+	var again := Settings.new()
+	again.read(TEST_PATH)
+	check(again.clock_mode == GameClock.Mode.GAME, "which the store kept as well (%s)" % again.clock_mode_name())
+	screen.close()
+
+
+## The brightness reaches the light: the sun, the moon and the ambient are all multiplied by it.
+func test_apply_to_the_light() -> void:
+	_clear()
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	var clock := GameClock.new()
+	clock.set_minutes(720.0)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SKY_PATH))
+	var sky := SkyLight.new()
+	root.add_child(sky)
+	sky.setup(data, clock)
+	sky.brightness = 1.0
+	sky.refresh(true, 720.0)
+	var before := sky.sun.light_energy
+	var screen := SettingsScreen.open(root, settings, clock, sky)
+	screen.set_brightness(1.4)
+	check(is_equal_approx(sky.brightness, 1.4), "the sky carries the brightness the player set (%.2f)" % sky.brightness)
+	check(absf(sky.sun.light_energy - before * 1.4) < 0.01, "and the noon sun is that much brighter (%.3f from %.3f)" % [sky.sun.light_energy, before])
+	check(absf(sky.world_environment.environment.ambient_light_energy - 1.4) < 0.01, "and so is the ambient light (%.2f)" % sky.world_environment.environment.ambient_light_energy)
+	screen.close()
+	sky.queue_free()
+
+
+func _process(_delta: float) -> bool:
+	if not OS.has_environment("MASHWAR_PREVIEW"):
+		return false
+	_frames += 1
+	if _frames < 5:
+		return false
+	if _frames == 5:
+		var image := root.get_texture().get_image()
+		var path := OS.get_environment("MASHWAR_PREVIEW")
+		var error := image.save_png(path)
+		print("saved %dx%d, error %d" % [image.get_width(), image.get_height(), error])
+		quit(0)
+	return false
