@@ -228,6 +228,15 @@ Merged to main as 3fa8cb7: the clock, the sky, the city life and the timetable a
 and the branch is gone. What each entry still lists as Left is the work that continues in
 phase 4.
 
+- [ ] **4.9 On foot.** Deliverable: the player out of the vehicle, walking the street and the
+station hall, and back in at the driver's door. Owns: `scripts/life/walker.gd`, `scripts/main.gd`
+for the handoff. Done when: the player steps out at the parked position, walks to a door on the
+published list and gets back in at the driver's door, with the camera on the same body throughout.
+  Builds: the walking body against the chunk collision, the in-vehicle, on-foot and at-door states
+  and the handoff between them, and the interact prompt over doors and the pickup zone. The chase
+  rig gives way to a shoulder rig on the same body, and the save carries whether the player is in
+  the vehicle or on foot.
+
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
 ## Phase 5 — Economy, fares and progression
@@ -280,7 +289,19 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   lifetime stats screen. Owns: `scripts/core/save_system.gd`, `scripts/progression/save_v2.gd`.
   Done when: a v1 save loads into v2 with money, reputation and the metro ticket intact.
   Builds: the version 2 payload and its migration, with the wallet, the ticket, the reputation
-  ledger and the day's ledger. The lifetime stats screen is not built.
+  ledger and the day's ledger, and the stats screen that reads the ledger for every total.
+- [ ] **5.8 The home and the night's rest.** Deliverable: an address the player drives to, parks
+at, walks into, sleeps in and wakes at, with the vehicle still where he left it. Owns:
+`scripts/life/home.gd`, `scripts/progression/shift.gd` for the rest sequence. Done when: resting
+at home ends the shift, folds the day into the lifetime totals and opens the summary, and the
+vehicle is at the same kerb when the next day starts.
+  Builds: the address the day's rent is charged for, the rest sequence with
+  `Lifetime.fold(Shift.day_end_summary())` between the summary and `Shift.start`, the parking
+  record and the save section. The house, the door and the parking spot are world work, and the
+  rest call is wired into `scripts/main.gd`.
+
+## Phase 6 — The world's assets, light and weather
+
 - [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
   `scripts/check_assets.sh`, `CREDITS.md`. Done when: dropping a `.glb` in produces a
@@ -324,6 +345,25 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
 - [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.
+
+- [ ] **6.9 The station under the street.** Deliverable: every station built at the depth it
+really sits at, underground, elevated or at grade, so the player walks down to a platform below
+the street it serves or up to one above it. Owns: `scripts/world/station_builder.gd`,
+`data/metro/station_depths.json`. Done when: every station's depth in the data file matches its
+own source and the geometry puts the platform where the data says.
+  Builds: the depth per station with a source per station, and the shafts, stairs, ramps and
+  platform boxes that follow from it. The depth table is research that lands first and parks in
+  the data before any geometry is built on it.
+
+- [ ] **6.10 Through the station.** Deliverable: the way through a station at every station, from
+the street entrance down to the platform and out again. Owns: `scripts/world/station_builder.gd`,
+`data/metro/station_doors.json`. Done when: the player walks in at any station, puts a ticket in a
+machine, passes a gate, boards, alights where he chose and walks out, and the gates and machines
+reach the walker as a published list.
+  Builds: the street entrance, the way down, the concourse, the gate line with its machines, the
+  platform, the boarding edge and the exit, with the gates and machines carrying their collision
+  and their interaction points and published by node id the way the doors are. What a machine
+  takes, refuses and says is `MetroTicket`'s, and the machine calls it.
 
 ## Phase 7 — Audio
 
