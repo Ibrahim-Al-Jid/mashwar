@@ -184,7 +184,6 @@ loop.
   posts, lit windows from the facade data, lit shop signs from the shop hours, headlights on
   the player's vehicle, the half-hour density curve, and the clock in the save in both modes.
   Left: the settings-screen toggle and the brightness setting.
-  On branch `phase4/clock-and-traffic` until the merge order is decided.
 - [~] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
   gaps and brake for leaders. Owns: `scripts/life/traffic_agent.gd`, `scripts/life/street_life.gd`.
   Done when: 30 cars run for ten minutes with no deadlock and no pile-up.
@@ -193,7 +192,6 @@ loop.
   60 pedestrians on the pavement. Verified headless over ten simulated minutes: closest pair
   4.9 m, worst stop 2.4 s.
   Left: one box per vehicle kind, and the light cycle of 4.3.
-  On branch `phase4/clock-and-traffic` until the merge order is decided.
 - [ ] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
@@ -215,7 +213,6 @@ loop.
   frequency, a full day of departures from the table, and the shutdown as a state the job
   system obeys.
   Left: trains as agents (4.6).
-  On branch `phase4/clock-and-traffic` until the merge order is decided.
 - [ ] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
   stop, dwell, load and unload, in the 9-car and 8-car formations of each line, and never
   overtake. Owns: `scripts/metro/train_agent.gd`. Done when: a train cannot catch the one
@@ -226,6 +223,10 @@ loop.
 - [ ] **4.8 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
   inside the detail ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done
   when: the agent count stays inside budget for a full shift at top speed.
+
+Merged to main as 3fa8cb7: the clock, the sky, the city life and the timetable are on main
+and the branch is gone. What each entry still lists as Left is the work that continues in
+phase 4.
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
