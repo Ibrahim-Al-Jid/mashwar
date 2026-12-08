@@ -211,18 +211,26 @@ Cost: the districts are small at this scale (170 to 580 m across), so a district
 neighbourhood rather than a whole quarter of the city, and driving across the city means
 driving the corridor between them.
 
-## D-022 One game metre is ten real metres, everywhere
+## D-022 One game metre is five real metres, everywhere
 
-`WorldLayout.SCALE` is 0.1 and there is no second scale anywhere in the world. Line 1's 44 km
-is 4.4 km of world, Line 2's 21.6 km is 2.2 km, Line 3's 41.2 km is 4.1 km, and a typical gap
-between two stations is 130 m, which is 10 to 12 seconds of driving in a tuk-tuk.
+`WorldLayout.SCALE` is 0.2 and there is no second scale anywhere in the world. Line 1's 44 km
+is 8.8 km of world, Line 2's 21.6 km is 4.3 km, Line 3's 41.2 km is 8.2 km, the corridor fits
+in about 4.0 by 3.1 km, and a station gap averages 247 m on Line 1, which is 20 to 25 seconds
+of driving in a tuk-tuk.
 
-Reason: one factor keeps every distance in proportion to every other one, so the map the
-player learns is the map that exists. At this factor a station gap is long enough to feel like
-a trip and short enough that a delivery never becomes a chore.
+Reason: at this factor a district comes out 260 m to 1 km across, which is the size where a
+delivery inside it reads as a trip across a neighbourhood rather than across a yard, and the
+gap between stations is long enough to feel like a trip. One factor keeps every distance in
+proportion to every other one, so the map the player learns is the map that exists.
 
-Cost: the whole corridor fits in about 2.1 by 1.7 km, so the districts are neighbourhoods, not
-whole quarters, and the outlying parts of a real district are outside the playable world.
+The compression applies to distance, not to the things the player drives on. A street is 5 to
+14 m of world and a vehicle is the size a vehicle is, because that is what driving needs. The
+consequence, stated plainly: streets are wider relative to the city than Cairo's really are,
+by roughly the same factor.
+
+Cost: 1:10 was tried first and made the districts too small to feel like districts, 170 to
+580 m across. The fix was the factor, not the district size. The outlying parts of a real
+district stay outside the playable world.
 
 ## D-023 A street is a cross-section, and its widths are data
 

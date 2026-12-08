@@ -20,18 +20,18 @@ func _initialize() -> void:
 	WorldLayout.reload()
 	var world := WorldLayout.shared()
 
-	check(WorldLayout.SCALE == 0.1, "the world is built at one scale, 1:10")
+	check(WorldLayout.SCALE == 0.2, "the world is built at one scale, 1:5")
 	check(world.stations.size() == 84, "the 89 stations share 84 places, because five are interchanges (%d)" % world.stations.size())
 
 	var line1 := world.line_length("line1")
 	var line2 := world.line_length("line2")
 	var line3 := world.line_length("line3")
-	check(line1 > 4000.0 and line1 < 4400.0,
-		"Line 1 is %.0f m of world, which is 44 km at 1:10" % line1)
-	check(line2 > 1800.0 and line2 < 2200.0,
-		"Line 2 is %.0f m of world, which is 21.6 km at 1:10" % line2)
-	check(line3 > 3700.0 and line3 < 4300.0,
-		"Line 3 is %.0f m of world, which is 41.2 km at 1:10" % line3)
+	check(line1 > 8000.0 and line1 < 8900.0,
+		"Line 1 is %.0f m of world, which is 44 km at 1:5" % line1)
+	check(line2 > 3600.0 and line2 < 4400.0,
+		"Line 2 is %.0f m of world, which is 21.6 km at 1:5" % line2)
+	check(line3 > 7200.0 and line3 < 8400.0,
+		"Line 3 is %.0f m of world, which is 41.2 km at 1:5" % line3)
 
 	# Order and proportion: a line's stations march along it, and the gaps are the real ones.
 	for line_id in ["line1", "line2", "line3"]:

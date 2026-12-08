@@ -176,13 +176,15 @@ is complete.
 
 ## The scale of the world
 
-The game is built at one game metre for every ten real metres. Every station's published
+The game is built at one game metre for every five real metres. Every station's published
 coordinate is projected once at that factor onto a single ground plane, so the distances
 between stations keep their real proportions and the corridor runs through the neighbourhoods
-it really runs through. Line 1's 44 km becomes 4.4 km of world, Line 2's 21.6 km becomes
-2.2 km, and Line 3's 41.2 km becomes 4.1 km. Measured station to station through the published
-coordinates, the chains come to 4.20 km, 1.92 km and 3.72 km, the difference being the curves
-the published totals include and a straight line between stations does not.
+it really runs through. Line 1's 44 km becomes 8.8 km of world, Line 2's 21.6 km becomes
+4.3 km, and Line 3's 41.2 km becomes 8.2 km, and the corridor fits in about 4.0 by 3.1 km.
+Measured station to station through the published coordinates, the chains come to 8.40 km,
+3.84 km and 7.43 km, the difference being the curves the published totals include and a
+straight line between stations does not. A station gap averages 247 m on Line 1, 202 m on
+Line 2 and 250 m on Line 3.
 
 ## Station geometry in the game
 

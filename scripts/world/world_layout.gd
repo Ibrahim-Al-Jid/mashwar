@@ -4,11 +4,11 @@ extends RefCounted
 ##
 ## Every station on the three lines has a published latitude and longitude. They are
 ## projected once, at a single scale, into the game's ground plane: one game metre for every
-## ten real metres. Nothing is evenly spaced and nothing is invented, so the gap between two
+## five real metres. Nothing is evenly spaced and nothing is invented, so the gap between two
 ## stations keeps its real proportion to the rest of the line, and the districts sit where
 ## their own stations are.
 
-const SCALE := 0.1  # one game metre per ten real metres
+const SCALE := 0.2  # one game metre per five real metres
 const M_PER_DEG_LAT := 110574.0
 const M_PER_DEG_LON := 111320.0
 const DISTRICT_MARGIN_M := 90.0

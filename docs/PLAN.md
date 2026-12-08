@@ -98,12 +98,14 @@ per-vehicle lateral wobble term.
 ## 5. The city
 
 The city is one world at one scale. Every station on the three lines has a published latitude
-and longitude, and those coordinates are projected once, at one game metre for every ten real
+and longitude, and those coordinates are projected once, at one game metre for every five real
 metres, onto a single ground plane. Nothing is evenly spaced: the gap between two stations
-keeps its real proportion to the rest of its line, so Line 1's 44 km is 4.4 km of world and
-Line 2's 21.6 km is 2.2 km. The districts are placed by their own stations, which is what puts
-the corridor through the neighbourhoods it really crosses, and a position belongs to the
-district whose stations are nearest to it.
+keeps its real proportion to the rest of its line, so Line 1's 44 km is 8.8 km of world, Line
+2's 21.6 km is 4.3 km, and the corridor fits in about 4 by 3 km. A station gap averages 247 m
+on Line 1, which is 20 to 25 seconds of driving in a tuk-tuk. The districts are placed by
+their own stations, which is what puts the corridor through the neighbourhoods it really
+crosses, a district is 260 m to 1 km across, and a position belongs to the district whose
+stations are nearest to it.
 
 ### 5.1 Districts
 
