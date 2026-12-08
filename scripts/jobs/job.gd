@@ -13,6 +13,14 @@ var accepted_at: float = -1.0
 ## A job whose second leg is a metro ride. Nothing generates one before phase 5, but the flag
 ## exists so the timetable's shutdown is a rule the job system already obeys.
 var metro_leg := false
+## What a two-leg job's ride is: the two stations, the line, the hops, the fare and the figures
+## the card shows. Empty on a job that is driven end to end.
+var metro: Dictionary = {}
+## Every drop of the order, in the order they are handed over. A one-drop job has a single
+## entry, which is the plain delivery the earlier phases do.
+var drops: Array[int] = []
+## How many of those drops have been handed over.
+var drops_done := 0
 
 
 func cargo_name() -> String:
@@ -27,7 +35,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "cargo": cargo, "pickup": pickup, "drop": drop,
 		"distance_m": distance_m, "time_limit_s": time_limit_s, "base_fee": base_fee,
-		"metro_leg": metro_leg,
+		"metro_leg": metro_leg, "metro": metro, "drops": drops, "drops_done": drops_done,
 	}
 
 
@@ -41,4 +49,11 @@ static func from_dict(data: Dictionary) -> Job:
 	job.time_limit_s = float(data.get("time_limit_s", 120.0))
 	job.base_fee = float(data.get("base_fee", 0.0))
 	job.metro_leg = bool(data.get("metro_leg", false))
+	job.metro = data.get("metro", {})
+	job.drops.clear()
+	for node in data.get("drops", []):
+		job.drops.append(int(node))
+	if job.drops.is_empty() and job.drop >= 0:
+		job.drops.append(job.drop)
+	job.drops_done = int(data.get("drops_done", 0))
 	return job

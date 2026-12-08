@@ -1,52 +1,12 @@
 {
+  "_what": "The six cargo types of PLAN 8, with the plan's base fees. A job's own base_fee is written from this table when the job is offered, so the two cannot drift.",
+  "_source": "PLAN 8, base fees by cargo in EGP: parcel 25, food 30, water crates 35, gas cylinder 45, furniture 70, electronics 90. Slots, weights and fragility are the game's own numbers, sized so the motorcycle's one slot can still take a parcel, a meal or a cylinder.",
   "cargo": [
-    {
-      "id": "produce",
-      "name": "Produce",
-      "base_fee": 45,
-      "slots": 2,
-      "fragile": false,
-      "weight_kg": 120
-    },
-    {
-      "id": "furniture",
-      "name": "Furniture",
-      "base_fee": 90,
-      "slots": 3,
-      "fragile": false,
-      "weight_kg": 90
-    },
-    {
-      "id": "documents",
-      "name": "Documents",
-      "base_fee": 25,
-      "slots": 1,
-      "fragile": true,
-      "weight_kg": 3
-    },
-    {
-      "id": "machine_parts",
-      "name": "Machine parts",
-      "base_fee": 70,
-      "slots": 3,
-      "fragile": false,
-      "weight_kg": 180
-    },
-    {
-      "id": "glass",
-      "name": "Glass",
-      "base_fee": 60,
-      "slots": 2,
-      "fragile": true,
-      "weight_kg": 40
-    },
-    {
-      "id": "textiles",
-      "name": "Textiles",
-      "base_fee": 50,
-      "slots": 2,
-      "fragile": false,
-      "weight_kg": 60
-    }
+    { "id": "parcel", "name": "Parcel", "base_fee": 25, "slots": 1, "fragile": false, "weight_kg": 4 },
+    { "id": "food", "name": "Food", "base_fee": 30, "slots": 1, "fragile": true, "weight_kg": 8 },
+    { "id": "water_crates", "name": "Water crates", "base_fee": 35, "slots": 2, "fragile": false, "weight_kg": 40 },
+    { "id": "gas_cylinder", "name": "Gas cylinder", "base_fee": 45, "slots": 1, "fragile": true, "weight_kg": 25 },
+    { "id": "furniture", "name": "Furniture", "base_fee": 70, "slots": 3, "fragile": false, "weight_kg": 90 },
+    { "id": "electronics", "name": "Electronics", "base_fee": 90, "slots": 2, "fragile": true, "weight_kg": 20 }
   ]
 }

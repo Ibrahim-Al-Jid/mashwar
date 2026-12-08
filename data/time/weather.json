@@ -1,0 +1,68 @@
+{
+  "_what": "The four weathers the city gets, and what each one does to the air and the light. A weather belongs to a game day: it is picked once from the seed, the district and the day number, so the same day always gets the same weather and a save resumes into the weather it left. Only the intensity moves through the day, which is where the plan's haze that thickens into the afternoon lives.",
+  "_source": "PLAN 5.7: a haze that thickens through the afternoon, dust in the air after a windy day, and the occasional khamsin that turns the sky yellow and drops the far ring out of sight. There is no rain, and PLAN 10.3 gives the reason: about 25 mm a year against the cost of a wet-road shader on the weakest device, so no rain state exists here at all.",
+  "_cost": "Fog density, fog tint, sky tint, sun energy and a visibility scale. Every one of them is a number the phase 4 sky already sets a few times a game hour, so weather adds no nodes, no draw calls and no particles. A cut in visibility buys frame budget back rather than spending it.",
+  "_weights": "Per game day, out of 100. The plan says the khamsin is occasional and gives no rate, so the rate is a decision: 68 clear, 20 haze, 9 dust, 3 khamsin.",
+  "states": [
+    {
+      "id": "clear",
+      "name": "Clear",
+      "weight": 68,
+      "fog_scale": 1.0,
+      "fog_tint": "#ffffff",
+      "sky_tint": "#ffffff",
+      "sun_scale": 1.0,
+      "visibility_scale": 1.0
+    },
+    {
+      "id": "haze",
+      "name": "Haze",
+      "weight": 20,
+      "fog_scale": 1.3,
+      "fog_tint": "#e9e1cd",
+      "sky_tint": "#f1e8d6",
+      "sun_scale": 0.92,
+      "visibility_scale": 0.85,
+      "hour_curve": [
+        { "at": "05:00", "fog_scale": 1.1, "visibility_scale": 0.9 },
+        { "at": "12:00", "fog_scale": 1.6, "visibility_scale": 0.8 },
+        { "at": "16:30", "fog_scale": 2.4, "visibility_scale": 0.7 },
+        { "at": "20:00", "fog_scale": 1.4, "visibility_scale": 0.85 }
+      ]
+    },
+    {
+      "id": "dust",
+      "name": "Dust",
+      "weight": 9,
+      "fog_scale": 2.6,
+      "fog_tint": "#d8c49a",
+      "sky_tint": "#e2d3b0",
+      "sun_scale": 0.8,
+      "visibility_scale": 0.6,
+      "hour_curve": [
+        { "at": "05:00", "fog_scale": 1.8, "visibility_scale": 0.75 },
+        { "at": "11:00", "fog_scale": 2.6, "visibility_scale": 0.6 },
+        { "at": "18:00", "fog_scale": 2.2, "visibility_scale": 0.65 },
+        { "at": "22:00", "fog_scale": 1.6, "visibility_scale": 0.8 }
+      ]
+    },
+    {
+      "id": "khamsin",
+      "name": "Khamsin",
+      "weight": 3,
+      "fog_scale": 4.0,
+      "fog_tint": "#d9b25e",
+      "sky_tint": "#e8c46a",
+      "sun_scale": 0.6,
+      "visibility_scale": 0.4,
+      "hour_curve": [
+        { "at": "05:00", "fog_scale": 1.6, "visibility_scale": 0.7 },
+        { "at": "10:00", "fog_scale": 3.2, "visibility_scale": 0.5 },
+        { "at": "13:00", "fog_scale": 4.6, "visibility_scale": 0.35 },
+        { "at": "16:00", "fog_scale": 4.6, "visibility_scale": 0.35 },
+        { "at": "19:00", "fog_scale": 2.4, "visibility_scale": 0.6 },
+        { "at": "22:00", "fog_scale": 1.5, "visibility_scale": 0.8 }
+      ]
+    }
+  ]
+}

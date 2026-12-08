@@ -8,6 +8,7 @@ extends Node3D
 ## dictionary and the player's vehicle as a ring centre.
 
 const SKY_PATH := "res://data/time/sky.json"
+const WEATHER_PATH := "res://data/time/weather.json"
 const DENSITY_PATH := "res://data/time/density.json"
 const SHOP_PATH := "res://data/time/shop_hours.json"
 const LIFE_PATH := "res://data/time/city_life.json"
@@ -22,6 +23,13 @@ var sky: SkyLight
 var lights: CityLights
 var street: StreetLife
 var life_data: Dictionary = {}
+## What the air is doing today. The day's weather is picked from the seed, the district and the
+## day number, so it is not saved: a resumed game works it out again and gets the same answer.
+var weather := Weather.new()
+var weather_state: Dictionary = {}
+var _seed := 0
+var _weather_day := -1
+var _weather_minutes := -10000.0
 var shop_weights: Dictionary = {}
 var district_id := ""
 
@@ -53,6 +61,9 @@ func setup(city: Dictionary, ring_target: Node3D, district: String, saved_clock:
 	sky.name = "Sky"
 	add_child(sky)
 	sky.setup(sky_data, clock)
+	_seed = int(city.get("seed", 0))
+	weather.load_file()
+	_apply_weather(true)
 
 	lights = CityLights.new()
 	lights.name = "Lights"
@@ -74,8 +85,35 @@ func _process(delta: float) -> void:
 		sky.tick(clock)
 	if lights != null:
 		lights.tick(clock.minutes)
+	_apply_weather(false)
 	if street != null:
 		street.tick(delta, clock.minutes)
+
+
+## Work the day's weather out again when the day turns or the hour has moved on, and hand it to
+## the sky and the lamps. Ten game minutes is the same step the sky already refreshes on.
+func _apply_weather(force: bool) -> void:
+	if not weather.loaded() or sky == null:
+		return
+	if not force and clock.day == _weather_day and absf(clock.minutes - _weather_minutes) < 10.0:
+		return
+	_weather_day = clock.day
+	_weather_minutes = clock.minutes
+	weather_state = weather.state_for(_seed, district_id, clock.day)
+	var sample := weather.sample(weather_state, clock.minutes)
+	sky.apply_weather(sample)
+	if lights != null:
+		lights.set_visibility(float(sample["visibility_scale"]))
+
+
+## How far the weather lets the player see: 1.0 is a clear day, a khamsin is a third of it. The
+## camera far plane reads this, which is main.gd's line to set.
+func visibility_scale() -> float:
+	return sky.weather_visibility if sky != null else 1.0
+
+
+func weather_name() -> String:
+	return str(weather_state.get("name", ""))
 
 
 func set_paused(value: bool) -> void:

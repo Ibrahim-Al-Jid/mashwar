@@ -47,6 +47,8 @@ echo "== clock test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/clock_test.gd
 echo "== sky test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/sky_test.gd
+echo "== weather test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/weather_test.gd
 echo "== density test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/density_test.gd
 echo "== shop hours test"
@@ -87,6 +89,13 @@ echo "== metro map test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/metro_map_test.gd
 echo "== settings test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/settings_test.gd
+
+echo "== job sweep test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/job_sweep_test.gd
+echo "== station crowd test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_crowd_test.gd
+echo "== train agent test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/train_agent_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== blocks test"
@@ -94,6 +103,18 @@ echo "== blocks test"
 
 echo "== world test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/world_test.gd
+
+echo "== junction test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/junction_test.gd
+
+echo "== traffic reactions test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/traffic_reactions_test.gd
+
+echo "== train test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/train_test.gd
+
+echo "== walker test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/walker_test.gd
 
 echo "== smoke test (boots the real scene and delivers a job)"
 LOG="$(mktemp)"

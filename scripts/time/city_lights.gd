@@ -34,6 +34,10 @@ var _signs: MultiMeshInstance3D
 var _headlight_lights: Array[SpotLight3D] = []
 var _ring_centre := Vector2(INF, INF)
 var _last_half_hour := -1
+var _last_visibility := 1.0
+## How far the weather lets the player see, which is how far the lamps and windows are worth
+## lighting: a khamsin drops the far ring out of sight, so lighting it would be work nobody sees.
+var visibility_scale := 1.0
 
 
 func setup(city_data: Dictionary, clock_data: GameClock, sky_data: SkyLight, hours_data: ShopHours,
@@ -121,7 +125,8 @@ func tick(at_minutes: float) -> void:
 		night = want_night
 		_apply_night()
 	var half := int(floor(at_minutes / 30.0))
-	if _ring_centre.x == INF or half != _last_half_hour or _moved_far():
+	if _ring_centre.x == INF or half != _last_half_hour or _moved_far() \
+			or not is_equal_approx(visibility_scale, _last_visibility):
 		rebuild()
 
 
@@ -142,6 +147,7 @@ func rebuild(force: bool = false) -> void:
 		centre = spawn
 	_ring_centre = centre
 	_last_half_hour = int(floor(clock.minutes / 30.0)) if clock != null else 0
+	_last_visibility = visibility_scale
 	rebuilds += 1
 	_build_lamps(centre)
 	_build_windows(centre)
@@ -166,7 +172,7 @@ func _build_lamps(centre: Vector2) -> void:
 			if count >= MAX_LAMP_HEADS:
 				break
 			var pos: Vector2 = graph.node_pos(node_id)
-			if pos.distance_to(centre) > RING_RADIUS_M:
+			if pos.distance_to(centre) > ring_radius():
 				continue
 			# A lamp stands on the pavement, not in the lane: it is pushed out from the
 			# junction on a bearing that only depends on the node, so it never moves.
@@ -203,7 +209,7 @@ func _build_windows(centre: Vector2) -> void:
 			if placed >= MAX_WINDOWS:
 				break
 			var lot: Rect2 = lots[i]
-			if lot.get_center().distance_to(centre) > RING_RADIUS_M:
+			if lot.get_center().distance_to(centre) > ring_radius():
 				continue
 			var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
 			var profile: Dictionary = profiles.get(kind, profiles.get("painted_concrete", {}))
@@ -253,7 +259,7 @@ func _build_signs(centre: Vector2) -> void:
 		if placed >= MAX_SIGNS:
 			break
 		var pos: Vector2 = graph.node_pos(node_id)
-		if pos.distance_to(centre) > RING_RADIUS_M:
+		if pos.distance_to(centre) > ring_radius():
 			continue
 		var shop_type := String(shop_type_of.call(node_id)) if shop_type_of.is_valid() else "shopfront"
 		if not hours.is_open(shop_type, clock.minutes):
@@ -290,6 +296,16 @@ static func quad_transform(center: Vector3, normal: Vector3, width: float, heigh
 	x = x.normalized()
 	var y := z.cross(x).normalized()
 	return Transform3D(Basis(x * width, y * height, z), center)
+
+
+## The radius the lamps and the lit windows are worth building out to.
+func ring_radius() -> float:
+	return RING_RADIUS_M * clampf(visibility_scale, 0.2, 1.0)
+
+
+## Hand in the weather's visibility, so a khamsin stops lighting a ring nobody can see.
+func set_visibility(scale: float) -> void:
+	visibility_scale = clampf(scale, 0.2, 1.0)
 
 
 func lamp_count() -> int:
