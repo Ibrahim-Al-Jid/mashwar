@@ -8,6 +8,7 @@ extends SceneTree
 var _checks := 0
 var _failures := 0
 var _frames := 0
+var preview: Control = null
 
 
 func check(condition: bool, message: String) -> void:
@@ -22,7 +23,11 @@ func check(condition: bool, message: String) -> void:
 func _initialize() -> void:
 	if OS.has_environment("MASHWAR_PREVIEW"):
 		root.size = Vector2i(1280, 720)
-		MetroMap.open(root, 480.0)
+		preview = MetroMap.open(root, 480.0)
+		# MASHWAR_PREVIEW_LONG=1 draws the longest journey instead, to look at the column when the
+		# stops do not all fit on the page
+		if OS.has_environment("MASHWAR_PREVIEW_LONG"):
+			preview.choose("Adly Mansour", "Helwan")
 		return
 	print("== metro map test")
 	test_network()
@@ -30,6 +35,7 @@ func _initialize() -> void:
 	test_one_line()
 	test_across_lines()
 	test_refusals()
+	test_metro_leg_adapter()
 	test_screen()
 	print("== metro map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -107,6 +113,24 @@ func test_refusals() -> void:
 	check(String(nowhere["reason"]) == "There is no such station.", "with that reason (%s)" % String(nowhere["reason"]))
 
 
+func test_metro_leg_adapter() -> void:
+	var leg := MetroMap.metro_leg("Ain Shams", "Al-Shohadaa", 480.0)
+	check(int(leg["stations"]) == 10, "the adapter carries the station count (%d)" % int(leg["stations"]))
+	check(int(leg["interchanges"]) == 0, "and the changes (%d)" % int(leg["interchanges"]))
+	check(absf(float(leg["fare"]) - 12.0) < 0.005, "and the fare it was planned at (%.0f)" % float(leg["fare"]))
+	check(float(leg["headway_min"]) > 0.0 and float(leg["run_min"]) > 0.0 and float(leg["dwell_s"]) > 0.0, "and the timetable numbers a ticket is priced from (%.1f min headway, %.1f min run, %.0f s dwell)" % [float(leg["headway_min"]), float(leg["run_min"]), float(leg["dwell_s"])])
+	var needed := ["stations", "interchanges", "hops", "headway_min", "run_min", "station_count", "dwell_s"]
+	var missing: Array = []
+	for key in needed:
+		if not leg.has(key):
+			missing.append(key)
+	check(missing.is_empty(), "with every field compare_two_leg reads (%s)" % str(missing))
+	var across := MetroMap.metro_leg("Adly Mansour", "Helwan", 480.0)
+	check(int(across["stations"]) == 38 and int(across["interchanges"]) == 1, "a journey that changes trains carries its changes (%d stations, %d changes)" % [int(across["stations"]), int(across["interchanges"])])
+	var refused := MetroMap.metro_leg("Ain Shams", "Narnia", 480.0)
+	check(int(refused["stations"]) == 0 and not String(refused["reason"]).is_empty(), "and a station that does not exist comes back refused (%s)" % String(refused["reason"]))
+
+
 func test_screen() -> void:
 	var screen := MetroMap.open(root, 480.0)
 	check(screen != null, "the screen opens")
@@ -118,6 +142,16 @@ func test_screen() -> void:
 	check(screen.fare_text() == "%.0f EGP" % float(route["fare"]), "the fare it shows is the fare it planned (%s)" % screen.fare_text())
 	var planned := MetroMap.plan("Ain Shams", "Dokki", 480.0)
 	check(absf(float(route["fare"]) - float(planned["fare"])) < 0.005, "and the screen and the plan agree (%.0f)" % float(route["fare"]))
+	var long_route := screen.choose("Adly Mansour", "Helwan")
+	check(bool(long_route["ok"]), "a journey across the whole network is shown")
+	var stops: Array = long_route["path"]
+	var listed: Array = []
+	for row in screen.journey_rows():
+		if String(row).contains("  "):
+			listed.append(String(row))
+	check(listed.size() == stops.size(), "and every one of its %d stops is named in the column (%d)" % [stops.size(), listed.size()])
+	check(String(listed[0]).ends_with(String((stops[0] as Dictionary)["name"])), "starting where he boards (%s)" % String(listed[0]))
+	check(String(listed[listed.size() - 1]).ends_with(String((stops[stops.size() - 1] as Dictionary)["name"])), "and ending where he gets off (%s)" % String(listed[listed.size() - 1]))
 	var single := screen.choose("Ain Shams", "Al-Shohadaa")
 	check(screen.leg_lines().size() == 1, "a one-line journey shows one leg (%d)" % screen.leg_lines().size())
 	check(String(screen.fare_text()) == "%.0f EGP" % float(single["fare"]), "at its own fare (%s)" % screen.fare_text())
@@ -129,6 +163,9 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames < 5:
 		return false
+	if _frames == 5:
+		var column: Control = preview.route_column()
+		print("journey column %s on a %s page" % [str(column.size), str(preview.size)])
 	var image := root.get_texture().get_image()
 	var path := OS.get_environment("MASHWAR_PREVIEW")
 	var error := image.save_png(path)
