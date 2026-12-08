@@ -39,7 +39,7 @@ func build(city_data: Dictionary) -> void:
 
 func _build_ground() -> void:
 	var size: Vector2 = city["size"]
-	_box(Vector3(size.x + 160.0, 0.4, size.y + 160.0), Vector3(size.x * 0.5, -0.2, size.y * 0.5), ASPHALT)
+	_box(Vector3(size.x + 160.0, 0.4, size.y + 160.0), Vector3(size.x * 0.5, -0.2, size.y * 0.5), ASPHALT, true)
 
 
 func _build_blocks() -> void:

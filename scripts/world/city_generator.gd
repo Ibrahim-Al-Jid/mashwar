@@ -91,7 +91,7 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 	var garage_block_index := _pick_block(blocks, station_pos + Vector2(station_rect.size.x * 1.4, 0), rng, [station_block_index])
 	var garage_rect: Rect2 = blocks[garage_block_index]["rect"]
 	var garage := graph.add_node(CityGraph.NodeKind.GARAGE, garage_rect.get_center(), {"name": "Garage"})
-	_attach_to_nearest_junction(graph, garage, blocks[garage_block_index]["corner"])
+	var garage_junction := _attach_to_nearest_junction(graph, garage, blocks[garage_block_index]["corner"])
 
 	# One petrol station, out towards a corner of the district.
 	var petrol_block_index := _pick_block(blocks, Vector2(size.x * 0.12, size.y * 0.12), rng, [station_block_index, garage_block_index])
@@ -142,7 +142,7 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 		"station": {"node": station_entrance, "rect": station_rect, "block": station_block_index},
 		"garage": {"node": garage, "rect": garage_rect, "block": garage_block_index},
 		"petrol": {"node": petrol, "block": petrol_block_index},
-		"spawn": graph.node_pos(garage),
+		"spawn": graph.node_pos(garage_junction),
 		"shops": shops,
 		"homes": homes,
 	}
@@ -200,7 +200,7 @@ static func _subdivide_lots(rect: Rect2, lot_range: Vector2, rng: RandomNumberGe
 	return lots
 
 
-static func _attach_to_nearest_junction(graph: CityGraph, node: int, corners: Array) -> void:
+static func _attach_to_nearest_junction(graph: CityGraph, node: int, corners: Array) -> int:
 	var best := -1
 	var best_distance := INF
 	for corner in corners:
@@ -210,3 +210,4 @@ static func _attach_to_nearest_junction(graph: CityGraph, node: int, corners: Ar
 			best = int(corner)
 	if best >= 0:
 		graph.add_edge(node, best, CityGraph.EdgeKind.FOOTPATH, 2.0)
+	return best

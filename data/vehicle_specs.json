@@ -1,0 +1,17 @@
+{
+  "tuk_tuk": {
+    "id": "tuk_tuk",
+    "name": "Tuk-tuk",
+    "top_speed_kmh": 55,
+    "accel_0_40_s": 6.0,
+    "turn_rate_rad_s": 2.0,
+    "grip": 0.80,
+    "braking_mps2": 7.0,
+    "reverse_kmh": 18,
+    "cargo_slots": 3,
+    "length_m": 2.7,
+    "width_m": 1.4,
+    "height_m": 1.75,
+    "body_colour": "#3f7d4f"
+  }
+}

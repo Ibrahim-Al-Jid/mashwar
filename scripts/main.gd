@@ -1,15 +1,20 @@
 extends Node3D
-## Application root. Phase 1.2: generate the district from its seed and show it.
+## Application root. Phase 1: generate the district, spawn the tuk-tuk at the garage, drive.
 
 const VERSION := "0.1.0"
 const SPEC_PATH := "res://data/districts/ain_shams.json"
+const VEHICLE_ID := "tuk_tuk"
 const DEFAULT_SEED := 1234567
 
 var city: Dictionary = {}
 var view: CityView
-var camera: Camera3D
+var vehicle: Vehicle
+var camera: ChaseCamera
 
-var _fly_speed := 60.0
+var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
+var _hud: Label
+var _spawn_position := Vector3.ZERO
+var _spawn_heading := 0.0
 
 
 func _ready() -> void:
@@ -29,6 +34,7 @@ func _ready() -> void:
 	view.name = "City"
 	add_child(view)
 	view.build(city)
+	_spawn_vehicle()
 	_build_camera()
 	_build_hud()
 
@@ -51,44 +57,75 @@ func _build_environment() -> void:
 	add_child(world_environment)
 
 
+func _spawn_vehicle() -> void:
+	var spec := VehicleSpec.load_one(VEHICLE_ID)
+	if spec.is_empty():
+		push_error("no vehicle spec")
+		return
+	vehicle = Vehicle.new()
+	vehicle.name = "Vehicle"
+	vehicle.setup(spec)
+	add_child(vehicle)
+	var spawn: Vector2 = city["spawn"]
+	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
+	_spawn_heading = 0.0
+	vehicle.position = _spawn_position
+	vehicle.collided.connect(_on_vehicle_collided)
+
+
 func _build_camera() -> void:
-	camera = Camera3D.new()
-	camera.name = "Camera"
-	var size: Vector2 = city["size"]
-	var station: Vector2 = (city["graph"] as CityGraph).node_pos(city["station"]["node"])
-	camera.far = 1200.0
-	camera.fov = 62.0
+	camera = ChaseCamera.new()
+	camera.name = "ChaseCamera"
+	camera.fov = 68.0
+	camera.far = 900.0
 	add_child(camera)
-	camera.position = Vector3(station.x - 90.0, 95.0, station.y + 110.0)
-	camera.look_at(Vector3(station.x, 0.0, station.y), Vector3.UP)
+	camera.follow(vehicle)
 
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "HUD"
 	add_child(layer)
-	var label := Label.new()
-	label.name = "Info"
-	label.text = "Ain Shams, seed %d" % DEFAULT_SEED
-	label.position = Vector2(24, 20)
-	layer.add_child(label)
+	_hud = Label.new()
+	_hud.name = "Info"
+	_hud.position = Vector2(24, 18)
+	_hud.add_theme_font_size_override("font_size", 22)
+	layer.add_child(_hud)
+	var hint := Label.new()
+	hint.name = "Hint"
+	hint.text = "W or up to drive, S or down to reverse, A and D to steer, space to brake, R to reset"
+	hint.position = Vector2(24, 52)
+	hint.add_theme_color_override("font_color", Color(0.85, 0.83, 0.78))
+	layer.add_child(hint)
 
 
-func _process(delta: float) -> void:
-	# Free camera for inspecting the block-out. Replaced by the chase camera in 1.3.
-	if camera == null:
+func _physics_process(_delta: float) -> void:
+	if vehicle == null:
 		return
-	var move := Vector3.ZERO
-	if Input.is_key_pressed(KEY_W):
-		move -= camera.global_transform.basis.z
-	if Input.is_key_pressed(KEY_S):
-		move += camera.global_transform.basis.z
-	if Input.is_key_pressed(KEY_A):
-		move -= camera.global_transform.basis.x
-	if Input.is_key_pressed(KEY_D):
-		move += camera.global_transform.basis.x
-	if Input.is_key_pressed(KEY_Q):
-		move -= Vector3.UP
-	if Input.is_key_pressed(KEY_E):
-		move += Vector3.UP
-	if move != Vector3.ZERO:
-		camera.position += move.normalized() * _fly_speed * delta
+	var throttle := 0.0
+	if _autodrive:
+		throttle = 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		throttle += 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		throttle -= 1.0
+	var steer := 0.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		steer += 1.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		steer -= 1.0
+	vehicle.set_input(throttle, steer, Input.is_key_pressed(KEY_SPACE))
+	if Input.is_key_pressed(KEY_R):
+		_reset_vehicle()
+	if _hud != null:
+		_hud.text = "%s  %d km/h" % [city["spec"]["name"], int(round(vehicle.speed_kmh()))]
+
+
+func _reset_vehicle() -> void:
+	vehicle.position = _spawn_position
+	vehicle.rotation.y = _spawn_heading
+	vehicle.speed = 0.0
+
+
+func _on_vehicle_collided(impact_speed: float) -> void:
+	print("[mashwar] impact at %.1f m/s" % impact_speed)

@@ -31,7 +31,7 @@ order, deliver it, and find the money still there when you reopen the game.
   Owns: `scripts/world/city_generator.gd`, `scripts/world/district_spec.gd`,
   `data/districts/ain_shams.json`. Done when: two runs with the same seed produce an
   identical layout hash, and the player cannot fall through the ground.
-- [ ] **1.3 Arcade vehicle controller and chase camera.** Deliverable: a tuk-tuk that
+- [x] **1.3 Arcade vehicle controller and chase camera.** Deliverable: a tuk-tuk that
   accelerates, brakes, turns and collides with the world, with a camera that follows.
   Owns: `scripts/vehicles/arcade_vehicle.gd`, `scripts/vehicles/vehicle_spec.gd`,
   `scripts/vehicles/chase_camera.gd`, `data/vehicle_specs.json`. Done when: top speed,
