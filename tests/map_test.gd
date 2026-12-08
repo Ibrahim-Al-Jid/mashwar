@@ -40,6 +40,7 @@ func _run_checks() -> void:
 	test_lines(city)
 	test_route_line(graph)
 	test_screen(city)
+	test_station_labels(city)
 	test_minimap(city, graph)
 	print("== map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -182,6 +183,37 @@ func test_screen(city: Dictionary) -> void:
 	check(screen.route_distance_m_now() > 0.0, "the route to a shop is planned from where the player is (%.1f m)" % screen.route_distance_m_now())
 	screen.clear_route()
 	check(absf(screen.route_distance_m_now()) < 0.005, "and clearing it leaves no route")
+	screen.free()
+
+
+## A station name is the smallest text on the map and the one the player reads: never below 12 px
+## at 1280 wide, growing with the screen, and dropped rather than shrunk when it will not fit.
+func test_station_labels(city: Dictionary) -> void:
+	var screen := MapScreen.new()
+	screen.build(city)
+	screen.size = Vector2(1280.0, 720.0)
+	check(screen.label_size() == 12, "a station name is 12 px at 1280 wide (%d)" % screen.label_size())
+	screen.size = Vector2(1920.0, 1080.0)
+	check(screen.label_size() == 18, "and grows with the screen, 18 px at 1920 (%d)" % screen.label_size())
+	screen.size = Vector2(800.0, 600.0)
+	check(screen.label_size() == 12, "and never drops below 12 on a small screen (%d)" % screen.label_size())
+	screen.size = Vector2(1280.0, 720.0)
+	var labels: Array = screen.place_station_labels()
+	check(labels.size() > 0, "the map letters the stations it can (%d of %d)" % [labels.size(), screen.drawn_station_count()])
+	check(labels.size() <= screen.drawn_station_count(), "never more names than stations")
+	var outside: Array = []
+	var boxes: Array = []
+	for label in labels:
+		boxes.append(label["box"])
+		if not screen.map_area().grow(1.0).encloses(label["box"] as Rect2):
+			outside.append(String(label["name"]))
+	check(outside.is_empty(), "every name inside the map (%s)" % str(outside))
+	var touching: Array = []
+	for first in boxes.size():
+		for second in range(first + 1, boxes.size()):
+			if (boxes[first] as Rect2).intersects(boxes[second] as Rect2):
+				touching.append("%d/%d" % [first, second])
+	check(touching.is_empty(), "with no two names touching (%s)" % str(touching))
 	screen.free()
 
 

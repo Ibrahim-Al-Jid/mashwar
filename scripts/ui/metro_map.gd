@@ -28,6 +28,8 @@ const NAME_ANGLE := -0.72
 ## The smallest a station name is ever drawn at 1280 wide, and it grows with the window.
 const MIN_LABEL_PX := 12
 const JOURNEY_DOT := 9.0
+const LABEL_GAP := 8.0
+const FAR_CLEARANCE := 18.0
 const BASE_WIDTH := 1280.0
 
 var at_minutes := 480.0
@@ -42,6 +44,8 @@ var _from_button: OptionButton
 var _to_button: OptionButton
 var _route_box: VBoxContainer
 var _scroll: ScrollContainer
+var _placements: Array = []
+var _placement_boxes: Array = []
 var _route_title: Label
 
 
@@ -441,7 +445,8 @@ func _refresh() -> void:
 		_route_box.add_child(refused)
 		queue_redraw()
 		return
-	_route_box.add_child(_line_label("%d stations" % int(_route["stations"]), 18, INK))
+	var stops := journey_stations()
+	_route_box.add_child(_line_label("%d stations" % stops.size(), 18, INK))
 	var change := int(_route["interchanges"])
 	var change_text := "no change of train" if change == 0 else "%d change%s at %s" % [change, "" if change == 1 else "s", ", ".join(_route["interchange_stations"])]
 	_route_box.add_child(_line_label(change_text, 16, MUTED))
@@ -455,9 +460,8 @@ func _refresh() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_route_box.add_child(label)
 	_route_box.add_child(_line_label("boarding, then every stop", 14, MUTED))
-	for index in _route.get("path", []).size():
-		var step: Dictionary = _route["path"][index]
-		_route_box.add_child(_line_label("%d  %s" % [index + 1, str(step["name"])], 15, INK))
+	for index in stops.size():
+		_route_box.add_child(_line_label("%d  %s" % [index + 1, String((stops[index] as Dictionary)["name"])], 15, INK))
 	queue_redraw()
 
 
@@ -573,6 +577,181 @@ func station_point(line_index: int, station_index: int) -> Vector2:
 	return Vector2(x, y)
 
 
+## The stations of the journey in the order he stands in them. A station he changes at is one
+## station with a dot on each line, not two stops: the way through it touches two lines, and the
+## player is in one place while he changes platforms.
+func journey_stations() -> Array:
+	var out: Array = []
+	for step in _route.get("path", []):
+		var name := str(step["name"])
+		var dot := {"line": int(step["line"]), "index": int(step["index"])}
+		if not out.is_empty() and String((out[out.size() - 1] as Dictionary)["name"]) == name:
+			((out[out.size() - 1] as Dictionary)["dots"] as Array).append(dot)
+			continue
+		out.append({"name": name, "dots": [dot]})
+	return out
+
+
+## Where every station name is drawn: the station it belongs to, the point on its line it is
+## anchored to, whether it sits above or below the line and how it is aligned. Read-only, for the
+## tests and for anyone looking at a render.
+func label_placements() -> Array:
+	return _placements
+
+
+## The page box each drawn name occupies, in the order the names were placed.
+func label_boxes() -> Array:
+	return _placement_boxes
+
+
+## The page box one name occupies.
+func label_box(placement: Dictionary) -> Rect2:
+	return _label_box(placement, label_size())
+
+
+## Place the names as the page draws them, from the journey it is showing. The drawing calls this,
+## and so do the tests: a name is a fact about the page, not only about one frame of it.
+func place_labels() -> Array:
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	var on_route: Dictionary = {}
+	for step in _route.get("path", []):
+		on_route["%d:%d" % [int(step["line"]), int(step["index"])]] = true
+	return _place_labels(label_size(), map_area(), on_route)
+
+
+## The names this page can carry. A name is drawn at the label size and never smaller; it stays
+## inside the diagram; it never covers a numbered dot of the journey; and no two names on the page
+## sit closer than LABEL_GAP, whichever lines they belong to. A name that will not fit in its own
+## band is tried in the other one, then further from its line; one that will not fit anywhere is
+## left out rather than squeezed, and the journey column still names it.
+func _place_labels(label_px: int, area: Rect2, on_route: Dictionary) -> Array:
+	var candidates: Array = []
+	for line_index in _lines.size():
+		var names: Array = (_lines[line_index] as Dictionary)["stations"]
+		var spacing := area.size.x / float(maxi(names.size(), 1))
+		var label_these := _label_set(line_index, names, spacing, label_px)
+		for station_index in names.size():
+			if not label_these.has(station_index):
+				continue
+			var name_text := str(names[station_index])
+			var key := "%d:%d" % [line_index, station_index]
+			# The names that carry the network's own structure keep their place first, then the ends
+			# of the line, then the stations of the journey he is reading, then everything else.
+			var rank := 4
+			if interchanges().has(name_text):
+				rank = 1
+			elif station_index == 0 or station_index == names.size() - 1:
+				rank = 2
+			elif on_route.has(key):
+				rank = 3
+			candidates.append({
+				"line": line_index,
+				"index": station_index,
+				"key": key,
+				"name": name_text,
+				"at": station_point(line_index, station_index),
+				"width": _font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x,
+				"above": station_index % 2 == 0,
+				"rank": rank,
+				"order": candidates.size(),
+			})
+	# What is on the page before any name is: the numbered dots of the journey, so a name is never
+	# drawn across one.
+	var taken: Array = []
+	for stop in journey_stations():
+		for dot in stop["dots"]:
+			var at := station_point(int(dot["line"]), int(dot["index"]))
+			taken.append({
+				"key": "%d:%d" % [int(dot["line"]), int(dot["index"])],
+				"box": Rect2(at - Vector2(JOURNEY_DOT, JOURNEY_DOT), Vector2(JOURNEY_DOT * 2.0, JOURNEY_DOT * 2.0)),
+			})
+	# The stations that carry the network's own structure are placed first, so a station he can
+	# change at keeps its name over one he is only passing.
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["rank"]) != int(b["rank"]):
+			return int(a["rank"]) < int(b["rank"])
+		return int(a["order"]) < int(b["order"]))
+	var placed: Array = []
+	for candidate in candidates:
+		var preferred := bool(candidate["above"])
+		var options := [[preferred, false], [not preferred, false], [preferred, true], [not preferred, true]]
+		for option in options:
+			var placement := _fit_label(candidate, bool(option[0]), bool(option[1]), label_px, area, on_route)
+			if placement.is_empty():
+				continue
+			var box := _label_box(placement, label_px)
+			var clear := true
+			for other in taken:
+				if String((other as Dictionary)["key"]) == String(candidate["key"]):
+					continue
+				if ((other as Dictionary)["box"] as Rect2).intersects(box.grow(LABEL_GAP)):
+					clear = false
+					break
+			if clear:
+				placed.append(placement)
+				taken.append({"key": String(candidate["key"]), "box": box})
+				break
+	_placements = placed
+	_placement_boxes = []
+	for placement in placed:
+		_placement_boxes.append(_label_box(placement, label_px))
+	return placed
+
+
+## One name, in one band, at one distance from its line, or an empty dictionary when it cannot be
+## drawn there without leaving the diagram.
+func _fit_label(candidate: Dictionary, above: bool, far: bool, label_px: int, area: Rect2, on_route: Dictionary) -> Dictionary:
+	var at: Vector2 = candidate["at"]
+	var width := float(candidate["width"])
+	var clearance := 8.0
+	if on_route.has(String(candidate["key"])):
+		clearance = JOURNEY_DOT + 8.0
+	if far:
+		clearance += FAR_CLEARANCE
+	var anchor := at + Vector2(0.0, -clearance if above else clearance + float(label_px))
+	var run := width * cos(NAME_ANGLE)
+	# A name at the right-hand end of a line cannot run past the edge, and a slanted one drawn back
+	# from its dot would slope down across the line it belongs to, so it is set level instead.
+	var flat := anchor.x + run > area.end.x - 6.0
+	if flat and anchor.x - width < area.position.x + 2.0:
+		return {}
+	var placement: Dictionary = candidate.duplicate()
+	placement["above"] = above
+	placement["anchor"] = anchor
+	placement["flat"] = flat
+	var box := _label_box(placement, label_px)
+	if box.position.x < area.position.x + 2.0 or box.end.x > area.end.x - 2.0:
+		return {}
+	if box.position.y < area.position.y + 2.0 or box.end.y > area.end.y - 2.0:
+		return {}
+	return placement
+
+
+## The page box a name covers, from the baseline it is drawn on: a name on a slant covers the run
+## of the slant by the height of the type.
+func _label_box(placement: Dictionary, label_px: int) -> Rect2:
+	var anchor: Vector2 = placement["anchor"]
+	var width := float(placement["width"])
+	var run := width * cos(NAME_ANGLE)
+	var rise := width * sin(NAME_ANGLE)
+	# The type has height as well as length, and it is set on a slant, so the box a name covers is
+	# longer and taller than the line the baseline runs along: the top of the letters leans out
+	# past the end of the baseline by the height of the type times the sine of the slant.
+	var lean_x := float(label_px) * sin(NAME_ANGLE)
+	var lean_y := float(label_px) * cos(NAME_ANGLE)
+	var drop_x := float(label_px) * 0.35 * sin(NAME_ANGLE)
+	var drop_y := float(label_px) * 0.35 * cos(NAME_ANGLE)
+	var left := anchor.x - lean_x
+	var right := anchor.x + run + drop_x
+	if not bool(placement["above"]):
+		left = anchor.x - drop_x
+		right = anchor.x + run + lean_x
+	if bool(placement["flat"]):
+		return Rect2(anchor.x - width, anchor.y - lean_y, width, lean_y + drop_y)
+	return Rect2(left, anchor.y - rise - lean_y, right - left, rise + lean_y + drop_y)
+
+
 func _draw() -> void:
 	# The page itself is drawn here and not by a child: a Control paints its own canvas item
 	# before its children, so a background node would cover everything drawn below it.
@@ -586,6 +765,7 @@ func _draw() -> void:
 	var on_route: Dictionary = {}
 	for step in _route.get("path", []):
 		on_route["%d:%d" % [int(step["line"]), int(step["index"])]] = true
+	var labels := place_labels()
 	for line_index in _lines.size():
 		var line: Dictionary = _lines[line_index]
 		var names: Array = line["stations"]
@@ -593,28 +773,10 @@ func _draw() -> void:
 		for station_index in names.size():
 			points.append(station_point(line_index, station_index))
 		draw_polyline(points, Color(str(line["colour"])).darkened(0.35), 5.0)
-		var label_these := _label_set(line_index, names, area.size.x / float(maxi(names.size(), 1)), label_px)
 		for station_index in names.size():
 			var at := points[station_index]
 			var lit := on_route.has("%d:%d" % [line_index, station_index])
 			draw_circle(at, 4.5 if lit else 2.8, ACCENT if lit else Color(str(line["colour"])))
-			if not label_these.has(station_index):
-				continue
-			# Names alternate above and below the line, so two neighbours can never collide, and
-			# each one slopes away from the line: a name under the line that rose with the slant
-			# would cross the line and the numbers written on it.
-			var above := station_index % 2 == 0
-			var anchor := at + Vector2(0.0, -8.0 if above else 15.0)
-			var name_text := str(names[station_index])
-			var name_width := _font.get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x
-			draw_set_transform(anchor, NAME_ANGLE if above else -NAME_ANGLE, Vector2.ONE)
-			if at.x + name_width * cos(NAME_ANGLE) > area.end.x - 4.0:
-				# the last station on a line: the name is drawn back from its dot so it stays
-				# inside the diagram instead of running into the journey panel
-				draw_string(_font, Vector2(-name_width, 0.0), name_text, HORIZONTAL_ALIGNMENT_RIGHT, name_width, label_px, INK if lit else MUTED)
-			else:
-				draw_string(_font, Vector2.ZERO, name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, INK if lit else MUTED)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# The stations where a journey can change trains are marked whether or not this journey uses
 	# them: they are the network's own facts, not the route's.
 	for name in interchanges():
@@ -650,14 +812,17 @@ func _draw() -> void:
 				run.append(drawn[index])
 			if run.size() > 1:
 				draw_polyline(run, ACCENT, 3.0)
-		for index in path.size():
-			var step: Dictionary = path[index]
-			var at := station_point(int(step["line"]), int(step["index"]))
+		# One number per station he stands in. A station he changes at has a dot on each of its
+		# lines and both dots carry the same number: he is in one place, changing platforms.
+		var stops := journey_stations()
+		for index in stops.size():
 			var number := str(index + 1)
-			# The number sits in the dot itself, so it never has to share space with a name.
-			draw_circle(at, JOURNEY_DOT, ACCENT)
 			var number_width := _font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x
-			draw_string(_font, at + Vector2(-number_width * 0.5, float(label_px) * 0.36), number, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, BACKGROUND)
+			for dot in (stops[index] as Dictionary)["dots"]:
+				var at := station_point(int(dot["line"]), int(dot["index"]))
+				# The number sits in the dot itself, so it never has to share space with a name.
+				draw_circle(at, JOURNEY_DOT, ACCENT)
+				draw_string(_font, at + Vector2(-number_width * 0.5, float(label_px) * 0.36), number, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, BACKGROUND)
 		for name in _route.get("interchange_stations", []):
 			for line_index in _lines.size():
 				var names: Array = (_lines[line_index] as Dictionary)["stations"]
@@ -665,6 +830,18 @@ func _draw() -> void:
 				if at_index < 0:
 					continue
 				draw_arc(station_point(line_index, at_index), JOURNEY_DOT + 2.5, 0.0, TAU, 20, INK, 1.8)
+	# Names last, so no line, dot or number is ever drawn over a name.
+	for placement in labels:
+		var anchor: Vector2 = placement["anchor"]
+		var above := bool(placement["above"])
+		var lit := on_route.has(String(placement["key"]))
+		var width := float(placement["width"])
+		if bool(placement["flat"]):
+			draw_string(_font, anchor + Vector2(-width, 0.0), String(placement["name"]), HORIZONTAL_ALIGNMENT_RIGHT, width, label_px, INK if lit else MUTED)
+			continue
+		draw_set_transform(anchor, NAME_ANGLE if above else -NAME_ANGLE, Vector2.ONE)
+		draw_string(_font, Vector2.ZERO, String(placement["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, INK if lit else MUTED)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _panel_style(colour: Color, border: Color) -> StyleBoxFlat:

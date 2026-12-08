@@ -29,6 +29,14 @@ const PANEL_TEXT := Color(0.86, 0.87, 0.89)
 ## The map takes this much of the width; the network list has the rest.
 const MAP_SHARE := 0.72
 
+## A station name is the smallest text on this page and the one the player reads, so it is never
+## drawn below this size at 1280 wide, and it grows with the screen. A name that will not fit at
+## that size is left out rather than shrunk: the map's hierarchy is the route, the streets, then
+## the names, and an unreadable name is worse than no name.
+const MIN_LABEL_PX := 12
+const LABEL_BASE_WIDTH := 1280.0
+const LABEL_GAP := 4.0
+
 var city: Dictionary = {}
 var graph: CityGraph
 var alignment: MetroAlignment
@@ -38,6 +46,7 @@ var _roads := PackedVector2Array()
 var _foot := PackedVector2Array()
 var _lines: Array = []
 var _stations: Array = []
+var _station_labels: Array = []
 var _network: Array = []
 var _world := Rect2()
 var _player := Vector2.ZERO
@@ -281,9 +290,9 @@ func _draw() -> void:
 	if _route.size() > 1:
 		draw_polyline(_screen_points(_route), ROUTE_COLOUR, 4.0)
 	for station in _stations:
-		var at := to_screen(station["pos"])
-		draw_circle(at, 3.5, INK)
-		draw_string(_font, at + Vector2(6, -4), str(station["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, INK)
+		draw_circle(to_screen(station["pos"]), 3.5, INK)
+	for label in place_station_labels():
+		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), String(label["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
 	for marker in _markers:
 		var at := to_screen(marker.get("pos", Vector2.ZERO))
 		draw_circle(at, 6.0, Color(str(marker.get("colour", "#d99a1f"))))
@@ -296,6 +305,62 @@ func _draw() -> void:
 	if _route.size() > 1:
 		draw_string(_font, area.position + Vector2(14, 52), "route %.0f m" % _route_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
 	_draw_network_panel()
+
+
+## The size a station name is drawn at: never below MIN_LABEL_PX at 1280 wide, and it grows with
+## the screen.
+func label_size() -> int:
+	return maxi(MIN_LABEL_PX, int(round(float(MIN_LABEL_PX) * size.x / LABEL_BASE_WIDTH)))
+
+
+## The station names this page can carry: inside the map, never touching each other, and never
+## below the label size. A station on the drawn route is lettered before one he is only passing.
+func place_station_labels() -> Array:
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	var area := map_area()
+	var label_px := label_size()
+	var order: Array = []
+	for station in _stations:
+		order.append({"station": station, "rank": 0 if _near_route(station["pos"]) else 1})
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["rank"]) < int(b["rank"]))
+	var boxes: Array = []
+	var labels: Array = []
+	for entry in order:
+		var station: Dictionary = entry["station"]
+		var at := to_screen(station["pos"])
+		var text := str(station["name"])
+		var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x
+		var box := Rect2(at + Vector2(6.0, -4.0 - float(label_px)), Vector2(width, float(label_px) * 1.3))
+		if box.position.x < area.position.x + 2.0 or box.end.x > area.end.x - 2.0:
+			continue
+		if box.position.y < area.position.y + 2.0 or box.end.y > area.end.y - 2.0:
+			continue
+		var clear := true
+		for other in boxes:
+			if (other as Rect2).intersects(box.grow(LABEL_GAP)):
+				clear = false
+				break
+		if not clear:
+			continue
+		boxes.append(box)
+		labels.append({"at": at, "name": text, "box": box})
+	_station_labels = labels
+	return labels
+
+
+## The names drawn on the map, in the order they were placed. Read-only, for the tests.
+func station_labels() -> Array:
+	return _station_labels
+
+
+## Whether a station stands on the route line the map is showing.
+func _near_route(pos: Vector2) -> bool:
+	for point in _route:
+		if (point as Vector2).distance_to(pos) < 20.0:
+			return true
+	return false
 
 
 func map_area() -> Rect2:

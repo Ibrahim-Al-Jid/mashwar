@@ -37,6 +37,8 @@ func _initialize() -> void:
 	test_refusals()
 	test_metro_leg_adapter()
 	test_screen()
+	test_numbering_agrees()
+	test_label_placement()
 	print("== metro map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -144,17 +146,86 @@ func test_screen() -> void:
 	check(absf(float(route["fare"]) - float(planned["fare"])) < 0.005, "and the screen and the plan agree (%.0f)" % float(route["fare"]))
 	var long_route := screen.choose("Adly Mansour", "Helwan")
 	check(bool(long_route["ok"]), "a journey across the whole network is shown")
-	var stops: Array = long_route["path"]
+	var stops: Array = screen.journey_stations()
 	var listed: Array = []
 	for row in screen.journey_rows():
 		if String(row).contains("  "):
 			listed.append(String(row))
-	check(listed.size() == stops.size(), "and every one of its %d stops is named in the column (%d)" % [stops.size(), listed.size()])
+	check(listed.size() == stops.size(), "and every one of its %d stations is named in the column (%d)" % [stops.size(), listed.size()])
 	check(String(listed[0]).ends_with(String((stops[0] as Dictionary)["name"])), "starting where he boards (%s)" % String(listed[0]))
 	check(String(listed[listed.size() - 1]).ends_with(String((stops[stops.size() - 1] as Dictionary)["name"])), "and ending where he gets off (%s)" % String(listed[listed.size() - 1]))
+	check(stops.size() == (long_route["path"] as Array).size() - int(long_route["interchanges"]), "the station he changes at is counted once, not twice (%d stations, %d changes)" % [stops.size(), int(long_route["interchanges"])])
 	var single := screen.choose("Ain Shams", "Al-Shohadaa")
 	check(screen.leg_lines().size() == 1, "a one-line journey shows one leg (%d)" % screen.leg_lines().size())
 	check(String(screen.fare_text()) == "%.0f EGP" % float(single["fare"]), "at its own fare (%s)" % screen.fare_text())
+
+
+## A player counting stops must get the same answer from the diagram as from the panel.
+func test_numbering_agrees() -> void:
+	var screen := MetroMap.open(root, 480.0)
+	for pair in [["Ain Shams", "Al-Shohadaa"], ["Adly Mansour", "Helwan"]]:
+		var route := screen.choose(String(pair[0]), String(pair[1]))
+		var stops: Array = screen.journey_stations()
+		var rows: Array = []
+		for row in screen.journey_rows():
+			if String(row).contains("  "):
+				rows.append(String(row))
+		var count_row := ""
+		for row in screen.journey_rows():
+			var text := String(row)
+			if text.ends_with(" stations") and not text.begins_with("Line "):
+				count_row = text
+		check(count_row == "%d stations" % stops.size(), "%s to %s: the panel counts the stations it numbers (%s)" % [pair[0], pair[1], count_row])
+		check(rows.size() == stops.size(), "with a row for each of them (%d of %d)" % [rows.size(), stops.size()])
+		check(String(rows[0]).begins_with("1  "), "numbered from where he boards (%s)" % String(rows[0]))
+		check(String(rows[rows.size() - 1]).begins_with("%d  " % stops.size()), "to the highest number drawn (%s)" % String(rows[rows.size() - 1]))
+		check(int(route["stations"]) == stops.size() - 1, "and the way itself is one stop fewer than the stations it touches (%d stops)" % int(route["stations"]))
+
+
+## Every name is drawn for its own station, inside the diagram, and no two names on the page touch
+## each other, whichever lines they belong to.
+func test_label_placement() -> void:
+	var screen := MetroMap.open(root, 480.0)
+	# the page the names are placed on is the page the game draws: the test gives the screen its size
+	screen.size = Vector2(1280.0, 720.0)
+	screen.choose("Adly Mansour", "Helwan")
+	screen.place_labels()
+	var placements: Array = screen.label_placements()
+	check(placements.size() > 0, "the diagram letters some stations (%d)" % placements.size())
+	var network := MetroMap.network()
+	var wrong: Array = []
+	var outside: Array = []
+	for placement in placements:
+		var at: Vector2 = placement["at"]
+		var own: Vector2 = screen.station_point(int(placement["line"]), int(placement["index"]))
+		var names: Array = (network[int(placement["line"])] as Dictionary)["stations"]
+		if at.distance_to(own) > 0.01 or String(placement["name"]) != str(names[int(placement["index"])]):
+			wrong.append(String(placement["name"]))
+		if not screen.map_area().grow(1.0).encloses(screen.label_box(placement)):
+			outside.append(String(placement["name"]))
+	check(wrong.is_empty(), "every name is anchored on its own station (%s)" % str(wrong))
+	check(outside.is_empty(), "and drawn inside the diagram (%s)" % str(outside))
+	var boxes: Array = screen.label_boxes()
+	var touching: Array = []
+	for first in boxes.size():
+		for second in range(first + 1, boxes.size()):
+			if (boxes[first] as Rect2).intersects(boxes[second] as Rect2):
+				touching.append("%d/%d" % [first, second])
+	check(touching.is_empty(), "no two names on the page touch (%s)" % str(touching))
+	var over_dots: Array = []
+	for placement in placements:
+		var box := screen.label_box(placement)
+		for stop in screen.journey_stations():
+			for dot in (stop as Dictionary)["dots"]:
+				var key := "%d:%d" % [int(dot["line"]), int(dot["index"])]
+				if key == String(placement["key"]):
+					continue
+				var at: Vector2 = screen.station_point(int(dot["line"]), int(dot["index"]))
+				var circle := Rect2(at - Vector2(MetroMap.JOURNEY_DOT, MetroMap.JOURNEY_DOT), Vector2(MetroMap.JOURNEY_DOT * 2.0, MetroMap.JOURNEY_DOT * 2.0))
+				if circle.intersects(box):
+					over_dots.append(String(placement["name"]))
+					break
+	check(over_dots.is_empty(), "and none of them is drawn across a numbered dot (%s)" % str(over_dots))
 
 
 func _process(_delta: float) -> bool:
