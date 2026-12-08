@@ -1,0 +1,158 @@
+class_name Shift
+extends RefCounted
+## One shift: what came in, what went out, and the summary the day ends with.
+##
+## PLAN 8: a shift is one game day, and it ends with a summary that shows deliveries,
+## distance, earned, spent, the reputation change and the hour it ended at. One game day is
+## one real hour (D-024), so a shift is a sitting.
+##
+## The summary's arithmetic has one rule that keeps it honest: earned minus spent has to equal
+## the change in the player's money, to the pound. That is why the fuel a delivery burned is
+## counted here as spent rather than again at the pump (data/economy.json, fuel), and why the
+## damage a load took is counted as lost rather than as spent.
+
+const MINUTES_PER_DAY := 1440.0
+
+var started_minutes := 420.0
+var day := 0
+var deliveries := 0
+var distance_m := 0.0
+## What customers paid: the base fee, the distance and the time bonus.
+var earned := 0.0
+## What it cost: the fuel the deliveries burned, the fares, the parking, the damage.
+var fuel := 0.0
+var fares := 0.0
+var damage := 0.0
+## What was paid out at a counter: repairs, purchases, the day's rent.
+var repairs := 0.0
+var purchases := 0.0
+var rent := 0.0
+## Litres put in at a station. Recorded so the summary can say it; not charged again, because
+## the payout already took the fuel money delivery by delivery.
+var litres := 0.0
+var reputation_change := 0
+var reputation_by_district: Dictionary = {}
+var jobs_expired := 0
+var crashes := 0
+
+
+## A shift starts at the hour the player starts, which is 07:00 on a new game (D-028).
+func start(at_minutes: float, on_day: int) -> void:
+	started_minutes = fposmod(at_minutes, MINUTES_PER_DAY)
+	day = on_day
+	deliveries = 0
+	distance_m = 0.0
+	earned = 0.0
+	fuel = 0.0
+	fares = 0.0
+	damage = 0.0
+	repairs = 0.0
+	purchases = 0.0
+	rent = 0.0
+	litres = 0.0
+	reputation_change = 0
+	reputation_by_district.clear()
+	jobs_expired = 0
+	crashes = 0
+
+
+## The clock rolls the day over at midnight, so a shift ends when the day number moves.
+func has_ended(clock_day: int) -> bool:
+	return clock_day > day
+
+
+func record_delivery(quote: Dictionary, driven_m: float, reputation: Dictionary = {}) -> void:
+	deliveries += 1
+	distance_m += maxf(driven_m, 0.0)
+	earned += float(quote.get("gross", 0.0)) + float(quote.get("bonus", 0.0))
+	fuel += float(quote.get("fuel", 0.0))
+	fares += float(quote.get("fare", 0.0))
+	damage += float(quote.get("damage", 0.0))
+	_record_reputation(reputation)
+
+
+func record_expiry(reputation: Dictionary = {}) -> void:
+	jobs_expired += 1
+	_record_reputation(reputation)
+
+
+func record_repair(amount: float) -> void:
+	repairs += maxf(amount, 0.0)
+
+
+func record_purchase(amount: float) -> void:
+	purchases += maxf(amount, 0.0)
+
+
+func record_crash() -> void:
+	crashes += 1
+
+
+## A fill at a station: the litres are remembered for the summary, the money was already taken
+## out of the payouts.
+func record_refuel(litre_count: float) -> void:
+	litres += maxf(litre_count, 0.0)
+
+
+func _record_reputation(entry: Dictionary) -> void:
+	if entry.is_empty():
+		return
+	var district := String(entry.get("district", ""))
+	var delta := int(entry.get("delta", 0))
+	if district.is_empty() or delta == 0:
+		return
+	reputation_change += delta
+	reputation_by_district[district] = int(reputation_by_district.get(district, 0)) + delta
+
+
+func spent() -> float:
+	return Payout.money(fuel + fares + damage + repairs + purchases + rent)
+
+
+func net() -> float:
+	return Payout.money(earned - spent())
+
+
+## The numbers the end of day screen shows. The rent for the day is charged here, once, so a
+## shift that is read twice does not charge it twice.
+func summary(end_minutes: float) -> Dictionary:
+	if rent <= 0.0:
+		rent = Payout.garage_rent()
+	var ended := fposmod(end_minutes, MINUTES_PER_DAY)
+	var elapsed_minutes := fposmod(ended - started_minutes, MINUTES_PER_DAY)
+	if elapsed_minutes <= 0.0:
+		elapsed_minutes = MINUTES_PER_DAY
+	var game_hours := elapsed_minutes / 60.0
+	# One game day is one real hour (D-024), so the rate the earnings band is set in is the
+	# money per real hour, which is the money per whole game day.
+	var real_hours := game_hours / 24.0
+	var value := net()
+	return {
+		"day": day,
+		"started_at": clock_text(started_minutes),
+		"ended_at": clock_text(ended),
+		"game_hours": game_hours,
+		"real_hours": real_hours,
+		"deliveries": deliveries,
+		"distance_km": distance_m / 1000.0,
+		"earned": Payout.money(earned),
+		"spent": spent(),
+		"fuel": Payout.money(fuel),
+		"fares": Payout.money(fares),
+		"damage": Payout.money(damage),
+		"repairs": Payout.money(repairs),
+		"purchases": Payout.money(purchases),
+		"rent": Payout.money(rent),
+		"litres": litres,
+		"net": value,
+		"per_hour": value / maxf(real_hours, 0.0001),
+		"reputation_change": reputation_change,
+		"reputation_by_district": reputation_by_district.duplicate(),
+		"jobs_expired": jobs_expired,
+		"crashes": crashes,
+	}
+
+
+static func clock_text(minutes: float) -> String:
+	var wrapped := fposmod(minutes, MINUTES_PER_DAY)
+	return "%02d:%02d" % [int(wrapped) / 60, int(wrapped) % 60]
