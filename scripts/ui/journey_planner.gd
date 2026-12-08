@@ -166,7 +166,9 @@ func show_plan(comparison: Dictionary, route: Dictionary) -> void:
 	_subtitle.text = "%s to %s, via %s" % [
 		String(route.get("station_in", "")), String(route.get("station_out", "")),
 		String(route.get("line", "the metro"))]
-	_set_row("route", "%d station%s, %s" % [
+	# The ticket is priced on the stations travelled, so this row names the quantity it counts: the
+	# metro map counts the stations touched, which is one more for a journey of any length.
+	_set_row("route", "%d station%s travelled, %s" % [
 		stations, "" if stations == 1 else "s", "no change" if changes <= 0 else "%d change%s" % [changes, "" if changes == 1 else "s"]])
 	# The two legs that get the load to the platform and away from it. They are the ones the
 	# player actually drives, so a route without them is half a route.

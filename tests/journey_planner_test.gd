@@ -45,7 +45,7 @@ func test_real_ride() -> void:
 	node.show_plan(comparison, route)
 	check(node.visible, "the planner is on screen")
 	check(node.header().find("Ain Shams") >= 0 and node.header().find("Al-Shohadaa") >= 0, "the header names the two stations (%s)" % node.header())
-	check(node.row_text("route") == "10 stations, no change", "the route row counts the stations (%s)" % node.row_text("route"))
+	check(node.row_text("route") == "10 stations travelled, no change", "the route row names the stations travelled (%s)" % node.row_text("route"))
 	check(node.row_text("drive_to") == "300 m", "the drive to the station is on the screen (%s)" % node.row_text("drive_to"))
 	check(node.row_text("drive_from") == "250 m", "and the drive from it (%s)" % node.row_text("drive_from"))
 	check(absf(_money_of(node.row_text("drive_to")) - 300.0) < 0.005, "in the metres the comparison was given")
@@ -98,7 +98,7 @@ func test_verdict_flips() -> void:
 	node.show_plan(comparison, {"pickup": "A", "drop": "B", "line": "Line 1", "station_in": "X", "station_out": "Y"})
 	check(node.row_text("verdict").begins_with("driving"), "a short job is worth driving and the verdict says so (%s)" % node.row_text("verdict"))
 	check(node.row_text("verdict").find("556") >= 0, "with the gap between the rates in it (%s)" % node.row_text("verdict"))
-	check(node.row_text("route") == "2 stations, no change", "the route row counts two stations (%s)" % node.row_text("route"))
+	check(node.row_text("route") == "2 stations travelled, no change", "the route row names the stations travelled (%s)" % node.row_text("route"))
 	node.queue_free()
 
 
@@ -130,7 +130,7 @@ func test_it_prints_the_comparison() -> void:
 	check(node.row_text("ridden_rate") == "948 an hour", "the ridden rate (%s)" % node.row_text("ridden_rate"))
 	check(node.row_text("driven_rate") == "437 an hour", "and the driven rate (%s)" % node.row_text("driven_rate"))
 	check(node.row_text("verdict") == "the metro, 511 an hour better", "and the verdict is the gap between them (%s)" % node.row_text("verdict"))
-	check(node.row_text("route") == "20 stations, 1 change", "the route row says how many changes (%s)" % node.row_text("route"))
+	check(node.row_text("route") == "20 stations travelled, 1 change", "the route row says how many changes (%s)" % node.row_text("route"))
 	check(node.row_text("drive_to") == "412 m" and node.row_text("drive_from") == "388 m", "and both drive legs print as given (%s, %s)" % [node.row_text("drive_to"), node.row_text("drive_from")])
 	check(node.header() == "Ataba to Adly Mansour, via Line 3", "the header reads the route (%s)" % node.header())
 	node.queue_free()
