@@ -74,5 +74,33 @@ func _initialize() -> void:
 	check(jobs.offer() == null, "no second job is offered while one is loaded")
 	check(jobs.current == carried, "the loaded job is still the one in hand")
 
+	# Every offer has to be one the vehicle in hand can actually take. A motorcycle has a
+	# single slot, and an offer it cannot accept used to sit there refusing every press of E.
+	var checked := 0
+	var too_big := 0
+	var too_narrow := 0
+	for vid in ["motorcycle", "tuk_tuk", "microbus"]:
+		var spec_data := VehicleSpec.load_one(vid)
+		var sys := JobSystem.new()
+		sys.setup(city, SEED)
+		sys.set_vehicle(spec_data)
+		var capacity := int(spec_data.get("cargo_slots", 1))
+		var width := float(spec_data.get("min_street_width_m", 0.0))
+		for i in 25:
+			var offered := sys.offer()
+			if offered == null:
+				break
+			checked += 1
+			if int(offered.cargo.get("slots", 1)) > capacity:
+				too_big += 1
+			var points := sys.graph.path(offered.pickup, offered.drop)
+			if sys.graph.path_min_width(points) < width:
+				too_narrow += 1
+			sys.accept()
+			sys.tick(offered.time_limit_s * 2.0)
+	check(checked >= 30, "offers were generated for all three vehicles (%d)" % checked)
+	check(too_big == 0, "no offer needs more cargo slots than the vehicle has (%d too big)" % too_big)
+	check(too_narrow == 0, "no offer routes through a street too narrow for the vehicle (%d too narrow)" % too_narrow)
+
 	print("== job test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
