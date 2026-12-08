@@ -139,3 +139,20 @@ the app falls back to the plain icon and the icon pass is in phase 8.
 `./tests/run_all.sh` runs the city generator and router checks, the job loop checks, the save
 checks, the vehicle checks, and a smoke run of the real scene that accepts a job, drives to
 the pickup, loads, delivers, is paid, and saves.
+
+## v0.1.1 — phase 1 with the audit fixes
+
+Same build and signing flow, versionCode 2 so it installs over v0.1.0.
+
+| | |
+| --- | --- |
+| Version | 0.1.1 (versionCode 2) |
+| Permissions declared | 0 |
+| ABI | arm64-v8a |
+| Size | 26,466,614 bytes |
+| SHA-256 | `da0823c81c574d9511127e98caca1f635fb201d2961f3e94aaa04b5ceb4a2779` |
+
+What changed: the save is verified before it replaces a good one; the chase camera stops
+short of walls; a second job can no longer replace the one in hand; the job clock freezing
+in the background is now a decision rather than an accident; two fingers on one button no
+longer cancel each other; money is grouped in the HUD.
