@@ -99,16 +99,18 @@ per-vehicle lateral wobble term.
 
 ### 5.1 Districts
 
-Six districts in v1, each a data file, not hand-placed geometry:
+Seven districts in v1, each a data file, not hand-placed geometry. The unlock order is the
+order the metro reaches them, because a district is worth unlocking when its line arrives.
 
-| District | Feel | Block size | Street width | Density | Unlock |
-|---|---|---|---|---|---|
-| Ain Shams | dense low-rise, workshops, tuk-tuks | 40 to 70 m | 7 to 10 m | high | start |
-| Matariya | market streets, mixed use | 45 to 80 m | 8 to 12 m | high | rep 20 |
-| Nasr City | wide blocks, long boulevards | 90 to 160 m | 14 to 22 m | medium | rep 40 |
-| Heliopolis | villas, trees, tram line | 60 to 110 m | 10 to 16 m | low | rep 60 |
-| Downtown | old buildings, one-ways, crowds | 35 to 60 m | 6 to 9 m | very high | rep 80 |
-| Shubra | very dense, narrow, steep alleys | 30 to 55 m | 5 to 8 m | extreme | rep 100 |
+| District | Feel | Metro | Block size | Street width | Density | Unlock |
+|---|---|---|---|---|---|---|
+| Ain Shams | dense low-rise, workshops | Line 1: Ain Shams, Ezbet El-Nakhl | 40 to 70 m | 7 to 10 m | high | start |
+| Matariya | market streets, mixed use | Line 1: El-Matareyya | 45 to 80 m | 8 to 12 m | high | rep 20 |
+| El Marg and New El Marg | palms, smallholdings, low brick houses | Line 1: El Marg, New El Marg | 40 to 90 m | 6 to 12 m | high | rep 30 |
+| Shubra | very dense, narrow alleys | Line 2: Shubra Al Khaimah to Rod El-Farag | 30 to 55 m | 5 to 8 m | extreme | rep 50 |
+| Downtown | old buildings, one-ways, crowds | Lines 1, 2 and 3 | 35 to 60 m | 6 to 9 m | very high | rep 70 |
+| Heliopolis | villas, trees, tram corridor | Line 3: Al-Ahram to El Nozha | 60 to 110 m | 10 to 16 m | low | rep 85 |
+| Nasr City | wide blocks, long boulevards | Line 3: Stadium EM to Adly Mansour | 90 to 160 m | 14 to 22 m | medium | rep 100 |
 
 ### 5.2 How a district is generated
 
@@ -149,7 +151,299 @@ gap closes), yielding at junctions, and pedestrians on sidewalk paths that cross
 marked points. Agents spawn only inside the full detail ring and despawn behind the
 player. Density per district and per hour of the in-game day.
 
-## 6. Jobs, money, progression
+### 5.5 District briefs
+
+Each brief is the district in one paragraph: what it looks like, how wide its streets are,
+which metro stops sit in it, what it trades, and therefore what a job there is worth. The
+station is part of the brief, not an ornament next to it. Whatever is true of the
+neighbourhood goes into the brief, and the brief is what the district data file is written
+from.
+
+**El Marg and New El Marg.** Line 1: El Marg, New El Marg
+
+Two stations, and the line ends here. New El Marg is the northern terminus; El Marg is the stop before it, and the two together are the district. Palms are the thing you see: the area is known for growing them, so the lots carry palm rows, irrigation channels and walled smallholdings between low brick houses, with unfinished red-brick upper floors on the newer blocks and a market street running off the station forecourt. Population 798,646 at the 2017 census. Design: the station forecourt is the district's front door and the tuk-tuk rank on it is where jobs start, so the stop and the neighbourhood are one place, not a marker next to a neighbourhood. The run to the centre is the longest on the map, which is exactly why the microbus pays here and the motorcycle does not: bulk produce, feed, bricks and building material, cheap per kilometre, slow to load. Palms are visible from the platform.
+
+**Ain Shams.** Line 1: Ain Shams, Ezbet El-Nakhl
+
+Where the game starts. Workshops, small factories and repair yards behind the main street, 7 to 10 metre roads, 40 to 70 metre blocks, high traffic and no room to turn around. Cargo is machine parts, furniture, scrap and second-hand goods: heavy, awkward, and worth carrying three streets rather than three districts.
+
+**Matariya.** Line 1: El-Matareyya
+
+Market streets. Mixed use, ground floors trading, upper floors living, 8 to 12 metre roads, 45 to 80 metre blocks. Produce, textiles and household goods move in small lots all day, so it is short-hop work and the tuk-tuk is the right vehicle until the motorcycle is paid for.
+
+**Shubra.** Line 2: Shubra Al Khaimah to Rod El-Farag
+
+The densest district in the game. Alleys 5 to 8 metres, blocks 30 to 55 metres, traffic at its worst. Line 2's northern terminus at Shubra Al Khaimah sits across the governorate line in Qalyubia, which makes it the one station where the city on the map and the city on the sign disagree, and the game says so on the platform. Food, textiles and furniture in tiny consignments; the motorcycle and tuk-tuk own it.
+
+**Downtown.** Lines 1, 2 and 3: Sadat, Nasser, Attaba, Mohamed Naguib, Orabi, Al-Shohadaa, Bab El Shaariya, El-Geish
+
+Old buildings, one-way streets 6 to 9 metres wide, and the three lines meeting in a triangle: Sadat and Nasser on Line 1, Attaba and Mohamed Naguib on Line 2, Nasser and Attaba again on Line 3. Documents, pharmacy runs, restaurant stock, hotel deliveries and anything fragile. This is where the metro earns its place in the game, because any two points here are one or two rides apart, and parking is the hard part.
+
+**Heliopolis.** Line 3: Al-Ahram, Haroun, Heliopolis, Alf Masken, El Shams Club, El Nozha
+
+Villas, trees and wide streets, 10 to 16 metres, blocks 60 to 110 metres, low traffic. Long runs between pickups, so distance pays instead of volume. Fragile and premium cargo, passengers, and the old tram corridor reused as the main street. The motorcycle is quick here; the microbus makes the money on the airport-side runs.
+
+**Nasr City.** Line 3: Stadium EM to Adly Mansour
+
+Wide boulevards, 14 to 22 metres, blocks 90 to 160 metres, medium traffic that spikes when the stadium fills. Bulk cargo, event loads and long-distance work. Adly Mansour at the eastern end is an interchange with the light rail, so a job can begin at the very edge of the map and still be reachable without a vehicle.
+## 6. The metro
+
+The metro is a system in the game, not scenery. The three real lines are on the real map, in
+the real order, because the player uses them: a job can be written as two legs, drive to a
+station, ride, drive to the drop-off, and the fare comes out of the payout.
+
+### 6.1 The three lines
+
+**Line 1, New El Marg to Helwan.** 35 stations, 44 km, 4.7 km of it underground. Opened 1987,
+extended to New El Marg in 1999. Nine-car sets, two three-car units coupled to a third.
+
+1. New El Marg (Northern terminus, El Marg district)
+2. El Marg (El Marg, palms and low brick houses behind the station)
+3. Ezbet El-Nakhl
+4. Ain Shams (Ain Shams district)
+5. El-Matareyya (Matariya district)
+6. Helmeyet El-Zaitoun
+7. Hadayeq El-Zaitoun
+8. Saray El-Qobba
+9. Hammamat El-Qobba
+10. Kobri El-Qobba
+11. Manshiet El-Sadr
+12. El-Demerdash
+13. Ghamra
+14. Al-Shohadaa (Interchange with Line 2, and the mainline Cairo station)
+15. Orabi
+16. Nasser (Interchange with Line 3)
+17. Sadat (Interchange with Line 2, Tahrir Square)
+18. Saad Zaghloul
+19. Al-Sayeda Zeinab
+20. El-Malek El-Saleh
+21. Mar Girgis (Coptic Cairo)
+22. El-Zahraa
+23. Dar El-Salam
+24. Hadayek El-Maadi
+25. Maadi
+26. Sakanat El-Maadi
+27. Tora El-Balad
+28. Kozzika
+29. Tura El-Esmant
+30. Elmasraa
+31. Hadayek Helwan
+32. Wadi Hof
+33. Helwan University
+34. Ain Helwan
+35. Helwan (Southern terminus)
+
+**Line 2, Shubra Al Khaimah to El Monib.** 20 stations, 21.6 km, 13 km of it in tunnel.
+Opened 1996, completed to El Monib in 2005. Eight-car sets. This is the line with the first
+tunnel under the Nile, and its northern terminus sits in Qalyubia, across the governorate
+line.
+
+1. Shubra Al Khaimah (Northern terminus, Shubra, on the elevated approach)
+2. Koliet El-Zeraa
+3. Mezallat
+4. Khalafawy
+5. St. Teresa
+6. Rod El-Farag
+7. Masarra
+8. El-Shohadaa (Interchange with Line 1)
+9. Attaba (Interchange with Line 3)
+10. Mohamed Naguib
+11. Sadat (Interchange with Line 1)
+12. Opera
+13. Dokki
+14. El Bohoth
+15. Cairo University (Interchange with Line 3)
+16. Faisal
+17. Giza (Giza mainline station)
+18. Omm El-Masryeen
+19. Sakiat Mekky
+20. El Monib (Southern terminus)
+
+**Line 3, Rod El Farag and Cairo University to Adly Mansour.** 34 stations, 41.2 km. Opened
+2012, latest extension May 2024. Eight-car sets, operated by RATP Dev under a 15 year
+contract from 2020. The two western legs join at Kit-Kat and run at a lower frequency than
+the trunk.
+
+1. Rod El Farag Corridor (Western terminus)
+2. Ring Road
+3. El-Qawmia
+4. El-Bohy
+5. Imbaba
+6. Sudan
+7. Cairo University (Interchange with Line 2)
+8. Boulak El Dakrour
+9. Gamat El Dowal
+10. Wadi El Nile
+11. Tawfikia
+12. Kit-Kat (Where the two western legs join)
+13. Safaa Hegazy
+14. Maspero
+15. Nasser (Interchange with Line 1)
+16. Attaba (Interchange with Line 2)
+17. Bab El Shaariya
+18. El-Geish
+19. Abdou Pasha
+20. Abbassiya
+21. Fair Zone
+22. Stadium EM
+23. Koleyet El-Banat
+24. Al-Ahram (Heliopolis)
+25. Haroun
+26. Heliopolis (Heliopolis)
+27. Alf Masken
+28. El Shams Club
+29. El Nozha
+30. Hesham Barakat
+31. Qubaa
+32. Omar Ibn El Khattab
+33. Haykestep
+34. Adly Mansour (Eastern terminus, interchange with the LRT)
+
+### 6.2 Interchanges
+
+Al-Shohadaa and Sadat join Lines 1 and 2. Nasser joins Lines 1 and 3. Attaba joins Lines 2
+and 3. Cairo University joins Lines 2 and 3 on the Giza side. Adly Mansour joins Line 3 to
+the light rail, which is the one place a job can leave the metro network entirely.
+
+An interchange is built as one building with one set of gates, not two stations that happen
+to be near each other, because the walk between platforms is part of the journey time and
+part of the fare.
+
+### 6.3 The fleet
+
+Four generations of stock are in service, and the game runs them as four different things you
+can see and ride.
+
+**Line 1, old stock, 5000 Series.** 140 three-car sets sets. No air conditioning, built on the Paris RER MS61 pattern, run as 46 nine-car trains plus two spare sets: 52 sets by Alsthom and ANF in 1980 and 1981, 42 more in 1989 assembled at SEMAF in Helwan, 30 by Mitsubishi, Kinki Sharyo and Toshiba in 1992, then 9 in 1998 and 7 in 2001.
+
+**Line 1, air-conditioned stock, 1000 Series.** 20 sets sets. Hyundai Rotem, nine cars a set, ordered in December 2013 for E£2.16bn, in service from 2015.
+
+**Line 2, 6000 Series.** original batch plus 4 sets sets. Kinki Sharyo and Toshiba, eight cars a set, delivered from 1996 through the extensions to 2005. Four more sets, 32 cars, ordered in 2010 for delivery in 2013. The size of the original batch is not published.
+
+**Line 3, 7000 Series.** 14 sets plus up to 32 sets. Kinki Sharyo and Toshiba, eight cars a set: seven sets for phase 1 and seven for phase 2. Then 32 sets, 256 cars, from Hyundai Rotem under the 2017 contract, of which 18 had been delivered by January 2022, plus 40 more trains ordered in 2022.
+
+### 6.4 Headways and the working day
+
+| | Line 1 | Line 2 | Line 3 |
+|---|---|---|---|
+| Peak | 2.5 to 4 min | 2.7 to 3 min | 4:30 min, 9:00 on the west legs |
+| Off-peak | not published | not published | 6:30 min, 13:00 on the west legs |
+| First trains | from 05:00 | from 05:00 | 05:15 and 05:20 |
+| Last trains | until 01:00 | until 01:00 | 23:29 to 23:55 |
+| End to end | not published | not published | 58 and 60 min |
+
+Trains in service, derived from the headways and the run times:
+
+- Line 1: about 38 nine-car trains at a 3.5 minute headway, plus spares.
+- Line 2: about 23 eight-car trains at a 3 minute headway, plus spares.
+- Line 3: about 26 eight-car trains on the trunk at a 4.5 minute headway, plus spares.
+- Spares: a 15 percent spare ratio, a planning assumption, not an operator figure.
+
+Three shifts: early 05:00 to 13:00, late 13:00 to 21:00, night 21:00 to 01:00. Sets rotate
+off at the end of a shift and the depot takes them: Line 1 at El Shohadaa and Helwan yards,
+Line 2 at Shubra and El Monib, Line 3 at Adly Mansour. A train never appears or vanishes
+mid-line in front of the player.
+
+Because the fleet is finite, a delay propagates down the line instead of being absorbed,
+exactly as it does in the real thing. A player who parks across a station entrance can watch
+a queue of trains build up behind the one they blocked.
+
+### 6.5 The timetable is data
+
+`data/metro/line1.json`, `line2.json` and `line3.json` hold the station order, the segment
+between each pair (length, curve, and whether it is underground, at grade or elevated), the
+headway by time band, the dwell time, and the first and last departure. The timetable is
+built from those files at load, so correcting a number is a data change, not a code change.
+
+`data/metro/fleet.json` holds the four stock types, their formation, their top speed and
+their acceleration, so a train that is late catches up at the rate its stock allows.
+
+### 6.6 Stations as places, built without photographs
+
+No photograph of a Cairo station ships in the game. Every station is geometry we build
+ourselves, from licensed reference.
+
+- **A reference register.** For each of the 89 stations, one to three licensed photographs
+  and a note of what is taken from each: platform width, canopy structure, entrance shape,
+  tile and paint colours, signage placement, stair and escalator layout, and the street
+  outside. Wikimedia Commons has a Cairo Metro stations category, and every file is checked
+  for its own licence before it enters the register. The register lives in
+  `data/metro/reference.json`, and the photographs stay in the repo as evidence, never in the
+  APK.
+- **A station kit.** About a dozen parametric parts: entrance canopy, ticket hall, stair and
+  escalator run, platform slab, canopy bay, column, bench, bin, information board, line
+  colour roundel, track bed, tunnel mouth. A station is an arrangement of those parts sized
+  from its register entry, so El Marg and Sadat are the same kit and nothing like the same
+  place.
+- **Line colour does the navigation.** Each line has its own colour on the operator's network
+  map, and every roundel, board and entrance sign in the game uses it, so the player learns
+  the network from the street.
+- A station with no reference yet is flagged as unbuilt in the register rather than quietly
+  invented.
+
+### 6.7 What is not verified
+
+These are the holes in the metro data. Each is stated as an assumption in the game data or
+left as a range, and none of them is invented.
+
+- Line 1 headway: one source says 2.5 minutes, the same source also says 3.5 to 4 minutes, and
+  no operator page settles it. The game plans on 3.5 minutes at peak.
+- Line 2 off-peak headway: not published anywhere found. Assumed 6 minutes.
+- Line 1 and Line 2 end to end times: not published. Assumed 66 and 35 minutes, which makes
+  the derived train counts assumptions too.
+- Commercial speed: the 100 km/h figure is the top speed of the stock from a Wikipedia
+  infobox, not the operator, and not an average with stops. The timetable uses about 40 km/h
+  average, an assumption for all three lines.
+- Line 2 original set count: only the eight-car formation and the 2010 order for four more
+  sets are published. The original batch size is unknown.
+- Line 3 length and station count: 41.2 km and 34 stations come from Wikipedia, not from the
+  operator.
+- Shift pattern: the operating window is published, the three shift split is our assumption.
+- Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses
+  its own banded fare, a game number, not a claim about the real tariff.
+
+Every source is listed in `docs/METRO.md`.
+
+## 7. How it all fits: the foundation
+
+Six systems could easily become six half-finished games. They are one system, and this is the
+single thing they hang off.
+
+**One core: the seeded city graph.** A single data structure of nodes and edges, generated
+from one seed and stored in the save. Nodes are junctions, station entrances, platforms, shop
+doors, home doors, petrol pumps, garage bays and loading zones. Edges are road lanes with a
+width and a direction, pedestrian paths, and metro track segments.
+
+- **Districts** are named regions of that graph with a profile attached: street widths, block
+  sizes, density, palette, and which stations sit inside them. A district is not a separate
+  scene file.
+- **The metro** is edges and nodes on the same graph: track edges with a length and a speed
+  limit, station nodes with a platform and a dwell time. The timetable is a second layer of
+  times over those nodes, so a train and a tuk-tuk are both agents constrained to the same
+  graph, and the fare and the travel time come from the same arithmetic the traffic uses.
+- **A job** is two nodes on the graph plus a cargo and a clock. Route cost is a path over the
+  graph, so the game can price a job by driving, by metro, or by both without a second
+  routing system.
+- **Vehicles** are physics bodies bound to road edges. **Progression** is reputation per
+  district region, so unlocking a district is unlocking part of the graph, and the map screen
+  is a drawing of the graph rather than a hand-made picture that can drift out of date.
+
+One seed, one graph, one save. Everything else hangs off it, and nothing gets a second copy
+of the map.
+
+**A district exists because of its line.** The station comes first, the street that feeds it
+comes second, the market or workshop cluster grows on that street, and the jobs and the cargo
+type come from what that cluster trades. That is why El Marg sells bulk produce and building
+material and Downtown sells documents and fragile stock, and why the district you unlock next
+is the one the metro reaches next.
+
+**A job can start at a station.** A two-leg job is written as pickup, metro leg, drop-off:
+drive to El Marg station, park, ride Line 1 to Nasser, walk the last 200 metres. The payout
+subtracts the fare, the clock keeps running through the ride, and the game only offers the
+job if the two legs together beat driving the whole way, so the metro is a real choice and
+not decoration.
+
+## 8. Jobs, money, progression
 
 **Order model**
 
@@ -189,7 +483,7 @@ wrecks and abandoned jobs. Reputation gates districts. Money gates vehicles and 
 minutes, so 8 real minutes per day. The day ends with a summary: deliveries, distance,
 earned, spent, reputation change.
 
-## 7. Staying offline
+## 9. Staying offline
 
 - No `INTERNET` permission in the Android manifest. The APK cannot open a socket even if
   someone adds code that tries.
@@ -200,7 +494,7 @@ earned, spent, reputation change.
   downloaded and does not change between sessions.
 - All art, audio and fonts ship inside the APK.
 
-## 8. Art and audio
+## 10. Art and audio
 
 **Look.** Stylized semi-realistic: real proportions, real light. Vehicles, buildings and
 people keep believable scale, silhouette and material response, and the streets read as
@@ -242,7 +536,7 @@ with an OFL Arabic font (Cairo or Noto Naskh Arabic), shaped by Godot's text ser
 district ambience, UI clicks, cargo rattle on hard hits, two radio loops. All CC0, all
 short, mono where positional, compressed for mobile.
 
-### 8.1 Asset sources and licences
+### 10.1 Asset sources and licences
 
 What we take, and from where:
 
@@ -265,7 +559,7 @@ Enforcement: `CREDITS.md` carries one line per asset (file or folder, source, au
 licence, URL, what was changed), and `scripts/check_assets.sh` fails the build when a file
 under `assets/` has no credits entry. Fictional shop names and no real brand marks.
 
-## 9. Tech stack and architecture
+## 11. Tech stack and architecture
 
 ```
 res://
@@ -299,7 +593,7 @@ option later.
 
 **Saves**: versioned JSON, `save_version` field, a migration function per version.
 
-## 10. Performance budgets
+## 12. Performance budgets
 
 | Metric | Budget |
 |---|---|
@@ -315,7 +609,7 @@ option later.
 Quality tiers (low, medium, high) change render scale, shadow distance, prop density,
 traffic count and texture size. Auto-detected on first run, changeable in settings.
 
-## 11. Testing and verification
+## 13. Testing and verification
 
 - **Headless suite** (`tests/run_tests.gd`, run with `godot --headless --script`): city
   generation determinism, road graph connectivity, payout math, save and load round trip,
@@ -327,24 +621,27 @@ traffic count and texture size. Auto-detected on first run, changeable in settin
 - **Device testing**: needs a real phone. Not available in the build environment, so
   device performance is measured by the owner and reported back into `docs/PERF.md`.
 
-## 12. The ten phases
+## 14. The ten phases
 
-Each phase ends with an APK you can install and play, and each phase is split into
-sub-phases that are individually testable. The full list with acceptance criteria is in
-`docs/PHASES.md`.
+Each phase ends with a build you can install and play, and each phase is split into
+sub-phases that build and run as they land. The build and test gate sits at the end of every
+phase, and each gate says what it checks. The full list is in `docs/PHASES.md`.
 
 1. Playable core: tuk-tuk, one district, one job loop, save.
 2. Three vehicles with distinct handling and cargo.
-3. City generator v2, six districts, streaming, minimap.
-4. Traffic and pedestrians.
-5. Economy, progression, upgrades, shifts.
-6. Art pass: models, lighting, day and night, weather.
-7. Audio pass.
-8. UI, onboarding, Arabic and English, settings, accessibility.
+3. The city and the metro on the map: seven districts, three lines, 89 stations, streaming,
+   the map screen.
+4. Traffic, people and the timetable: lane AI, crowds, trains running to the published
+   headways.
+5. Economy, fares and progression: jobs, two-leg metro orders, upgrades, reputation, saves.
+6. Art pass, including the stations and the trains: models, lighting, day and night, weather.
+7. Audio pass, including platform and train sound.
+8. UI, onboarding, Arabic and English, the metro map and journey planner, settings,
+   accessibility.
 9. Performance and device hardening.
 10. Polish, balance, QA, release build.
 
-## 13. Risks and open decisions
+## 15. Risks and open decisions
 
 - **Device performance is unmeasured until the owner installs a build.** Every budget above
   is a design target, not a measurement. Phase 9 exists to close that gap with real
@@ -353,10 +650,15 @@ sub-phases that are individually testable. The full list with acceptance criteri
   budget hurts, signs move to a baked atlas.
 - **Streaming stalls at speed.** The motorcycle at 85 km/h covers 23 m/s, so a 64 m chunk
   is 2.8 s away. The one-chunk-per-frame budget has to hold or the world pops.
+- **89 stations is a lot of geometry and a lot of reference work.** Phase 3 builds them
+  from a kit so station 89 costs an arrangement of parts, not a new building.
+- **The metro data has holes**, listed in section 6.7. The worst is the Line 1 headway, where
+  two sources disagree. The timetable is data, so correcting it later is a data change, but
+  the balance pass in phase 5 has to assume one of the two numbers.
 - **Scope.** Ten phases is a lot of game. The order is chosen so that stopping after any
   phase leaves something complete and playable rather than half of two systems.
 
-## 14. What runs where
+## 16. What runs where
 
 The build environment is a Linux container with one core and 2 GB of RAM. Godot 4.7.2,
 a JDK 17 and the Android SDK (build-tools 36, platform 36) are installed and the APK

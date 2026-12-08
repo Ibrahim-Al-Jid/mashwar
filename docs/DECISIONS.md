@@ -11,7 +11,7 @@ small, and full source access. GDScript rather than C# because it keeps the APK 
 .NET runtime and the build free of a second toolchain.
 
 Cost: Godot's mobile 3D performance is below Unity's on the same hardware. The art and
-scene budgets in docs/PLAN.md section 10 are set to live inside that.
+scene budgets in docs/PLAN.md section 12 are set to live inside that.
 
 ## D-002 Renderer: GL Compatibility
 
@@ -45,3 +45,62 @@ geometry. CREDITS.md is the register and the build checks it.
 
 Each sub-phase owns its files and talks through a named interface. This is what keeps a
 ten phase build from turning into one tangle.
+
+## D-008 The metro is a system, not scenery
+
+Lines 1, 2 and 3 are on the map with every station in order, and the player uses them: a job
+can be written as two legs, drive, ride, drive, with the fare deducted from the payout. The
+alternative was a decorative station or two. Rejected because a backdrop the job system
+ignores teaches the player the map is not real, and because the metro is the one thing in
+Cairo that makes a long run solvable without a microbus.
+
+Cost: phase 3 and phase 4 each grow by four sub-phases, and phase 5 grows by a fares
+sub-phase.
+
+## D-009 Metro numbers are sourced, and holes are stated as assumptions
+
+Every count, speed and headway in docs/METRO.md carries the page it came from. Where no
+source settles a number, the plan says so and states the assumption the game runs on rather
+than picking a plausible figure. The worst case is the Line 1 headway, where one source gives
+two different values.
+
+Cost: the timetable ships with known uncertainty, and phase 5 has to balance against one of
+two Line 1 headways. The timetable is data, so correcting it later is a data change.
+
+## D-010 Stations are built from licensed reference and our own geometry
+
+No photograph of a Cairo station ships in the game. Each station is assembled from a
+parametric kit sized by a reference register entry, and every reference photograph is licence
+checked before it enters the register. The photographs stay in the repo as evidence, never in
+the APK.
+
+Cost: 89 station files and a register to maintain, and the art pass carries two extra
+sub-phases.
+
+## D-011 The build and test gate sits at the phase boundary
+
+Sub-phases build and run as they land and the headless suite stays green, but the exported
+APK, the install and the play test happen once per phase, and the gate says what it checks.
+The earlier rule, an APK at the end of every sub-phase, produced more exports than the work
+needed and told the owner less.
+
+Cost: a broken sub-phase can survive to the end of its phase. Accepted because the headless
+suite still runs on every sub-phase.
+
+## D-012 One foundation: the seeded city graph
+
+Districts, the metro, jobs, vehicles, traffic and progression all hang off a single seeded
+graph of nodes and edges, stored in the save. The alternative, a scene per district with its
+own map and its own routing, would drift: the map screen, the traffic and the metro would
+each hold a copy of the world that could disagree with the others.
+
+Cost: the graph has to carry every kind of edge (road lanes, pedestrian paths, track
+segments) from phase 1, which is more work up front than a road graph alone.
+
+## D-013 Seven districts, unlocked in the order the metro reaches them
+
+El Marg and New El Marg join the six planned districts as one district with two stations, and
+the unlock order follows the line: Ain Shams, Matariya, El Marg, Shubra, Downtown, Heliopolis,
+Nasr City, at reputation 20, 30, 50, 70, 85 and 100.
+
+Cost: one more district to build and one more set of art to author.

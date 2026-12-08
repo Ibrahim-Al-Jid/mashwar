@@ -30,6 +30,38 @@ pipeline will draw from, not a claim that these files are already in the repo.
 
 ## Rules
 
-- No asset extracted from a commercial game, in any form. See docs/PLAN.md section 8.1.
+- No asset extracted from a commercial game, in any form. See docs/PLAN.md section 10.1.
 - No real brand marks, logos or real shop names. Shop names in this game are fictional.
 - Attribution for CC-BY and OFL material appears in the in-game credits screen and here.
+
+## Reference sources
+
+These are not assets. They are the pages the metro data, the fleet counts and the El Marg
+brief were read from, recorded so every number in `docs/METRO.md` can be traced back. Nothing
+from these pages is redistributed: station geometry is our own, built from licensed
+photographs, and the photographs themselves stay in the repo as evidence.
+
+| Source | URL | What it established |
+|---|---|---|
+| Cairo Metro, network overview | https://en.wikipedia.org/wiki/Cairo_Metro | lines, opening dates, operating hours, stock top speed |
+| Cairo Metro Line 1 | https://en.wikipedia.org/wiki/Cairo_Metro_Line_1 | station order, length, 1987 opening, 1999 extension |
+| Cairo Metro Line 2 | https://en.wikipedia.org/wiki/Cairo_Metro_Line_2 | station order, 21.6 km, tunnel sections, first Nile tunnel |
+| Cairo Metro Line 3 | https://en.wikipedia.org/wiki/Cairo_Metro_Line_3 | station order, 41.2 km, 34 stations, 2024 extension |
+| Line 3 operator travel guide, RATP Dev Cairo | https://www.mobilitycairo.com/en/travel-information/travel-guide | peak and off-peak headways, first and last trains, 58 and 60 minute trips |
+| Cairo Metro 5000 Series, SOCIMI archive | https://www.socimi.it/cairo-metro-5000-series/ | 140 three-car sets, 46 nine-car trains, batch sizes and builders |
+| Cairo Metro 6000 Series, SOCIMI archive | https://www.socimi.it/cairo-metro-6000-series/ | eight-car formation, Kinki Sharyo and Toshiba |
+| Alstom, 2007 renovation contract in Egypt | https://www.alstom.com/press-releases-news/2007/4/Alstom-wins-renovation-contract-in-Egypt-20070410 | 156 cars, 1980 |
+| Toshiba, 2010 Cairo Metro order | https://www.global.toshiba/ww/news/corporate/2010/08/pr1801.html | 11 sets, 88 cars, split between Lines 2 and 3 |
+| Railway Gazette, Hyundai Rotem cars for Line 1 | https://www.railwaygazette.com/urban/2013/01/26/hyundai-rotem-cars-ordered-for-cairo-line-1/ | 20 nine-car air-conditioned sets |
+| The National, 2022 Hyundai Rotem deal | https://www.thenationalnews.com/business/2022/08/24/egypt-signs-656m-deal-with-hyundai-rotem-for-new-cairo-metro-trains/ | 40 further trains |
+| Egypt State Information Service | http://www.nat.gov.eg/NewsDetails.aspx?id=1129 | 18 of 32 Line 3 sets delivered, 20 new Line 1 trains |
+| El Marg | https://en.wikipedia.org/wiki/El_Marg | population 798,646 at the 2017 census |
+| المرج, Arabic Wikipedia | https://arz.wikipedia.org/wiki/المرج_(حى) | the district is known for growing palms |
+| El Marg local page | https://el-marg.blogspot.com/p/blog-page_5.html | palms and smallholdings, in Arabic |
+| Wikimedia Commons, Cairo Metro stations | https://commons.wikimedia.org/wiki/Category:Cairo_Metro_stations | reference photographs for station geometry, licence checked file by file |
+
+## Station reference photographs
+
+Station geometry is built from licensed photographs listed in `data/metro/reference.json`.
+Each file is checked for its own licence before it enters the register, credited here with its
+author and licence, and never shipped inside the APK.

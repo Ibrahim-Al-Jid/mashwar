@@ -10,7 +10,8 @@ Cairo districts, take customer orders and get them delivered.
 | | |
 |---|---|
 | Plan | [docs/PLAN.md](docs/PLAN.md) |
-| Ten phases and sub-phases | [docs/PHASES.md](docs/PHASES.md) |
+| Ten phases, sub-phases and the gate at each phase end | [docs/PHASES.md](docs/PHASES.md) |
+| Metro data, sources and what is not verified | [docs/METRO.md](docs/METRO.md) |
 | Build and toolchain | [docs/BUILD.md](docs/BUILD.md) |
 | Decisions and reasons | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | Asset licences | [CREDITS.md](CREDITS.md) |
@@ -18,12 +19,15 @@ Cairo districts, take customer orders and get them delivered.
 ## Status
 
 Plan stage. This repo holds the plan and nothing else: no game code has been written yet,
-by design. `docs/PHASES.md` is the checklist that starts moving once the owner says go.
+by design. The plan covers seven districts and the Cairo Metro as a working system, and
+`docs/METRO.md` records the metro data with its sources and the numbers that could not be
+verified. `docs/PHASES.md` is the checklist that starts moving once the owner says go.
 
 ## What is in here
 
 - `docs/PLAN.md`: the design and engineering plan.
-- `docs/PHASES.md`: ten phases, their sub-phases, what each one ships.
+- `docs/PHASES.md`: ten phases, their sub-phases, what each one ships, and what the gate at the end of each phase tests.
+- `docs/METRO.md`: the three metro lines station by station, the fleet, the headways, and every number with its source or its stated assumption.
 - `docs/BUILD.md`: the toolchain, installed and verified, with the commands that produce an APK.
 - `docs/DECISIONS.md`: every call made, with the reason.
 - `CREDITS.md`: asset licence register and the rules the pipeline follows.

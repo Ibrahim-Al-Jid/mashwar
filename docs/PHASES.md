@@ -6,7 +6,8 @@ Rules for every sub-phase:
 - It owns its files. A sub-phase does not reach into another module's files; it talks
   through a small, named interface (a signal, a plain data object, or a single public
   function). The module boundary is listed for each one.
-- It ends with the headless suite green and an APK that installs.
+- It builds and runs as it lands, and the headless suite stays green. The exported APK, the
+  install and the play test happen once per phase, at the gate below the sub-phase list.
 
 Status key: `[x]` done, `[~]` in progress, `[ ]` not started. This file is the single
 source of truth for progress; the repo history is the record of how it got there.
@@ -17,6 +18,8 @@ source of truth for progress; the repo history is the record of how it got there
 
 Goal: a build you can install, drive a tuk-tuk through one Ain Shams block-out, take an
 order, deliver it, and find the money still there when you reopen the game.
+
+**Gate (end of phase).** A signed APK installs on your phone. The headless suite is green. A ten minute session accepts, picks up, delivers, and survives the app being killed. The manifest dump shows no permissions.
 
 - [ ] **1.1 Project skeleton and build pipeline.** Deliverable: a Godot project that
   exports a signed APK from a one-line script, with the Android manifest carrying no
@@ -50,6 +53,8 @@ order, deliver it, and find the money still there when you reopen the game.
 
 Goal: the same job feels like three different games.
 
+**Gate (end of phase).** One job driven end to end in all three vehicles. 0 to 40 times and braking distances within 10 percent of the spec table. The microbus refuses a 3.5 m alley. The same crash costs three different amounts. APK installs.
+
 - [ ] **2.1 Vehicle spec resource and garage selection.** Deliverable: specs live in data,
   the player can switch vehicles between jobs. Owns: `data/vehicle_specs.json`,
   `scripts/vehicles/vehicle_spec.gd`, `scripts/ui/garage.gd`. Done when: switching vehicles
@@ -70,18 +75,19 @@ Goal: the same job feels like three different games.
   condition, repair cost preview. Owns: `scripts/ui/hud.gd`, `scripts/core/balance.gd`.
   Done when: a wrecked vehicle visibly costs more to run than a clean one.
 
-## Phase 3 — City generator v2, six districts, streaming
+## Phase 3 — The city and the metro, on the map
 
-Goal: a city big enough to drive across, that holds its frame rate.
+Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
-- [ ] **3.1 District data and six districts.** Deliverable: six district files, each with
-  its own block sizes, street widths, density, palette and prop set. Owns:
+- [ ] **3.1 District data and seven districts.** Deliverable: seven district files, each with
+  its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
-  visually distinguishable from a screenshot.
-- [ ] **3.2 Road graph, lanes, one-ways, junctions.** Deliverable: a real graph with
-  widths, directions, lane offsets and junction records, queryable at runtime. Owns:
-  `scripts/world/road_graph.gd`. Done when: a connectivity test reaches 98 percent of nodes
-  from the garage, and one-ways are respected by routing.
+  visually distinguishable from a screenshot and lists the right stations.
+- [ ] **3.2 Road graph, lanes, one-ways, junctions.** Deliverable: a real graph with widths,
+  directions, lane offsets and junction records, queryable at runtime and used by routing,
+  traffic and metro access alike. Owns: `scripts/world/road_graph.gd`. Done when: a
+  connectivity test reaches 98 percent of nodes from the garage, and one-ways are respected
+  by routing.
 - [ ] **3.3 Block and lot subdivision, archetypes, landmarks.** Deliverable: buildings that
   look like a Cairo block, with markets, workshops, petrol stations, mosques and plazas as
   landmarks. Owns: `scripts/world/lot_builder.gd`,
@@ -91,45 +97,70 @@ Goal: a city big enough to drive across, that holds its frame rate.
   ring, a blockout ring, and a 4 ms build budget. Owns: `scripts/world/chunk.gd`,
   `scripts/world/chunk_manager.gd`. Done when: driving at top speed for two minutes never
   shows a hole and never exceeds the frame budget.
-- [ ] **3.5 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
-  AC units, water tanks, crates, palms. Owns: `scripts/world/dressing.gd`,
-  `data/shop_names.json`. Done when: signs render shaped Arabic at 40 visible maximum.
-- [ ] **3.6 Minimap and map screen from generated data.** Deliverable: a minimap that is
-  drawn from the road graph, not hand-authored. Owns: `scripts/ui/map_screen.gd`. Done
-  when: the map matches the streets the player drives.
+- [ ] **3.5 The metro alignment.** Deliverable: all three lines laid on the world in line
+  order, from `docs/METRO.md`, with each segment marked underground, at grade or elevated.
+  Owns: `data/metro/line1.json`, `line2.json`, `line3.json`,
+  `scripts/world/metro_alignment.gd`. Done when: the alignment matches the station order and
+  the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are visible as
+  such.
+- [ ] **3.6 Stations, entrances and interchanges.** Deliverable: 89 stations as places, with
+  entrances on the right street, platforms, and the five interchange stations built as one
+  building each. Owns: `data/metro/stations/*.json`, `scripts/world/station_builder.gd`.
+  Done when: every station has an entrance reachable from the road graph and every
+  interchange lets a player walk between platforms without leaving the building.
+- [ ] **3.7 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
+  AC units, water tanks, crates, palms, and metro signage in the operator line colours. Owns:
+  `scripts/world/dressing.gd`, `data/shop_names.json`. Done when: signs render shaped Arabic
+  at 40 visible maximum.
+- [ ] **3.8 Map screen from generated data.** Deliverable: one map drawn from the road graph
+  and the metro data, not hand-authored. Owns: `scripts/ui/map_screen.gd`. Done when: the map
+  matches the streets the player drives and lists all 89 stations in line order.
 
-## Phase 4 — Traffic and pedestrians
+**Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance.
 
-Goal: the city is alive and the traffic is an obstacle worth learning.
+## Phase 4 — Traffic, people and the timetable
 
-- [ ] **4.1 Lane following and car following.** Deliverable: cars that drive the graph,
-  keep gaps and brake for leaders. Owns: `scripts/agents/traffic_agent.gd`. Done when: 30
-  cars run for five minutes with no deadlock and no pile-up.
-- [ ] **4.2 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle
-  at major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car
-  crosses a red light in a 10 minute simulation.
-- [ ] **4.3 Pedestrians.** Deliverable: people on sidewalks, crossing at marked points.
-  Owns: `scripts/agents/pedestrian.gd`. Done when: 60 pedestrians run without leaving the
-  pavement except to cross.
-- [ ] **4.4 Honks, near misses, collision consequences.** Deliverable: audio and reputation
-  reactions to how you drive. Owns: `scripts/agents/traffic_reactions.gd`. Done when: a
-  near miss and a hit produce different, visible consequences.
-- [ ] **4.5 Spawn and despawn budget.** Deliverable: agents only exist inside the detail
-  ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done when: the agent
-  count stays inside budget for a full shift at top speed.
-- [ ] **4.6 Density by district and hour.** Deliverable: rush hour, quiet afternoons, busy
-  markets. Owns: `data/districts/*.json`, `scripts/agents/density_curve.gd`. Done when:
-  the same street feels different at 08:00 and at 15:00.
+Goal: the city moves, and the trains run to a real timetable rather than on a loop.
 
-## Phase 5 — Economy, progression, shifts
+- [ ] **4.1 Lane following and car following.** Deliverable: cars that drive the graph, keep
+  gaps and brake for leaders. Owns: `scripts/agents/traffic_agent.gd`. Done when: 30 cars run
+  for ten minutes with no deadlock and no pile-up.
+- [ ] **4.2 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
+  major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
+  red light in a 10 minute simulation.
+- [ ] **4.3 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
+  marked points, and a crowd that swells at a station entrance when a train is due. Owns:
+  `scripts/agents/pedestrian.gd`, `scripts/agents/station_crowd.gd`. Done when: 60
+  pedestrians run without leaving the pavement except to cross, and a crowd peaks within the
+  minute before a scheduled arrival.
+- [ ] **4.4 The metro timetable.** Deliverable: services per line, headway by time of day,
+  dwell times, first and last trains, and the two western legs of Line 3 at half the trunk
+  frequency. Owns: `scripts/metro/timetable.gd`, `data/metro/*.json`. Done when: the
+  timetable reproduces the headways in `docs/METRO.md` for a full in-game day.
+- [ ] **4.5 Trains on the alignment.** Deliverable: trains that move, stop, load and unload,
+  in the 9-car and 8-car formations of each line, with no overtaking. Owns:
+  `scripts/metro/train_agent.gd`, `scripts/metro/depot.gd`. Done when: a train cannot catch
+  the one ahead, and a blocked train delays the queue behind it.
+- [ ] **4.6 Honks, near misses, collision consequences.** Deliverable: audio and reputation
+  reactions to how you drive. Owns: `scripts/agents/traffic_reactions.gd`. Done when: a near
+  miss and a hit produce different, visible consequences.
+- [ ] **4.7 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
+  inside the detail ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done
+  when: the agent count stays inside budget for a full shift at top speed.
 
-Goal: a reason to keep driving past the first hour.
+**Gate (end of phase).** A full in-game day watched on all three lines: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
+
+## Phase 5 — Economy, fares and progression
+
+Goal: a reason to keep driving past the first hour, with the metro as a route you pay for.
 
 - [ ] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
-  drop, orders that fit or do not fit a given vehicle. Owns: `scripts/jobs/job_system.gd`,
-  `data/cargo.json`. Done when: 500 generated jobs contain no impossible order.
-- [ ] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned
-  so an hour of clean driving pays for a repair and a tank. Owns:
+  drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
+  metro, drop-off. Owns: `scripts/jobs/job_system.gd`, `data/cargo.json`. Done when: 500
+  generated jobs contain no impossible order and every two-leg order is cheaper than driving
+  it in one leg.
+- [ ] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
+  an hour of clean driving pays for a repair and a tank. Owns:
   `scripts/core/balance.gd`, `docs/BALANCE.md`. Done when: a scripted one hour simulation
   lands inside the target earnings band.
 - [ ] **5.3 Fuel, refuel, repairs, health.** Deliverable: petrol stations, refuelling, a
@@ -138,17 +169,27 @@ Goal: a reason to keep driving past the first hour.
 - [ ] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
   `data/upgrades.json`. Done when: an upgrade measurably changes the driving numbers.
-- [ ] **5.5 Reputation and district unlocks.** Deliverable: per-district reputation, gates,
-  and the shift structure with an end of day summary. Owns:
-  `scripts/core/reputation.gd`, `scripts/ui/summary.gd`. Done when: reputation moves in both
-  directions and gates actually block.
-- [ ] **5.6 Save v2 with migration and stats.** Deliverable: versioned save, migration from
-  v1, lifetime stats screen. Owns: `scripts/core/save_system.gd`. Done when: a v1 save loads
-  into v2 with money and reputation intact.
+- [ ] **5.5 Metro card, fares and two-leg jobs.** Deliverable: a banded fare that comes out of
+  the payout, parking at the station, and the journey planner the player sees when a job has
+  two legs. Owns: `scripts/metro/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a
+  two-leg job completes, pays correctly with the fare deducted, and the clock keeps running
+  through the ride.
+- [ ] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
+  gates in the order the metro reaches each district, and the shift structure with an end of
+  day summary. Owns: `scripts/core/reputation.gd`, `scripts/ui/summary.gd`. Done when:
+  reputation moves in both directions and gates actually block.
+- [ ] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money,
+  reputation and the metro card, migration from v1, lifetime stats screen. Owns:
+  `scripts/core/save_system.gd`. Done when: a v1 save loads into v2 with money, reputation
+  and the metro card intact.
+
+**Gate (end of phase).** A scripted hour of clean driving lands inside the earnings band. A two-leg job that uses the metro completes and pays correctly, fare deducted. Running dry and recovering works. A version 1 save loads into version 2 with money and reputation intact.
 
 ## Phase 6 — Art pass
 
 Goal: it looks like a place, not a block-out.
+
+**Gate (end of phase).** A screenshot set of all seven districts and all three station types. The frame budget still held. The credits check fails the build when an entry is planted missing.
 
 - [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -162,12 +203,19 @@ Goal: it looks like a place, not a block-out.
   and microbus, and people with animation. Owns: `assets/models/vehicles/`,
   `assets/models/characters/`. Done when: the three vehicles read at a glance and the
   wheels sit on the ground at every suspension travel.
-- [ ] **6.4 Lighting.** Deliverable: sun, ambient, baked AO, fog, and a day and night cycle
+- [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
+  station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
+  `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
+  register entry and no photograph ships in the APK.
+- [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
+  the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
+  `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
+- [ ] **6.6 Lighting.** Deliverable: sun, ambient, baked AO, fog, and a day and night cycle
   with emissive signs at night. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`. Done
   when: noon and 22:00 look like different games and both hold the frame budget.
-- [ ] **6.5 Weather.** Deliverable: dust haze and rain with wet road response. Owns:
+- [ ] **6.7 Weather.** Deliverable: dust haze and rain with wet road response. Owns:
   `scripts/world/weather.gd`. Done when: rain changes handling and looks wet.
-- [ ] **6.6 Consistency pass.** Deliverable: one palette, one material set, screenshot set
+- [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.
 
@@ -175,19 +223,25 @@ Goal: it looks like a place, not a block-out.
 
 Goal: the phone tells you what the vehicle is doing without looking.
 
+**Gate (end of phase).** Every vehicle, station and action has a sound. No clipping on phone speakers. The audio bus costs under 2 ms in the profiler. Announcements and platform ambience are distinguishable with the screen off.
+
 - [ ] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
   skid, horn, one set per vehicle. Owns: `assets/audio/vehicles/`,
   `scripts/core/vehicle_audio.gd`. Done when: you can hear the load on the engine.
 - [ ] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and
   crowd. Owns: `assets/audio/ambience/`, `scripts/core/ambience.gd`. Done when: districts
   sound different.
-- [ ] **7.3 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout,
+- [ ] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving
+  and leaving, doors, and the announcement chime. Owns: `assets/audio/metro/`,
+  `scripts/metro/train_audio.gd`. Done when: a train can be heard approaching before it is
+  visible.
+- [ ] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout,
   error, menu. Owns: `assets/audio/ui/`, `scripts/ui/ui_audio.gd`. Done when: every action
   has a sound and none are fatiguing.
-- [ ] **7.4 Radio and music.** Deliverable: two in-game radio loops with a simple tuning
+- [ ] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning
   UI. Owns: `assets/audio/radio/`, `scripts/ui/radio.gd`. Done when: radio is optional,
   cheap and does not fight the engine.
-- [ ] **7.5 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
+- [ ] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
   compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/AUDIO.md`. Done when:
   no clipping on phone speakers and the audio bus costs under 2 ms.
 
@@ -195,26 +249,34 @@ Goal: the phone tells you what the vehicle is doing without looking.
 
 Goal: a stranger can install it and know what to do without being told.
 
+**Gate (end of phase).** A fresh install completes the guided first delivery with no help. Arabic layout mirrored correctly with no clipped strings. The whole game played on a gamepad. The journey planner sends a two-leg job by the route the player would take.
+
 - [ ] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
   summary, settings. Owns: `scripts/ui/`. Done when: every screen is reachable and
   back-navigable.
 - [ ] **8.2 First shift onboarding.** Deliverable: a short guided first delivery. Owns:
   `scripts/ui/onboarding.gd`. Done when: a new save completes the first job with no help.
-- [ ] **8.3 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
+- [ ] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line
+  data, with the interchange and the fare shown for a chosen route. Owns:
+  `scripts/ui/metro_map.gd`, `scripts/ui/journey_planner.gd`. Done when: the planner sends a
+  two-leg job by the route the player would take.
+- [ ] **8.4 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
   switch at runtime. Owns: `data/locale/*.csv`, `scripts/ui/locale.gd`. Done when: no string
   is cut off in Arabic and the HUD mirrors correctly.
-- [ ] **8.4 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
+- [ ] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
   sensitivity, invert, vibration. Owns: `scripts/ui/settings.gd`. Done when: a gamepad plays
   the whole game.
-- [ ] **8.5 Accessibility.** Deliverable: font scale, colourblind-safe markers, haptics
+- [ ] **8.6 Accessibility.** Deliverable: font scale, colourblind-safe markers, haptics
   toggle, reduced motion. Owns: `scripts/ui/a11y.gd`. Done when: the game is playable with
   sound off and with large text.
-- [ ] **8.6 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
+- [ ] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
   credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
 
 ## Phase 9 — Performance and device hardening
 
 Goal: it runs on the phone it will actually be installed on.
+
+**Gate (end of phase).** Measured on your phone and written into the repo: frame time in a busy station, cold start to menu, APK size, memory ceiling, a 20 minute session with no thermal throttle, and the offline audit reproduced from the built APK.
 
 - [ ] **9.1 Profiling harness.** Deliverable: an on-screen profiler and a recorded metrics
   file per device. Owns: `scripts/debug/profiler.gd`, `docs/PERF.md`. Done when: frame time,
@@ -238,6 +300,8 @@ Goal: it runs on the phone it will actually be installed on.
 ## Phase 10 — Polish, balance, release
 
 Goal: v1.0.
+
+**Gate (end of phase).** The release candidate signed, installed over the previous build, played for a session by you, and shipped with a changelog and a licence register that passes the check.
 
 - [ ] **10.1 Balance rounds.** Deliverable: three tuned playtest passes with recorded
   numbers. Owns: `docs/BALANCE.md`. Done when: earnings per hour land in the target band for
