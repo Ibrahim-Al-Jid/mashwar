@@ -1,20 +1,37 @@
 extends Node3D
-## Application root. Phase 1: generate the district, spawn the tuk-tuk at the garage, drive.
+## Application root: generate the district, spawn the tuk-tuk, offer jobs, deliver them,
+## and keep the money and the job in a save file that survives the app being killed.
 
 const VERSION := "0.1.0"
 const SPEC_PATH := "res://data/districts/ain_shams.json"
 const VEHICLE_ID := "tuk_tuk"
 const DEFAULT_SEED := 1234567
+const PICKUP_COLOUR := Color(0.95, 0.60, 0.12)
+const DROP_COLOUR := Color(0.20, 0.70, 0.72)
 
 var city: Dictionary = {}
 var view: CityView
 var vehicle: Vehicle
 var camera: ChaseCamera
-
-var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
-var _hud: Label
+var state := GameState.new()
+var jobs := JobSystem.new()
+var pause_menu: PauseMenu
+var touch: TouchControls
+var hud: Hud
+var _markers: Node3D
+var _pickup_marker: MeshInstance3D
+var _drop_marker: MeshInstance3D
+var _hold := 0.0
+var _auto_path := PackedInt64Array()
+var _auto_index := 0
+var _auto_target := Vector2.INF
+var _auto_replan := 0.0
+var _unstuck := 0.0
+var _autoplay := OS.has_environment("MASHWAR_AUTOPLAY")
+var _autoplay_press := false
+var _interact_was_down := false
 var _spawn_position := Vector3.ZERO
-var _spawn_heading := 0.0
+var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 
 
 func _ready() -> void:
@@ -23,7 +40,12 @@ func _ready() -> void:
 	if spec.is_empty():
 		push_error("no district spec; nothing to show")
 		return
-	city = CityGenerator.generate(spec, DEFAULT_SEED)
+	var saved := SaveSystem.load_game()
+	if not saved.is_empty():
+		state.from_dict(saved.get("state", {}))
+	else:
+		state.city_seed = DEFAULT_SEED
+	city = CityGenerator.generate(spec, state.city_seed)
 	var graph: CityGraph = city["graph"]
 	print("[mashwar] district %s: %d nodes, %d edges, %d blocks, %d shops, %d homes, fingerprint %s" % [
 		spec["id"], graph.nodes.size(), graph.edges.size(), city["blocks"].size(),
@@ -36,7 +58,40 @@ func _ready() -> void:
 	view.build(city)
 	_spawn_vehicle()
 	_build_camera()
-	_build_hud()
+	_build_markers()
+	hud = Hud.new()
+	hud.name = "HUD"
+	add_child(hud)
+	_start_jobs(saved)
+	_build_pause_menu()
+	_build_touch_controls()
+	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
+		pause_menu.open()
+	if saved.is_empty():
+		jobs.offer()
+		_save_now()
+	else:
+		print("[mashwar] resumed save: EGP %d, %d deliveries, job %s" % [int(state.money), state.deliveries, jobs.state_name()])
+
+
+func _start_jobs(saved: Dictionary) -> void:
+	jobs.name = "Jobs"
+	add_child(jobs)
+	jobs.setup(city, state.city_seed)
+	jobs.offered.connect(_on_job_offered)
+	jobs.accepted.connect(_on_job_state_changed)
+	jobs.loaded.connect(_on_job_state_changed)
+	jobs.delivered.connect(_on_job_delivered)
+	jobs.expired.connect(_on_job_expired)
+	if not saved.is_empty():
+		jobs.restore(saved.get("job", {}), int(saved.get("job_state", 0)), float(saved.get("job_accepted_at", -1.0)), float(saved.get("clock", 0.0)))
+		var vehicle_data: Dictionary = saved.get("vehicle", {})
+		var pos: Array = vehicle_data.get("pos", [])
+		if pos.size() == 3:
+			vehicle.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
+		if jobs.current == null:
+			jobs.offer()
 
 
 func _build_environment() -> void:
@@ -68,7 +123,6 @@ func _spawn_vehicle() -> void:
 	add_child(vehicle)
 	var spawn: Vector2 = city["spawn"]
 	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
-	_spawn_heading = 0.0
 	vehicle.position = _spawn_position
 	vehicle.collided.connect(_on_vehicle_collided)
 
@@ -82,29 +136,73 @@ func _build_camera() -> void:
 	camera.follow(vehicle)
 
 
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "HUD"
-	add_child(layer)
-	_hud = Label.new()
-	_hud.name = "Info"
-	_hud.position = Vector2(24, 18)
-	_hud.add_theme_font_size_override("font_size", 22)
-	layer.add_child(_hud)
-	var hint := Label.new()
-	hint.name = "Hint"
-	hint.text = "W or up to drive, S or down to reverse, A and D to steer, space to brake, R to reset"
-	hint.position = Vector2(24, 52)
-	hint.add_theme_color_override("font_color", Color(0.85, 0.83, 0.78))
-	layer.add_child(hint)
+func _build_markers() -> void:
+	_markers = Node3D.new()
+	_markers.name = "JobMarkers"
+	add_child(_markers)
+	_pickup_marker = _make_marker(PICKUP_COLOUR)
+	_drop_marker = _make_marker(DROP_COLOUR)
+	_pickup_marker.visible = false
+	_drop_marker.visible = false
 
 
-func _physics_process(_delta: float) -> void:
-	if vehicle == null:
+func _make_marker(colour: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.4, 22.0, 1.4)
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = colour
+	material.emission_enabled = true
+	material.emission = colour
+	material.emission_energy_multiplier = 0.6
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	instance.material_override = material
+	_markers.add_child(instance)
+	return instance
+
+
+func _build_touch_controls() -> void:
+	touch = TouchControls.new()
+	touch.name = "TouchControls"
+	add_child(touch)
+	if touch.visible:
+		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 96.0)
+
+
+func _build_pause_menu() -> void:
+	pause_menu = PauseMenu.new()
+	pause_menu.name = "PauseMenu"
+	add_child(pause_menu)
+	pause_menu.save_and_quit.connect(_on_save_and_quit)
+
+
+func _physics_process(delta: float) -> void:
+	if vehicle == null or jobs.graph == null:
+		return
+	if _autoplay:
+		_autoplay_step()
+	_drive_input(delta)
+	jobs.tick(delta)
+	_interact(delta)
+	_update_markers()
+	_update_hud()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			if pause_menu.visible:
+				pause_menu.close()
+			else:
+				pause_menu.open()
+
+
+func _drive_input(delta: float) -> void:
+	if _autodrive:
+		_autodrive_input(delta)
 		return
 	var throttle := 0.0
-	if _autodrive:
-		throttle = 1.0
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		throttle += 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
@@ -114,18 +212,209 @@ func _physics_process(_delta: float) -> void:
 		steer += 1.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		steer -= 1.0
-	vehicle.set_input(throttle, steer, Input.is_key_pressed(KEY_SPACE))
+	var braking := Input.is_key_pressed(KEY_SPACE)
+	if touch != null and touch.visible:
+		throttle += touch.throttle
+		steer += touch.steer
+		braking = braking or touch.braking
+	vehicle.set_input(throttle, steer, braking)
 	if Input.is_key_pressed(KEY_R):
 		_reset_vehicle()
-	if _hud != null:
-		_hud.text = "%s  %d km/h" % [city["spec"]["name"], int(round(vehicle.speed_kmh()))]
+
+
+## A test-only driver: it follows the city graph to the job marker so the smoke run
+## exercises a whole delivery without a person at the controls.
+func _autodrive_input(delta: float) -> void:
+	var pos := Vector2(vehicle.position.x, vehicle.position.z)
+	if _unstuck > 0.0:
+		_unstuck -= delta
+		vehicle.set_input(-1.0, 0.7, false)
+		return
+	var target := Vector2.INF
+	if jobs.state == JobSystem.State.ACCEPTED:
+		target = jobs.pickup_position()
+	elif jobs.state == JobSystem.State.LOADED:
+		target = jobs.drop_position()
+	if target == Vector2.INF:
+		vehicle.set_input(0.0, 0.0, true)
+		return
+	var graph: CityGraph = jobs.graph
+	_auto_replan -= delta
+	if _auto_replan <= 0.0 or _auto_path.is_empty() or target != _auto_target:
+		_auto_target = target
+		_auto_replan = 1.5
+		var from_id := graph.nearest_node(pos)
+		var to_id := graph.nearest_node(target)
+		_auto_path = graph.path(from_id, to_id)
+		_auto_index = 1 if _auto_path.size() > 1 else 0
+	while _auto_index < _auto_path.size() - 1:
+		var waypoint: Vector2 = graph.node_pos(int(_auto_path[_auto_index]))
+		if pos.distance_to(waypoint) < 9.0:
+			_auto_index += 1
+		else:
+			break
+	var aim := target
+	if _auto_index < _auto_path.size():
+		aim = graph.node_pos(int(_auto_path[_auto_index]))
+	if pos.distance_to(target) < 14.0:
+		aim = target
+	var to_target := aim - pos
+	var desired_yaw := atan2(-to_target.x, -to_target.y)
+	var diff := wrapf(desired_yaw - vehicle.rotation.y, -PI, PI)
+	var steer := clampf(-diff * 2.2, -1.0, 1.0)
+	var throttle := 0.4 if absf(diff) > 0.5 else 1.0
+	if pos.distance_to(target) < 5.0:
+		throttle = 0.0
+	vehicle.set_input(throttle, steer, false)
+	if Input.is_key_pressed(KEY_R):
+		_reset_vehicle()
+
+
+## A test-only walkthrough of one delivery on the real scene: accept, park on the pickup
+## marker, hold the key, park on the drop marker, hold again. It proves the scene wiring
+## (ranges, hold timer, payment, save) without a person at the controls.
+func _autoplay_step() -> void:
+	if jobs.state == JobSystem.State.OFFERED:
+		jobs.accept()
+		_autoplay_press = false
+		return
+	if jobs.state == JobSystem.State.ACCEPTED:
+		var target := jobs.pickup_position()
+		if Vector2(vehicle.position.x, vehicle.position.z).distance_to(target) > 2.0:
+			vehicle.position = Vector3(target.x, 0.05, target.y)
+			_autoplay_press = false
+		else:
+			_autoplay_press = true
+		return
+	if jobs.state == JobSystem.State.LOADED:
+		var target := jobs.drop_position()
+		if Vector2(vehicle.position.x, vehicle.position.z).distance_to(target) > 2.0:
+			vehicle.position = Vector3(target.x, 0.05, target.y)
+			_autoplay_press = false
+		else:
+			_autoplay_press = true
+
+
+func _interact(delta: float) -> void:
+	var down := Input.is_key_pressed(KEY_E) or _autodrive or _autoplay_press or (touch != null and touch.visible and touch.interact)
+	var pos := Vector2(vehicle.position.x, vehicle.position.z)
+
+	if down and not _interact_was_down and jobs.state == JobSystem.State.OFFERED:
+		jobs.accept()
+	_interact_was_down = down
+
+	var holding := false
+	if down:
+		if jobs.state == JobSystem.State.ACCEPTED and jobs.in_pickup_range(pos):
+			holding = true
+		elif jobs.state == JobSystem.State.LOADED and jobs.in_drop_range(pos):
+			holding = true
+	if holding:
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			if jobs.state == JobSystem.State.ACCEPTED:
+				jobs.load_cargo(pos)
+			elif jobs.state == JobSystem.State.LOADED:
+				jobs.deliver(pos, vehicle.spec)
+	else:
+		_hold = 0.0
+
+
+func _update_markers() -> void:
+	var show_pickup := jobs.state == JobSystem.State.ACCEPTED
+	var show_drop := jobs.state == JobSystem.State.LOADED
+	_pickup_marker.visible = show_pickup
+	_drop_marker.visible = show_drop
+	if show_pickup:
+		var p := jobs.pickup_position()
+		_pickup_marker.position = Vector3(p.x, 11.0, p.y)
+	if show_drop:
+		var d := jobs.drop_position()
+		_drop_marker.position = Vector3(d.x, 11.0, d.y)
+
+
+func _update_hud() -> void:
+	hud.set_info(city["spec"]["name"], int(round(vehicle.speed_kmh())), int(round(state.money)), state.deliveries)
+	var pos := Vector2(vehicle.position.x, vehicle.position.z)
+	match jobs.state:
+		JobSystem.State.OFFERED:
+			var job := jobs.current
+			hud.set_job("Job: %s, %d m, about EGP %d. E to accept." % [
+				job.cargo_name(), int(job.distance_m), int(Balance.quote(job.base_fee, job.distance_m, vehicle.spec, 0.0, 0.0)["net"])])
+		JobSystem.State.ACCEPTED:
+			hud.set_job("Collect %s at the orange marker, %d m away. %s" % [
+				jobs.current.cargo_name(), int(pos.distance_to(jobs.pickup_position())), _clock_text()])
+		JobSystem.State.LOADED:
+			hud.set_job("Deliver to the teal marker, %d m away. %s" % [
+				int(pos.distance_to(jobs.drop_position())), _clock_text()])
+		_:
+			hud.set_job("No job. E for another.")
+
+
+func _clock_text() -> String:
+	var left := jobs.time_left()
+	if left < 0.0:
+		return ""
+	return "%d:%02d left" % [int(left) / 60, int(left) % 60]
 
 
 func _reset_vehicle() -> void:
 	vehicle.position = _spawn_position
-	vehicle.rotation.y = _spawn_heading
+	vehicle.rotation.y = 0.0
 	vehicle.speed = 0.0
+
+
+func _save_now() -> void:
+	if vehicle == null:
+		return
+	var payload := {
+		"state": state.to_dict(),
+		"clock": jobs.clock,
+		"job": jobs.current.to_dict() if jobs.current != null else {},
+		"job_state": int(jobs.state),
+		"job_accepted_at": jobs.current.accepted_at if jobs.current != null else -1.0,
+		"vehicle": {"pos": [vehicle.position.x, vehicle.position.y, vehicle.position.z], "rot_y": vehicle.rotation.y},
+	}
+	SaveSystem.save_game(payload)
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST:
+			_save_now()
+
+
+func _on_save_and_quit() -> void:
+	_save_now()
+	get_tree().quit()
+
+
+func _on_job_state_changed(_job: Job) -> void:
+	_save_now()
+
+
+func _on_job_offered(job: Job) -> void:
+	print("[mashwar] job offered: %s, %.0f m, limit %.0f s" % [job.cargo_name(), job.distance_m, job.time_limit_s])
+
+
+func _on_job_delivered(job: Job, quote: Dictionary) -> void:
+	state.add_delivery(quote)
+	hud.toast("Delivered: +EGP %d" % int(round(float(quote["net"]))))
+	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
+		job.cargo_name(), float(quote["net"]), float(quote["base"]), float(quote["bonus"]), float(quote["fuel"])])
+	_save_now()
+	jobs.offer()
+
+
+func _on_job_expired(job: Job) -> void:
+	print("[mashwar] job expired: %s" % job.cargo_name())
+	_save_now()
+	jobs.offer()
 
 
 func _on_vehicle_collided(impact_speed: float) -> void:
 	print("[mashwar] impact at %.1f m/s" % impact_speed)
+	if _autodrive:
+		_unstuck = 1.2
+		_auto_replan = 0.0

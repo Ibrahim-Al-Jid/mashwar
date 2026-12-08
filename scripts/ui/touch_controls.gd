@@ -1,0 +1,110 @@
+class_name TouchControls
+extends CanvasLayer
+## On-screen controls for a phone: steer left and right on the left thumb, throttle, brake
+## and the action button on the right. Each button is a plain Control, so it takes touches
+## the same way the keyboard takes keys, and both feed the same vehicle input fields.
+
+const BUTTON_SIZE := Vector2(112, 112)
+
+var throttle := 0.0
+var steer := 0.0
+var braking := false
+var interact := false
+
+var _accelerate_down := false
+var _brake_down := false
+var _left_down := false
+var _right_down := false
+var _interact_down := false
+var _root: Control
+
+
+func _ready() -> void:
+	layer = 5
+	visible = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_environment("MASHWAR_FORCE_TOUCH")
+	if not visible:
+		return
+	_root = Control.new()
+	_root.name = "Root"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_add_button("SteerLeft", "<", Vector2(28, 0), Vector2(0, -150), Color(0.24, 0.26, 0.30), _on_left)
+	_add_button("SteerRight", ">", Vector2(28, 0), Vector2(0, -270), Color(0.24, 0.26, 0.30), _on_right)
+	_add_button("Accelerate", "GO", Vector2(-260, 0), Vector2(0, -150), Color(0.20, 0.62, 0.32), _on_accelerate)
+	_add_button("Brake", "STOP", Vector2(-260, 0), Vector2(0, -270), Color(0.72, 0.30, 0.24), _on_brake)
+	_add_button("Action", "E", Vector2(-150, 0), Vector2(0, -270), Color(0.80, 0.62, 0.16), _on_interact)
+	get_viewport().size_changed.connect(_place_all)
+
+
+func _add_button(node_name: String, label_text: String, from_left: Vector2, from_bottom: Vector2, colour: Color, on_press: Callable) -> void:
+	var button := Button.new()
+	button.set_meta("from_left", from_left)
+	button.set_meta("from_bottom", from_bottom)
+	button.name = node_name
+	button.text = label_text
+	button.custom_minimum_size = BUTTON_SIZE
+	button.size = BUTTON_SIZE
+	button.focus_mode = Control.FOCUS_NONE
+	button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(colour.r, colour.g, colour.b, 0.72)
+	style.set_corner_radius_all(18)
+	button.add_theme_stylebox_override("normal", style)
+	var pressed_style := style.duplicate() as StyleBoxFlat
+	pressed_style.bg_color = Color(colour.r, colour.g, colour.b, 1.0)
+	button.add_theme_stylebox_override("pressed", pressed_style)
+	button.add_theme_font_size_override("font_size", 28)
+	button.button_down.connect(on_press.bind(true))
+	button.button_up.connect(on_press.bind(false))
+	_root.add_child(button)
+	_place(button)
+
+
+func _place_all() -> void:
+	if _root == null:
+		return
+	for child in _root.get_children():
+		_place(child as Button)
+
+
+## Buttons sit a fixed distance from a screen corner, so they stay put whatever the
+## phone's aspect ratio is.
+func _place(button: Button) -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var from_left: Vector2 = button.get_meta("from_left")
+	var from_bottom: Vector2 = button.get_meta("from_bottom")
+	var x := from_left.x if from_left.x > 0.0 else screen.x + from_left.x
+	button.position = Vector2(x, screen.y + from_bottom.y)
+
+
+func _on_accelerate(down: bool) -> void:
+	_accelerate_down = down
+	_refresh()
+
+
+func _on_brake(down: bool) -> void:
+	_brake_down = down
+	_refresh()
+
+
+func _on_left(down: bool) -> void:
+	_left_down = down
+	_refresh()
+
+
+func _on_right(down: bool) -> void:
+	_right_down = down
+	_refresh()
+
+
+func _on_interact(down: bool) -> void:
+	_interact_down = down
+	_refresh()
+
+
+func _refresh() -> void:
+	throttle = (1.0 if _accelerate_down else 0.0) - (1.0 if _brake_down else 0.0)
+	steer = (1.0 if _right_down else 0.0) - (1.0 if _left_down else 0.0)
+	braking = _brake_down
+	interact = _interact_down
