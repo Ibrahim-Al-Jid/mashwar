@@ -28,6 +28,7 @@ var stalls := 0
 var steps := 0
 var step_seconds := STEP_SECONDS
 var last_counts := Vector2i(-1, -1)
+var junctions: JunctionController = null
 
 var _accum := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -53,6 +54,10 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 	target = ring_target
 	_traffic = life.get("traffic", {})
 	_pedestrian_cfg = life.get("pedestrians", {})
+	# The lights are their own controller so the cycle can be tested without a street.
+	junctions = JunctionController.new()
+	if not junctions.setup(graph, _traffic):
+		junctions = null
 	_rng.seed = seed_value + 4241
 	for kind in _traffic.get("kinds", []):
 		_kinds.append(kind)
@@ -217,6 +222,8 @@ func tick(delta: float, at_minutes: float) -> void:
 ## without a frame clock.
 func step(delta: float) -> void:
 	steps += 1
+	if junctions != null:
+		junctions.step(delta)
 	var safe := float(_traffic.get("safe_gap_m", 7.0))
 	var minimum := float(_traffic.get("min_gap_m", 3.0))
 	var hold := float(_traffic.get("junction_hold_m", 7.0))
@@ -254,7 +261,10 @@ func step(delta: float) -> void:
 				leader_speed = other.speed
 		var goal := car.next_target_pos()
 		var blocked := false
-		if goal.distance_to(car.pos) < hold:
+		# At a junction with lights the cycle decides who crosses, and the box rule is for the
+		# junctions that have no lights: two rules over one junction would deadlock it.
+		var lit := junctions != null and junctions.is_controlled(car.b_node)
+		if not lit and goal.distance_to(car.pos) < hold:
 			for other in cars:
 				if other == car or other.id > car.id:
 					continue
@@ -272,7 +282,9 @@ func step(delta: float) -> void:
 				car.patience_s = 0.0
 		else:
 			car.patience_s = 0.0
-		car.advance(delta, gap, leader_speed, blocked)
+		# A red light is not a junction hold that patience can release: a car waits for its turn.
+		var red := junctions != null and junctions.blocks(car)
+		car.advance(delta, gap, leader_speed, blocked or red)
 		if car.needs_destination:
 			_reroute(car)
 	for person in people:

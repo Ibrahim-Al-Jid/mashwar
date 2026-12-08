@@ -1,0 +1,205 @@
+class_name JunctionController
+extends RefCounted
+## The lights at the junctions: one cycle per junction, offset by where the junction is so the
+## whole grid does not change at once, and the rule that a car waits at a red.
+##
+## A junction is controlled when three or more road arms can be entered from it; a bend is not.
+## Each junction gives green to one approach at a time and takes the approaches in turn, with
+## amber to clear the box and a moment of all red between phases. A car that is already inside
+## its stopping distance when the light changes is committed and goes on: stopping inside a
+## junction is worse than clearing it, and that is the only crossing on anything but green this
+## file allows.
+
+const GREEN_S := 9.0
+const AMBER_S := 3.0
+const ALL_RED_S := 2.0
+const BOX_M := 3.5
+const BRAKE_MPS2 := 7.0
+const DEFAULT_STOP_LINE_M := 10.0
+## Two approaches whose bearings are this far apart do not cross each other and may go together.
+const CLEAR_BEARING_RAD := 1.75
+
+enum Light { RED, GREEN, AMBER }
+
+var graph: CityGraph
+var cfg: Dictionary = {}
+var junctions: Array[int] = []
+var crossings := 0
+var violations := 0
+var held := 0
+
+var _arms: Dictionary = {}        # node -> Array[int] of approach edge ids
+var _groups: Dictionary = {}      # node -> Array of Arrays of edge ids, one group per phase
+var _bearing: Dictionary = {}     # node -> {edge id: bearing of the arm}
+var _phase: Dictionary = {}       # node -> index into _arms
+var _elapsed: Dictionary = {}     # node -> seconds into the current phase
+var _committed: Dictionary = {}   # car id -> the junction it is committed through
+var _previous: Dictionary = {}    # car id -> [edge_id, b_node] from the last step
+var _stop_line := DEFAULT_STOP_LINE_M
+
+
+func setup(graph_data: CityGraph, traffic_cfg: Dictionary = {}) -> bool:
+	graph = graph_data
+	cfg = traffic_cfg
+	_stop_line = float(cfg.get("stop_line_m", DEFAULT_STOP_LINE_M))
+	junctions.clear()
+	if graph == null:
+		return false
+	for node in graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION):
+		var record: Dictionary = graph.junction_record(node)
+		var arms: Array = []
+		var bearings: Dictionary = {}
+		for arm in record["arms"]:
+			if not bool(arm["can_enter"]):
+				continue
+			if int(arm["kind"]) != CityGraph.EdgeKind.ROAD:
+				continue
+			arms.append(int(arm["edge"]))
+			bearings[int(arm["edge"])] = float(arm["bearing"])
+		if arms.size() < 3:
+			continue
+		junctions.append(node)
+		_arms[node] = arms
+		_bearing[node] = bearings
+		var groups := _group_arms(arms, bearings)
+		_groups[node] = groups
+		var pos: Vector2 = record["pos"]
+		var phase_len := GREEN_S + AMBER_S + ALL_RED_S
+		var offset := fposmod(absf(pos.x) * 0.37 + absf(pos.y) * 0.61, phase_len * float(groups.size()))
+		_phase[node] = int(offset / phase_len) % groups.size()
+		_elapsed[node] = fposmod(offset, phase_len)
+	return not junctions.is_empty()
+
+
+## Approaches that do not cross each other share a phase: opposite arms go together, and a
+## junction turns on two phases rather than one arm at a time, which is what keeps the wait
+## down to a cycle and a half instead of three.
+func _group_arms(arms: Array, bearings: Dictionary) -> Array:
+	var sorted := arms.duplicate()
+	sorted.sort_custom(func(a: int, b: int) -> bool: return float(bearings[a]) < float(bearings[b]))
+	var groups: Array = []
+	for edge in sorted:
+		var placed := false
+		for group in groups:
+			var clear := true
+			for other in group:
+				if absf(angle_difference(float(bearings[edge]), float(bearings[other]))) < CLEAR_BEARING_RAD:
+					clear = false
+					break
+			if clear:
+				group.append(edge)
+				placed = true
+				break
+		if not placed:
+			groups.append([edge])
+	return groups
+
+
+func phase_seconds() -> float:
+	return GREEN_S + AMBER_S + ALL_RED_S
+
+
+## One tick: every junction moves along its own cycle.
+func step(delta: float) -> void:
+	var phase_len := phase_seconds()
+	for node in junctions:
+		var elapsed := float(_elapsed[node]) + delta
+		while elapsed >= phase_len:
+			elapsed -= phase_len
+			_phase[node] = (int(_phase[node]) + 1) % (_groups[node] as Array).size()
+		_elapsed[node] = elapsed
+
+
+func light(node: int) -> int:
+	if not _elapsed.has(node):
+		return Light.RED
+	var elapsed := float(_elapsed[node])
+	if elapsed < GREEN_S:
+		return Light.GREEN
+	if elapsed < GREEN_S + AMBER_S:
+		return Light.AMBER
+	return Light.RED
+
+
+## True when this approach has the right to cross: its own green, or its amber to finish on.
+func green_edge(node: int, edge_id: int) -> bool:
+	if not _arms.has(node) or light(node) == Light.RED:
+		return false
+	var groups: Array = _groups[node]
+	var group: Array = groups[int(_phase[node]) % groups.size()]
+	return group.has(edge_id)
+
+
+## The approach edges a junction takes in turn.
+func approaches(node: int) -> Array:
+	return _arms.get(node, [])
+
+
+## The approaches that share one phase, in the order the junction runs them.
+func phases(node: int) -> Array:
+	return _groups.get(node, [])
+
+
+## How far apart two approaches' bearings are, in radians.
+func bearing_gap(node: int, a: int, b: int) -> float:
+	var bearings: Dictionary = _bearing.get(node, {})
+	if not bearings.has(a) or not bearings.has(b):
+		return 0.0
+	return absf(angle_difference(float(bearings[a]), float(bearings[b])))
+
+
+func is_controlled(node: int) -> bool:
+	return _arms.has(node)
+
+
+func is_committed(car_id: int) -> bool:
+	return _committed.has(car_id)
+
+
+## True when the car must stand and wait for the light.
+func blocks(car: TrafficAgent) -> bool:
+	if car == null or graph == null:
+		return false
+	_observe(car)
+	var node: int = car.b_node
+	if not _arms.has(node):
+		return false
+	var to_node: float = car.pos.distance_to(graph.node_pos(node))
+	if to_node > _stop_line:
+		return false
+	var commit_m := maxf(BOX_M, car.speed * car.speed / (2.0 * BRAKE_MPS2) + 1.0)
+	if to_node <= commit_m:
+		# Close enough that it cannot stop cleanly: it clears the box instead of standing in it.
+		_committed[car.id] = node
+		return false
+	if green_edge(node, car.edge_id):
+		return false
+	held += 1
+	return true
+
+
+## Counts the crossings, and the ones that were not on green and not committed. Kept here so
+## the number is taken from the traffic as it runs; the test counts them again on its own.
+func _observe(car: TrafficAgent) -> void:
+	var previous: Variant = _previous.get(car.id)
+	if previous != null:
+		var prev_edge := int(previous[0])
+		var prev_b := int(previous[1])
+		if int(car.a_node) == prev_b and _arms.has(prev_b):
+			crossings += 1
+			if not green_edge(prev_b, prev_edge) and not is_committed(car.id):
+				violations += 1
+	_previous[car.id] = [car.edge_id, car.b_node]
+	if _committed.has(car.id):
+		var committed_node: int = _committed[car.id]
+		if int(car.a_node) != committed_node and int(car.b_node) != committed_node:
+			_committed.erase(car.id)
+
+
+func snapshot() -> Dictionary:
+	return {
+		"junctions": junctions.size(),
+		"crossings": crossings,
+		"violations": violations,
+		"held": held,
+	}
