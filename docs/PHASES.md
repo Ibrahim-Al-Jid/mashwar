@@ -107,6 +107,8 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Builds: 64 m chunks that each commit as one MultiMesh and one collision body, a full
   detail ring of 3x3 chunks, a blockout ring out to 5x5, one chunk built per frame inside a
   4 ms ceiling, and geometry that leaves with its chunk instead of accumulating.
+  Measured: `tests/budget_test.gd` builds every chunk of the world and fails when any of them
+  is over the draw call, triangle, instance or mesh memory budget in PLAN 12.
 - [x] **3.5 The metro alignment.** Deliverable: all three lines laid on the world in line
   order, from `docs/METRO.md`, with each segment marked underground, at grade or elevated.
   Owns: `data/metro/line1.json`, `line2.json`, `line3.json`,
@@ -127,60 +129,88 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   sidewalks on both sides that people walk on, marked parking bays along the kerb, bicycle
   lanes on the wide classes, kerbs, crossings every 140 m, building fronts and driveways that
   open onto the sidewalk, and bridges where a road crosses the metro viaduct.
-- [ ] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as places, with
-  entrances on the right street, platforms, and the five interchange stations built as one
-  building each. Owns: `data/metro/stations/*.json`, `scripts/world/station_builder.gd`.
-  Done when: every station has an entrance reachable from the road graph and every
-  interchange lets a player walk between platforms without leaving the building.
+- [ ] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as real
+  buildings, with their names displayed, an enclosed structure, ticket gates, a concourse, a
+  platform level and escalators from the street down to the concourse and from there to the
+  platform; entrances on the right street; and the interchange stations built as one building
+  each, with the levels a passenger actually changes on. Owns:
+  `data/metro/stations/*.json`, `scripts/world/station_builder.gd`, `data/metro/station_kit.json`.
+  Done when: every station has an entrance reachable from the road graph, every interchange
+  lets a player walk between platforms without leaving the building, every station fits its
+  street cross-section, and each one carries the signage and lighting the quality bar in PLAN
+  10.5 asks for.
 - [ ] **3.8 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
-  AC units, water tanks, crates, palms, and metro signage in the operator line colours. Owns:
-  `scripts/world/dressing.gd`, `data/shop_names.json`. Done when: signs render shaped Arabic
-  at 40 visible maximum.
+  AC units, water tanks, crates, palms, and metro signage in the operator line colours, built
+  to the quality bar in PLAN 10.5: every street-facing building carries its four facade
+  features, every window is authored so it can light at night, and street furniture is placed
+  by rule at four pieces per 100 m. Owns: `scripts/world/dressing.gd`,
+  `data/shop_names.json`, `data/time/shop_hours.json`. Done when: signs render shaped Arabic at
+  40 visible maximum, the facade and furniture rules in PLAN 10.5 pass, and shop hours are data.
   Builds: lane markings, crossings, speed bumps, street name plates, road signs, billboards,
   tuk-tuk rank markings, shopfronts and shutters, awnings, shop signs, balconies, laundry,
   AC units, satellite dishes, roof water tanks, date palms and street trees.
-- [ ] **3.9 Map screen from generated data.** Deliverable: one map drawn from the road graph
-  and the metro data, not hand-authored. Owns: `scripts/ui/map_screen.gd`. Done when: the map
-  matches the streets the player drives and lists all 89 stations in line order.
+- [ ] **3.9 Depots and trains that run.** Deliverable: the depot stations built as depots,
+  and trains that move along the alignment at the published counts and headways, stopping at
+  platforms and standing in the depot between runs. Owns: `scripts/metro/train_service.gd`,
+  `data/metro/fleet.json`. Done when: every line carries the number of trains the headway in
+  `docs/METRO.md` needs, they run in the right direction on the right track, and none of them
+  overtakes another.
+- [ ] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
+  and the metro data, not hand-authored, with the minimap and the route line from PLAN 5.8.
+  Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
+  streets the player drives and lists all 89 stations in line order.
 
-**Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance.
+**Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
-## Phase 4 — Traffic, people and the timetable
+## Phase 4 — The clock, traffic, people and the timetable
 
-Goal: the city moves, and the trains run to a real timetable rather than on a loop.
+Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
+loop.
 
-- [ ] **4.1 Lane following and car following.** Deliverable: cars that drive the graph, keep
+- [ ] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
+  driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
+  lit windows, with a setting that locks the clock to the phone's local time. Owns:
+  `scripts/world/clock.gd`, `scripts/world/sky.gd`, `data/time/sky.json`, `data/time/density.json`.
+  Done when: noon, sunset and 22:00 look like three different hours of the same street, the
+  clock survives a save and a resume in both modes, the density and shop hour tables are data
+  the rest of the game reads, and the frame budget holds at night as well as at noon.
+  Builds: the clock and its two modes, a sun and a moon with a keyed sky, ambient and fog, the
+  street light grid, emissive shop signs and lit windows, headlights on every vehicle, the
+  brightness setting, and the half-hour density curve.
+- [ ] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
   gaps and brake for leaders. Owns: `scripts/agents/traffic_agent.gd`. Done when: 30 cars run
   for ten minutes with no deadlock and no pile-up.
   Builds: parked and moving cars, microbuses, tuk-tuks, motorcycles, bicycles, pickups,
   lorries, buses and fuel tankers in traffic.
-- [ ] **4.2 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
+- [ ] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
   Builds: traffic light heads, vehicle and pedestrian, that match the light traffic obeys.
-- [ ] **4.3 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
+- [ ] **4.4 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
   marked points, and a crowd that swells at a station entrance when a train is due. Owns:
   `scripts/agents/pedestrian.gd`, `scripts/agents/station_crowd.gd`. Done when: 60
-  pedestrians run without leaving the pavement except to cross, and a crowd peaks within the
-  minute before a scheduled arrival.
+  pedestrians run without leaving the pavement except to cross, a crowd peaks within the
+  minute before a scheduled arrival, and the count follows the half hour curve in
+  `data/time/density.json` rather than a fixed number.
   Builds: pedestrians (men, women in hijab, women without, children, elderly),
   schoolchildren in groups, and station crowds.
-- [ ] **4.4 The metro timetable.** Deliverable: services per line, headway by time of day,
+- [ ] **4.5 The metro timetable.** Deliverable: services per line, headway by time of day,
   dwell times, first and last trains, and the two western legs of Line 3 at half the trunk
   frequency. Owns: `scripts/metro/timetable.gd`, `data/metro/*.json`. Done when: the
-  timetable reproduces the headways in `docs/METRO.md` for a full in-game day.
-- [ ] **4.5 Trains on the alignment.** Deliverable: trains that move, stop, load and unload,
-  in the 9-car and 8-car formations of each line, with no overtaking. Owns:
-  `scripts/metro/train_agent.gd`, `scripts/metro/depot.gd`. Done when: a train cannot catch
-  the one ahead, and a blocked train delays the queue behind it.
-- [ ] **4.6 Honks, near misses, collision consequences.** Deliverable: audio and reputation
+  timetable reproduces the headways in `docs/METRO.md` for a full in-game day, first and last
+  trains included, and the 01:00 to 05:00 shutdown is a state the job system respects.
+- [ ] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
+  stop, dwell, load and unload, in the 9-car and 8-car formations of each line, and never
+  overtake. Owns: `scripts/metro/train_agent.gd`. Done when: a train cannot catch the one
+  ahead, and a blocked train delays the queue behind it.
+- [ ] **4.7 Honks, near misses, collision consequences.** Deliverable: audio and reputation
   reactions to how you drive. Owns: `scripts/agents/traffic_reactions.gd`. Done when: a near
   miss and a hit produce different, visible consequences.
-- [ ] **4.7 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
+- [ ] **4.8 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
   inside the detail ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done
   when: the agent count stays inside budget for a full shift at top speed.
 
-**Gate (end of phase).** A full in-game day watched on all three lines: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
+**Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
 ## Phase 5 — Economy, fares and progression
 
@@ -254,11 +284,15 @@ Goal: it looks like a place, not a block-out.
 - [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
-- [ ] **6.6 Lighting.** Deliverable: sun, ambient, baked AO, fog, and a day and night cycle
-  with emissive signs at night. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`. Done
-  when: noon and 22:00 look like different games and both hold the frame budget.
-- [ ] **6.7 Weather.** Deliverable: dust haze and rain with wet road response. Owns:
-  `scripts/world/weather.gd`. Done when: rain changes handling and looks wet.
+- [ ] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
+  pass, and the final look of the sky, sun, fog and night lighting on top of the cycle that
+  ships in 4.1. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`, `assets/materials/`. Done
+  when: noon and 22:00 look like different games, the night reads as lit rather than dark, and
+  both hold the frame budget.
+- [ ] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
+  district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
+  10.3. Owns: `scripts/world/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
+  recognisable from a screenshot and the haze costs no more than one quality step.
 - [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.
@@ -273,8 +307,11 @@ Goal: the phone tells you what the vehicle is doing without looking.
   skid, horn, one set per vehicle. Owns: `assets/audio/vehicles/`,
   `scripts/core/vehicle_audio.gd`. Done when: you can hear the load on the engine.
 - [ ] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and
-  crowd. Owns: `assets/audio/ambience/`, `scripts/core/ambience.gd`. Done when: districts
-  sound different.
+  crowd, the shopfront and cafe beds that follow the shop hours, and the five calls at the
+  times in `data/time/calls.json`, each a one-shot with a distance falloff and a setting to
+  turn it off. Owns: `assets/audio/ambience/`, `scripts/core/ambience.gd`,
+  `data/time/calls.json`. Done when: districts sound different, and the city sounds like the
+  hour it is.
 - [ ] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving
   and leaving, doors, and the announcement chime. Owns: `assets/audio/metro/`,
   `scripts/metro/train_audio.gd`. Done when: a train can be heard approaching before it is
@@ -310,9 +347,12 @@ Goal: a stranger can install it and know what to do without being told.
 - [ ] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
   sensitivity, invert, vibration. Owns: `scripts/ui/settings.gd`. Done when: a gamepad plays
   the whole game.
-- [ ] **8.6 Accessibility.** Deliverable: font scale, colourblind-safe markers, haptics
-  toggle, reduced motion. Owns: `scripts/ui/a11y.gd`. Done when: the game is playable with
-  sound off and with large text.
+- [ ] **8.6 Accessibility.** Deliverable: text scale in three steps, colourblind-safe markers
+  that carry a shape and an icon as well as a colour, haptics toggle, reduced motion, a flash
+  limit, subtitles and on-screen cues for every sound the player must act on, hold-or-tap
+  interact, left and right handed layouts, and a night brightness slider. Owns:
+  `scripts/ui/a11y.gd`. Done when: the game is playable with sound off, in large text, one
+  handed, and at night on a dim screen.
 - [ ] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
   credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
 

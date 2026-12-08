@@ -1,0 +1,22 @@
+{
+  "_what": "The light, keyed by hour of the game day. The sun and moon are placed from Cairo's latitude and the equinox declination; these keys are the colours and energies around it.",
+  "_source": "Authored for the game. Sun angles are computed, not keyed: latitude 30.04 north, declination 0, so sunrise 06:00 and sunset 18:00 game time.",
+  "latitude_deg": 30.04,
+  "sunrise": "06:00",
+  "sunset": "18:00",
+  "street_lights_on": "18:20",
+  "street_lights_off": "05:40",
+  "keys": [
+    { "at": "00:00", "sky": "#0b1020", "ambient": "#141a2c", "fog": "#0d1322", "fog_density": 0.0016, "sun_energy": 0.0, "moon_energy": 0.18 },
+    { "at": "04:30", "sky": "#141c30", "ambient": "#1b2236", "fog": "#131a2b", "fog_density": 0.0018, "sun_energy": 0.0, "moon_energy": 0.15 },
+    { "at": "05:40", "sky": "#4a4a5e", "ambient": "#3c3c4a", "fog": "#5a5560", "fog_density": 0.0016, "sun_energy": 0.25, "moon_energy": 0.0 },
+    { "at": "06:20", "sky": "#8f7d74", "ambient": "#6f655f", "fog": "#a2938a", "fog_density": 0.0013, "sun_energy": 0.7, "moon_energy": 0.0 },
+    { "at": "08:00", "sky": "#a8bcd0", "ambient": "#8b94a0", "fog": "#b8c4cf", "fog_density": 0.0009, "sun_energy": 1.05, "moon_energy": 0.0 },
+    { "at": "12:00", "sky": "#b9cade", "ambient": "#98a0aa", "fog": "#c6d0d8", "fog_density": 0.0007, "sun_energy": 1.25, "moon_energy": 0.0 },
+    { "at": "15:00", "sky": "#c3c2b4", "ambient": "#a09a8c", "fog": "#cfc9b6", "fog_density": 0.0010, "sun_energy": 1.1, "moon_energy": 0.0 },
+    { "at": "17:30", "sky": "#c08a5e", "ambient": "#8a7060", "fog": "#c79a72", "fog_density": 0.0012, "sun_energy": 0.8, "moon_energy": 0.0 },
+    { "at": "18:20", "sky": "#7a5a58", "ambient": "#5a4a4c", "fog": "#8a6a60", "fog_density": 0.0014, "sun_energy": 0.25, "moon_energy": 0.0 },
+    { "at": "19:00", "sky": "#2b2b3c", "ambient": "#2a2a38", "fog": "#2e2c3a", "fog_density": 0.0016, "sun_energy": 0.0, "moon_energy": 0.2 },
+    { "at": "22:00", "sky": "#0e1324", "ambient": "#171d30", "fog": "#111728", "fog_density": 0.0017, "sun_energy": 0.0, "moon_energy": 0.18 }
+  ]
+}

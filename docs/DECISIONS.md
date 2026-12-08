@@ -250,3 +250,89 @@ The classes are set to the widths the world actually builds (5 to 14 m), not to 
 street widths, because the compression that makes the corridor fit shrinks distance and not
 the vehicles driving on it.
 
+
+## D-024 One game day is one real hour
+
+The game runs a 24 hour clock. One game day is one real hour: a game hour is two and a half
+real minutes, a game minute is two and a half real seconds. That is the default. A setting
+locks the clock to the device's local time instead, for a player who would rather the city
+keep the hour their phone keeps; the clock mode is saved with the game.
+
+The sun is placed from Cairo's latitude, 30.04 north, at the declination of the equinox, so
+the game's sunrise is 06:00 and its sunset is 18:00 every game day. A seasonal curve is a
+data table away if it is ever wanted.
+
+Reason: a delivery shift has to fit inside a sitting, and the light has to move while the
+player is driving or the day is decoration. One real hour makes a full day one sitting, puts
+the morning rush and the evening rush half an hour apart in real time, and puts sunset
+somewhere in the middle of a session rather than never. Locking to the phone is the honest
+option for a player who wants the game to match the window.
+
+What follows the hour is in PLAN 5.7, and every one of those values is a data table:
+`data/time/density.json` for traffic and people, `data/time/shop_hours.json` for what is open,
+the published headways in `docs/METRO.md` for the trains.
+
+Cost: the metro shuts between 01:00 and 05:00, four game hours, ten real minutes a day, so a
+two-leg job cannot be offered in that window. A shift is one real hour, so a long session
+spans several days and the summary screen appears more often than once a sitting.
+
+This supersedes the earlier 16 hour day at one real second to two game minutes in PLAN 8.
+
+## D-025 The city follows the clock, from data
+
+Traffic density, pedestrian density, what is open, the station crowd and the train headway
+are all functions of the hour, and all of them are tables rather than constants in code.
+`data/time/density.json` holds a multiplier per half hour with two peaks, `data/time/shop_hours.json`
+holds opening and closing times per shop type, and the timetable keeps the published figures.
+
+Reason: a city that looks the same at 04:00 and 08:00 is a diorama. Making the curve data
+also means the balance pass in phase 5 can move the crowds without touching a script.
+
+Cost: the density table has to agree with the traffic budget in PLAN 12, so the peak is the
+number that has to fit, not the average.
+
+## D-026 The quality bar is a build standard, and every gate measures it
+
+The bar is written in PLAN 10.5: what a building and a piece of street furniture have to
+carry, the frame rate on the reference device, the per-chunk draw call, triangle and instance
+budgets, and the two things that measure them: `tests/budget_test.gd` in the headless suite,
+which fails when any chunk of the world is over budget, and `scripts/dev/perf_probe.gd`,
+which boots the real scene and records draw calls, primitives and frame time at four
+viewpoints and four times of day into `docs/PERF.md`.
+
+Reason: "looks good" and "stays smooth" are not checkable, and a budget nobody measures is a
+wish. A gate build carries the numbers.
+
+Cost: the geometry budget is now the constraint on facade detail. Facade articulation
+multiplies the boxes per building by an order of magnitude, which is affordable because a
+chunk commits as one MultiMesh, but it is the thing that will hit the ceiling first.
+
+## D-027 What else the game needs, and what it deliberately does not have
+
+A completeness pass over everything a delivery game of this scope needs, each decided and
+written into its own section rather than collected in an appendix:
+
+- Weather: dust haze, dust storms and the khamsin are in (PLAN 5.7, 10.2.8). Rain and wet
+  roads are out (PLAN 10.3): about 25 mm a year does not pay for a wet shader and a second
+  handling model.
+- Sound and music: per-vehicle engine, tyres and horn; district ambience; station and train
+  audio; UI cues; two radio loops; the five calls at fixed times from a table (PLAN 10, phase 7).
+- Save and resume: one slot and a backup, atomic write, a version and a migration per version,
+  and a fixed list of what is stored (PLAN 9).
+- Failure and recovery: towing, repair as a bill, reputation instead of cash for a lost job,
+  R to reset a stuck vehicle, and money that never goes below zero (PLAN 8).
+- Difficulty: three presets over the same rules, changing time limits, damage and density,
+  never the physics (PLAN 8).
+- Navigation: a map screen drawn from the graph, a minimap, a route line and a next turn
+  arrow, and a station finder (PLAN 5.8).
+- Accessibility, settings and language: Arabic and English with Arabic default and RTL,
+  colourblind-safe markers, text scale, reduced motion, subtitles for cues, haptics, hold or
+  tap interact, handedness, night brightness (PLAN 11).
+- Battery, thermal and size: a 30 fps cap, a thermal policy that drops a quality tier, a
+  12 percent per hour drain target, and a 90 MB APK ceiling (PLAN 12).
+- Excluded outright, with the reason written next to each: rain, multiplayer, cloud saves,
+  analytics, photo mode, achievements as a service, in-app purchases, a second currency, and a
+  real prayer time solver (PLAN 10.3).
+
+Cost: this is a longer plan than the game strictly needs to be playable. The alternative is
+finding each of these missing at the phase where it is most expensive to add.

@@ -1,0 +1,21 @@
+{
+  "_what": "How many people and vehicles are out, by half hour of the game day. Multipliers of the peak count, so the peak is the number the traffic budget has to fit.",
+  "_source": "Authored for the game from the shape of a working day in Cairo: two rush hours, a midday plateau, a night economy and a quiet stretch before dawn. Not a traffic survey.",
+  "cars_at_peak": 30,
+  "people_at_peak": 60,
+  "curve": [
+    { "from": "00:00", "to": "05:00", "cars": 0.10, "people": 0.06 },
+    { "from": "05:00", "to": "05:30", "cars": 0.18, "people": 0.15 },
+    { "from": "05:30", "to": "06:00", "cars": 0.30, "people": 0.30 },
+    { "from": "06:00", "to": "06:30", "cars": 0.45, "people": 0.50 },
+    { "from": "06:30", "to": "07:00", "cars": 0.70, "people": 0.75 },
+    { "from": "07:00", "to": "09:30", "cars": 1.00, "people": 1.00 },
+    { "from": "09:30", "to": "12:00", "cars": 0.70, "people": 0.65 },
+    { "from": "12:00", "to": "14:00", "cars": 0.80, "people": 0.80 },
+    { "from": "14:00", "to": "16:00", "cars": 0.65, "people": 0.60 },
+    { "from": "16:00", "to": "19:30", "cars": 1.00, "people": 0.95 },
+    { "from": "19:30", "to": "21:00", "cars": 0.75, "people": 0.80 },
+    { "from": "21:00", "to": "23:00", "cars": 0.50, "people": 0.60 },
+    { "from": "23:00", "to": "24:00", "cars": 0.28, "people": 0.30 }
+  ]
+}

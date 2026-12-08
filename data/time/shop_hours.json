@@ -1,0 +1,22 @@
+{
+  "_what": "When each kind of shop is open. The city opens and shuts on this table, and the lit shopfronts at night come from it.",
+  "_source": "Authored for the game from the usual pattern of a Cairo street: bakeries and markets early, workshops with the working day, cafes and restaurants well past midnight, kiosks and pharmacies open late.",
+  "types": {
+    "bakery": { "open": "05:00", "close": "21:00" },
+    "market_stall": { "open": "06:00", "close": "14:00" },
+    "greengrocer": { "open": "07:00", "close": "22:00" },
+    "kiosk": { "open": "07:00", "close": "01:00" },
+    "cafe": { "open": "07:00", "close": "02:00" },
+    "workshop": { "open": "08:00", "close": "18:00" },
+    "pharmacy": { "open": "08:00", "close": "23:00" },
+    "school": { "open": "07:30", "close": "14:30" },
+    "office": { "open": "09:00", "close": "17:00" },
+    "shopfront": { "open": "10:00", "close": "23:00" },
+    "mall": { "open": "10:00", "close": "23:00" },
+    "restaurant": { "open": "11:00", "close": "02:00" },
+    "petrol_station": { "open": "00:00", "close": "24:00" },
+    "garage": { "open": "08:00", "close": "20:00" },
+    "mosque": { "open": "00:00", "close": "24:00" }
+  },
+  "_late_pharmacy": "One pharmacy per district stays open all night; the district file names it."
+}

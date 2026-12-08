@@ -1,0 +1,12 @@
+{
+  "_what": "The five calls, as fixed times of the game day. Not a prayer time calculation: a table, so the city sounds right without pretending to be an astronomy instrument.",
+  "_source": "Authored for the game from an ordinary Cairo day. Real times move with the season by up to an hour and a half.",
+  "enabled_by_default": true,
+  "calls": [
+    { "name": "fajr", "at": "05:10" },
+    { "name": "dhuhr", "at": "12:05" },
+    { "name": "asr", "at": "15:20" },
+    { "name": "maghrib", "at": "18:05" },
+    { "name": "isha", "at": "19:25" }
+  ]
+}

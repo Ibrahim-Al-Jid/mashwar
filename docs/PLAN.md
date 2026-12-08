@@ -205,7 +205,7 @@ prop instances, so a chunk that streams out takes all three with it.
 Lane following on the road graph with simple car-following (gap to leader, brake if the
 gap closes), yielding at junctions, and pedestrians on sidewalk paths that cross at
 marked points. Agents spawn only inside the full detail ring and despawn behind the
-player. Density per district and per hour of the in-game day.
+player. Density per district and per hour of the in-game day, from the curve in 5.7.
 
 ### 5.6 District briefs
 
@@ -275,6 +275,64 @@ Wide boulevards, 14 to 22 metres, blocks 90 to 160 metres, medium traffic that s
 **Content.** Wide boulevards with medians and street trees, office towers, malls and
 government blocks, the stadium and its event crowds, microbuses and buses, and almost no
 tuk-tuks.
+
+### 5.7 The day
+
+The game runs a real 24 hour clock. One game day is one real hour, so a game hour is two and
+a half real minutes and a game minute is two and a half real seconds. That is the default. A
+setting locks the clock to the device's own local time for a player who would rather the city
+keep the hour their phone keeps; the clock mode is saved with the game.
+
+The sun is placed from Cairo's latitude, 30.04 north, at the declination of the equinox, so
+the game's sunrise is 06:00 and its sunset is 18:00 every day and the light crosses the sky
+the way it does in Cairo. A seasonal curve is a data table away if it is ever wanted.
+
+What follows the hour:
+
+| Hour (game) | What changes |
+|---|---|
+| 05:00 | the metro's first trains leave; bakeries and the market open |
+| 05:40 to 06:20 | dawn: the sun comes up, the sky warms, the street lights go out |
+| 06:30 to 09:30 | morning rush: traffic and people at their peak, station crowds swell |
+| 09:30 to 16:00 | the working day: shops open, workshops busy, the streets at three quarters |
+| 16:00 to 19:30 | evening rush: the second peak, the metro at its tightest headway |
+| 17:30 to 18:40 | sunset: long shadows, the sky turns, the first shop lights come on |
+| 18:20 | street lights on, headlights on, lit signs and lit windows appear |
+| 21:00 to 01:00 | the night economy: cafes and restaurants full, most shops shut, traffic thinning |
+| 01:00 | the metro's last trains; the system is shut until 05:00 and no two-leg job is offered |
+| 01:00 to 05:00 | the quiet hours: a tenth of the traffic, few people, delivery work still pays |
+
+The multipliers behind those rows are data: `data/time/density.json` holds the traffic and
+pedestrian multiplier for each half hour, `data/time/shop_hours.json` holds opening and closing
+per shop type, and the first and last trains and the headways come from section 6.4.
+
+**Light.** One directional sun with shadows from 05:40 to 18:20, a weak moon at night, a sky
+colour, an ambient colour and fog keyed to the sun's elevation, and emissive materials for
+street lights, shop signs, shop interiors, vehicle headlights and lit apartment windows. A
+building's windows are authored with its facade, so the night pass is data, not a rebuild.
+
+**Night is playable, not a filter.** The job markers stay visible (unshaded, and they carry a
+light), the HUD has a minimap, headlights light the road, and there is a brightness setting,
+because a night street on an OLED phone in a dark room is a different problem from the same
+street at noon.
+
+**Weather.** The city gets what Cairo gets: a haze that thickens through the afternoon, dust
+in the air after a windy day, and the occasional khamsin that turns the sky yellow and drops
+the far ring out of sight. There is no rain (10.3).
+
+### 5.8 Finding your way
+
+- **Map screen**: one map drawn at runtime from the road graph and the metro data, pannable
+  and zoomable, with districts named, the three lines in their colours, all 89 stations, and
+  the player's position and heading. Opened from the HUD and from the pause menu.
+- **Minimap**: the same drawing at a fixed scale in the corner of the HUD, with the pickup and
+  drop markers and the next turn.
+- **Route line**: the driving route to the marker drawn on the road, replanned when the player
+  leaves it, with a next turn arrow and its distance.
+- **Station finder**: the nearest entrance, the lines it serves and the next train, from the
+  same timetable the trains use.
+- Nothing here is hand-drawn. If the map and the street disagree, the map is wrong and the map
+  code is fixed.
 
 ## 6. The metro
 
@@ -594,17 +652,43 @@ upgrades, vehicle purchase, garage rent per day (small, 15 EGP, keeps the pressu
 wrecks and abandoned jobs. Reputation gates districts. Money gates vehicles and upgrades
 (engine, tyres, cargo rack, suspension). No XP bar, no currency the player has to buy.
 
-**Shift structure**: an in-game day is 16 in-game hours, at 1 real second = 2 in-game
-minutes, so 8 real minutes per day. The day ends with a summary: deliveries, distance,
-earned, spent, reputation change.
+**The day**: one game day is 24 game hours and one real hour (5.7). A shift is one game day,
+and it ends with a summary: deliveries, distance, earned, spent, reputation change and the hour
+it ended at. Job time limits are written in game minutes, so a limit reads the same whether
+the clock is compressed or locked to the phone.
+
+**Difficulty** is three presets over the same rules, so it changes pressure and never physics:
+
+| Preset | Time limits | Damage taken | Traffic and people |
+|---|---|---|---|
+| Relaxed | 40 percent longer | half | two thirds |
+| Standard | as written | as written | as written |
+| Hard | 25 percent shorter | one and a half times | full, and a harder rush |
+
+**Getting unstuck**: there is no state the player cannot leave. Out of fuel, the vehicle is
+towed to the nearest petrol station for 30 EGP and a quarter of an hour of game time.
+Wrecked, it is towed to the garage and the repair is a bill, not an end; the starter tuk-tuk is
+never taken away. A job that expires costs reputation and never cash. A vehicle stuck against
+geometry is reset to the nearest road node with R, and the job timer keeps running. Money
+never goes below zero.
 
 ## 9. Staying offline
 
 - No `INTERNET` permission in the Android manifest. The APK cannot open a socket even if
   someone adds code that tries.
 - No account, no login, no analytics SDK, no ad SDK, no crash reporter that phones home.
-- Save data is a JSON file in the app's private storage (`user://save_v1.json`), written
-  atomically (temp file, then rename) with one backup slot.
+- Save data is one JSON file in the app's private storage (`user://save_v1.json`), written
+  atomically (temp file, then rename) with one backup slot that the previous save rolls into.
+  It carries a `save_version` and a migration per version, so an old save loads into a new
+  build instead of being thrown away.
+- What the save holds: money, reputation per district, unlocks and upgrades, the current
+  vehicle with its condition and fuel, the cargo in hand, the job and its state, the game
+  clock and the clock mode, the player's position and district, the world seed, the settings
+  and the lifetime stats. Nothing else: the city is regenerated from the seed, not stored.
+- The clock stops while the app is backgrounded. A player who comes back to a paused job gets
+  the time they left, not a job that expired in their pocket.
+- A save that fails to parse falls back to the backup; if that fails too, a new game starts
+  with a notice. Phase 9 hardens this and adds the safe mode screen.
 - The world is generated from a seed stored in the save, so it does not need to be
   downloaded and does not change between sessions.
 - All art, audio and fonts ship inside the APK.
@@ -839,6 +923,15 @@ part of the art direction: the things we leave out are as deliberate as the thin
 - Recognisable real individuals.
 - Graphic injury, blood, or dead bodies. Crashes are physical comedy and cost money.
 - Anything extracted from a commercial game, in any form.
+- Rain and wet roads. Cairo gets about 25 mm of rain a year, and a wet-road shader, a second
+  set of road materials and a re-tuned handling model for a handful of days is a poor trade on
+  the device with the least headroom. Dust, haze and the khamsin are in (5.7, 10.2.8) because
+  they are the weather the city actually has.
+- Multiplayer, cloud saves, accounts, leaderboards, and anything else that needs a server. The
+  game is offline by design (section 9).
+- Photo mode, achievements as a service, in-app purchases, and any second currency.
+- A prayer time solver. The five calls happen at fixed times from a data table, so the city
+  sounds right without claiming to be an astronomy instrument.
 
 ### 10.4 How the list is checked
 
@@ -851,6 +944,31 @@ part of the art direction: the things we leave out are as deliberate as the thin
 - **A new item** found mid-build gets a row in 10.2 and a line in its district brief first, with
   its provenance and the phase that builds it, and then it gets built. The list leads, the code
   follows, and the phase entry in `docs/PHASES.md` is edited in the same commit.
+
+### 10.5 The quality bar
+
+This is the standard a build is judged against, not a wish list. It is checked from phase 3 on
+by the tests named here, at every gate.
+
+**Buildings read as Cairo buildings, not boxes.** Every street-facing elevation carries at
+least four of: an inset window grid with at least 6 cm of reveal, balconies with railings, a
+shopfront with a shutter and an awning, floor bands or a cornice, wall-mounted AC units, a
+satellite dish, a laundry line, a roof water tank, a parapet, an external staircase, or a sign
+band. No street frontage above 4 m may be one unbroken box. The ground floor of a street-facing
+building is a shopfront unless the archetype is a walled villa or a school. Roofs carry
+clutter: tanks, dishes, sheds, aerials. Windows are authored with the facade so the same
+building can light up at night.
+
+**Street furniture gets the same treatment.** A lamp post has a base, a column and a head that
+lights. A sign has a face and a frame. A bin has a lid. Furniture is placed by rule rather than
+scattered: at least four pieces per 100 m of street, at least two of them lit at night, and
+none inside a lane, a parking bay or a doorway.
+
+**The game stays soft.** On the reference device in section 12 it holds 30 fps, and the
+per-chunk draw call, triangle and instance budgets are measured by `tests/budget_test.gd` on
+every build. `scripts/dev/perf_probe.gd` records draw calls, primitives and frame time at four
+viewpoints and four times of day into `docs/PERF.md`. A build that is over budget fails the
+gate, and the fix is the geometry, not the budget.
 
 ## 11. Tech stack and architecture
 
@@ -884,23 +1002,53 @@ numbers is in the vehicle spec table above and in `data/vehicle_specs.json`.
 style does not need anything Forward+ gives. Mobile renderer stays available as a quality
 option later.
 
-**Saves**: versioned JSON, `save_version` field, a migration function per version.
+**Saves**: versioned JSON, `save_version` field, a migration function per version, one
+backup slot, and the field list in section 9.
+
+**Accessibility, settings and language.** Arabic and English, Arabic by default, in
+`data/locale/*.csv` with an RTL-safe layout, and no string that clips in either. Nothing
+relies on colour alone: job markers carry a shape and an icon as well as a colour. Text scale
+in three steps, reduced motion turns off camera shake and head bob, a flash limit covers
+strobe-like effects, every sound the player is meant to act on has a subtitle or an on-screen
+cue, haptics on or off, interact as a tap or a hold, left and right handed control layouts, and
+a night brightness slider. Settings hold the quality tier, the clock mode, the language, the
+audio buses, the controls, accessibility, and a save reset.
 
 ## 12. Performance budgets
 
-| Metric | Budget |
-|---|---|
-| Frame time | 33 ms floor on a Snapdragon 6-series class device, 16 ms target on newer |
-| Draw calls | 150 |
-| Visible triangles | 100k |
-| APK size | 120 MB ceiling, target 80 MB |
-| Runtime memory | 400 MB |
-| Cold start to menu | 6 s |
-| Chunk build | 4 ms per frame, one chunk per frame |
-| Physics bodies awake | 40 |
+The reference device is a mid-range Android phone of the kind this game will actually be
+installed on: a Snapdragon 6-series or equivalent, 4 GB of RAM, a 1080 by 2400 screen. Every
+number below is measured, on that class of phone or in the build, and a gate build is not done
+until the numbers are written down.
 
-Quality tiers (low, medium, high) change render scale, shadow distance, prop density,
-traffic count and texture size. Auto-detected on first run, changeable in settings.
+| Metric | Budget | Measured by |
+|---|---|---|
+| Frame rate | 30 fps locked, a 33 ms frame | the phone |
+| Frame time, 95th percentile | 40 ms or better over a ten minute drive | the phone |
+| Draw calls per 64 m chunk, full detail | 12 | `tests/budget_test.gd` |
+| Triangles per 64 m chunk, full detail | 120,000 | `tests/budget_test.gd` |
+| Instances per chunk | 6,000 | `tests/budget_test.gd` |
+| Mesh memory per chunk | 3 MB | `tests/budget_test.gd` |
+| Draw calls in frame | 220 | `scripts/dev/perf_probe.gd` |
+| Visible triangles in frame | 800,000 | `scripts/dev/perf_probe.gd` |
+| Chunk build | 4 ms, one chunk per frame | `tests/chunk_test.gd` |
+| Physics bodies awake | 40 | profiler |
+| Runtime memory | 400 MB | the phone |
+| Battery drain | 12 percent per hour or less | the phone, a 30 minute sample |
+| APK size | 90 MB ceiling, 60 MB target | the build script |
+| Cold start to menu | 6 s | the phone |
+
+A chunk is one MultiMesh and one collision body, so a chunk's draw calls are its surfaces and
+its triangles are its instances times twelve. That is what makes the per-chunk numbers cheap to
+check in a headless suite: the suite builds every chunk of the world and counts.
+
+Quality tiers (low, medium, high) change render scale, shadow distance, prop density, traffic
+count and texture size. Auto-detected on first run, changeable in settings.
+
+**Thermal policy.** The game holds 30 fps rather than dropping frames. If the 95th percentile
+frame time stays above 40 ms for ten minutes, the quality drops one tier and the HUD says so
+once. The 60 fps option exists on the high tier only, because a phone that cannot hold it will
+throttle and end up slower than 30.
 
 ## 13. Testing and verification
 
@@ -908,6 +1056,13 @@ traffic count and texture size. Auto-detected on first run, changeable in settin
   generation determinism, road graph connectivity, payout math, save and load round trip,
   vehicle spec sanity, chunk streaming bounds.
 - **Boot smoke**: run the main scene headless for 300 frames and fail on any engine error.
+- **Budget check** (`tests/budget_test.gd`, headless): builds every chunk of the world and
+  fails the suite when any chunk is over its draw call, triangle, instance or mesh memory
+  budget. It runs on every build, not only at a gate.
+- **Rendered probe** (`scripts/dev/perf_probe.gd`): boots the real scene in a window, walks
+  four viewpoints at four times of day, and records draw calls, primitives and frame time into
+  `docs/PERF.md`. Its geometry counts are the real ones; its frame times are software
+  rendering in the build container, so they prove the counts and never stand in for the phone.
 - **Build verification**: every build runs `apksigner verify` and `aapt2 dump badging`,
   and the report records package name, version, min and target SDK, permissions (must be
   empty) and APK size.
@@ -940,10 +1095,10 @@ phase, and each gate says what it checks. The full list is in `docs/PHASES.md`.
 2. Three vehicles with distinct handling and cargo.
 3. The city and the metro on the map: seven districts, three lines, 89 stations, streaming,
    the map screen.
-4. Traffic, people and the timetable: lane AI, crowds, trains running to the published
-   headways.
+4. The clock, traffic, people and the timetable: the day and its light, lane AI, crowds,
+   trains running to the published headways.
 5. Economy, fares and progression: jobs, two-leg metro orders, upgrades, reputation, saves.
-6. Art pass, including the stations and the trains: models, lighting, day and night, weather.
+6. Art pass, including the stations and the trains: models, lighting polish, dust and haze.
 7. Audio pass, including platform and train sound.
 8. UI, onboarding, Arabic and English, the metro map and journey planner, settings,
    accessibility.
@@ -964,6 +1119,15 @@ phase, and each gate says what it checks. The full list is in `docs/PHASES.md`.
 - **The metro data has holes**, listed in section 6.7. The worst is the Line 1 headway, where
   two sources disagree. The timetable is data, so correcting it later is a data change, but
   the balance pass in phase 5 has to assume one of the two numbers.
+- **The day at one real hour may read as too fast.** A game hour is two and a half real
+  minutes, so the light visibly moves while the player drives and a shift is one real hour. If
+  it feels rushed, the length of the day is one number, and the clock mode that follows the
+  phone is the fallback the plan already ships.
+- **The quality bar costs geometry.** Facade articulation multiplies the boxes per building by
+  an order of magnitude. It is affordable because a chunk commits as one MultiMesh, and it is
+  exactly what the per-chunk triangle budget watches.
+- **A phone that throttles.** The thermal policy drops a quality tier instead of dropping
+  frames, and it says so once rather than silently changing the game under the player.
 - **Scope.** Ten phases is a lot of game. The order is chosen so that stopping after any
   phase leaves something complete and playable rather than half of two systems.
 
