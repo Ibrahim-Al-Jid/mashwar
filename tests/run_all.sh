@@ -71,6 +71,8 @@ echo "== summary test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/summary_test.gd
 echo "== save v2 test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/save_v2_test.gd
+echo "== journey planner test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/journey_planner_test.gd
 echo "== stats test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/stats_test.gd
 echo "== battery test"
