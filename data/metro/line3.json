@@ -1,0 +1,288 @@
+{
+ "id": "line3",
+ "name": "Line 3",
+ "colour": "#1e8449",
+ "termini": [
+  "Rod El Farag Corridor",
+  "Adly Mansour"
+ ],
+ "station_count": 34,
+ "stations": [
+  {
+   "name": "Rod El Farag Corridor",
+   "index": 1,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Ring Road",
+   "index": 2,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "El-Qawmia",
+   "index": 3,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "El-Bohy",
+   "index": 4,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Imbaba",
+   "index": 5,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Sudan",
+   "index": 6,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Cairo University",
+   "index": 7,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Boulak El Dakrour",
+   "index": 8,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Gamat El Dowal",
+   "index": 9,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Wadi El Nile",
+   "index": 10,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Tawfikia",
+   "index": 11,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Kit-Kat",
+   "index": 12,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Safaa Hegazy",
+   "index": 13,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Maspero",
+   "index": 14,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.26,
+    0.3
+   ]
+  },
+  {
+   "name": "Nasser",
+   "index": 15,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.34,
+    0.42
+   ]
+  },
+  {
+   "name": "Attaba",
+   "index": 16,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.52,
+    0.3
+   ]
+  },
+  {
+   "name": "Bab El Shaariya",
+   "index": 17,
+   "district": "downtown",
+   "depth": "at_grade",
+   "at": [
+    0.6,
+    0.28
+   ]
+  },
+  {
+   "name": "El-Geish",
+   "index": 18,
+   "district": "downtown",
+   "depth": "at_grade",
+   "at": [
+    0.7,
+    0.34
+   ]
+  },
+  {
+   "name": "Abdou Pasha",
+   "index": 19,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Abbassiya",
+   "index": 20,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Fair Zone",
+   "index": 21,
+   "district": null,
+   "depth": "elevated"
+  },
+  {
+   "name": "Stadium EM",
+   "index": 22,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.1,
+    0.3
+   ]
+  },
+  {
+   "name": "Koleyet El-Banat",
+   "index": 23,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.2,
+    0.45
+   ]
+  },
+  {
+   "name": "Al-Ahram",
+   "index": 24,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.1,
+    0.5
+   ]
+  },
+  {
+   "name": "Haroun",
+   "index": 25,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.26,
+    0.5
+   ]
+  },
+  {
+   "name": "Heliopolis",
+   "index": 26,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.42,
+    0.5
+   ]
+  },
+  {
+   "name": "Alf Masken",
+   "index": 27,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.58,
+    0.5
+   ]
+  },
+  {
+   "name": "El Shams Club",
+   "index": 28,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.74,
+    0.5
+   ]
+  },
+  {
+   "name": "El Nozha",
+   "index": 29,
+   "district": "heliopolis",
+   "depth": "elevated",
+   "at": [
+    0.9,
+    0.5
+   ]
+  },
+  {
+   "name": "Hesham Barakat",
+   "index": 30,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.35,
+    0.55
+   ]
+  },
+  {
+   "name": "Qubaa",
+   "index": 31,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.5,
+    0.6
+   ]
+  },
+  {
+   "name": "Omar Ibn El Khattab",
+   "index": 32,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.65,
+    0.55
+   ]
+  },
+  {
+   "name": "Haykestep",
+   "index": 33,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.8,
+    0.45
+   ]
+  },
+  {
+   "name": "Adly Mansour",
+   "index": 34,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.92,
+    0.35
+   ]
+  }
+ ]
+}

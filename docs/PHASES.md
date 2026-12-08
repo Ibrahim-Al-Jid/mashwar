@@ -107,12 +107,16 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Builds: 64 m chunks that each commit as one MultiMesh and one collision body, a full
   detail ring of 3x3 chunks, a blockout ring out to 5x5, one chunk built per frame inside a
   4 ms ceiling, and geometry that leaves with its chunk instead of accumulating.
-- [ ] **3.5 The metro alignment.** Deliverable: all three lines laid on the world in line
+- [x] **3.5 The metro alignment.** Deliverable: all three lines laid on the world in line
   order, from `docs/METRO.md`, with each segment marked underground, at grade or elevated.
   Owns: `data/metro/line1.json`, `line2.json`, `line3.json`,
   `scripts/world/metro_alignment.gd`. Done when: the alignment matches the station order and
   the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are visible as
   such.
+  Builds: the 89 stations of the three lines as data, the 36 of them that stand in the seven
+  built districts placed on streets, a track between consecutive stations that follows the
+  streets rather than cutting through blocks, a viaduct with piers where a line is elevated,
+  and a portal where a line goes underground.
 - [ ] **3.6 Stations, entrances and interchanges.** Deliverable: 89 stations as places, with
   entrances on the right street, platforms, and the five interchange stations built as one
   building each. Owns: `data/metro/stations/*.json`, `scripts/world/station_builder.gd`.

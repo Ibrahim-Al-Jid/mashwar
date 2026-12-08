@@ -200,6 +200,14 @@ the segment, not decoration.
 - Shift pattern: the 05:00 to 01:00 operating window is published; splitting it into three shifts is our assumption.
 - Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses its own banded fare, a game number, not a claim about the real tariff.
 
+- Per-station depth: the sources give line totals only (4.7 km of Line 1 underground, 13 km
+  of Line 2 in tunnel, Line 3 mixed). Which station sits on which side of a portal is our
+  reading of those totals plus the station-specific facts that are published, and is recorded
+  as an assumption in `docs/DECISIONS.md` D-020.
+- Station positions in the game: a district is its own generated rectangle, so a station's
+  place inside it is a placement in the game that keeps the published order and the published
+  interchanges, not the real geography. See `docs/DECISIONS.md` D-021.
+
 ## Sources
 
 | Source | URL | What it established |

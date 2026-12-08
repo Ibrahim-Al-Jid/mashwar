@@ -7,6 +7,7 @@ extends Node3D
 ## be driven against them.
 
 const ASPHALT := Color(0.21, 0.20, 0.19)
+const METRO_CONCRETE := Color(0.55, 0.53, 0.50)
 const PAVEMENT := Color(0.44, 0.41, 0.37)
 const STATION_COLOUR := Color(0.72, 0.18, 0.16)  # Line 1 red, as a placeholder marker
 const SHOP_COLOUR := Color(0.93, 0.60, 0.16)
@@ -22,6 +23,7 @@ var _built := false
 
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
 var streamer: ChunkManager = null
+var metro: MetroAlignment = null
 
 
 func build(city_data: Dictionary) -> void:
@@ -37,6 +39,7 @@ func build(city_data: Dictionary) -> void:
 	_build_ground()
 	_build_landmarks()
 	_build_anchor_markers()
+	_build_metro()
 	streamer = ChunkManager.new()
 	streamer.name = "Chunks"
 	add_child(streamer)
@@ -181,6 +184,107 @@ func _build_anchor_markers() -> void:
 
 func _marker(pos: Vector2, colour: Color) -> void:
 	_box(Vector3(1.6, 4.0, 1.6), Vector3(pos.x, 2.2, pos.y), colour)
+
+
+## The metro on the ground: a track along the streets the line runs on, a deck and piers
+## where it is on a viaduct, and a station marker where a station stands. Underground track
+## shows nothing at the surface, which is what makes a tunnel portal read as one.
+func _build_metro() -> void:
+	metro = MetroAlignment.new()
+	metro.build(city)
+	var boxes: Array = []
+	for seg in metro.segments:
+		var depth := str(seg["depth"])
+		if depth == MetroAlignment.DEPTH_UNDERGROUND:
+			continue
+		var line: Dictionary = metro.line_named(str(seg["line"]))
+		var line_colour := Color(str(line.get("colour", "#888888")))
+		var deck_y := 0.14 if depth == MetroAlignment.DEPTH_AT_GRADE else MetroAlignment.DECK_HEIGHT_M
+		var points: PackedVector2Array = seg["points"]
+		for i in range(1, points.size()):
+			var a := points[i - 1]
+			var b := points[i]
+			var run := a.distance_to(b)
+			if run < 0.05:
+				continue
+			var mid := (a + b) * 0.5
+			var yaw := atan2(b.x - a.x, b.y - a.y)
+			boxes.append({"size": Vector3(MetroAlignment.TRACK_WIDTH_M, 0.3, run),
+				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": METRO_CONCRETE})
+			boxes.append({"size": Vector3(0.9, 0.14, run),
+				"pos": Vector3(mid.x, deck_y + 0.2, mid.y), "yaw": yaw, "colour": line_colour})
+			if depth == MetroAlignment.DEPTH_ELEVATED:
+				var piers := int(maxf(1.0, floor(run / 24.0)))
+				for k in piers:
+					var p := a.lerp(b, (float(k) + 0.5) / float(piers))
+					boxes.append({"size": Vector3(1.4, MetroAlignment.DECK_HEIGHT_M, 1.4),
+						"pos": Vector3(p.x, MetroAlignment.DECK_HEIGHT_M * 0.5, p.y),
+						"yaw": yaw, "colour": METRO_CONCRETE})
+	# Where a line changes level it needs a mouth: a portal where it goes underground, and a
+	# ramp where a viaduct comes down to the street.
+	var by_line := {}
+	for seg in metro.segments:
+		var id := str(seg["line"])
+		if not by_line.has(id):
+			by_line[id] = []
+		(by_line[id] as Array).append(seg)
+	for id in by_line:
+		var chain: Array = by_line[id]
+		for i in range(1, chain.size()):
+			var before := str(chain[i - 1]["depth"])
+			var after := str(chain[i]["depth"])
+			if before == after:
+				continue
+			var at: Dictionary = metro.station_named(str(chain[i]["from"]))
+			if at.is_empty():
+				continue
+			var p: Vector2 = at["pos"]
+			if after == MetroAlignment.DEPTH_UNDERGROUND or before == MetroAlignment.DEPTH_UNDERGROUND:
+				boxes.append({"size": Vector3(11.0, 7.0, 2.0), "pos": Vector3(p.x, 3.5, p.y),
+					"yaw": 0.0, "colour": METRO_CONCRETE})
+				boxes.append({"size": Vector3(7.0, 5.0, 2.4), "pos": Vector3(p.x, 2.5, p.y),
+					"yaw": 0.0, "colour": Color(0.09, 0.09, 0.10)})
+			if before == MetroAlignment.DEPTH_ELEVATED or after == MetroAlignment.DEPTH_ELEVATED:
+				var step := MetroAlignment.DECK_HEIGHT_M / 5.0
+				for k in 5:
+					var y := MetroAlignment.DECK_HEIGHT_M - step * (float(k) + 0.5)
+					boxes.append({"size": Vector3(MetroAlignment.TRACK_WIDTH_M, 0.4, 7.0),
+						"pos": Vector3(p.x, y, p.y + 6.0 * float(k) - 14.0), "yaw": 0.0,
+						"colour": METRO_CONCRETE})
+
+	for station in metro.stations:
+		var colour := METRO_CONCRETE
+		var ids: Array = station["lines"]
+		if not ids.is_empty():
+			colour = Color(str(metro.line_named(str(ids[0])).get("colour", "#888888")))
+		var p: Vector2 = station["pos"]
+		boxes.append({"size": Vector3(7.0, 0.5, 7.0), "pos": Vector3(p.x, 0.25, p.y),
+			"yaw": 0.0, "colour": colour})
+	_flush_boxes(boxes, "Metro")
+
+
+## Anything static that is drawn once rather than streamed goes through here: one MultiMesh,
+## one draw call, colour carried on the instance.
+func _flush_boxes(entries: Array, node_name: String) -> void:
+	if entries.is_empty():
+		return
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = box
+	multimesh.instance_count = entries.size()
+	for i in entries.size():
+		var e: Dictionary = entries[i]
+		var basis := Basis.from_euler(Vector3(0, float(e.get("yaw", 0.0)), 0)).scaled(e["size"])
+		multimesh.set_instance_transform(i, Transform3D(basis, e["pos"]))
+		multimesh.set_instance_color(i, e["colour"])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.material_override = Chunk.shared_material()
+	add_child(instance)
 
 
 func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,

@@ -1,0 +1,266 @@
+{
+ "id": "line1",
+ "name": "Line 1",
+ "colour": "#1f6fb2",
+ "termini": [
+  "New El Marg",
+  "Helwan"
+ ],
+ "station_count": 35,
+ "stations": [
+  {
+   "name": "New El Marg",
+   "index": 1,
+   "district": "el_marg",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.1
+   ]
+  },
+  {
+   "name": "El Marg",
+   "index": 2,
+   "district": "el_marg",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.3
+   ]
+  },
+  {
+   "name": "Ezbet El-Nakhl",
+   "index": 3,
+   "district": "ain_shams",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.65
+   ]
+  },
+  {
+   "name": "Ain Shams",
+   "index": 4,
+   "district": "ain_shams",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.35
+   ]
+  },
+  {
+   "name": "El-Matareyya",
+   "index": 5,
+   "district": "matariya",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "Helmeyet El-Zaitoun",
+   "index": 6,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Hadayeq El-Zaitoun",
+   "index": 7,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Saray El-Qobba",
+   "index": 8,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Hammamat El-Qobba",
+   "index": 9,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Kobri El-Qobba",
+   "index": 10,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Manshiet El-Sadr",
+   "index": 11,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "El-Demerdash",
+   "index": 12,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Ghamra",
+   "index": 13,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Al-Shohadaa",
+   "index": 14,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.3,
+    0.22
+   ]
+  },
+  {
+   "name": "Orabi",
+   "index": 15,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.32,
+    0.32
+   ]
+  },
+  {
+   "name": "Nasser",
+   "index": 16,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.34,
+    0.42
+   ]
+  },
+  {
+   "name": "Sadat",
+   "index": 17,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.36,
+    0.52
+   ]
+  },
+  {
+   "name": "Saad Zaghloul",
+   "index": 18,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.34,
+    0.62
+   ]
+  },
+  {
+   "name": "Al-Sayeda Zeinab",
+   "index": 19,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.32,
+    0.72
+   ]
+  },
+  {
+   "name": "El-Malek El-Saleh",
+   "index": 20,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Mar Girgis",
+   "index": 21,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "El-Zahraa",
+   "index": 22,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Dar El-Salam",
+   "index": 23,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Hadayek El-Maadi",
+   "index": 24,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Maadi",
+   "index": 25,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Sakanat El-Maadi",
+   "index": 26,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Tora El-Balad",
+   "index": 27,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Kozzika",
+   "index": 28,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Tura El-Esmant",
+   "index": 29,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Elmasraa",
+   "index": 30,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Hadayek Helwan",
+   "index": 31,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Wadi Hof",
+   "index": 32,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Helwan University",
+   "index": 33,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Ain Helwan",
+   "index": 34,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Helwan",
+   "index": 35,
+   "district": null,
+   "depth": "at_grade"
+  }
+ ]
+}

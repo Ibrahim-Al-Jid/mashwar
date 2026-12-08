@@ -1,0 +1,213 @@
+class_name MetroAlignment
+extends RefCounted
+## Where the three real lines sit on a district, in line order.
+##
+## The line files hold the facts: the order of the stations, which district each one is
+## in, and whether its stretch of track runs underground, at grade or on a viaduct. This
+## class turns those facts into geometry: each station is snapped onto a street, joined to
+## the road graph as an entrance and a platform, and consecutive stations are joined by a
+## track that follows the streets between them rather than cutting through blocks.
+
+const DEPTH_UNDERGROUND := "underground"
+const DEPTH_AT_GRADE := "at_grade"
+const DEPTH_ELEVATED := "elevated"
+## The more built structure wins a segment between two stations: a viaduct and a tunnel
+## both beat open track, which is what makes the Shubra viaduct and the tunnelled core
+## visible as themselves rather than as a transition.
+const DEPTH_RANK := {"at_grade": 0, "elevated": 1, "underground": 2}
+
+const LINE_IDS := ["line1", "line2", "line3"]
+const TRACK_WIDTH_M := 9.0
+const DECK_HEIGHT_M := 9.0
+const SNAP_LIMIT_M := 140.0
+
+var district_id := ""
+var size := Vector2.ZERO
+var stations: Array = []   # {name, pos, depth, lines: Array[String], entrance, platform}
+var segments: Array = []   # {line, from, to, depth, length, points: PackedVector2Array, straight}
+var lines: Array = []      # {id, name, colour, stations: Array[String], length}
+
+static var _cache := {}
+
+
+static func reload() -> void:
+	_cache.clear()
+
+
+static func line(line_id: String) -> Dictionary:
+	if _cache.is_empty():
+		for id in LINE_IDS:
+			var path := "res://data/metro/%s.json" % id
+			var file := FileAccess.open(path, FileAccess.READ)
+			if file == null:
+				push_error("metro: cannot open %s" % path)
+				continue
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if parsed is Dictionary:
+				_cache[id] = parsed
+	return _cache.get(line_id, {})
+
+
+static func all_lines() -> Array:
+	line("line1")
+	var out: Array = []
+	for id in LINE_IDS:
+		if _cache.has(id):
+			out.append(_cache[id])
+	return out
+
+
+## Every station on the three lines, in line order, whether or not its district is built.
+static func every_station() -> Array:
+	var out: Array = []
+	for entry in all_lines():
+		for s in entry.get("stations", []):
+			out.append({"name": str(s["name"]), "line": str(entry["id"]),
+				"index": int(s["index"]), "district": str(s.get("district", "")),
+				"depth": str(s.get("depth", DEPTH_AT_GRADE))})
+	return out
+
+
+func build(city: Dictionary) -> void:
+	stations.clear()
+	segments.clear()
+	lines.clear()
+	var graph: CityGraph = city["graph"]
+	district_id = str(graph.district_id)
+	size = city["size"]
+
+	# The stations of each line that stand in this district, in line order.
+	var per_line: Array = []
+	for entry in all_lines():
+		var here: Array = []
+		for s in entry.get("stations", []):
+			if str(s.get("district", "")) == district_id:
+				here.append(s)
+		if not here.is_empty():
+			per_line.append({"data": entry, "stations": here})
+
+	for group in per_line:
+		var entry: Dictionary = group["data"]
+		var names: Array = []
+		for s in group["stations"]:
+			var name := str(s["name"])
+			var pos := _snap_to_road(graph, Vector2(
+				float(s["at"][0]) * size.x, float(s["at"][1]) * size.y))
+			var station := _station_named(name)
+			if station.is_empty():
+				station = _add_station(graph, name, pos, str(s.get("depth", DEPTH_AT_GRADE)))
+				stations.append(station)
+			if not station["lines"].has(str(entry["id"])):
+				station["lines"].append(str(entry["id"]))
+			names.append(name)
+
+		var total := 0.0
+		for i in range(1, names.size()):
+			var a: Dictionary = _station_named(str(names[i - 1]))
+			var b: Dictionary = _station_named(str(names[i]))
+			var route := _route(graph, a, b)
+			total += route["length"]
+			segments.append({
+				"line": str(entry["id"]),
+				"from": str(a["name"]), "to": str(b["name"]),
+				"depth": _deeper(str(a["depth"]), str(b["depth"])),
+				"length": route["length"], "points": route["points"],
+				"straight": route["straight"],
+			})
+		lines.append({"id": str(entry["id"]), "name": str(entry["name"]),
+			"colour": str(entry["colour"]), "stations": names, "length": total})
+
+
+func station_named(name: String) -> Dictionary:
+	return _station_named(name)
+
+
+func line_named(line_id: String) -> Dictionary:
+	for entry in lines:
+		if str(entry["id"]) == line_id:
+			return entry
+	return {}
+
+
+func interchange_count() -> int:
+	var count := 0
+	for s in stations:
+		if (s["lines"] as Array).size() > 1:
+			count += 1
+	return count
+
+
+func _station_named(name: String) -> Dictionary:
+	for s in stations:
+		if str(s["name"]) == name:
+			return s
+	return {}
+
+
+func _add_station(graph: CityGraph, name: String, pos: Vector2, depth: String) -> Dictionary:
+	var entrance := graph.add_node(CityGraph.NodeKind.STATION_ENTRANCE, pos, {"name": name})
+	var platform_pos := pos + Vector2(0, 8.0)
+	var platform := graph.add_node(CityGraph.NodeKind.PLATFORM, platform_pos, {"name": name})
+	graph.add_edge(entrance, platform, CityGraph.EdgeKind.FOOTPATH, 4.0)
+	var junction := graph.nearest_node(pos, [CityGraph.NodeKind.JUNCTION])
+	if junction >= 0:
+		graph.add_edge(entrance, junction, CityGraph.EdgeKind.FOOTPATH, 3.0)
+	return {"name": name, "pos": pos, "depth": depth, "lines": [],
+		"entrance": entrance, "platform": platform}
+
+
+func _route(graph: CityGraph, a: Dictionary, b: Dictionary) -> Dictionary:
+	var points := PackedVector2Array([a["pos"]])
+	var straight := false
+	var from_j := graph.nearest_node(a["pos"], [CityGraph.NodeKind.JUNCTION])
+	var to_j := graph.nearest_node(b["pos"], [CityGraph.NodeKind.JUNCTION])
+	if from_j >= 0 and to_j >= 0 and from_j != to_j:
+		var ids := graph.path(from_j, to_j)
+		if ids.size() >= 2:
+			for id in ids:
+				points.append(graph.node_pos(id))
+		else:
+			straight = true
+	else:
+		straight = true
+	points.append(b["pos"])
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	return {"points": points, "length": length, "straight": straight}
+
+
+## A station stands on a street, not in the middle of a block: pull the authored position
+## onto the nearest road centreline.
+func _snap_to_road(graph: CityGraph, p: Vector2) -> Vector2:
+	var best := p
+	var best_distance := SNAP_LIMIT_M
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var a: Vector2 = graph.node_pos(int(edge["a"]))
+		var b: Vector2 = graph.node_pos(int(edge["b"]))
+		var closest := Geometry2D.get_closest_point_to_segment(p, a, b)
+		var distance := p.distance_to(closest)
+		if distance < best_distance:
+			best_distance = distance
+			best = closest
+	return best
+
+
+## How far a point sits from the nearest road centreline, for the tests and for anything
+## that wants to know whether a station really landed on a street.
+static func distance_to_road(graph: CityGraph, p: Vector2) -> float:
+	var best := INF
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var a: Vector2 = graph.node_pos(int(edge["a"]))
+		var b: Vector2 = graph.node_pos(int(edge["b"]))
+		var closest := Geometry2D.get_closest_point_to_segment(p, a, b)
+		best = minf(best, p.distance_to(closest))
+	return best
+
+
+func _deeper(a: String, b: String) -> String:
+	return a if int(DEPTH_RANK.get(a, 1)) >= int(DEPTH_RANK.get(b, 1)) else b

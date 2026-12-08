@@ -176,3 +176,34 @@ test builds in 0.5 ms against the 4 ms ceiling.
 Cost: every box in a chunk shares one material, so anything that needs its own shader or
 its own texture has to become its own node. Facade textures in phase 6 are the first thing
 that will want that, and they will bring their own batched path with them.
+
+## D-020 Which stretch of each line is underground is our reading, not a published list
+
+The sources publish line totals, not per-station depth: 4.7 km of Line 1's 44 km is
+underground, 13 km of Line 2's 21.6 km is in tunnel, and Line 3 mixes tunnel, open track and
+viaduct. The game assigns each station a depth from those totals and from what the sources do
+say station by station: Shubra Al Khaimah is on the elevated approach, the Line 1 core through
+Al-Shohadaa and Sadat is the tunnelled part, and the Heliopolis and Nasr City stretch of Line 3
+runs on a viaduct.
+
+Reason: the game needs to know where a tunnel portal is and where a train is in the open, and
+no published list settles it station by station. Guessing silently would be worse than saying
+so.
+
+Cost: some stations will be on the wrong side of a portal until a better source turns up. The
+depth lives in one field per station in `data/metro/lineN.json`, so correcting it is a data
+edit, not a code change.
+
+## D-021 A district is a rectangle, so station placement is a placement in the game
+
+The seven districts are separate generated rectangles, not one continuous map of Cairo. A
+station's position inside its district is authored as a fraction of the district's width and
+depth, chosen so the lines cross where they really do: Al-Shohadaa, Sadat, Nasser and Attaba
+each fall where two lines meet, and the order along each line is the published order.
+
+Reason: modelling real coordinates would mean one world with real street geometry, which the
+phase 3 budget does not have, and would make each district a fragment too small to drive.
+
+Cost: a player who knows Cairo will not find the streets in their real places. What is true is
+the network: which stations exist, which line they are on, what order they come in, where the
+lines meet, and what depth each stretch runs at.

@@ -340,6 +340,13 @@ the trunk.
 33. Haykestep
 34. Adly Mansour (Eastern terminus, interchange with the LRT)
 
+The order, the districts and the depth of each station are data, in `data/metro/line1.json`,
+`line2.json` and `line3.json`. In the world, every station of a district stands on a street
+and is joined to the road graph as an entrance and a platform, and consecutive stations are
+joined by track that follows the streets between them rather than cutting across blocks. A
+segment carries its own depth: open track at grade, a viaduct with piers, or a tunnel with a
+portal where the line goes under.
+
 ### 6.2 Interchanges
 
 Al-Shohadaa and Sadat join Lines 1 and 2. Nasser joins Lines 1 and 3. Attaba joins Lines 2

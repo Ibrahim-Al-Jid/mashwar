@@ -1,0 +1,176 @@
+{
+ "id": "line2",
+ "name": "Line 2",
+ "colour": "#c0392b",
+ "termini": [
+  "Shubra Al Khaimah",
+  "El Monib"
+ ],
+ "station_count": 20,
+ "stations": [
+  {
+   "name": "Shubra Al Khaimah",
+   "index": 1,
+   "district": "shubra",
+   "depth": "elevated",
+   "at": [
+    0.5,
+    0.08
+   ]
+  },
+  {
+   "name": "Koliet El-Zeraa",
+   "index": 2,
+   "district": "shubra",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.22
+   ]
+  },
+  {
+   "name": "Mezallat",
+   "index": 3,
+   "district": "shubra",
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.36
+   ]
+  },
+  {
+   "name": "Khalafawy",
+   "index": 4,
+   "district": "shubra",
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "St. Teresa",
+   "index": 5,
+   "district": "shubra",
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.64
+   ]
+  },
+  {
+   "name": "Rod El-Farag",
+   "index": 6,
+   "district": "shubra",
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.8
+   ]
+  },
+  {
+   "name": "Masarra",
+   "index": 7,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Al-Shohadaa",
+   "index": 8,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.3,
+    0.22
+   ]
+  },
+  {
+   "name": "Attaba",
+   "index": 9,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.52,
+    0.3
+   ]
+  },
+  {
+   "name": "Mohamed Naguib",
+   "index": 10,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.4
+   ]
+  },
+  {
+   "name": "Sadat",
+   "index": 11,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.36,
+    0.52
+   ]
+  },
+  {
+   "name": "Opera",
+   "index": 12,
+   "district": "downtown",
+   "depth": "underground",
+   "at": [
+    0.44,
+    0.62
+   ]
+  },
+  {
+   "name": "Dokki",
+   "index": 13,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "El Bohoth",
+   "index": 14,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Cairo University",
+   "index": 15,
+   "district": null,
+   "depth": "underground"
+  },
+  {
+   "name": "Faisal",
+   "index": 16,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Giza",
+   "index": 17,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Omm El-Masryeen",
+   "index": 18,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "Sakiat Mekky",
+   "index": 19,
+   "district": null,
+   "depth": "at_grade"
+  },
+  {
+   "name": "El Monib",
+   "index": 20,
+   "district": null,
+   "depth": "at_grade"
+  }
+ ]
+}
