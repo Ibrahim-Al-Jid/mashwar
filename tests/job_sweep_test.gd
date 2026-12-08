@@ -20,6 +20,7 @@ var _checks := 0
 var _failures := 0
 var _jobs := 0
 var _two_leg := 0
+var _multi_drop := 0
 
 
 func check(condition: bool, message: String) -> void:
@@ -55,6 +56,10 @@ func _initialize() -> void:
 				# One vehicle in three takes the metro on every offer, so the sweep covers the
 				# one-leg orders as well as the two-leg ones.
 				jobs.two_leg_share = 1.0 if vehicle_id == "tuk_tuk" else 0.0
+				# The microbus has the slots for more than one load, so it is the vehicle that
+				# takes the multi-drop orders.
+				jobs.multi_drop_enabled = true
+				jobs.multi_drop_share = 1.0 if vehicle_id == "microbus" else 0.0
 				for step in JOBS_PER_CELL:
 					var job: Job = jobs.offer()
 					if job == null:
@@ -67,6 +72,7 @@ func _initialize() -> void:
 				jobs.free()
 		life.free()
 	check(_jobs >= TARGET, "the sweep generated at least %d jobs (%d)" % [TARGET, _jobs])
+	check(_multi_drop > 0, "the generator produced multi-drop orders (%d of %d)" % [_multi_drop, _jobs])
 	if metro_available:
 		check(_two_leg > 0, "the generator produced two-leg orders (%d of %d)" % [_two_leg, _jobs])
 	else:
@@ -98,8 +104,10 @@ func _initialize() -> void:
 	night_life.free()
 
 	_window_checks()
+	_multi_drop_checks()
 
-	print("== job sweep test: %d jobs, %d two-leg, %d checks, %d failures" % [_jobs, _two_leg, _checks, _failures])
+	print("== job sweep test: %d jobs, %d multi-drop, %d two-leg, %d checks, %d failures" % [
+		_jobs, _multi_drop, _two_leg, _checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -120,15 +128,40 @@ func _sweep_job(job: Job, jobs: JobSystem, city: Dictionary, life: CityLife, dis
 	var graph: CityGraph = city["graph"]
 	check(graph.node_kind(job.pickup) == CityGraph.NodeKind.SHOP, "%s: the pickup is a shop node" % where)
 	if not job.metro_leg:
-		check(job.distance_m >= JobSystem.MIN_DISTANCE_M - 0.001 and job.distance_m <= JobSystem.MAX_DISTANCE_M + 0.001,
-			"%s: the distance is inside the generator's band (%.0f m)" % [where, job.distance_m])
-		check(graph.node_kind(job.drop) == CityGraph.NodeKind.HOME, "%s: the drop is a home node" % where)
-		var path := graph.path(job.pickup, job.drop)
-		check(path.size() >= 2, "%s: the pickup can reach the drop" % where)
-		if path.size() >= 2:
-			check(graph.path_min_width(path) >= jobs.min_street_width(),
-				"%s: the streets fit the vehicle (%.1f m)" % [where, graph.path_min_width(path)])
+		check(job.drops.size() >= 1, "%s: the order has at least one drop" % where)
+		check(job.drops.size() <= JobSystem.MAX_DROPS, "%s: the order has no more drops than the generator makes (%d)" % [where, job.drops.size()])
+		check(job.drop == job.drops[job.drops.size() - 1], "%s: the destination is the last drop" % where)
+		check(int(job.cargo.get("slots", 1)) * job.drops.size() <= capacity,
+			"%s: the whole load fits the vehicle (%d slots of %d)" % [where, int(job.cargo.get("slots", 1)) * job.drops.size(), capacity])
+		check(absf(job.base_fee - float(job.cargo.get("base_fee", 0.0)) * float(job.drops.size())) < 0.01,
+			"%s: every drop pays its own fee (%.0f for %d)" % [where, job.base_fee, job.drops.size()])
 		check(job.metro.is_empty(), "%s: a one-leg job carries no ride" % where)
+		# The route: pickup to the first drop, then drop to drop, and the paid distance is the
+		# sum of the legs rather than the straight line to the last one.
+		var seen := {}
+		var total := 0.0
+		var here := job.pickup
+		var drivable := true
+		for node in job.drops:
+			check(graph.node_kind(node) == CityGraph.NodeKind.HOME, "%s: drop %d is a home node" % [where, node])
+			check(not seen.has(node), "%s: no drop is visited twice" % where)
+			seen[node] = true
+			var leg := graph.path(here, node)
+			if leg.size() < 2:
+				drivable = false
+				break
+			if graph.path_min_width(leg) < jobs.min_street_width():
+				drivable = false
+			total += graph.path_length(leg)
+			here = node
+		check(drivable, "%s: every leg of the route can be driven by this vehicle" % where)
+		check(absf(total - job.distance_m) < 1.0, "%s: the paid distance is the whole route (%.0f against %.0f)" % [where, job.distance_m, total])
+		var first_leg := graph.path(job.pickup, job.drops[0])
+		var first_m := graph.path_length(first_leg) if first_leg.size() >= 2 else 0.0
+		check(first_m >= JobSystem.MIN_DISTANCE_M - 0.001 and first_m <= JobSystem.MAX_DISTANCE_M + 0.001,
+			"%s: the first leg is inside the generator's band (%.0f m)" % [where, first_m])
+		if job.drops.size() > 1:
+			_multi_drop += 1
 		return
 	_two_leg += 1
 	check(life.gate.metro_running(), "%s: the metro is running when a two-leg order is offered" % where)
@@ -211,3 +244,64 @@ func _window_checks() -> void:
 	check(evening.has("gas_cylinder") and not midday.has("gas_cylinder"), "gas cylinders are on offer in the evening and not at noon")
 	check(morning.size() != evening.size() or morning.keys() != evening.keys(),
 		"the work on offer changes through the day (%s against %s)" % [str(morning.keys()), str(evening.keys())])
+
+
+## A multi-drop order end to end: the load goes in once, every drop but the last hands over
+## without paying, and the last one pays for the whole run.
+func _multi_drop_checks() -> void:
+	var city := CityGenerator.generate(DistrictSpec.load_id("el_marg"), SEED)
+	var life := CityLife.new()
+	root.add_child(life)
+	life.setup(city, null, "el_marg")
+	life.clock.set_minutes(720.0)
+	var jobs := JobSystem.new()
+	root.add_child(jobs)
+	jobs.setup(city, SEED)
+	jobs.set_vehicle(VehicleSpec.load_one("microbus"))
+	jobs.availability = life.gate
+	jobs.multi_drop_enabled = true
+	jobs.multi_drop_share = 1.0
+	var job: Job = null
+	for step in 40:
+		var candidate: Job = jobs.offer()
+		if candidate == null:
+			continue
+		if candidate.drops.size() > 1:
+			job = candidate
+			break
+		jobs.state = JobSystem.State.NONE
+		jobs.current = null
+	check(job != null, "a multi-drop order can be generated on demand")
+	if job == null:
+		jobs.free()
+		life.free()
+		return
+	var drops := job.drops.size()
+	# A dictionary rather than two locals: a lambda captures a local by value, so the count has
+	# to live in something it can write through.
+	var marks := {"count": 0, "last": -1}
+	var relay := func(_job: Job, done: int) -> void:
+		marks["count"] = int(marks["count"]) + 1
+		marks["last"] = done
+	jobs.drop_reached.connect(relay)
+	check(jobs.accept(), "the multi-drop order can be accepted")
+	check(jobs.load_cargo(jobs.pickup_position()), "the whole load goes in at the pickup")
+	var first_target := jobs.drop_position()
+	for step in drops:
+		var target := jobs.drop_position()
+		if step > 0:
+			check(target != first_target, "the marker moves to the next drop (%d)" % (step + 1))
+		var quote := jobs.deliver(target, VehicleSpec.load_one("microbus"))
+		if step < drops - 1:
+			check(quote.is_empty(), "drop %d of %d hands over without paying" % [step + 1, drops])
+			check(jobs.state == JobSystem.State.LOADED, "the job stays loaded with the rest aboard")
+			check(jobs.current.drops_done == step + 1, "the drops handed over are counted (%d)" % job.drops_done)
+		else:
+			check(not quote.is_empty(), "the last drop pays")
+			check(jobs.state == JobSystem.State.NONE, "the order ends at the last drop")
+			check(float(quote.get("gross", 0.0)) >= job.base_fee - 0.01,
+				"the payout carries every drop's fee (%.0f against %.0f)" % [float(quote.get("gross", 0.0)), job.base_fee])
+	check(int(marks["count"]) == drops - 1, "every drop but the last announced itself (%d of %d)" % [int(marks["count"]), drops - 1])
+	check(int(marks["last"]) == drops - 1, "the announcement counts the drops handed over (%d)" % int(marks["last"]))
+	jobs.free()
+	life.free()

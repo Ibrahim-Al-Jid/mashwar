@@ -11,6 +11,8 @@ signal loaded(job: Job)
 signal delivered(job: Job, quote: Dictionary)
 signal expired(job: Job)
 signal cargo_refused(reason: String)
+## One drop of a multi-drop order is handed over. No money moves until the last one.
+signal drop_reached(job: Job, done: int)
 
 enum State { NONE, OFFERED, ACCEPTED, LOADED }
 
@@ -41,6 +43,9 @@ const MAX_TIME_LIMIT_S := 600.0
 const TWO_LEG_MAX_TIME_LIMIT_S := 900.0
 ## One offer in three takes the metro, when the metro is the better route.
 const TWO_LEG_SHARE := 0.34
+## A multi-drop order carries two or three loads, as far as the vehicle has slots for them.
+const MAX_DROPS := 3
+const MULTI_DROP_SHARE := 0.25
 
 var graph: CityGraph
 var state := State.NONE
@@ -55,6 +60,11 @@ var clock := 0.0
 var two_leg_enabled := false
 var two_leg_share := TWO_LEG_SHARE
 var two_leg: TwoLeg = null
+## Multi-drop orders are generated behind their own switch for the same reason: the marker, the
+## hand-over and the payout screen have to learn about a second drop before the live loop takes
+## one, and until then every job the loop sees has exactly one.
+var multi_drop_enabled := false
+var multi_drop_share := MULTI_DROP_SHARE
 
 var _city: Dictionary = {}
 
@@ -174,10 +184,12 @@ func offer() -> Job:
 		job.drop = home
 		job.distance_m = distance
 		job.base_fee = float(job.cargo.get("base_fee", 40.0))
+		job.drops = [home]
+		_consider_multi_drop(job, cargo)
 		# 6 m/s is roughly 21 km/h average with junctions and turns. The approach allowance is
 		# what the empty drive to the pickup is expected to cost; the factor leaves the room the
 		# plan's 25 percent bonus needs without turning a limit into a formality.
-		var run_m := distance + APPROACH_ALLOWANCE_M
+		var run_m := job.distance_m + APPROACH_ALLOWANCE_M
 		job.time_limit_s = clampf(run_m / CLEAN_PACE_MPS * TIME_LIMIT_FACTOR, MIN_TIME_LIMIT_S, MAX_TIME_LIMIT_S)
 		_consider_metro(job)
 		current = job
@@ -187,10 +199,53 @@ func offer() -> Job:
 	return null
 
 
+## Turns the offer into a multi-drop one when the vehicle has room for more than one load: the
+## order then carries every drop it can, the route is pickup to drop to drop, and each drop pays
+## its own fee. The load has to fit the slots, which is what limits a motorcycle to one.
+func _consider_multi_drop(job: Job, cargo: Dictionary) -> void:
+	if not multi_drop_enabled:
+		return
+	if _rng.randf() > multi_drop_share:
+		return
+	var slots := maxi(int(cargo.get("slots", 1)), 1)
+	var capacity := int(vehicle_spec.get("cargo_slots", 1))
+	var room := capacity / slots
+	if room < 2:
+		return
+	var want := mini(room, MAX_DROPS)
+	var here := job.drop
+	var total := job.distance_m
+	var guard := 0
+	while job.drops.size() < want and guard < 24:
+		guard += 1
+		var next: int = _homes[_rng.randi() % _homes.size()]
+		if job.drops.has(next) or next == job.pickup:
+			continue
+		var points := graph.path(here, next)
+		if points.size() < 2:
+			continue
+		if graph.path_min_width(points) < min_street_width():
+			continue
+		var leg := graph.path_length(points)
+		if leg < 1.0:
+			continue
+		total += leg
+		job.drops.append(next)
+		here = next
+	if job.drops.size() < 2:
+		return
+	job.drop = here
+	job.distance_m = total
+	job.base_fee = float(job.cargo.get("base_fee", 40.0)) * float(job.drops.size())
+
+
 ## Turns the offer into a two-leg one when the metro is the better route. Nothing is offered
 ## while the switch is off, and nothing is offered when the fare module is not in this tree.
 func _consider_metro(job: Job) -> void:
 	if not two_leg_enabled:
+		return
+	# A ride and a round of drops do not go together: the cargo stays in the vehicle.
+	if job.drops.size() > 1:
 		return
 	if two_leg == null:
 		if availability == null or availability.timetable == null:
@@ -274,7 +329,16 @@ func pickup_position() -> Vector2:
 func drop_position() -> Vector2:
 	if current == null:
 		return Vector2.ZERO
-	return graph.node_pos(current.drop)
+	return graph.node_pos(next_drop())
+
+
+## The drop the player is driving to now: the next one not yet handed over.
+func next_drop() -> int:
+	if current == null:
+		return -1
+	if current.drops.is_empty():
+		return current.drop
+	return current.drops[mini(current.drops_done, current.drops.size() - 1)]
 
 
 func in_pickup_range(vehicle_pos: Vector2) -> bool:
@@ -301,6 +365,13 @@ func load_cargo(vehicle_pos: Vector2) -> bool:
 
 func deliver(vehicle_pos: Vector2, vehicle: Dictionary) -> Dictionary:
 	if state != State.LOADED or not in_drop_range(vehicle_pos):
+		return {}
+	# A multi-drop order is handed over one drop at a time. Only the last one pays, and it pays
+	# for the whole run, so the time bonus is measured once against the whole limit instead of
+	# being earned again at every door.
+	if current.drops.size() > 1 and current.drops_done < current.drops.size() - 1:
+		current.drops_done += 1
+		drop_reached.emit(current, current.drops_done)
 		return {}
 	var elapsed := clock - current.accepted_at
 	var condition := loaded_cargo.condition if loaded_cargo != null else 1.0
