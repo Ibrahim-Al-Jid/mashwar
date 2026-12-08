@@ -24,6 +24,9 @@ var _built := false
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
 var streamer: ChunkManager = null
 var metro: MetroAlignment = null
+## What the station builder placed, one entry per station in this district. The station test
+## reads it, so a station that loses its gates or its way down fails the suite.
+var station_reports: Array = []
 
 
 func build(city_data: Dictionary) -> void:
@@ -202,6 +205,7 @@ func _marker(pos: Vector2, colour: Color) -> void:
 ## where it is on a viaduct, and a station marker where a station stands. Underground track
 ## shows nothing at the surface, which is what makes a tunnel portal read as one.
 func _build_metro() -> void:
+	station_reports.clear()
 	metro = MetroAlignment.new()
 	metro.build(city)
 	var boxes: Array = []
@@ -265,13 +269,8 @@ func _build_metro() -> void:
 						"colour": METRO_CONCRETE})
 
 	for station in metro.stations:
-		var colour := METRO_CONCRETE
-		var ids: Array = station["lines"]
-		if not ids.is_empty():
-			colour = Color(str(metro.line_named(str(ids[0])).get("colour", "#888888")))
-		var p: Vector2 = station["pos"]
-		boxes.append({"size": Vector3(7.0, 0.5, 7.0), "pos": Vector3(p.x, 0.25, p.y),
-			"yaw": 0.0, "colour": colour})
+		var report := StationBuilder.boxes(station, city["graph"], boxes)
+		station_reports.append(report)
 	_flush_boxes(boxes, "Metro")
 
 

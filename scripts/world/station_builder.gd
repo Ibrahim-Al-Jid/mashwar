@@ -1,0 +1,345 @@
+class_name StationBuilder
+extends RefCounted
+## One station, as a building rather than a marker.
+##
+## A station stands beside the street it serves: the street's own cross-section says where the
+## sidewalk ends, so the footprint starts there and the road is never built over. Inside the
+## footprint it is a station a passenger would recognise: a name band in the line colour over
+## the door, a canopy, an open concourse with a line of ticket gates, stairs and escalators
+## down to the platform, and a platform on the track side.
+##
+## Everything it draws is a box for the caller's MultiMesh, so a station costs one draw call
+## like the rest of the chunk it stands in. Underground stations show their headhouse: the
+## platform is below the street and only the way down is on the surface.
+
+const STOREY_M := 3.4
+const CONCOURSE_Y := 0.65           # concourse floor above the street
+const CANOPY_Y := 3.2
+const GATE_HEIGHT_M := 1.0
+const GATE_WIDTH_M := 0.6
+const GATE_GAP_M := 0.95
+const STEP_RISE_M := 0.30
+const STEP_RUN_M := 0.34
+const SIGN_BAND_M := 1.15
+const FRONTAGE_GAP_M := 0.4
+const PLATFORM_WIDTH_M := 3.4
+const PLATFORM_Y := 0.95
+
+const WALL := Color(0.80, 0.78, 0.73)
+const WALL_DARK := Color(0.62, 0.60, 0.56)
+const ROOF := Color(0.52, 0.51, 0.49)
+const FLOOR := Color(0.70, 0.69, 0.65)
+const GLASS := Color(0.34, 0.44, 0.50)
+const STEEL := Color(0.58, 0.60, 0.62)
+const DARK := Color(0.10, 0.10, 0.11)
+const SIGN_FACE := Color(0.95, 0.95, 0.93)
+const LAMP := Color(1.0, 0.93, 0.74)
+const PAINT := Color(0.92, 0.92, 0.88)
+
+
+## Builds one station into `out` and returns what it placed, so a test can check it:
+## {name, parts, footprint, street_width, street_class, gates, steps, door, yaw, depth}.
+static func boxes(station: Dictionary, graph: CityGraph, out: Array) -> Dictionary:
+	var street := _street_at(graph, station["pos"])
+	var direction: Vector2 = street["direction"]
+	var across := Vector2(direction.y, -direction.x)
+	var width := float(street["width"])
+	var parts := StreetSection.of(width)
+	var sidewalk := float(parts["sidewalk"])
+	var kerb := float(parts["kerb_height"])
+	var side := _side_of(street, station["pos"])
+	var interchange := (station.get("lines", []) as Array).size() > 1
+	var long_m := 26.0 if interchange else 18.0
+	var deep_m := 15.0 if interchange else 12.0
+	# The building starts past the sidewalk, on the side of the street the station is on, so
+	# it never stands in the carriageway it serves.
+	var offset := width * 0.5 + sidewalk + FRONTAGE_GAP_M + deep_m * 0.5
+	var base := (street["point"] as Vector2) + across * (offset * side)
+	var yaw := atan2(direction.x, direction.y)
+	# A station near a junction would put its corner into the cross street, so it slides
+	# along its own street until the whole footprint is clear of every carriageway.
+	for shift in [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0]:
+		var try_centre: Vector2 = base + direction * float(shift)
+		var try_boxes: Array = []
+		var try_report := _build_into(station, graph, try_boxes, street, try_centre, direction,
+			across, side, width, kerb, sidewalk, long_m, deep_m, yaw)
+		if _clear_of_roads(graph, try_report["footprint"] as Rect2):
+			out.append_array(try_boxes)
+			return try_report
+	return _build_into(station, graph, out, street, base, direction, across, side, width,
+		kerb, sidewalk, long_m, deep_m, yaw)
+
+
+## Draws one candidate placement. `boxes` decides where; this decides what.
+static func _build_into(station: Dictionary, graph: CityGraph, out: Array, street: Dictionary,
+		centre: Vector2, direction: Vector2, across: Vector2, side: float, width: float,
+		kerb: float, sidewalk: float, long_m: float, deep_m: float, yaw: float) -> Dictionary:
+	var name := str(station.get("name", ""))
+	var depth := str(station.get("depth", MetroAlignment.DEPTH_AT_GRADE))
+	var lines: Array = station.get("lines", [])
+	var interchange := lines.size() > 1
+	var parts := StreetSection.of(width)
+
+	var report := {
+		"name": name, "parts": [], "footprint": Rect2(),
+		"street_width": width, "street_class": String(parts["id"]),
+		"gates": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
+		"centre": centre, "long_m": long_m, "deep_m": deep_m,
+	}
+
+	# `side` says which side of the street the plot is on, so the front of the building, the
+	# door and the canopy all face the road rather than the back of the block.
+	var to_street := -side
+	var half_long := long_m * 0.5
+	var half_deep := deep_m * 0.5
+	var front := (-half_deep + 0.1) * side
+
+	# Ground: a plaza in front of the door, one step up from the sidewalk.
+	_add(out, Vector3(long_m + 2.0, kerb * 0.5, deep_m + 0.6),
+		_place(centre, direction, across, 0.0, to_street * 0.3, kerb * 0.25), yaw, FLOOR)
+	report["parts"].append("plaza")
+
+	# The structure: a roof on columns, walls at the back and the sides, and an open front, so
+	# the concourse and the gate line read from the street.
+	var height := _height_for(depth, interchange)
+	var roof_y := height + kerb
+	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		_add(out, Vector3(0.55, height, 0.55),
+			_place(centre, direction, across, corner.x * (half_long - 0.4), corner.y * (half_deep - 0.4), height * 0.5 + kerb),
+			yaw, WALL)
+	# Back wall and the two side walls, with the front left open.
+	_add(out, Vector3(long_m, height, 0.35),
+		_place(centre, direction, across, 0.0, (half_deep - 0.2) * side, height * 0.5 + kerb), yaw, WALL)
+	for s in [-1.0, 1.0]:
+		_add(out, Vector3(0.35, height, deep_m),
+			_place(centre, direction, across, s * (half_long - 0.2), 0.0, height * 0.5 + kerb), yaw, WALL)
+	# Roof slab and a parapet that keeps it from reading as a floating lid.
+	_add(out, Vector3(long_m + 1.2, 0.35, deep_m + 1.2),
+		_place(centre, direction, across, 0.0, 0.0, roof_y + 0.17), yaw, ROOF)
+	for edge in [[Vector3(long_m + 1.2, 0.5, 0.2), 0.0, half_deep + 0.5],
+			[Vector3(long_m + 1.2, 0.5, 0.2), 0.0, -half_deep - 0.5],
+			[Vector3(0.2, 0.5, deep_m + 1.2), half_long + 0.5, 0.0],
+			[Vector3(0.2, 0.5, deep_m + 1.2), -half_long - 0.5, 0.0]]:
+		_add(out, edge[0] as Vector3,
+			_place(centre, direction, across, float(edge[1]), float(edge[2]), roof_y + 0.55), yaw, ROOF)
+	report["parts"].append("structure")
+
+	# The name, over the door, in the line colour with a white face for the lettering.
+	var line_colour := _line_colour(lines)
+	_add(out, Vector3(long_m * 0.62, SIGN_BAND_M, 0.35),
+		_place(centre, direction, across, 0.0, front + to_street * 0.25, roof_y - 1.1), yaw, line_colour)
+	_add(out, Vector3(long_m * 0.56, SIGN_BAND_M * 0.72, 0.1),
+		_place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1), yaw, SIGN_FACE)
+	report["parts"].append("name_band")
+
+	# The door and the canopy over it.
+	var door_pos := _place(centre, direction, across, 0.0, front + to_street * 0.1, 1.3 + kerb)
+	_add(out, Vector3(3.4, 2.6, 0.2), door_pos, yaw, DARK)
+	_add(out, Vector3(6.0, 0.28, 2.6),
+		_place(centre, direction, across, 0.0, front + to_street * 1.4, CANOPY_Y), yaw, STEEL)
+	for corner in [-1.0, 1.0]:
+		_add(out, Vector3(0.22, CANOPY_Y, 0.22),
+			_place(centre, direction, across, corner * 2.7, front + to_street * 2.4, CANOPY_Y * 0.5), yaw, STEEL)
+	for i in 3:
+		_add(out, Vector3(1.4, 0.14, 0.5),
+			_place(centre, direction, across, -2.0 + float(i) * 2.0, front + to_street * 1.4, CANOPY_Y - 0.2), yaw, LAMP)
+	report["parts"].append("canopy")
+	report["parts"].append("door")
+
+	# The concourse floor and the gate line across it: gates with a gap a passenger walks
+	# through, which is what makes it a station and not a shed.
+	_add(out, Vector3(long_m - 1.2, 0.2, deep_m - 1.4),
+		_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
+	var gate_span := long_m - 6.0
+	var gates := int(maxf(2.0, floor(gate_span / (GATE_WIDTH_M + GATE_GAP_M))))
+	var gate_start := -gate_span * 0.5
+	for i in gates:
+		var x := gate_start + (float(i) + 0.5) * (GATE_WIDTH_M + GATE_GAP_M)
+		_add(out, Vector3(GATE_WIDTH_M, GATE_HEIGHT_M, 1.1),
+			_place(centre, direction, across, x, -1.0, CONCOURSE_Y + GATE_HEIGHT_M * 0.5 + 0.1), yaw, STEEL)
+		_add(out, Vector3(GATE_WIDTH_M * 0.5, 0.1, 0.1),
+			_place(centre, direction, across, x, -1.0, CONCOURSE_Y + GATE_HEIGHT_M + 0.15), yaw, DARK)
+	report["gates"] = gates
+	report["parts"].append("gates")
+
+	# Stairs from the street up to the concourse, and the way down to the platform. A run of
+	# steps reads as a stair and as an escalator at the distance the player sees it from.
+	report["steps"] = _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, kerb, CONCOURSE_Y, yaw)
+	report["parts"].append("stairs")
+
+	var platform_y := PLATFORM_Y
+	if depth == MetroAlignment.DEPTH_ELEVATED:
+		platform_y = MetroAlignment.DECK_HEIGHT_M
+	# Down to the platform: below the street for a tunnel station, up the viaduct for an
+	# elevated one, at street level for a station at grade.
+	var platform_offset := half_deep + PLATFORM_WIDTH_M * 0.5 + 1.0
+	var drop := CONCOURSE_Y - platform_y
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		# The way down is a dark well with steps in it, and a lit handrail either side.
+		_add(out, Vector3(4.6, 0.3, 5.0),
+			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
+		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, -4.2, yaw)
+		report["steps"] += descent
+	else:
+		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y, yaw)
+		report["steps"] += rise
+	report["parts"].append("escalator")
+
+	# The platform, on the track side, with the edge stripe and the line colour on the wall.
+	var platform_centre := _place(centre, direction, across, 0.0, platform_offset * side, platform_y * 0.5 + kerb)
+	_add(out, Vector3(long_m + 4.0, platform_y, PLATFORM_WIDTH_M), platform_centre, yaw, WALL_DARK)
+	_add(out, Vector3(long_m + 4.0, 0.06, 0.5),
+		_place(centre, direction, across, 0.0, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, platform_y + kerb + 0.05),
+		yaw, PAINT)
+	_add(out, Vector3(long_m + 4.0, 0.4, 0.12),
+		_place(centre, direction, across, 0.0, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, platform_y + 0.5),
+		yaw, line_colour)
+	for i in 4:
+		_add(out, Vector3(0.9, 0.16, 0.5),
+			_place(centre, direction, across, -long_m * 0.3 + float(i) * long_m * 0.2,
+				platform_offset * side, platform_y + kerb + 1.6), yaw, LAMP)
+	report["parts"].append("platform")
+
+	# The sign at the kerb: a pole and the operator's roundel, so the entrance is findable
+	# from the street before the building is.
+	var kerb_point := centre + direction * (long_m * 0.55) + across * (-(deep_m * 0.5 + FRONTAGE_GAP_M + sidewalk * 0.5) * side)
+	_add(out, Vector3(0.16, 3.4, 0.16), Vector3(kerb_point.x, 1.7, kerb_point.y), 0.0, STEEL)
+	_add(out, Vector3(0.9, 0.9, 0.12), Vector3(kerb_point.x, 3.5, kerb_point.y), 0.0, line_colour)
+	_add(out, Vector3(0.5, 0.5, 0.06), Vector3(kerb_point.x, 3.5, kerb_point.y - 0.1), 0.0, SIGN_FACE)
+	report["parts"].append("sign")
+
+	# Two lights under the concourse roof, so a station is a lit thing at night.
+	for s in [-1.0, 1.0]:
+		_add(out, Vector3(1.6, 0.16, 0.6),
+			_place(centre, direction, across, s * half_long * 0.4, -1.0, roof_y - 0.5), yaw, LAMP)
+	report["parts"].append("light")
+
+	var local := Rect2(Vector2(-half_long - 1.0, -half_deep - 0.6), Vector2(long_m + 2.0, deep_m + PLATFORM_WIDTH_M + 3.0))
+	report["footprint"] = _world_rect(centre, direction, across, local, yaw)
+	report["door"] = Vector2(door_pos.x, door_pos.z)
+	return report
+
+
+## Where the street under this position runs, how wide it is, and which side of it the
+## position is on. A station is placed from its street, not from a compass direction.
+static func _street_at(graph: CityGraph, pos: Vector2) -> Dictionary:
+	var best := {"width": 9.0, "direction": Vector2(1, 0), "point": pos, "along": 0.0, "distance": INF}
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var a: Vector2 = graph.node_pos(int(edge["a"]))
+		var b: Vector2 = graph.node_pos(int(edge["b"]))
+		var run := a.distance_to(b)
+		if run < 1.0:
+			continue
+		var direction := (b - a) / run
+		var to_point := pos - a
+		var along := clampf(to_point.dot(direction), 0.0, run)
+		var point := a + direction * along
+		var distance := pos.distance_to(point)
+		if distance < float(best["distance"]):
+			best = {"width": float(edge["width"]), "direction": direction, "point": point,
+				"along": along - run * 0.5, "distance": distance, "side_sign": _sign(to_point.dot(Vector2(direction.y, -direction.x)))}
+	return best
+
+
+static func _sign(value: float) -> float:
+	return 1.0 if value >= 0.0 else -1.0
+
+
+## Which side of the street the authored position sits on, so the building goes on the side
+## the station is on rather than always on the same side.
+static func _side_of(street: Dictionary, pos: Vector2) -> float:
+	var direction: Vector2 = street["direction"]
+	var across := Vector2(direction.y, -direction.x)
+	var from_street: Vector2 = pos - (street["point"] as Vector2)
+	if absf(from_street.dot(across)) < 0.5:
+		return float(street.get("side_sign", 1.0))
+	return _sign(from_street.dot(across))
+
+
+static func _height_for(depth: String, interchange: bool) -> float:
+	var base := STOREY_M * 1.35
+	match depth:
+		MetroAlignment.DEPTH_UNDERGROUND:
+			base = STOREY_M * 1.15      # a headhouse: the station itself is below
+		MetroAlignment.DEPTH_ELEVATED:
+			base = STOREY_M * 1.6       # it has to reach the viaduct
+		_:
+			base = STOREY_M * 1.4
+	if interchange:
+		base *= 1.25
+	return base
+
+
+static func _line_colour(lines: Array) -> Color:
+	for id in lines:
+		var line := MetroAlignment.line(str(id))
+		if not line.is_empty():
+			return Color(str(line.get("colour", "#888888")))
+	return Color(0.35, 0.35, 0.38)
+
+
+## A run of steps from `from_y` to `to_y`. Returns how many steps it placed.
+static func _stairs(out: Array, centre: Vector2, direction: Vector2, across: Vector2,
+		x: float, z: float, from_y: float, to_y: float, yaw: float) -> int:
+	var rise := to_y - from_y
+	var count := int(clampf(round(absf(rise) / STEP_RISE_M), 3.0, 16.0))
+	var step_rise := rise / float(count)
+	var width := 3.0
+	for i in count:
+		var y := from_y + step_rise * (float(i) + 0.5)
+		var run := float(i) * STEP_RUN_M
+		_add(out, Vector3(width, absf(step_rise), STEP_RUN_M),
+			_place(centre, direction, across, x, z + run + STEP_RUN_M * 0.5, y), yaw, FLOOR)
+	# Handrails either side of the flight, which is what makes it read as an escalator.
+	var length := float(count) * STEP_RUN_M
+	for s in [-1.0, 1.0]:
+		_add(out, Vector3(0.12, 0.9, length),
+			_place(centre, direction, across, x + s * (width * 0.5), z + length * 0.5,
+				(from_y + to_y) * 0.5 + 0.45), yaw, STEEL)
+	return count
+
+
+## True when no carriageway passes through this footprint: every road is treated as a
+## capsule of its own half width, which is what the vehicle actually drives on.
+static func _clear_of_roads(graph: CityGraph, rect: Rect2) -> bool:
+	var centre := rect.get_center()
+	var reach := rect.size.length() * 0.5 + 40.0
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var a: Vector2 = graph.node_pos(int(edge["a"]))
+		var b: Vector2 = graph.node_pos(int(edge["b"]))
+		if a.distance_to(centre) > reach + a.distance_to(b) and b.distance_to(centre) > reach + a.distance_to(b):
+			continue
+		var grown := rect.grow(float(edge["width"]) * 0.5)
+		var run := a.distance_to(b)
+		var samples := int(maxf(2.0, ceil(run / 2.0)))
+		for i in samples + 1:
+			if grown.has_point(a.lerp(b, float(i) / float(samples))):
+				return false
+	return true
+
+
+## A local offset (along the street, across it) turned into a world position at height y.
+static func _place(centre: Vector2, direction: Vector2, across: Vector2, along: float,
+		offset: float, y: float) -> Vector3:
+	var p := centre + direction * along + across * offset
+	return Vector3(p.x, y, p.y)
+
+
+static func _add(out: Array, size: Vector3, pos: Vector3, yaw: float, colour: Color) -> void:
+	out.append({"size": size, "pos": pos, "yaw": yaw, "colour": colour})
+
+
+## The footprint in world space, for a test to check against the road and against its
+## neighbours.
+static func _world_rect(centre: Vector2, direction: Vector2, across: Vector2, local: Rect2,
+		yaw: float) -> Rect2:
+	var rect := Rect2(Vector2(INF, INF), Vector2.ZERO)
+	for corner in [local.position, Vector2(local.end.x, local.position.y), local.end,
+			Vector2(local.position.x, local.end.y)]:
+		var p := centre + direction * float(corner.x) + across * float(corner.y)
+		rect = rect.expand(p) if rect.position.x != INF else Rect2(p, Vector2.ZERO)
+	return rect

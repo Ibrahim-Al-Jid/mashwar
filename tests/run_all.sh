@@ -27,6 +27,18 @@ echo "== vehicle spec test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_spec_test.gd
 echo "== drive test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/drive_test.gd
+echo "== world build test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/world_build_test.gd
+echo "== chunk test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/chunk_test.gd
+echo "== metro test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_test.gd
+echo "== street test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/street_test.gd
+echo "== street geometry test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/street_geometry_test.gd
+echo "== station test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"
 LOG="$(mktemp)"
 MASHWAR_AUTOPLAY=1 "$GODOT" --headless --path "$ROOT" --quit-after 600 >"$LOG" 2>&1 || true
