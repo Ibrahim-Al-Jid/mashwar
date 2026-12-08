@@ -238,11 +238,12 @@ published list and gets back in at the driver's door, with the camera on the sam
   the vehicle or on foot.
 
 - [ ] **4.10 Station crowds.** Deliverable: a crowd that swells at a station entrance when a train
-is due and empties when it leaves. Owns: `scripts/life/station_crowd.gd`. Done when: the crowd
-peaks within the minute before a scheduled arrival, the count follows the half hour curve in
-`data/time/density.json`, and no station holds more than 40 people at peak inside the 4.8 budget.
-Builds: origins and destinations at street, concourse and platform, the gate line as the way
-through, boarding on dwell, two MultiMeshes and no bodies but the player's.
+  is due and empties when it leaves. Owns: `scripts/life/station_crowd.gd`. Done when: the crowd
+  peaks within the minute before a scheduled arrival, the count follows the half hour curve in
+  `data/time/density.json`, and no station holds more than 40 people at peak inside the 4.8
+  budget. Builds: origins and destinations at street, concourse and platform, the gate line as the
+  way through, boarding on dwell, two MultiMeshes and no bodies but the player's.
+
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
 ## Phase 5 — Economy, fares and progression
