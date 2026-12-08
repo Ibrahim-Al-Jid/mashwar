@@ -207,9 +207,11 @@ of the stations inside it, which put the lines through neighbourhoods of our inv
 corridor is the part of Cairo the game claims to model, so it has to come from the real
 coordinates.
 
-Cost: the districts are small at this scale (170 to 580 m across), so a district is a
-neighbourhood rather than a whole quarter of the city, and driving across the city means
-driving the corridor between them.
+Each district is joined to the rest by a main-street connector, nearest pair first, until the
+whole world is one connected graph, so a job can run from one neighbourhood to another.
+
+Cost: a district is a neighbourhood rather than a whole quarter of the city, and driving
+across the city means driving the corridor between them.
 
 ## D-022 One game metre is five real metres, everywhere
 

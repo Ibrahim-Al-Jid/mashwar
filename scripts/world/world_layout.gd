@@ -12,7 +12,7 @@ const SCALE := 0.2  # one game metre per five real metres
 const M_PER_DEG_LAT := 110574.0
 const M_PER_DEG_LON := 111320.0
 const DISTRICT_MARGIN_M := 90.0
-const MIN_DISTRICT_M := 260.0
+const MIN_DISTRICT_M := 420.0
 
 var origin_lat := 0.0
 var origin_lon := 0.0
@@ -106,19 +106,12 @@ func _place_districts(by_name: Dictionary) -> void:
 	_clip_patches()
 
 
-## Two districts must not build the same ground twice. Each patch keeps the size its stations
-## ask for, cut back to the distance to the nearest other district centre.
+## Each district builds the ground around its own stations. Where two districts overlap, the
+## block belongs to the district whose stations are nearer, so the world is built once and the
+## boundary falls where the neighbourhoods meet.
 func _clip_patches() -> void:
 	for d in districts:
-		var limit := INF
-		for other in districts:
-			if String(other["id"]) == String(d["id"]):
-				continue
-			limit = minf(limit, (d["centre"] as Vector2).distance_to(other["centre"]))
-		var size: Vector2 = d["size"]
-		if limit != INF:
-			size = Vector2(minf(size.x, limit), minf(size.y, limit))
-		d["patch"] = Vector2(maxf(size.x, MIN_DISTRICT_M * 0.5), maxf(size.y, MIN_DISTRICT_M * 0.5))
+		d["patch"] = d["size"]
 
 
 func station_named(name: String) -> Dictionary:

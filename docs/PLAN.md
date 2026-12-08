@@ -109,6 +109,13 @@ stations are nearest to it.
 
 ### 5.1 Districts
 
+The world is one road graph. Each district is generated around its own stations, placed where
+they are, and every district is joined to the rest by a main-street connector, so a job can
+start in one neighbourhood and end in another and the drive between them is real. Where two
+districts would build the same ground, the block belongs to the district whose stations are
+nearer.
+
+
 Seven districts in v1, each a data file, not hand-placed geometry. The unlock order is the
 order the metro reaches them, because a district is worth unlocking when its line arrives.
 
