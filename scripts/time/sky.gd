@@ -27,6 +27,16 @@ var moon: DirectionalLight3D
 var world_environment: WorldEnvironment
 var sky_material: ProceduralSkyMaterial
 
+## What the weather is doing to the air. The defaults are a clear day, so the phase 4 sky is
+## exactly what it was until a weather is handed in: the fog scale multiplies the table's own
+## density, the two tints colour the fog and the sky, and the sun scale dims the light a khamsin
+## takes away. All of them are numbers this node already sets a few times a game hour.
+var weather_fog_scale := 1.0
+var weather_fog_tint := Color.WHITE
+var weather_sky_tint := Color.WHITE
+var weather_sun_scale := 1.0
+var weather_visibility := 1.0
+
 var _last_update_minutes := -10000.0
 var _clock: GameClock
 var _shadow_on := true
@@ -70,6 +80,18 @@ func setup(sky_data: Dictionary, clock: GameClock) -> void:
 	refresh(true)
 
 
+## Hand in what the weather is doing. Takes a sample from Weather, which is data, and refreshes
+## the light straight away so the change lands on the next frame rather than up to six game
+## minutes later.
+func apply_weather(weather_sample: Dictionary) -> void:
+	weather_fog_scale = maxf(float(weather_sample.get("fog_scale", 1.0)), 0.05)
+	weather_fog_tint = weather_sample.get("fog_tint", Color.WHITE)
+	weather_sky_tint = weather_sample.get("sky_tint", Color.WHITE)
+	weather_sun_scale = maxf(float(weather_sample.get("sun_scale", 1.0)), 0.0)
+	weather_visibility = clampf(float(weather_sample.get("visibility_scale", 1.0)), 0.05, 1.0)
+	refresh(true)
+
+
 ## Called every frame by the owner; does real work only when the clock has moved on.
 func tick(clock: GameClock) -> void:
 	refresh(false, clock.minutes)
@@ -85,8 +107,8 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	updates += 1
 
 	var sample := sample_keys(keys, now)
-	var sky_colour: Color = sample["sky"]
-	var fog_colour: Color = sample["fog"]
+	var sky_colour: Color = (sample["sky"] as Color) * weather_sky_tint
+	var fog_colour: Color = (sample["fog"] as Color) * weather_fog_tint
 	sky_material.sky_top_color = sky_colour
 	sky_material.sky_horizon_color = sky_colour.lerp(fog_colour, 0.65)
 	sky_material.ground_horizon_color = fog_colour
@@ -96,12 +118,12 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	environment.ambient_light_color = sample["ambient"]
 	environment.ambient_light_energy = 1.0 * brightness
 	environment.fog_light_color = fog_colour
-	environment.fog_density = float(sample["fog_density"])
+	environment.fog_density = float(sample["fog_density"]) * weather_fog_scale
 
 	var v := sun_vector(latitude_deg, now)
 	var elevation := rad_to_deg(asin(clampf(v.y, -1.0, 1.0)))
 	_place(sun, v)
-	sun.light_energy = float(sample["sun_energy"]) * brightness
+	sun.light_energy = float(sample["sun_energy"]) * brightness * weather_sun_scale
 	sun.light_color = sun_colour(elevation)
 	# Shadows cost a shadow map, so they exist only while the sun is actually up.
 	var want_shadows := elevation > 0.5 and now > lights_off_min and now < lights_on_min

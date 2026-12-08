@@ -47,6 +47,8 @@ echo "== clock test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/clock_test.gd
 echo "== sky test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/sky_test.gd
+echo "== weather test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/weather_test.gd
 echo "== density test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/density_test.gd
 echo "== shop hours test"

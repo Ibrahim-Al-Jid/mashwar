@@ -234,6 +234,10 @@ func describe(built: Dictionary) -> Dictionary:
 		"whole_way_m": float(built.get("whole_way_m", 0.0)),
 		"metro_net_per_hour": float(metro_route.get("net_per_hour", 0.0)),
 		"drive_net_per_hour": float(drive_route.get("net_per_hour", 0.0)),
+		"metro_net": float(metro_route.get("net", 0.0)),
+		"drive_net": float(drive_route.get("net", 0.0)),
+		"metro_elapsed_s": float(metro_route.get("elapsed_s", 0.0)),
+		"drive_elapsed_s": float(drive_route.get("elapsed_s", 0.0)),
 	}
 
 
