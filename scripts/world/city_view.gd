@@ -76,6 +76,18 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 
 ## The cheap version: one box per block at the block's own height. This is what the ring
 ## outside the full-detail ring shows, so a fast vehicle never drives into empty ground.
+## One street, built from its cross-section: carriageway, bicycle lanes, parking bays,
+## kerbs and sidewalks, plus the dashes down the middle where the class is two-way.
+func draw_road(edge: Dictionary, host: Node3D) -> void:
+	var graph: CityGraph = city["graph"]
+	var a: Vector2 = graph.node_pos(int(edge["a"]))
+	var b: Vector2 = graph.node_pos(int(edge["b"]))
+	var boxes: Array = []
+	StreetGeometry.boxes_for_edge(a, b, float(edge["width"]), boxes)
+	for box in boxes:
+		(host as Chunk).add_box(box["size"], box["pos"], box["colour"], float(box.get("yaw", 0.0)))
+
+
 func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 	var rect: Rect2 = block["rect"]
 	var heights: Array = block.get("heights", [])

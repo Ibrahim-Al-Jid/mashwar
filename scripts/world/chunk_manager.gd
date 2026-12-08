@@ -30,6 +30,22 @@ func setup(view_node: CityView, city: Dictionary) -> void:
 		var holder: Chunk = chunks[cell]
 		holder.blocks.append(block)
 
+	# Streets belong to the chunk their middle falls in. An edge is one block long at most,
+	# so a street never straddles more than two chunks.
+	var graph: CityGraph = city["graph"]
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var middle: Vector2 = (graph.node_pos(int(edge["a"])) + graph.node_pos(int(edge["b"]))) * 0.5
+		var road_cell := cell_of(middle)
+		if not chunks.has(road_cell):
+			var road_chunk := Chunk.new()
+			road_chunk.setup(road_cell, [])
+			add_child(road_chunk)
+			chunks[road_cell] = road_chunk
+		var road_holder: Chunk = chunks[road_cell]
+		road_holder.roads.append(edge)
+
 
 func cell_of(pos: Vector2) -> Vector2i:
 	return Vector2i(int(floor(pos.x / SIZE_M)), int(floor(pos.y / SIZE_M)))

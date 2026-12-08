@@ -245,5 +245,8 @@ to agree. Scattering those numbers through the generator is how a game ends up w
 narrower than the cars parked on them.
 
 Cost: a narrow street has no room for bicycle lanes or marked bays, so those classes get none,
-and the widest streets lose 15.6 m of their width to the sides before any traffic uses them.
+and the widest streets lose 6.8 m of their width to the sides before any traffic uses them.
+The classes are set to the widths the world actually builds (5 to 14 m), not to Cairo's real
+street widths, because the compression that makes the corridor fit shrinks distance and not
+the vehicles driving on it.
 

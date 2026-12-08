@@ -169,15 +169,17 @@ order across its width, and every number in it is data in `data/streets/classes.
    alleys narrower than streets that feed into it.
 
 | Class | Total width | Carriageway | Bicycle lane each side | Parking each side | Sidewalk each side |
-| Main | 24 m and up | width less 15.6 m | 1.8 m | 2.4 m | 3.6 m |
-| Collector | 18 to 24 m | width less 13.6 m | 1.6 m | 2.2 m | 3.0 m |
-| Local | 12 to 18 m | width less 4.8 m | none | none | 2.4 m |
-| Alley | under 12 m | width less 1.8 m | none | none | 0.9 m |
+| Main | 12 m and up | width less 6.8 m | 0.7 m | 1.3 m | 1.4 m |
+| Collector | 9 to 12 m | width less 4.6 m | none | 1.1 m | 1.2 m |
+| Local | 6.5 to 9 m | width less 2.0 m | none | none | 1.0 m |
+| Alley | under 6.5 m | width less 1.4 m | none | none | 0.7 m |
 
 The total width is the width the road graph carries, so the cross-section, the block inset,
 the sidewalk and the width the microbus refuses all come from one number. A 5 m alley leaves
-a 3.2 m carriageway, which is under the 4 m a microbus needs and over the 2 m a tuk-tuk needs,
-which is exactly how the alleys of Shubra work.
+a 3.6 m carriageway, which is under the 4 m a microbus needs and over the 2 m a tuk-tuk needs,
+which is exactly how the alleys of Shubra work. A 13 m main street, which is what Downtown's
+widest street is, leaves a 6.2 m carriageway with a centre line, bicycle lanes and marked bays
+down both sides.
 
 Where a road crosses the metro on its viaduct, it crosses on a bridge: a deck, abutments and
 the clearance under it, so the crossing reads as a crossing rather than two things

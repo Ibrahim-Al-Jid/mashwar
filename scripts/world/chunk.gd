@@ -10,6 +10,7 @@ const LEVEL_FULL := 2
 
 var coord := Vector2i.ZERO
 var blocks: Array = []
+var roads: Array = []
 var level := LEVEL_EMPTY
 var body: StaticBody3D = null
 
@@ -43,8 +44,8 @@ func clear() -> void:
 
 ## A box the view wants drawn here. Colour rides on the instance, so every box in the
 ## chunk shares one material and one draw call.
-func add_box(size: Vector3, pos: Vector3, colour: Color) -> void:
-	_boxes.append({"size": size, "pos": pos, "colour": colour})
+func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_boxes.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 
 func build_blockout(view: CityView) -> void:
@@ -52,6 +53,8 @@ func build_blockout(view: CityView) -> void:
 	_ensure_body()
 	for block in blocks:
 		view.draw_blockout(block, self, body)
+	for edge in roads:
+		view.draw_road(edge, self)
 	_commit()
 	level = LEVEL_BLOCKOUT
 
@@ -61,6 +64,8 @@ func build_full(view: CityView) -> void:
 	_ensure_body()
 	for block in blocks:
 		view.draw_block(block, self, body)
+	for edge in roads:
+		view.draw_road(edge, self)
 	_commit()
 	level = LEVEL_FULL
 
@@ -81,7 +86,8 @@ func _commit() -> void:
 	multimesh.instance_count = _boxes.size()
 	for i in _boxes.size():
 		var b: Dictionary = _boxes[i]
-		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(b["size"]), b["pos"]))
+		var basis := Basis.from_euler(Vector3(0, float(b.get("yaw", 0.0)), 0)).scaled(b["size"])
+		multimesh.set_instance_transform(i, Transform3D(basis, b["pos"]))
 		multimesh.set_instance_color(i, b["colour"])
 	var instance := MultiMeshInstance3D.new()
 	instance.name = "Geometry"
