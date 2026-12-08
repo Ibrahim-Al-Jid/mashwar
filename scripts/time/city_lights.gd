@@ -1,0 +1,330 @@
+class_name CityLights
+extends Node3D
+## Everything that lights up when the street lights come on: lamp posts, lit windows, lit shop
+## signs and the player's headlights.
+##
+## Lane A's chunk is one MultiMesh with one shared material, so none of this goes into it. Each
+## layer here is its own MultiMesh with its own unshaded material: a whole city's worth of lit
+## windows is one draw call, which is what keeps the night inside the frame budget.
+##
+## The ring is rebuilt when the player has moved far enough to matter or the hour has changed,
+## not per frame, so a parked player costs nothing.
+
+const MAX_LAMP_HEADS := 72
+const MAX_WINDOWS := 1400
+const MAX_SIGNS := 48
+const RING_RADIUS_M := 170.0
+const REBUILD_DISTANCE_M := 24.0
+
+var city: Dictionary = {}
+var clock: GameClock
+var sky: SkyLight
+var hours: ShopHours
+var data: Dictionary = {}
+var target: Node3D
+var shop_type_of: Callable
+
+var night := false
+var rebuilds := 0
+
+var _posts: MultiMeshInstance3D
+var _heads: MultiMeshInstance3D
+var _windows: MultiMeshInstance3D
+var _signs: MultiMeshInstance3D
+var _headlight_lights: Array[SpotLight3D] = []
+var _ring_centre := Vector2(INF, INF)
+var _last_half_hour := -1
+
+
+func setup(city_data: Dictionary, clock_data: GameClock, sky_data: SkyLight, hours_data: ShopHours,
+		life_data: Dictionary, ring_target: Node3D, type_of: Callable) -> void:
+	city = city_data
+	clock = clock_data
+	sky = sky_data
+	hours = hours_data
+	data = life_data
+	target = ring_target
+	shop_type_of = type_of
+
+	_posts = _make_layer("LampPosts", _box_mesh(), MAX_LAMP_HEADS, false)
+	_heads = _make_layer("LampHeads", _box_mesh(), MAX_LAMP_HEADS, true)
+	_windows = _make_layer("LitWindows", _quad_mesh(), MAX_WINDOWS, true)
+	_signs = _make_layer("ShopSigns", _box_mesh(), MAX_SIGNS, true)
+	_build_headlights()
+	_apply_night()
+	rebuild(true)
+
+
+func _box_mesh() -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3.ONE
+	return mesh
+
+
+func _quad_mesh() -> QuadMesh:
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE
+	return mesh
+
+
+func _make_layer(layer_name: String, mesh: Mesh, capacity: int, unshaded: bool) -> MultiMeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	if unshaded:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.roughness = 1.0
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = mesh
+	multimesh.instance_count = capacity
+	var instance := MultiMeshInstance3D.new()
+	instance.name = layer_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	return instance
+
+
+func _build_headlights() -> void:
+	if target == null:
+		return
+	for side in [-0.45, 0.45]:
+		var light := SpotLight3D.new()
+		light.name = "Headlight%s" % ("L" if side < 0.0 else "R")
+		light.position = Vector3(side, 0.75, -1.4)
+		light.spot_range = 34.0
+		light.spot_angle = 30.0
+		light.light_energy = 2.4
+		light.light_color = Color(1.0, 0.95, 0.85)
+		light.shadow_enabled = false
+		target.add_child(light)
+		_headlight_lights.append(light)
+
+
+## Move the headlights onto a different vehicle, which is what the garage does when the player
+## swaps. The lamp and window layers do not care: they are the street's, not the vehicle's.
+func attach(new_target: Node3D) -> void:
+	for light in _headlight_lights:
+		if is_instance_valid(light):
+			light.queue_free()
+	_headlight_lights.clear()
+	target = new_target
+	_build_headlights()
+	_apply_night()
+
+
+func tick(at_minutes: float) -> void:
+	var want_night := sky != null and sky.lights_on(at_minutes)
+	if want_night != night:
+		night = want_night
+		_apply_night()
+	var half := int(floor(at_minutes / 30.0))
+	if _ring_centre.x == INF or half != _last_half_hour or _moved_far():
+		rebuild()
+
+
+func _moved_far() -> bool:
+	if target == null:
+		return false
+	return Vector2(target.position.x, target.position.z).distance_to(_ring_centre) > REBUILD_DISTANCE_M
+
+
+func rebuild(force: bool = false) -> void:
+	if city.is_empty():
+		return
+	var centre := Vector2.ZERO
+	if target != null:
+		centre = Vector2(target.position.x, target.position.z)
+	else:
+		var spawn: Vector2 = city.get("spawn", Vector2.ZERO)
+		centre = spawn
+	_ring_centre = centre
+	_last_half_hour = int(floor(clock.minutes / 30.0)) if clock != null else 0
+	rebuilds += 1
+	_build_lamps(centre)
+	_build_windows(centre)
+	_build_signs(centre)
+	_apply_night()
+
+
+func _apply_night() -> void:
+	for layer in [_posts, _heads, _windows, _signs]:
+		if layer != null:
+			(layer as MultiMeshInstance3D).visible = night
+	for light in _headlight_lights:
+		light.visible = night
+
+
+func _build_lamps(centre: Vector2) -> void:
+	var graph: CityGraph = city.get("graph")
+	var count := 0
+	if graph != null:
+		var rng := RandomNumberGenerator.new()
+		for node_id in graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION):
+			if count >= MAX_LAMP_HEADS:
+				break
+			var pos: Vector2 = graph.node_pos(node_id)
+			if pos.distance_to(centre) > RING_RADIUS_M:
+				continue
+			# A lamp stands on the pavement, not in the lane: it is pushed out from the
+			# junction on a bearing that only depends on the node, so it never moves.
+			rng.seed = 4099 + node_id * 7919
+			var bearing := rng.randf_range(0.0, TAU)
+			var offset := Vector2(cos(bearing), sin(bearing)) * 4.2
+			var foot := pos + offset
+			var basis := Basis(Vector3.RIGHT * 0.16, Vector3.UP * 4.4, Vector3.BACK * 0.16)
+			_posts.multimesh.set_instance_transform(count, Transform3D(basis, Vector3(foot.x, 2.2, foot.y)))
+			_posts.multimesh.set_instance_color(count, Color(0.22, 0.23, 0.25))
+			var head := Basis(Vector3.RIGHT * 0.62, Vector3.UP * 0.2, Vector3.BACK * 0.34)
+			_heads.multimesh.set_instance_transform(count, Transform3D(head, Vector3(foot.x, 4.5, foot.y)))
+			_heads.multimesh.set_instance_color(count, Color(1.0, 0.86, 0.62))
+			count += 1
+	_posts.multimesh.visible_instance_count = count
+	_heads.multimesh.visible_instance_count = count
+
+
+func _build_windows(centre: Vector2) -> void:
+	var profiles: Dictionary = data.get("windows", {})
+	var geometry: Dictionary = data.get("window_geometry", {})
+	var width := float(geometry.get("width_m", 0.9))
+	var height := float(geometry.get("height_m", 1.3))
+	var ground := float(geometry.get("ground_floor_m", 3.6))
+	var inset := float(geometry.get("inset_m", 0.08))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210
+	var placed := 0
+	for block in city.get("blocks", []):
+		var lots: Array = block.get("lots", [])
+		var kinds: Array = block.get("kinds", [])
+		var heights: Array = block.get("heights", [])
+		for i in lots.size():
+			if placed >= MAX_WINDOWS:
+				break
+			var lot: Rect2 = lots[i]
+			if lot.get_center().distance_to(centre) > RING_RADIUS_M:
+				continue
+			var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
+			var profile: Dictionary = profiles.get(kind, profiles.get("painted_concrete", {}))
+			if profile.is_empty():
+				continue
+			var storey_m := float(profile.get("storey_m", 3.0))
+			var storeys := clampi(int(float(heights[i]) / storey_m) if i < heights.size() else 2, 1, 7)
+			var columns := int(profile.get("columns", 3))
+			var lit_fraction := float(profile.get("lit_night", 0.4))
+			var colour := Color(String(profile.get("colour", "#ffcf94")))
+			var along_x := lot.size.x >= lot.size.y
+			var face_length := lot.size.x if along_x else lot.size.y
+			var spacing := face_length / float(columns + 1)
+			for row in storeys:
+				for column in columns:
+					if placed >= MAX_WINDOWS:
+						break
+					if rng.randf() > lit_fraction:
+						continue
+					var along := spacing * float(column + 1)
+					var y := ground + float(row) * storey_m + height * 0.5
+					for side in [1.0, -1.0]:
+						if placed >= MAX_WINDOWS:
+							break
+						var pos := Vector3.ZERO
+						var normal := Vector3.ZERO
+						if along_x:
+							pos = Vector3(lot.position.x + along, y, lot.get_center().y + side * (lot.size.y * 0.5 + inset))
+							normal = Vector3(0.0, 0.0, side)
+						else:
+							pos = Vector3(lot.get_center().x + side * (lot.size.x * 0.5 + inset), y, lot.position.y + along)
+							normal = Vector3(side, 0.0, 0.0)
+						var shade := rng.randf_range(0.6, 1.0)
+						_windows.multimesh.set_instance_transform(placed, quad_transform(pos, normal, width, height))
+						_windows.multimesh.set_instance_color(placed, Color(colour.r * shade, colour.g * shade, colour.b * shade, 1.0))
+						placed += 1
+	_windows.multimesh.visible_instance_count = placed
+
+
+func _build_signs(centre: Vector2) -> void:
+	var graph: CityGraph = city.get("graph")
+	var placed := 0
+	if graph == null or hours == null or clock == null:
+		_signs.multimesh.visible_instance_count = 0
+		return
+	for node_id in graph.nodes_of_kind(CityGraph.NodeKind.SHOP):
+		if placed >= MAX_SIGNS:
+			break
+		var pos: Vector2 = graph.node_pos(node_id)
+		if pos.distance_to(centre) > RING_RADIUS_M:
+			continue
+		var shop_type := String(shop_type_of.call(node_id)) if shop_type_of.is_valid() else "shopfront"
+		if not hours.is_open(shop_type, clock.minutes):
+			continue
+		var nearest := _nearest_neighbour(graph, node_id)
+		var toward := (nearest - pos).normalized() if nearest != pos else Vector2.RIGHT
+		var at := pos + toward * 2.4
+		var hue := fposmod(float(shop_type.hash() % 1000) / 1000.0, 1.0)
+		var colour := Color.from_hsv(hue, 0.45, 1.0)
+		var basis := Basis(Vector3.RIGHT * 2.2, Vector3.UP * 1.1, Vector3.BACK * 0.18)
+		_signs.multimesh.set_instance_transform(placed, Transform3D(basis, Vector3(at.x, 3.4, at.y)))
+		_signs.multimesh.set_instance_color(placed, colour)
+		placed += 1
+	_signs.multimesh.visible_instance_count = placed
+
+
+func _nearest_neighbour(graph: CityGraph, node_id: int) -> Vector2:
+	var here := graph.node_pos(node_id)
+	var best := here
+	var best_distance := INF
+	for other in graph.neighbours(node_id):
+		var distance := here.distance_squared_to(graph.node_pos(other))
+		if distance < best_distance:
+			best_distance = distance
+			best = graph.node_pos(other)
+	return best
+
+
+static func quad_transform(center: Vector3, normal: Vector3, width: float, height: float) -> Transform3D:
+	var z := normal.normalized()
+	var x := Vector3.UP.cross(z)
+	if x.length() < 0.001:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	var y := z.cross(x).normalized()
+	return Transform3D(Basis(x * width, y * height, z), center)
+
+
+func lamp_count() -> int:
+	return _heads.multimesh.visible_instance_count if _heads != null else 0
+
+
+func window_count() -> int:
+	return _windows.multimesh.visible_instance_count if _windows != null else 0
+
+
+func sign_count() -> int:
+	return _signs.multimesh.visible_instance_count if _signs != null else 0
+
+
+func headlights_on() -> bool:
+	for light in _headlight_lights:
+		if light.visible:
+			return true
+	return false
+
+
+## What the night costs the frame: four layers, so four draw calls, whatever the hour.
+func draw_calls() -> int:
+	var count := 0
+	for layer in [_posts, _heads, _windows, _signs]:
+		if layer != null and (layer as MultiMeshInstance3D).visible and (layer as MultiMeshInstance3D).multimesh.visible_instance_count > 0:
+			count += 1
+	return count
+
+
+func triangles() -> int:
+	if not night:
+		return 0
+	var tris := 0
+	tris += lamp_count() * 24  # a post and a head, twelve triangles each
+	tris += window_count() * 2
+	tris += sign_count() * 12
+	return tris
