@@ -67,5 +67,46 @@ func _initialize() -> void:
 			unknown += 1
 	check(unknown == 0, "every shop node gets a known, stable type (%d problems)" % unknown)
 
+	# The time limit has to cover the run the player actually drives. The clock starts at the
+	# accept, so the empty drive to the pickup is timed as well as the loaded leg, and a limit
+	# built from the loaded distance alone is unachievable: the plan's 25 percent bonus asks for
+	# a delivery inside 60 percent of the limit.
+	life.clock.set_minutes(720.0)
+	jobs.state = JobSystem.State.NONE
+	jobs.current = null
+	var graph: CityGraph = city["graph"]
+	var offers := 0
+	var achievable := 0
+	var reachable := 0
+	var inside_clamp := 0
+	var here := -1
+	for attempt in 40:
+		var offer: Job = jobs.offer()
+		if offer == null:
+			continue
+		var approach := 0.0
+		if here >= 0:
+			var path := graph.path(here, offer.pickup)
+			if path.size() >= 2:
+				approach = graph.path_length(path)
+		# 6 m/s, plus the 13.5 s the clean-hour record charges for holds: two leg overheads
+		# of 6 s and the 1.5 s load.
+		var clean := (approach + offer.distance_m) / 6.0 + 13.5
+		offers += 1
+		if clean <= offer.time_limit_s:
+			achievable += 1
+		if clean <= offer.time_limit_s * 0.6:
+			reachable += 1
+		if offer.time_limit_s >= 90.0 - 0.001 and offer.time_limit_s <= 600.0 + 0.001:
+			inside_clamp += 1
+		jobs.accept()
+		jobs.load_cargo(jobs.pickup_position())
+		jobs.deliver(jobs.drop_position(), vehicle.spec)
+		here = offer.drop
+	check(offers >= 20, "the limit can be measured over a real set of offers (%d)" % offers)
+	check(achievable == offers, "a clean run of the whole run finishes inside every limit (%d of %d)" % [achievable, offers])
+	check(reachable * 2 >= offers, "a clean run earns the bonus on at least half the offers (%d of %d)" % [reachable, offers])
+	check(inside_clamp == offers, "every limit is inside the 90 to 600 second clamp (%d of %d)" % [inside_clamp, offers])
+
 	print("== job time test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

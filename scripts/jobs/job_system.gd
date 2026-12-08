@@ -19,6 +19,23 @@ const INTERACT_RANGE_M := 8.0
 const MIN_DISTANCE_M := 350.0
 const MAX_DISTANCE_M := 1600.0
 const HOLD_SECONDS := 1.5
+## A limit is about 1.7 times the clean time of the whole run the player has to drive, which is
+## what makes the plan's time bonus reachable: a clean run uses about 59 percent of it, inside
+## the 60 percent the bonus asks for.
+##
+## The run is longer than the loaded leg. The clock starts when the job is accepted, so the empty
+## drive to the pickup is timed too, and the pickup is a random shop across the district: on Ain
+## Shams, 60 offers put the empty leg at 0 to 994 m, a mean of 516 m, against a loaded leg of 363
+## to 1063 m. A limit built from the loaded distance alone was therefore used to 78 to 111 percent
+## of itself by a clean run, and a measured hour earned no bonus at all. Where the player starts
+## is not known when the offer is made, so the empty leg is covered by an allowance of its measured
+## mean. Charging the loaded leg only and then widening the factor does not fix it: at 2.4 times a
+## loaded clean run, a clean hour still earned three bonuses out of nineteen.
+const CLEAN_PACE_MPS := 6.0
+const APPROACH_ALLOWANCE_M := 600.0
+const TIME_LIMIT_FACTOR := 1.7
+const MIN_TIME_LIMIT_S := 90.0
+const MAX_TIME_LIMIT_S := 600.0
 
 var graph: CityGraph
 var state := State.NONE
@@ -131,8 +148,11 @@ func offer() -> Job:
 		job.drop = home
 		job.distance_m = distance
 		job.base_fee = float(job.cargo.get("base_fee", 40.0))
-		# 6 m/s is roughly 21 km/h average with junctions and turns, plus slack.
-		job.time_limit_s = clampf(distance / 6.0 + 40.0, 90.0, 300.0)
+		# 6 m/s is roughly 21 km/h average with junctions and turns. The approach allowance is
+		# what the empty drive to the pickup is expected to cost; the factor leaves the room the
+		# plan's 25 percent bonus needs without turning a limit into a formality.
+		var run_m := distance + APPROACH_ALLOWANCE_M
+		job.time_limit_s = clampf(run_m / CLEAN_PACE_MPS * TIME_LIMIT_FACTOR, MIN_TIME_LIMIT_S, MAX_TIME_LIMIT_S)
 		current = job
 		state = State.OFFERED
 		offered.emit(job)
