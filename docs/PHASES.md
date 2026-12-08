@@ -260,20 +260,23 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   purchase itself are not built.
 - [~] **5.5 Metro card, fares and two-leg jobs.** Deliverable: a banded fare that comes out of
   the payout, parking at the station, and the journey planner the player sees when a job has
-  two legs. Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a
-  two-leg job completes, pays correctly with the fare deducted, and the clock keeps running
-  through the ride.
-  Builds: the banded fare, the ride and wait time from the published timetable, and the
-  comparison that says whether a fare is worth paying. The metro card, parking in the world and
-  the planner screen are not built.
+  two legs. Owns: `scripts/economy/fares.gd`, `scripts/economy/metro_card.gd`,
+  `scripts/ui/journey_planner.gd`. Done when: a two-leg job completes, pays correctly with the
+  fare deducted, and the clock keeps running through the ride.
+  Builds: the banded fare, the ride and wait time from the published timetable, the comparison
+  that says whether a fare is worth paying, and the card: buying it, topping it up, the balance
+  and the gate that refuses a ride it cannot pay for. Parking in the world and the planner
+  screen are not built.
 - [~] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
   gates in the order the metro reaches each district, and the shift structure with an end of
   day summary. Owns: `scripts/progression/reputation.gd`, `scripts/progression/shift.gd`,
+  `scripts/progression/day_summary.gd`, `scripts/progression/day_summary.tscn`,
   `scripts/ui/summary.gd`. Done when: reputation moves in both directions and gates actually
   block.
   Builds: reputation in both directions per district, the gates at D-013's thresholds counting
-  the total, and the shift ledger whose summary adds up to the change in the wallet. The
-  summary screen is not built.
+  the total, the shift ledger whose summary adds up to the change in the wallet, and the end of
+  day screen as a scene of its own, filled from the ledger and checked against it. Wiring it
+  into the running game waits on approval, like the payout.
 - [ ] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money,
   reputation and the metro card, migration from v1, lifetime stats screen. Owns:
   `scripts/core/save_system.gd`. Done when: a v1 save loads into v2 with money, reputation

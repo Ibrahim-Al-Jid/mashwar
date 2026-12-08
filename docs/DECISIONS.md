@@ -392,3 +392,34 @@ Cost: the balance pass is a data edit plus a test run, and the band goes red whe
 the job limits move away from it. The measured hour sits at 938 because the job system's time
 limits are tight enough that no delivery earns the plan's time bonus; if 5.1 widens them the hour
 rises by up to a quarter and the band has to be re-derived with it.
+
+## D-030 A fare is paid once, on the card, at the gate
+
+The metro card holds the fare money and the gate takes the fare off it, at the price
+`MetroFares` quotes. That is the only place a fare is charged. A two-leg job's payout shows the
+fare as a line the card paid and does not take it off the pay as well, and the day summary
+counts the card's cash where it leaves the wallet, at the ticket window, not at the gate.
+
+Reason: the plan says a two-leg job's payout has the fare deducted, and it also asks for a card
+with a balance. Doing both takes the money twice for one ride. Of the two, the card is the one
+the player can see and the one the gate enforces, so the fare lives there and the payout shows
+it.
+
+Cost: the payout screen carries a fare line that is not subtracted from the pay, which has to be
+worded so it does not read as a second charge. A save that holds a card needs its balance in the
+payload with the rest of the wallet, which is 5.7.
+
+## D-031 The end of day screen is its own scene, and it does no arithmetic
+
+The summary screen is `scripts/progression/day_summary.tscn` with `day_summary.gd` on it. It
+holds no arithmetic of its own: every number it shows comes from `Shift.summary()`, which is
+tested against the change in the wallet. It is shown from one call, `DaySummary.open(parent,
+summary, progress)`, so wiring it in later is one line.
+
+Reason: a screen that computes its own totals is a second place for the economy to be wrong, and
+a screen that has to be edited to be tested is one that gets tested late. The scene lives beside
+its script rather than in `scenes/` because the economy and progression module owns both.
+
+Cost: money on the screen is shown to two decimals rather than in whole pounds, because a
+rounded line is a line that does not add up to the total beside it. Phase 8 owns the styling and
+the Arabic, and can change the formatting without touching the arithmetic.

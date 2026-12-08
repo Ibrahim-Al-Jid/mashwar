@@ -85,14 +85,34 @@ because a comparison that always picks the metro is not a decision.
 - Upgrades: 34,100 EGP for all four at level three on one vehicle, about 36 clean hours at the
   band's target. The first engine tune is 1,200, an hour and a half of driving.
 
+## The card
+
+The card is plastic, not credit: 20 EGP once and it starts empty. Top-ups go on in fives from 10
+EGP, and a card holds at most 200, so it cannot become a savings account that dodges the garage
+rent. Buy it, put 20 on it, and it carries two ten stop rides with 2 EGP left over.
+
+A ride is charged at the gate out of the balance, at the fare `MetroFares` quotes, so there is
+one fare table in the game and the planner and the gate cannot disagree about a price.
+
+The fare is charged once. Because the gate takes it off the card, a two-leg job's payout carries
+no fare of its own and the fare comes off the route's net: charging both would take the money
+twice for one ride. The card's cash is counted where it leaves the wallet, at the window, so a
+day's summary is still the change in the wallet even on a day that buys a card and tops it up.
+`tests/summary_test.gd` asserts exactly that, and asserts that a summary which missed the card,
+or charged the fares twice, would disagree with the wallet by the amount in question.
+
 ## What the numbers are measured against
 
 - `tests/economy_test.gd`: the formula by hand, the bonus edges, the damage share, the repair
   curve, the tank and the rent, and the scripted hour.
 - `tests/fares_test.gd`: the fare bands, the ride time from the published timetable, and both
   directions of the two-leg comparison.
+- `tests/metro_card_test.gd`: buying the card, the top-up rules, the gate that refuses a ride,
+  and that the card charges the fare `MetroFares` quotes for every ride length.
 - `tests/progression_test.gd`: reputation both ways, the gates, the shift summary against the
   wallet, and the upgrade ladder.
+- `tests/summary_test.gd`: the end of day screen against the ledger, including a day that buys
+  and tops up a card.
 
-Everything here is measured on the build container, headless. Nothing here is a claim about how
-the money feels in the hand on a phone; that is the owner's play test.
+Everything here is measured on the build container. Nothing here is a claim about how the money
+feels in the hand on a phone; that is the owner's play test.
