@@ -1,0 +1,14 @@
+{
+  "_what": "When each kind of order is placed during the game day. An order is only offered inside its own window, so the work on offer changes through the day instead of being the same six kinds at every hour: food at lunch and again in the evening, gas cylinders when the kitchens and the water heaters are lit, furniture through the working day, parcels almost all of it.",
+  "_source": "Authored for the game from an ordinary Cairo day. The shop hours table already says when a shop is open; this says when its orders are placed, which is a different question and is why it is a separate table.",
+  "_format": "from and to are times of the game day, HH:MM. A window whose to is before its from runs past midnight. A cargo with an empty list is offered at every hour.",
+  "windows": [
+    { "cargo": "parcel", "from": "08:00", "to": "21:00" },
+    { "cargo": "food", "from": "11:00", "to": "15:00" },
+    { "cargo": "food", "from": "18:00", "to": "23:00" },
+    { "cargo": "water_crates", "from": "07:00", "to": "19:00" },
+    { "cargo": "gas_cylinder", "from": "16:00", "to": "22:00" },
+    { "cargo": "furniture", "from": "09:00", "to": "18:00" },
+    { "cargo": "electronics", "from": "10:00", "to": "20:00" }
+  ]
+}

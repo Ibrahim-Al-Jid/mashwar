@@ -68,6 +68,9 @@ var vehicle_spec: Dictionary = {}
 ## application root hands in a JobClockGate so a job is only offered from a shop that is open
 ## and only a two-leg job while the metro is running (PLAN 5.7).
 var availability: JobClockGate
+## When each kind of order is placed during the day. Null means every hour, which is what the
+## phase 1 to 3 tests expect; the table itself is data, in data/jobs/windows.json.
+var windows: JobWindows = null
 
 
 func setup(city: Dictionary, seed_value: int) -> void:
@@ -81,6 +84,8 @@ func setup(city: Dictionary, seed_value: int) -> void:
 		_homes.append(int(id))
 	_rng.seed = seed_value + 7717
 	_cargo = _load_cargo()
+	windows = JobWindows.new()
+	windows.load_file()
 
 
 func _load_cargo() -> Array:
@@ -135,12 +140,17 @@ func offer() -> Job:
 		return null
 	if _shops.is_empty() or _homes.is_empty() or _cargo.is_empty():
 		return null
+	# Only the kinds of order placed at this hour are in the draw, so a shut window cannot
+	# waste the attempts below and leave the player with nothing to take.
+	var pool := open_cargo()
+	if pool.is_empty():
+		return null
 	for attempt in 40:
 		# The cargo decides whether the job is possible at all: a motorcycle has one slot
 		# and cannot take a two-slot load, so it must never be offered one. Filtering here
 		# keeps every offer acceptable, instead of refusing it at the accept step and
 		# leaving the player with an offer that will not go away.
-		var cargo: Dictionary = _cargo[_rng.randi() % _cargo.size()]
+		var cargo: Dictionary = pool[_rng.randi() % pool.size()]
 		if int(cargo.get("slots", 1)) > int(vehicle_spec.get("cargo_slots", 1)):
 			continue
 		var shop: int = _shops[_rng.randi() % _shops.size()]
@@ -210,6 +220,25 @@ func _consider_metro(job: Job) -> void:
 	job.time_limit_s = clampf(drive_limit + float(ride["ride_real_s"]), MIN_TIME_LIMIT_S, TWO_LEG_MAX_TIME_LIMIT_S)
 
 
+## The kinds of order that can be placed at the current hour.
+func open_cargo() -> Array:
+	var out: Array = []
+	for cargo in _cargo:
+		if window_open(cargo):
+			out.append(cargo)
+	return out
+
+
+## Whether this kind of order is placed at the current hour. With no clock or no table every
+## hour is open, so the rule cannot change what the earlier phases do.
+func window_open(cargo: Dictionary) -> bool:
+	if windows == null or not windows.loaded():
+		return true
+	if availability == null or availability.clock == null:
+		return true
+	return windows.is_open(str(cargo.get("id", "")), availability.clock.minutes)
+
+
 ## The one place the job system asks the clock. With no gate set every hour is open, so the
 ## rule cannot change what the earlier phases do.
 func can_offer_at_shop(shop: int, metro_leg: bool = false) -> bool:
@@ -221,7 +250,7 @@ func accept() -> bool:
 		return false
 	# The hour can turn between the offer and the accept: a shop that has just shut, or a metro
 	# that has just stopped running, is not a job the player can start.
-	if not can_offer_at_shop(current.pickup, current.metro_leg):
+	if not window_open(current.cargo) or not can_offer_at_shop(current.pickup, current.metro_leg):
 		# The hour turned between the offer and the accept. The offer is dropped and another
 		# one is made, rather than leaving the player holding a job that will never open.
 		current = null

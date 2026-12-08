@@ -178,7 +178,7 @@ func _build(job: Job, candidate: Dictionary, to_station: float, at_minutes: floa
 	if station_count < 2 or world_m <= 0.0:
 		return {}
 	var ride_m := world_m
-	var whole_way_m := to_station + ROAD_FACTOR * world_m
+	var whole_way_m := to_station + road_factor() * world_m
 	var metro_leg := {
 		"drive_to_station_m": to_station,
 		"drive_from_station_m": 0.0,
@@ -235,6 +235,19 @@ func describe(built: Dictionary) -> Dictionary:
 		"metro_net_per_hour": float(metro_route.get("net_per_hour", 0.0)),
 		"drive_net_per_hour": float(drive_route.get("net_per_hour", 0.0)),
 	}
+
+
+## The road is longer than the straight line. The economy's own metro data carries the factor it
+## uses for the same comparison, so that one is taken when it is there; the measured one here is
+## the fallback for a tree where the fare module has not landed.
+func road_factor() -> float:
+	if _fares != null and _fares.has_method("metro"):
+		var entry: Variant = _fares.call("metro")
+		if typeof(entry) == TYPE_DICTIONARY:
+			var found := float((entry as Dictionary).get("road_distance_factor", 0.0))
+			if found > 0.0:
+				return found
+	return ROAD_FACTOR
 
 
 func _world_distance(a: String, b: String) -> float:

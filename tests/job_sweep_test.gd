@@ -13,7 +13,7 @@ extends SceneTree
 const SEED := 1234567
 const HOURS := [480.0, 840.0, 1320.0]   # 08:00, 14:00, 22:00
 const VEHICLES := ["tuk_tuk", "motorcycle", "microbus"]
-const JOBS_PER_CELL := 8
+const JOBS_PER_CELL := 10
 const TARGET := 500
 
 var _checks := 0
@@ -97,6 +97,8 @@ func _initialize() -> void:
 		print("skip  the shut-metro rule is not checked here: no fare module in this tree")
 	night_life.free()
 
+	_window_checks()
+
 	print("== job sweep test: %d jobs, %d two-leg, %d checks, %d failures" % [_jobs, _two_leg, _checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -111,6 +113,8 @@ func _sweep_job(job: Job, jobs: JobSystem, city: Dictionary, life: CityLife, dis
 	check(cargo_ids.has(str(job.cargo.get("id", ""))), "%s: the cargo is one of the plan's six" % where)
 	check(job.base_fee > 0.0, "%s: the job pays something (%.0f)" % [where, job.base_fee])
 	check(jobs.can_offer_at_shop(job.pickup, job.metro_leg), "%s: the shop is open at this hour" % where)
+	check(jobs.windows.is_open(str(job.cargo.get("id", "")), hour),
+		"%s: the kind of order is placed at this hour (%s)" % [where, jobs.windows.describe(str(job.cargo.get("id", "")))])
 	check(job.time_limit_s >= JobSystem.MIN_TIME_LIMIT_S - 0.001, "%s: the limit is not under its floor" % where)
 	check(job.time_limit_s <= JobSystem.TWO_LEG_MAX_TIME_LIMIT_S + 0.001, "%s: the limit is not over its ceiling" % where)
 	var graph: CityGraph = city["graph"]
@@ -155,3 +159,55 @@ func _cargo_ids() -> Array:
 		if typeof(row) == TYPE_DICTIONARY:
 			out.append(str((row as Dictionary).get("id", "")))
 	return out
+
+
+## The window table on its own, and the proof that the work on offer changes with the day rather
+## than being the same six kinds at every hour.
+func _window_checks() -> void:
+	var windows := JobWindows.new()
+	check(windows.load_file(), "the window table loads")
+	check(windows.loaded(), "the window table holds windows")
+	check(windows.is_open("food", 720.0), "food is placed at noon")
+	check(not windows.is_open("food", 540.0), "food is not placed at 09:00")
+	check(windows.is_open("food", 1140.0), "food is placed again in the evening (19:00)")
+	check(windows.is_open("gas_cylinder", 1200.0), "gas cylinders are placed at 20:00")
+	check(not windows.is_open("gas_cylinder", 720.0), "gas cylinders are not placed at noon")
+	check(windows.is_open("parcel", 500.0) and windows.is_open("parcel", 1200.0), "parcels are placed from morning to evening")
+	check(not windows.is_open("parcel", 180.0), "no parcels at 03:00")
+	check(windows.is_open("not_a_cargo", 180.0), "a cargo the table does not mention is open at every hour")
+	check(windows.next_change("food", 720.0) > 0.0, "the table can say when the next window edge is (%.0f minutes)" % windows.next_change("food", 720.0))
+	check(windows.next_change("not_a_cargo", 720.0) < 0.0, "a cargo with no window has no next change")
+	check(windows.describe("food").contains("to"), "a window can describe itself (%s)" % windows.describe("food"))
+
+	# Three hours of the day, three different sets of work.
+	var seen := {}
+	for hour in [540.0, 780.0, 1200.0]:
+		var city := CityGenerator.generate(DistrictSpec.load_id("el_marg"), SEED)
+		var life := CityLife.new()
+		root.add_child(life)
+		life.setup(city, null, "el_marg")
+		life.clock.set_minutes(float(hour))
+		var jobs := JobSystem.new()
+		root.add_child(jobs)
+		jobs.setup(city, SEED)
+		jobs.set_vehicle(VehicleSpec.load_one("tuk_tuk"))
+		jobs.availability = life.gate
+		var kinds := {}
+		for step in 40:
+			var job: Job = jobs.offer()
+			if job == null:
+				continue
+			kinds[str(job.cargo.get("id", ""))] = true
+			jobs.state = JobSystem.State.NONE
+			jobs.current = null
+		seen[hour] = kinds
+		jobs.free()
+		life.free()
+	var morning: Dictionary = seen[540.0]
+	var midday: Dictionary = seen[780.0]
+	var evening: Dictionary = seen[1200.0]
+	check(morning.size() > 0 and midday.size() > 0 and evening.size() > 0, "every hour of the sweep offered something")
+	check(not morning.has("food") and midday.has("food"), "food is on offer at midday and not at 09:00")
+	check(evening.has("gas_cylinder") and not midday.has("gas_cylinder"), "gas cylinders are on offer in the evening and not at noon")
+	check(morning.size() != evening.size() or morning.keys() != evening.keys(),
+		"the work on offer changes through the day (%s against %s)" % [str(morning.keys()), str(evening.keys())])
