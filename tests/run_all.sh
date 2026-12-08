@@ -65,6 +65,10 @@ echo "== fares test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/fares_test.gd
 echo "== progression test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/progression_test.gd
+echo "== metro card test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_card_test.gd
+echo "== summary test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/summary_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"

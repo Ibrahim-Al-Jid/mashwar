@@ -30,6 +30,11 @@ var rent := 0.0
 ## Litres put in at a station. Recorded so the summary can say it; not charged again, because
 ## the payout already took the fuel money delivery by delivery.
 var litres := 0.0
+## Cash handed over for the metro card: the card itself and every top-up. That is when the
+## money leaves the wallet, so it is what the summary counts. The rides the card pays for are
+## kept in fares_on_card for the screen and are not a second outflow.
+var card := 0.0
+var fares_on_card := 0.0
 var reputation_change := 0
 var reputation_by_district: Dictionary = {}
 var jobs_expired := 0
@@ -50,6 +55,8 @@ func start(at_minutes: float, on_day: int) -> void:
 	purchases = 0.0
 	rent = 0.0
 	litres = 0.0
+	card = 0.0
+	fares_on_card = 0.0
 	reputation_change = 0
 	reputation_by_district.clear()
 	jobs_expired = 0
@@ -94,6 +101,17 @@ func record_refuel(litre_count: float) -> void:
 	litres += maxf(litre_count, 0.0)
 
 
+## Money handed over for the metro card, at the window. This is the outflow; the rides it pays
+## for are not, which is what keeps the summary equal to the change in the wallet.
+func record_card(amount: float) -> void:
+	card += maxf(amount, 0.0)
+
+
+## A ride the card paid for, so the summary can show what the metro cost in fares.
+func record_card_ride(fare: float) -> void:
+	fares_on_card += maxf(fare, 0.0)
+
+
 func _record_reputation(entry: Dictionary) -> void:
 	if entry.is_empty():
 		return
@@ -106,7 +124,7 @@ func _record_reputation(entry: Dictionary) -> void:
 
 
 func spent() -> float:
-	return Payout.money(fuel + fares + damage + repairs + purchases + rent)
+	return Payout.money(fuel + fares + damage + repairs + purchases + card + rent)
 
 
 func net() -> float:
@@ -143,6 +161,8 @@ func summary(end_minutes: float) -> Dictionary:
 		"repairs": Payout.money(repairs),
 		"purchases": Payout.money(purchases),
 		"rent": Payout.money(rent),
+		"card": Payout.money(card),
+		"fares_on_card": Payout.money(fares_on_card),
 		"litres": litres,
 		"net": value,
 		"per_hour": value / maxf(real_hours, 0.0001),
