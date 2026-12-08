@@ -117,19 +117,29 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   built districts placed on streets, a track between consecutive stations that follows the
   streets rather than cutting through blocks, a viaduct with piers where a line is elevated,
   and a portal where a line goes underground.
-- [ ] **3.6 Stations, entrances and interchanges.** Deliverable: 89 stations as places, with
+- [ ] **3.6 Street cross-section.** Deliverable: every street built from one cross-section
+  table, with the carriageway, the bicycle lanes, the parking bays, the sidewalk and the
+  building frontage adding up to the width the road graph carries. Owns:
+  `data/streets/classes.json`, `scripts/world/street_section.gd`. Done when: every road in
+  every district resolves to a class, the parts sum to the graph width, and the microbus
+  refuses the same alleys the cross-section calls alleys.
+  Builds: four road classes (main, collector, local, alley) with their widths in data,
+  sidewalks on both sides that people walk on, marked parking bays along the kerb, bicycle
+  lanes on the wide classes, kerbs, crossings every 140 m, building fronts and driveways that
+  open onto the sidewalk, and bridges where a road crosses the metro viaduct.
+- [ ] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as places, with
   entrances on the right street, platforms, and the five interchange stations built as one
   building each. Owns: `data/metro/stations/*.json`, `scripts/world/station_builder.gd`.
   Done when: every station has an entrance reachable from the road graph and every
   interchange lets a player walk between platforms without leaving the building.
-- [ ] **3.7 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
+- [ ] **3.8 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
   AC units, water tanks, crates, palms, and metro signage in the operator line colours. Owns:
   `scripts/world/dressing.gd`, `data/shop_names.json`. Done when: signs render shaped Arabic
   at 40 visible maximum.
   Builds: lane markings, crossings, speed bumps, street name plates, road signs, billboards,
   tuk-tuk rank markings, shopfronts and shutters, awnings, shop signs, balconies, laundry,
   AC units, satellite dishes, roof water tanks, date palms and street trees.
-- [ ] **3.8 Map screen from generated data.** Deliverable: one map drawn from the road graph
+- [ ] **3.9 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored. Owns: `scripts/ui/map_screen.gd`. Done when: the map
   matches the streets the player drives and lists all 89 stations in line order.
 

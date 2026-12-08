@@ -97,6 +97,14 @@ per-vehicle lateral wobble term.
 
 ## 5. The city
 
+The city is one world at one scale. Every station on the three lines has a published latitude
+and longitude, and those coordinates are projected once, at one game metre for every ten real
+metres, onto a single ground plane. Nothing is evenly spaced: the gap between two stations
+keeps its real proportion to the rest of its line, so Line 1's 44 km is 4.4 km of world and
+Line 2's 21.6 km is 2.2 km. The districts are placed by their own stations, which is what puts
+the corridor through the neighbourhoods it really crosses, and a position belongs to the
+district whose stations are nearest to it.
+
 ### 5.1 Districts
 
 Seven districts in v1, each a data file, not hand-placed geometry. The unlock order is the
@@ -136,7 +144,37 @@ coordinates. Without that, a vehicle shoved inside a building collider could be 
 down through the road, where the whole world sits above the camera and nothing brings it
 back; and because the bad height was saved, the next launch started underground.
 
-### 5.3 Streaming on a phone
+### 5.3 Street anatomy
+
+A street is not one flat strip. Every street is built from the same cross-section, in this
+order across its width, and every number in it is data in `data/streets/classes.json`:
+
+1. **Carriageway**, in the middle, carrying the traffic. Two-way with a centre line on main
+   and collector streets, one-way where the road graph says so.
+2. **Bicycle lane** on both sides, between the carriageway and the parking bays.
+3. **Parking bays** at the kerb, marked and 6 m long, where cars stand rather than random
+   parked geometry.
+4. **Sidewalk** on both sides, behind the kerb, in front of the buildings, with people walking
+   along it.
+5. **Building frontage**: doors, shopfronts and driveways that open onto the sidewalk, and the
+   alleys narrower than streets that feed into it.
+
+| Class | Total width | Carriageway | Bicycle lane each side | Parking each side | Sidewalk each side |
+| Main | 24 m and up | width less 15.6 m | 1.8 m | 2.4 m | 3.6 m |
+| Collector | 18 to 24 m | width less 13.6 m | 1.6 m | 2.2 m | 3.0 m |
+| Local | 12 to 18 m | width less 4.8 m | none | none | 2.4 m |
+| Alley | under 12 m | width less 1.8 m | none | none | 0.9 m |
+
+The total width is the width the road graph carries, so the cross-section, the block inset,
+the sidewalk and the width the microbus refuses all come from one number. A 5 m alley leaves
+a 3.2 m carriageway, which is under the 4 m a microbus needs and over the 2 m a tuk-tuk needs,
+which is exactly how the alleys of Shubra work.
+
+Where a road crosses the metro on its viaduct, it crosses on a bridge: a deck, abutments and
+the clearance under it, so the crossing reads as a crossing rather than two things
+intersecting.
+
+### 5.4 Streaming on a phone
 
 The city is cut into 64 m chunks. Each chunk owns its geometry, its collision body and its
 prop instances, so a chunk that streams out takes all three with it.
@@ -151,14 +189,14 @@ prop instances, so a chunk that streams out takes all three with it.
 - Signs are pooled Label3D nodes, capped at 40 visible, Arabic text shaped by Godot's
   HarfBuzz text server.
 
-### 5.4 Traffic and people
+### 5.5 Traffic and people
 
 Lane following on the road graph with simple car-following (gap to leader, brake if the
 gap closes), yielding at junctions, and pedestrians on sidewalk paths that cross at
 marked points. Agents spawn only inside the full detail ring and despawn behind the
 player. Density per district and per hour of the in-game day.
 
-### 5.5 District briefs
+### 5.6 District briefs
 
 Each brief is the district in one paragraph: what it looks like, how wide its streets are,
 which metro stops sit in it, what it trades, and therefore what a job there is worth. The
@@ -408,6 +446,24 @@ their acceleration, so a train that is late catches up at the rate its stock all
 
 ### 6.6 Stations as places, built without photographs
 
+A station is a building. It has a name on the outside and on the platform, an enclosed
+structure you can walk into, entrance and exit ticket gates, a concourse, and a platform
+level, with escalators joining street, concourse and platform. An interchange is one building
+with a platform level per line, passages between them, and signage that makes the change
+readable; the northern termini and the stations where two lines meet get that treatment
+rather than two separate sheds.
+
+The depots are places too. Line 1's sets go to the yards at Al-Shohadaa and Helwan, Line 2's
+to Shubra and El Monib, Line 3's to Adly Mansour, and those are built as depots with sheds,
+sidings and stabling rather than as ordinary stations, because the player drives past them.
+
+Trains run. Each line runs the number of sets its length, run time and headway need: about 38
+nine-car trains on Line 1 at a 3.5 minute peak headway, 23 eight-car trains on Line 2 at 3
+minutes, and 26 on Line 3's trunk at 4.5 minutes, with a 15 percent spare ratio. A set
+arrives, stands at the platform for its dwell, and leaves; it never appears or vanishes
+mid-line, and the shift change sends it to its depot.
+
+
 No photograph of a Cairo station ships in the game. Every station is geometry we build
 ourselves, from licensed reference.
 
@@ -621,11 +677,11 @@ not.
 | **L** | Licensed pack. CC0 or CC-BY, with a `CREDITS.md` entry and a file in `assets/`. Never extracted from a commercial game, never a photograph we have no rights to. |
 
 Where a thing is both functional and visual, the phase that makes it work comes first and the
-art pass that replaces the placeholder second, as in `3.7 / 6.2`.
+art pass that replaces the placeholder second, as in `3.8 / 6.2`.
 
 ### 10.2 What a Cairo street contains
 
-Present in every district unless a district brief in section 5.5 says otherwise. Counts are
+Present in every district unless a district brief in section 5.6 says otherwise. Counts are
 design budgets, not measured facts, and the point of writing them down is that the art pass
 can be checked against a number instead of an impression.
 
@@ -634,9 +690,9 @@ can be checked against a number instead of an impression.
 | Item | Made by | Phase | Notes |
 | --- | --- | --- | --- |
 | Asphalt with patch repairs, seams and colour drift | P | 3.2 / 6.2 | Three material variants, blended by noise on the seed, never a flat fill |
-| Lane markings: dashed centre, solid edge, stop bars | P | 3.7 | Decals laid from the lane data, not painted into the road texture |
-| Pedestrian crossings | P | 3.7 | Zebra at junctions and outside schools; pedestrians cross only here (4.3) |
-| Speed bumps (matalat) | O + P | 3.7 | 1 per 80 to 120 m of minor street, full width, painted yellow and black. Functional: they slow the vehicle |
+| Lane markings: dashed centre, solid edge, stop bars | P | 3.8 | Decals laid from the lane data, not painted into the road texture |
+| Pedestrian crossings | P | 3.8 | Zebra at junctions and outside schools; pedestrians cross only here (4.3) |
+| Speed bumps (matalat) | O + P | 3.8 | 1 per 80 to 120 m of minor street, full width, painted yellow and black. Functional: they slow the vehicle |
 | Kerbs | P | 3.3 | 15 to 18 cm, granite grey, broken at every shop entrance and driveway |
 | Pavement slabs, cracked and lifted | P + O | 3.3 / 6.2 | Slab grid with a few tilted and missing slabs per block |
 | Potholes, standing water, sewage pooling | P | 6.2 | Decals with a normal map; water pools in the low corner of the block |
@@ -651,14 +707,14 @@ can be checked against a number instead of an impression.
 | Streetlights, sodium, curved arm | O | 6.2 | One per 25 to 30 m, alternating sides. Emissive at night (6.6) |
 | Utility poles with sagging cable bundles | O | 6.2 | One per 35 m, cables catenary between poles, the skyline of every Cairo street |
 | Traffic lights, vehicle and pedestrian heads | O | 4.2 / 6.2 | Built with the junction controller so the light the player sees is the light traffic obeys |
-| Road signs: stop, no entry, one-way, speed, height limit | O | 3.7 | Arabic and English on the same plate, as the real ones are |
-| Street name plates, blue with white lettering | O | 3.7 | Fictional street names, generated from the seed and stored on the graph node |
-| Advertising billboards and shop banners | O | 3.7 | Fictional brands only, no real logo or mark |
+| Road signs: stop, no entry, one-way, speed, height limit | O | 3.8 | Arabic and English on the same plate, as the real ones are |
+| Street name plates, blue with white lettering | O | 3.8 | Fictional street names, generated from the seed and stored on the graph node |
+| Advertising billboards and shop banners | O | 3.8 | Fictional brands only, no real logo or mark |
 | Rubbish bins and municipal skips | O / L | 6.2 | One bin per 60 m, skips at market corners |
 | Rubbish piles and bags | P + O | 6.2 | Scattered at empty lots and kerb ends; the district is not clean |
 | Bollards, plastic barriers, tyres used as barriers | L / O | 6.2 | |
 | Minibus and bus stop shelters | O | 6.2 | Where the microbus waits, with a bench and a route board |
-| Tuk-tuk rank markings and shade | O | 3.7 | At the station forecourt and the market; a shed, a bench, two waiting tuk-tuks |
+| Tuk-tuk rank markings and shade | O | 3.8 | At the station forecourt and the market; a shed, a bench, two waiting tuk-tuks |
 | Kiosk (koshk) | O | 6.2 | Newspapers, cigarettes, drinks, phone credit; 1 per 120 m of main street |
 | ATM booth and bank frontage | O | 6.2 | Downtown and Nasr City only |
 | Public water cooler (sabil) and clay water jars (zeer) | O | 6.2 | Outside mosques and workshops |
@@ -681,13 +737,13 @@ can be checked against a number instead of an impression.
 | --- | --- | --- | --- |
 | Building archetypes: unfinished red brick, painted concrete, tiled facade, villa | O | 3.3 / 6.2 | Four archetypes minimum per district, no two adjacent lots identical (3.3 gate) |
 | Exposed rebar on unfinished upper floors | O | 6.2 | The single most recognisable Cairo building detail |
-| Ground-floor shopfronts with rolling shutters | O | 3.7 | Shutters up or down by time of day |
-| Awnings and canvas canopies | O | 3.7 | Cloth, faded, sagging |
-| Shop signs: hand-painted, lightbox, neon | O | 3.7 | Fictional names from `data/shop_names.json`; Arabic shaping matters |
-| Balconies: concrete, iron, glass, enclosed with laundry | O | 3.7 | Laundry lines procedural between balconies |
-| AC units, window and split, with drip stains | L / O | 3.7 | 2 to 10 per building, the drip stain under each |
-| Satellite dishes | O | 3.7 | 3 to 8 per building, clustered on the roof edge and the balconies |
-| Roof water tanks | O | 3.7 | One to three per building, steel or plastic |
+| Ground-floor shopfronts with rolling shutters | O | 3.8 | Shutters up or down by time of day |
+| Awnings and canvas canopies | O | 3.8 | Cloth, faded, sagging |
+| Shop signs: hand-painted, lightbox, neon | O | 3.8 | Fictional names from `data/shop_names.json`; Arabic shaping matters |
+| Balconies: concrete, iron, glass, enclosed with laundry | O | 3.8 | Laundry lines procedural between balconies |
+| AC units, window and split, with drip stains | L / O | 3.8 | 2 to 10 per building, the drip stain under each |
+| Satellite dishes | O | 3.8 | 3 to 8 per building, clustered on the roof edge and the balconies |
+| Roof water tanks | O | 3.8 | One to three per building, steel or plastic |
 | Rooftop sheds, storage, chicken coops | O | 6.2 | |
 | Staircase doors, iron gates, intercoms, building numbers | O | 6.2 | Numbers in Arabic-Indic digits, as on the real doors |
 | Graffiti, posters, pasted notices | P | 6.2 | Decals, fictional content |
@@ -697,7 +753,7 @@ can be checked against a number instead of an impression.
 | Office block, government block, mall | O | 6.2 | Downtown, Nasr City |
 | Petrol station: canopy, pumps, kiosk, air and water | O | 3.3 / 6.2 | Functional in phase 5: you refuel here |
 | Workshop and garage: roller door, tyres, lift, scrap | O | 3.3 / 6.2 | Ain Shams and Matariya; the anchor type that makes a job pickup |
-| Pharmacy with green cross | O | 3.7 | A landmark type; pharmacy runs are a Downtown cargo |
+| Pharmacy with green cross | O | 3.8 | A landmark type; pharmacy runs are a Downtown cargo |
 | Bakery with bread rack | O | 6.2 | |
 | Villa wall, gate, garden fence | O | 6.2 | Heliopolis only |
 
@@ -735,7 +791,7 @@ can be checked against a number instead of an impression.
 | --- | --- | --- | --- |
 | Station entrance: canopy, stairs, signage, line colour | O from licensed reference | 3.6 / 6.4 | Every station has a register entry in `data/metro/reference.json` |
 | Platform, track bed, third rail, tunnel portal, viaduct pier | O | 3.5 / 6.4 | Underground, at grade and elevated marked as such |
-| Metro signage, route boards, ticket gates, turnstiles | O | 3.7 | Line colours from the operator, station names from `docs/METRO.md` |
+| Metro signage, route boards, ticket gates, turnstiles | O | 3.8 | Line colours from the operator, station names from `docs/METRO.md` |
 | Station kiosks, vendors, litter, seating | O | 6.4 | |
 | Trains | O | 6.5 | See 2.4 |
 

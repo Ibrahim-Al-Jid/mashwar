@@ -1,0 +1,40 @@
+{
+ "_note": "The cross-section of every street in the game. A street's total width is what the road graph carries; this table divides that width into the parts a street is made of, so the carriageway, the sidewalk, the parking bays and the bicycle lanes all come from one place.",
+ "kerb_height_m": 0.15,
+ "bay_length_m": 6.0,
+ "crossing_every_m": 140.0,
+ "classes": [
+  {
+   "id": "main",
+   "min_total_m": 24.0,
+   "sidewalk_m": 3.6,
+   "parking_m": 2.4,
+   "bike_m": 1.8,
+   "centre_line": true
+  },
+  {
+   "id": "collector",
+   "min_total_m": 18.0,
+   "sidewalk_m": 3.0,
+   "parking_m": 2.2,
+   "bike_m": 1.6,
+   "centre_line": true
+  },
+  {
+   "id": "local",
+   "min_total_m": 12.0,
+   "sidewalk_m": 2.4,
+   "parking_m": 0.0,
+   "bike_m": 0.0,
+   "centre_line": false
+  },
+  {
+   "id": "alley",
+   "min_total_m": 0.0,
+   "sidewalk_m": 0.9,
+   "parking_m": 0.0,
+   "bike_m": 0.0,
+   "centre_line": false
+  }
+ ]
+}

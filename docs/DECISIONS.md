@@ -194,16 +194,46 @@ Cost: some stations will be on the wrong side of a portal until a better source 
 depth lives in one field per station in `data/metro/lineN.json`, so correcting it is a data
 edit, not a code change.
 
-## D-021 A district is a rectangle, so station placement is a placement in the game
+## D-021 The corridor decides where the districts sit
 
-The seven districts are separate generated rectangles, not one continuous map of Cairo. A
-station's position inside its district is authored as a fraction of the district's width and
-depth, chosen so the lines cross where they really do: Al-Shohadaa, Sadat, Nasser and Attaba
-each fall where two lines meet, and the order along each line is the published order.
+The world is built from the published coordinates of the 89 stations, projected at one scale
+onto one ground plane. A district is not an island: it is the neighbourhood around its own
+stations, placed where those stations are, and a position belongs to the district whose
+stations are nearest to it. That is what puts the metro through the neighbourhoods it really
+crosses, in the order it really runs them.
 
-Reason: modelling real coordinates would mean one world with real street geometry, which the
-phase 3 budget does not have, and would make each district a fragment too small to drive.
+Reason: an earlier version placed each district as its own rectangle and kept only the order
+of the stations inside it, which put the lines through neighbourhoods of our invention. The
+corridor is the part of Cairo the game claims to model, so it has to come from the real
+coordinates.
 
-Cost: a player who knows Cairo will not find the streets in their real places. What is true is
-the network: which stations exist, which line they are on, what order they come in, where the
-lines meet, and what depth each stretch runs at.
+Cost: the districts are small at this scale (170 to 580 m across), so a district is a
+neighbourhood rather than a whole quarter of the city, and driving across the city means
+driving the corridor between them.
+
+## D-022 One game metre is ten real metres, everywhere
+
+`WorldLayout.SCALE` is 0.1 and there is no second scale anywhere in the world. Line 1's 44 km
+is 4.4 km of world, Line 2's 21.6 km is 2.2 km, Line 3's 41.2 km is 4.1 km, and a typical gap
+between two stations is 130 m, which is 10 to 12 seconds of driving in a tuk-tuk.
+
+Reason: one factor keeps every distance in proportion to every other one, so the map the
+player learns is the map that exists. At this factor a station gap is long enough to feel like
+a trip and short enough that a delivery never becomes a chore.
+
+Cost: the whole corridor fits in about 2.1 by 1.7 km, so the districts are neighbourhoods, not
+whole quarters, and the outlying parts of a real district are outside the playable world.
+
+## D-023 A street is a cross-section, and its widths are data
+
+Every street is split into carriageway, bicycle lanes, parking bays and sidewalks by one table
+in `data/streets/classes.json`, keyed by the street's total width, which is the width the road
+graph carries. The carriageway that comes out of the table is the width the microbus refuses.
+
+Reason: the sidewalk, the parking bays, the block inset and the vehicle width rules all have
+to agree. Scattering those numbers through the generator is how a game ends up with sidewalks
+narrower than the cars parked on them.
+
+Cost: a narrow street has no room for bicycle lanes or marked bays, so those classes get none,
+and the widest streets lose 15.6 m of their width to the sides before any traffic uses them.
+

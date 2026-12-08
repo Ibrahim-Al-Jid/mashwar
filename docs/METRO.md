@@ -174,6 +174,16 @@ is complete.
 - Peak service is the whole fleet the headway needs. Off-peak, roughly two thirds of it, and
   the surplus sits in the yard where the player can drive past and see it.
 
+## The scale of the world
+
+The game is built at one game metre for every ten real metres. Every station's published
+coordinate is projected once at that factor onto a single ground plane, so the distances
+between stations keep their real proportions and the corridor runs through the neighbourhoods
+it really runs through. Line 1's 44 km becomes 4.4 km of world, Line 2's 21.6 km becomes
+2.2 km, and Line 3's 41.2 km becomes 4.1 km. Measured station to station through the published
+coordinates, the chains come to 4.20 km, 1.92 km and 3.72 km, the difference being the curves
+the published totals include and a straight line between stations does not.
+
 ## Station geometry in the game
 
 Each station is a data file, `data/metro/stations/<station>.json`, holding:

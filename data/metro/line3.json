@@ -12,67 +12,78 @@
    "name": "Rod El Farag Corridor",
    "index": 1,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "Ring Road",
    "index": 2,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "El-Qawmia",
    "index": 3,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "El-Bohy",
    "index": 4,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "Imbaba",
    "index": 5,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "Sudan",
    "index": 6,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "leg": "west_a"
   },
   {
    "name": "Cairo University",
    "index": 7,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "leg": "west_b"
   },
   {
    "name": "Boulak El Dakrour",
    "index": 8,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "leg": "west_b"
   },
   {
    "name": "Gamat El Dowal",
    "index": 9,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "leg": "west_b"
   },
   {
    "name": "Wadi El Nile",
    "index": 10,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "leg": "west_b"
   },
   {
    "name": "Tawfikia",
    "index": 11,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "leg": "west_b"
   },
   {
    "name": "Kit-Kat",
