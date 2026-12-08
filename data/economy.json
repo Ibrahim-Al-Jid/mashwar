@@ -99,40 +99,46 @@
   },
 
   "metro": {
-    "fare_bands": [
-      { "jumps_max": 4, "fare_egp": 5 },
-      { "jumps_max": 9, "fare_egp": 7 },
-      { "jumps_max": 16, "fare_egp": 9 },
-      { "jumps_max": 0, "fare_egp": 12 }
+    "ticket_bands": [
+      { "stations_max": 9, "fare_egp": 10 },
+      { "stations_max": 16, "fare_egp": 12 },
+      { "stations_max": 23, "fare_egp": 15 },
+      { "stations_max": 39, "fare_egp": 20 }
     ],
-    "interchange_surcharge_egp": 2,
+    "longest_journey_stations": 39,
     "access_walk_game_min": 1.5,
     "platform_walk_game_min": 1.0,
     "parking_egp": 3,
     "road_distance_factor": 1.25
   },
   "_why_metro": {
-    "fare_bands": "docs/METRO.md section 6.7 says the real tariff is banded by distance and changes with policy, and that the game uses its own banded fare. The bands count station jumps rather than metres because that is what the journey planner knows and what a player can check against the map. A band of 0 jumps_max is the last band and catches everything above the one before it: 5 EGP to four stops, 7 to nine, 9 to sixteen, 12 beyond.",
-    "interchange_surcharge_egp": "docs/METRO.md, interchanges: the walk between platforms is part of the journey time and part of the fare. Two pounds a change is the fare side of that sentence; the walk time is platform_walk_game_min.",
+    "ticket_bands": "The published Cairo Metro single-journey fare, checked 2026-12-09 and sourced in _metro_source: 10 EGP for up to 9 stations, 12 for 10 to 16, 15 for 17 to 23, 20 for 24 to 39. The stations are counted between boarding and alighting, which is how the operator counts them, and a change of line inside the paid area adds nothing to the price. This replaces the invented 5/7/9/12 table and its 2 EGP a change.",
+    "longest_journey_stations": "39 stations is the longest single journey the real network sells a ticket for, which is why the last published band stops there. Nothing in this city is longer, so a count above 39 is priced at the top band rather than inventing a fifth price.",
     "access_walk_game_min": "Street to platform, each end: gates, stairs or escalator, and finding the right platform. 1.5 game minutes is 3.75 real seconds, and it is what stops a one-stop ride from being free of friction.",
     "platform_walk_game_min": "The change of platforms at an interchange, in game minutes, on top of the walk in and out.",
     "parking_egp": "Leaving the tuk-tuk at a station costs 3 EGP. Small, but a two-leg job has to beat driving after it is paid, and parking is part of what it has to beat.",
     "road_distance_factor": "The straight line between two stations is not the road between them. Streets bend and a driver cannot cross a block, so the drive a two-leg job is compared against is the station to station distance times 1.25. It is an assumption, stated here because the comparison turns on it, and it errs against the metro: a longer drive makes the metro look better."
   },
 
-  "metro_card": {
-    "price_egp": 20,
-    "top_up_min_egp": 10,
-    "top_up_step_egp": 5,
-    "max_balance_egp": 200,
-    "low_balance_egp": 10
+  "_metro_source": {
+    "tariff": "Cairo Metro single-journey ticket, public fare: 10, 12, 15 and 20 EGP",
+    "station_boundaries": [9, 16, 23, 39],
+    "effective_from": "2026-03-27",
+    "checked": "2026-12-09",
+    "sources": [
+      "https://cairo.gov.eg/en/governorate-services/transportation-services/metro/metro-tickets/ - Cairo Governorate portal ticket table: 9 stations 10 EGP, 16 stations 12, 23 stations 15, 39 stations 20",
+      "https://egyptianstreets.com/2026/03/27/egypt-raises-train-and-metro-ticket-prices-starting-today/ - Ministry of Transport statement, in force Friday 27 March 2026: up to 9 stations 8 to 10 EGP, up to 16 stations 10 to 12, up to 23 unchanged at 15, 24 to 39 unchanged at 20",
+      "https://cairometro.org/fares-and-tickets/ - fare table 1-9, 10-16, 17-23 and 24+ stations, the same tiers for a paper ticket and for the rechargeable card; page updated December 2026"
+    ],
+    "interchanges": "The published fare is for the journey, not for the line: a change inside the paid area costs nothing extra. The walk between platforms is still time, in platform_walk_game_min.",
+    "card_not_modelled": "The network also sells a rechargeable contactless card, 80 EGP for the card, which works the fare out automatically at the gate. The game sells a ticket for a journey instead, as asked; the card is left out."
   },
-  "_why_metro_card": {
-    "price_egp": "The card is plastic, not credit: 20 EGP once and it starts empty. A player who never takes a two-leg job never pays it, and the first two-leg job pays for it out of one fare band.",
-    "top_up_min_egp": "Ten pounds is the smallest top-up at a ticket window, and it is more than the cheapest fare, so a first top-up always gets a ride.",
-    "top_up_step_egp": "Top-ups are in fives, so a balance lands on whole pounds and the window never has to make change.",
-    "max_balance_egp": "Two hundred pounds on one card. Without a ceiling the card becomes a savings account that dodges the garage rent, and the plan wants money either spent or saved on purpose.",
-    "low_balance_egp": "The journey planner warns below ten pounds, which is one short ride: enough to finish the trip in hand and not enough for another."
+
+  "metro_ticket": {
+    "bought_for_a_journey": true
+  },
+  "_why_metro_ticket": {
+    "bought_for_a_journey": "The tariff prices a journey, so the game sells a journey: the player buys a ticket for the stations he is about to ride, the gate takes it, and a ride he has no ticket for is refused. The money leaves the wallet at the window and nowhere else, which is what keeps the day's summary equal to the change in the wallet. There is no balance to top up and no plastic to buy."
   },
 
   "reputation": {

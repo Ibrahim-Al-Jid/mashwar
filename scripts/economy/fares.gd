@@ -3,9 +3,14 @@ extends RefCounted
 ## What a metro ride costs and how long it takes, as pure functions, plus the comparison a
 ## two-leg job has to win.
 ##
-## The fare is banded by station jumps (data/economy.json, metro.fare_bands) and every
-## interchange adds a surcharge, because docs/METRO.md says the walk between platforms is part
-## of the fare. The ride time comes from the timetable's own figures: the line's end to end
+## The fare is the published Cairo Metro tariff (data/economy.json, metro.ticket_bands, with the
+## prices, the boundaries, the date they took effect and their sources in metro._metro_source):
+## one journey costs 10, 12, 15 or 20 EGP by how many stations it covers, counted between
+## boarding and alighting. A change of line inside the paid area adds nothing to the price,
+## because the operator charges the journey and not the line; it does add the walk between
+## platforms to the time.
+##
+## The ride time comes from the timetable's own figures: the line's end to end
 ## run and its station count give the running time between two stations, and every stop adds
 ## the published dwell. Game minutes become real seconds at the clock's own rate (one game
 ## minute is two and a half real seconds, D-024), so a ride is measured on the same clock the
@@ -23,31 +28,39 @@ static func metro() -> Dictionary:
 	return section("metro")
 
 
-static func band_for(jumps: int) -> Dictionary:
-	var bands: Array = metro().get("fare_bands", [])
-	var counted := maxi(jumps, 0)
-	for entry in bands:
+static func bands() -> Array:
+	var found: Variant = metro().get("ticket_bands", [])
+	return found if typeof(found) == TYPE_ARRAY else []
+
+
+## The published band a station count falls in. `stations` is how many stations the journey
+## covers, which is the way the operator counts and the way the map shows it.
+static func band_for(stations: int) -> Dictionary:
+	var counted := maxi(stations, 0)
+	var last: Dictionary = {}
+	for entry in bands():
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var row: Dictionary = entry
-		var top := int(row.get("jumps_max", 0))
-		# A band of 0 is the open ended last band: everything above the one before it.
+		last = row
+		var top := int(row.get("stations_max", 0))
+		# A band of 0 is an open ended last band, if the data ever ends that way.
 		if top <= 0 or counted <= top:
 			return row
-	return {}
+	# Longer than the longest published journey: the top band, rather than a fifth price the
+	# operator does not sell.
+	return last
 
 
-## The fare for a journey: the band the jump count falls in, plus the platform walk at every
-## interchange. A journey of no jumps costs nothing, because it is not a journey.
-static func fare(jumps: int, interchanges: int = 0) -> float:
-	if jumps <= 0:
+## The price of a ticket for that many stations. A change of line costs nothing extra, because
+## the published fare is for the journey, so the interchange count is not an argument here.
+static func fare(stations: int) -> float:
+	if stations <= 0:
 		return 0.0
-	var row := band_for(jumps)
+	var row := band_for(stations)
 	if row.is_empty():
 		return 0.0
-	var base := float(row.get("fare_egp", 0.0))
-	var changes := maxi(interchanges, 0)
-	return Payout.money(base + float(metro().get("interchange_surcharge_egp", 2.0)) * changes)
+	return Payout.money(float(row.get("fare_egp", 0.0)))
 
 
 ## Running time between two stations on one line, in game minutes: the line's run divided
@@ -83,17 +96,22 @@ static func game_minutes_to_real_seconds(minutes: float) -> float:
 
 ## One ride, priced and timed. `run_min`, `station_count`, `dwell_s` and `headway_min` are the
 ## line's figures from the timetable; nothing about a line is written in here.
-static func journey(jumps: int, interchanges: int, hops: int, headway_min: float, run_min: float,
+static func journey(stations: int, interchanges: int, hops: int, headway_min: float, run_min: float,
 		station_count: int, dwell_s: float) -> Dictionary:
+	# A caller that knows only the hop count of a single-line ride passes it as `hops`, and on one
+	# line a hop is a station travelled, which is what the ticket is priced on.
+	var priced := maxi(stations, 0)
+	if priced <= 0:
+		priced = maxi(hops, 0)
 	var ride := ride_game_minutes(hops, run_min, station_count, dwell_s)
 	var wait := wait_game_minutes(headway_min)
 	var walk := access_game_minutes(interchanges)
 	var total_minutes := ride + wait + walk
 	return {
-		"jumps": maxi(jumps, 0),
+		"stations": priced,
 		"interchanges": maxi(interchanges, 0),
 		"hops": maxi(hops, 0),
-		"fare": fare(jumps, interchanges),
+		"fare": fare(priced),
 		"parking": parking_cost(),
 		"ride_game_min": ride,
 		"wait_game_min": wait,
@@ -110,14 +128,14 @@ static func journey(jumps: int, interchanges: int, hops: int, headway_min: float
 ## net pay and the net per hour, which is the number that decides whether a route is worth
 ## taking: a fare is only worth paying if it buys back more time than it costs.
 ##
-## The fare is charged once. The gate takes it off the metro card when the player rides, so the
-## payout's own quote is built with no fare in it and the fare comes off the route's net here,
-## which is the same money in the same place. A quote that took it off the pay as well would
-## charge the player twice for one ride.
+## The fare is charged once. The player buys the ticket at the window, so the payout's own quote
+## is built with no fare in it and the ticket comes off the route's net here, which is the same
+## money in the same place. A quote that took it off the pay as well would charge him twice for
+## one ride.
 ##
 ## job:   {base_fee, distance_m, time_limit_s}
 ## drive: {distance_m, pace_mps}                       the whole job on the road
-## metro: {drive_to_station_m, drive_from_station_m, jumps, interchanges, hops,
+## metro: {drive_to_station_m, drive_from_station_m, stations, interchanges, hops,
 ##         headway_min, run_min, station_count, dwell_s}
 static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Dictionary, metro_leg: Dictionary) -> Dictionary:
 	var base_fee := float(job.get("base_fee", 0.0))
@@ -131,8 +149,13 @@ static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Diction
 	var drive_elapsed := drive_distance / pace + overhead
 	var drive_quote := Payout.quote(base_fee, distance_m, vehicle, drive_elapsed, limit)
 
+	# Lane B passes the hop count of a single-line ride and no interchanges; a caller that knows
+	# the station count passes `stations`. The ticket is priced on stations travelled either way.
+	var leg_stations := int(metro_leg.get("stations", 0))
+	if leg_stations <= 0:
+		leg_stations = int(metro_leg.get("hops", 0))
 	var ride := journey(
-		int(metro_leg.get("jumps", 0)), int(metro_leg.get("interchanges", 0)),
+		leg_stations, int(metro_leg.get("interchanges", 0)),
 		int(metro_leg.get("hops", 0)), float(metro_leg.get("headway_min", 0.0)),
 		float(metro_leg.get("run_min", 0.0)), int(metro_leg.get("station_count", 0)),
 		float(metro_leg.get("dwell_s", 0.0)))
@@ -145,17 +168,16 @@ static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Diction
 		"drive": _route(drive_quote, drive_elapsed, drive_distance),
 		"metro": _route(metro_quote, metro_elapsed, driven, float(ride["fare"]) + float(ride["parking"])),
 		"fare": ride["fare"],
-		"charged_to_card": ride["fare"],
 		"parking": ride["parking"],
 		"ride_game_min": ride["ride_game_min"],
 		"ride_real_s": ride["total_real_s"],
-		"jumps": ride["jumps"],
+		"stations": ride["stations"],
 		"interchanges": ride["interchanges"],
 	}
 
 
-## `extra_cost` is what the route costs on top of the payout: the fare the card pays at the
-## gate and the parking at the station. It is subtracted from the net here and not from the
+## `extra_cost` is what the route costs on top of the payout: the ticket at the window and the
+## parking at the station. It is subtracted from the net here and not from the
 ## quote, so the payout screen shows one net and the player is charged once.
 static func _route(quote: Dictionary, elapsed_s: float, distance_m: float, extra_cost: float = 0.0) -> Dictionary:
 	var hours := maxf(elapsed_s, 0.001) / 3600.0

@@ -92,6 +92,14 @@ func test_fuel(tuk: Dictionary, bus: Dictionary) -> void:
 	# A two-leg job only burns fuel on the legs it drives.
 	var two_leg := Payout.quote(45.0, 3000.0, tuk, 100.0, 600.0, 1.0, 9.0, 600.0)
 	check(absf(float(two_leg["fuel"]) - Payout.fuel_cost(600.0, tuk)) < 0.005, "a two-leg job is charged fuel for the driven legs only (%.2f)" % float(two_leg["fuel"]))
+	# And it is only paid for the legs it drives. Three kilometres of job, six hundred metres
+	# driven: the per-kilometre rate pays the six hundred, not the three kilometres.
+	check(absf(float(two_leg["driven_km"]) - 0.6) < 0.0005, "the driven distance is the 0.6 km of road (%.3f)" % float(two_leg["driven_km"]))
+	check(absf(float(two_leg["ridden_km"]) - 2.4) < 0.0005, "and the 2.4 km that went by train is kept apart (%.3f)" % float(two_leg["ridden_km"]))
+	check(absf(float(two_leg["gross"]) - (45.0 + 6.0 * 0.6 * Payout.multiplier_for(tuk))) < 0.01, "so the gross is the fee and the driven kilometres only (%.2f)" % float(two_leg["gross"]))
+	var driven_same := Payout.quote(45.0, 3000.0, tuk, 100.0, 600.0)
+	check(float(driven_same["gross"]) > float(two_leg["gross"]), "the same job driven pays more distance money than ridden (%.2f against %.2f)" % [float(driven_same["gross"]), float(two_leg["gross"])])
+	check(absf(float(driven_same["ridden_km"])) < 0.0005, "and a driven job has no ridden kilometres at all (%.3f)" % float(driven_same["ridden_km"]))
 
 
 func test_repair_curve(tuk: Dictionary) -> void:

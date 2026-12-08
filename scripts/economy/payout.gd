@@ -81,6 +81,9 @@ static func fuel_price() -> float:
 
 # --- the formula ----------------------------------------------------------------------
 
+## The money for the distance. `distance_m` here is the distance the player drove, never the
+## distance the load travelled: a kilometre spent on a train is not a kilometre driven, and the
+## per-kilometre rate pays for the road.
 static func gross(base_fee: float, distance_m: float, vehicle: Dictionary) -> float:
 	return money(base_fee + rate("per_km_egp", 6.0) * (distance_m / 1000.0) * multiplier_for(vehicle))
 
@@ -112,22 +115,36 @@ static func fuel_cost(distance_m: float, vehicle: Dictionary) -> float:
 
 ## Everything the payout screen shows and the money the player actually gets.
 ## `fare` is the metro fare on a two-leg job and is deducted like any other cost.
-## `fuel_distance_m` is how far the vehicle was actually driven: on a two-leg job the ride
-## costs no fuel, so the caller passes the driven legs only. A negative value means the whole
-## job distance was driven.
+##
+## `distance_m` is how far the load travelled. `driven_distance_m` is how far the player drove
+## the load, which is what the per-kilometre rate pays for: on a two-leg job the ride is not
+## driving, so the caller passes the driven legs only. A negative value means the whole job
+## distance was driven, which is every single-leg job. The two are separate because paying
+## driving money for kilometres spent on a train is money for nothing, and it made the metro the
+## only route worth taking.
+##
+## `fuel_distance_m` is every kilometre the vehicle turned a wheel, which is not the same thing:
+## the empty run to a pickup burns fuel and earns nothing. It defaults to the paid distance.
 static func quote(base_fee: float, distance_m: float, vehicle: Dictionary, elapsed_s: float,
 		time_limit_s: float, cargo_condition: float = 1.0, fare: float = 0.0,
-		fuel_distance_m: float = -1.0) -> Dictionary:
-	var driven := distance_m if fuel_distance_m < 0.0 else fuel_distance_m
-	var gross_amount := gross(base_fee, distance_m, vehicle)
+		driven_distance_m: float = -1.0, fuel_distance_m: float = -1.0) -> Dictionary:
+	var travelled := maxf(distance_m, 0.0)
+	var driven := travelled if driven_distance_m < 0.0 else clampf(driven_distance_m, 0.0, travelled)
+	var ridden := maxf(travelled - driven, 0.0)
+	var burned := driven if fuel_distance_m < 0.0 else maxf(fuel_distance_m, 0.0)
+	var gross_amount := gross(base_fee, driven, vehicle)
 	var bonus := time_bonus(gross_amount, elapsed_s, time_limit_s)
 	var damage := damage_cost(gross_amount, cargo_condition)
-	var fuel := fuel_cost(driven, vehicle)
+	var fuel := fuel_cost(burned, vehicle)
 	var net := money(gross_amount + bonus - damage - fuel - fare)
 	return {
 		"base": money(base_fee),
 		"distance_m": distance_m,
-		"fuel_distance_m": driven,
+		"driven_distance_m": driven,
+		"ridden_distance_m": ridden,
+		"fuel_distance_m": burned,
+		"driven_km": driven / 1000.0,
+		"ridden_km": ridden / 1000.0,
 		"gross": gross_amount,
 		"bonus": bonus,
 		"damage": damage,

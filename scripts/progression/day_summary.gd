@@ -14,7 +14,7 @@ extends Control
 signal closed
 
 const SCENE_PATH := "res://scripts/progression/day_summary.tscn"
-const ROW_ORDER := ["deliveries", "distance", "earned", "spent", "kept", "reputation", "ended", "next"]
+const ROW_ORDER := ["deliveries", "distance", "earned", "spent", "kept", "reputation", "next"]
 
 
 ## Put the summary on screen under `parent` and hand back the node.
@@ -138,7 +138,6 @@ func _row_name(key: String) -> String:
 		"spent": return "Spent"
 		"kept": return "Kept"
 		"reputation": return "Reputation"
-		"ended": return "Ended at"
 		"next": return "Next district"
 		_: return key.capitalize()
 
@@ -151,16 +150,29 @@ func show_summary(summary: Dictionary, progress: Dictionary = {}) -> void:
 	# The clock counts days from zero and a player counts shifts from one, so the screen says
 	# one where the save says zero.
 	var day := int(summary.get("day", 0)) + 1
-	_subtitle.text = "Shift %d, %s to %s" % [day, String(summary.get("started_at", "")), String(summary.get("ended_at", ""))]
+	# A shift ends when the clock's day rolls, which is midnight, so the header has to say how
+	# long the day was: "07:00 to 07:00" on its own reads as a bug, and the first shift of a new
+	# game (07:00 to 00:00) is 17 game hours, not 24.
+	_subtitle.text = "Shift %d, %s to %s, %s" % [
+		day, String(summary.get("started_at", "")), String(summary.get("ended_at", "")),
+		_hours_text(float(summary.get("game_hours", 0.0))),
+	]
 	_set_row("deliveries", "%d" % int(summary.get("deliveries", 0)))
 	_set_row("distance", "%.1f km" % float(summary.get("distance_km", 0.0)))
 	_set_row("earned", _money(float(summary.get("earned", 0.0))))
 	_set_row("spent", _money(float(summary.get("spent", 0.0))))
 	_set_row("kept", _money(float(summary.get("net", 0.0))))
 	_set_row("reputation", _reputation_text(summary))
-	_set_row("ended", "%s" % String(summary.get("ended_at", "")))
 	_set_row("next", _next_text(progress))
 	show()
+
+
+## "17 game hours", "24 game hours", "1 game hour". Whole hours drop the decimal so a full day
+## reads as 24 and not 24.0, and the singular is there so a one hour day does not read as a typo.
+func _hours_text(hours: float) -> String:
+	var number := "%.0f" % hours if is_equal_approx(hours, roundf(hours)) else "%.1f" % hours
+	var plural := "" if is_equal_approx(hours, 1.0) else "s"
+	return "%s game hour%s" % [number, plural]
 
 
 func _set_row(key: String, text: String) -> void:
@@ -210,6 +222,11 @@ func lines() -> Array:
 		var label: Label = _rows.get(String(key), null)
 		out.append("%s %s" % [_row_name(String(key)), label.text if label != null else ""])
 	return out
+
+
+## The line under the title: which shift it was, the hours it ran and how long it was.
+func header() -> String:
+	return _subtitle.text
 
 
 func row_text(key: String) -> String:

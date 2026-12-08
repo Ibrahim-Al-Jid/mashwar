@@ -40,8 +40,9 @@ static func run(jobs: Array, vehicle: Dictionary, pace_mps: float = -1.0, second
 		elapsed += cycle
 		# The fuel line is the fuel the run burned, which includes the empty drive to the
 		# pickup: charging only the loaded leg would leave a third of the driving unpaid for.
+		# The paid distance is the loaded leg only, because that is the load's journey.
 		var quote := Payout.quote(float(row.get("base_fee", 0.0)), leg_out, vehicle, cycle,
-			float(row.get("time_limit_s", 0.0)), 1.0, 0.0, leg_in + leg_out)
+			float(row.get("time_limit_s", 0.0)), 1.0, 0.0, leg_out, leg_in + leg_out)
 		deliveries += 1
 		distance_m += leg_in + leg_out
 		gross += float(quote["gross"])

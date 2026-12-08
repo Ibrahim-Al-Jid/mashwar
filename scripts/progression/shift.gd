@@ -30,11 +30,11 @@ var rent := 0.0
 ## Litres put in at a station. Recorded so the summary can say it; not charged again, because
 ## the payout already took the fuel money delivery by delivery.
 var litres := 0.0
-## Cash handed over for the metro card: the card itself and every top-up. That is when the
-## money leaves the wallet, so it is what the summary counts. The rides the card pays for are
-## kept in fares_on_card for the screen and are not a second outflow.
-var card := 0.0
-var fares_on_card := 0.0
+## Cash handed over at the metro window for a ticket. That is when the money leaves the wallet,
+## so it is what the summary counts. The fare the ticket covers is kept in fares_on_ticket for
+## the screen and is not a second outflow.
+var tickets := 0.0
+var fares_on_ticket := 0.0
 var reputation_change := 0
 var reputation_by_district: Dictionary = {}
 var jobs_expired := 0
@@ -55,8 +55,8 @@ func start(at_minutes: float, on_day: int) -> void:
 	purchases = 0.0
 	rent = 0.0
 	litres = 0.0
-	card = 0.0
-	fares_on_card = 0.0
+	tickets = 0.0
+	fares_on_ticket = 0.0
 	reputation_change = 0
 	reputation_by_district.clear()
 	jobs_expired = 0
@@ -66,6 +66,56 @@ func start(at_minutes: float, on_day: int) -> void:
 ## The clock rolls the day over at midnight, so a shift ends when the day number moves.
 func has_ended(clock_day: int) -> bool:
 	return clock_day > day
+
+
+## The ledger as it goes into a save. Every field is a number or a map of numbers, so the
+## payload comes back out of JSON as the same ledger.
+func to_dict() -> Dictionary:
+	return {
+		"started_minutes": started_minutes,
+		"day": day,
+		"deliveries": deliveries,
+		"distance_m": distance_m,
+		"earned": earned,
+		"fuel": fuel,
+		"fares": fares,
+		"damage": damage,
+		"repairs": repairs,
+		"purchases": purchases,
+		"rent": rent,
+		"litres": litres,
+		"tickets": tickets,
+		"fares_on_ticket": fares_on_ticket,
+		"reputation_change": reputation_change,
+		"reputation_by_district": reputation_by_district.duplicate(),
+		"jobs_expired": jobs_expired,
+		"crashes": crashes,
+	}
+
+
+## Read a ledger back. Money returns to two decimals because that is what the ledger carries and
+## what the summary shows, and a field a shorter ledger does not have reads as zero, so an older
+## or partial ledger loads as a day with nothing in it rather than a crash.
+func from_dict(data: Dictionary) -> void:
+	start(float(data.get("started_minutes", started_minutes)), int(data.get("day", day)))
+	deliveries = int(data.get("deliveries", 0))
+	distance_m = maxf(float(data.get("distance_m", 0.0)), 0.0)
+	earned = Payout.money(float(data.get("earned", 0.0)))
+	fuel = Payout.money(float(data.get("fuel", 0.0)))
+	fares = Payout.money(float(data.get("fares", 0.0)))
+	damage = Payout.money(float(data.get("damage", 0.0)))
+	repairs = Payout.money(float(data.get("repairs", 0.0)))
+	purchases = Payout.money(float(data.get("purchases", 0.0)))
+	rent = Payout.money(float(data.get("rent", 0.0)))
+	litres = maxf(float(data.get("litres", 0.0)), 0.0)
+	tickets = Payout.money(float(data.get("tickets", 0.0)))
+	fares_on_ticket = Payout.money(float(data.get("fares_on_ticket", 0.0)))
+	reputation_change = int(data.get("reputation_change", 0))
+	jobs_expired = int(data.get("jobs_expired", 0))
+	crashes = int(data.get("crashes", 0))
+	var by: Dictionary = data.get("reputation_by_district", {})
+	for district in by.keys():
+		reputation_by_district[String(district)] = int(by[district])
 
 
 func record_delivery(quote: Dictionary, driven_m: float, reputation: Dictionary = {}) -> void:
@@ -101,15 +151,15 @@ func record_refuel(litre_count: float) -> void:
 	litres += maxf(litre_count, 0.0)
 
 
-## Money handed over for the metro card, at the window. This is the outflow; the rides it pays
-## for are not, which is what keeps the summary equal to the change in the wallet.
-func record_card(amount: float) -> void:
-	card += maxf(amount, 0.0)
+## Money handed over for a metro ticket, at the window. This is the outflow; the ride the ticket
+## covers is not, which is what keeps the summary equal to the change in the wallet.
+func record_ticket(amount: float) -> void:
+	tickets += maxf(amount, 0.0)
 
 
-## A ride the card paid for, so the summary can show what the metro cost in fares.
-func record_card_ride(fare: float) -> void:
-	fares_on_card += maxf(fare, 0.0)
+## A ride a ticket covered, so the summary can show what the metro cost in fares.
+func record_ticket_ride(fare: float) -> void:
+	fares_on_ticket += maxf(fare, 0.0)
 
 
 func _record_reputation(entry: Dictionary) -> void:
@@ -124,7 +174,7 @@ func _record_reputation(entry: Dictionary) -> void:
 
 
 func spent() -> float:
-	return Payout.money(fuel + fares + damage + repairs + purchases + card + rent)
+	return Payout.money(fuel + fares + damage + repairs + purchases + tickets + rent)
 
 
 func net() -> float:
@@ -132,7 +182,10 @@ func net() -> float:
 
 
 ## The numbers the end of day screen shows. The rent for the day is charged here, once, so a
-## shift that is read twice does not charge it twice.
+## shift that is read twice does not charge it twice: the second reading is the first reading.
+##
+## `end_minutes` has to be the moment the day rolled, which is midnight. A caller that has
+## already moved the clock on to the hour the player woke up wants day_end_summary() instead.
 func summary(end_minutes: float) -> Dictionary:
 	if rent <= 0.0:
 		rent = Payout.garage_rent()
@@ -161,8 +214,8 @@ func summary(end_minutes: float) -> Dictionary:
 		"repairs": Payout.money(repairs),
 		"purchases": Payout.money(purchases),
 		"rent": Payout.money(rent),
-		"card": Payout.money(card),
-		"fares_on_card": Payout.money(fares_on_card),
+		"tickets": Payout.money(tickets),
+		"fares_on_ticket": Payout.money(fares_on_ticket),
 		"litres": litres,
 		"net": value,
 		"per_hour": value / maxf(real_hours, 0.0001),
@@ -171,6 +224,13 @@ func summary(end_minutes: float) -> Dictionary:
 		"jobs_expired": jobs_expired,
 		"crashes": crashes,
 	}
+
+
+## The summary for the day that has just ended, with no argument to get wrong. A shift ends when
+## the clock rolls its day at midnight, so the hour it ended at is midnight whatever hour the
+## player wakes up, and this is safe to call after the clock has already moved past the roll.
+func day_end_summary() -> Dictionary:
+	return summary(0.0)
 
 
 static func clock_text(minutes: float) -> String:
