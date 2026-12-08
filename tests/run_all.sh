@@ -9,6 +9,8 @@ echo "== city and graph tests"
 "$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd
 echo "== job test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/job_test.gd
+echo "== graph test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/graph_test.gd
 echo "== district test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/district_test.gd
 echo "== camera test"

@@ -86,7 +86,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
   visually distinguishable from a screenshot and lists the right stations.
-- [ ] **3.2 Road graph, lanes, one-ways, junctions.** Deliverable: a real graph with widths,
+- [x] **3.2 Road graph, lanes, one-ways, junctions.** Deliverable: a real graph with widths,
   directions, lane offsets and junction records, queryable at runtime and used by routing,
   traffic and metro access alike. Owns: `scripts/world/road_graph.gd`. Done when: a
   connectivity test reaches 98 percent of nodes from the garage, and one-ways are respected
