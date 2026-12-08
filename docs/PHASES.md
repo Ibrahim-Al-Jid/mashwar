@@ -31,6 +31,9 @@ order, deliver it, and find the money still there when you reopen the game.
   Owns: `scripts/world/city_generator.gd`, `scripts/world/district_spec.gd`,
   `data/districts/ain_shams.json`. Done when: two runs with the same seed produce an
   identical layout hash, and the player cannot fall through the ground.
+  What it draws: an asphalt slab, a pavement slab per block, one flat-shaded box per lot,
+  and the station, garage and petrol station as slabs and boxes. No props, no textures, no
+  imported assets. Everything a street still needs is listed in PLAN 10.2.
 - [x] **1.3 Arcade vehicle controller and chase camera.** Deliverable: a tuk-tuk that
   accelerates, brakes, turns and collides with the world, with a camera that follows.
   Owns: `scripts/vehicles/vehicle.gd`, `scripts/vehicles/vehicle_spec.gd`,
@@ -93,6 +96,10 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   landmarks. Owns: `scripts/world/lot_builder.gd`,
   `scripts/world/building_archetypes.gd`. Done when: a district contains at least four
   landmark types and no two adjacent lots are identical.
+  Builds: the four building archetypes (unfinished red brick, painted concrete, tiled
+  facade, villa), exposed rebar, mosque, church, school, office and government block, mall,
+  petrol station, workshop and garage, pharmacy frontage, villa walls and gates, irrigation
+  channels and smallholding plots in El Marg.
 - [ ] **3.4 Chunk streaming, LOD, collision baking.** Deliverable: 64 m chunks with a full
   ring, a blockout ring, and a 4 ms build budget. Owns: `scripts/world/chunk.gd`,
   `scripts/world/chunk_manager.gd`. Done when: driving at top speed for two minutes never
@@ -112,6 +119,9 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   AC units, water tanks, crates, palms, and metro signage in the operator line colours. Owns:
   `scripts/world/dressing.gd`, `data/shop_names.json`. Done when: signs render shaped Arabic
   at 40 visible maximum.
+  Builds: lane markings, crossings, speed bumps, street name plates, road signs, billboards,
+  tuk-tuk rank markings, shopfronts and shutters, awnings, shop signs, balconies, laundry,
+  AC units, satellite dishes, roof water tanks, date palms and street trees.
 - [ ] **3.8 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored. Owns: `scripts/ui/map_screen.gd`. Done when: the map
   matches the streets the player drives and lists all 89 stations in line order.
@@ -125,14 +135,19 @@ Goal: the city moves, and the trains run to a real timetable rather than on a lo
 - [ ] **4.1 Lane following and car following.** Deliverable: cars that drive the graph, keep
   gaps and brake for leaders. Owns: `scripts/agents/traffic_agent.gd`. Done when: 30 cars run
   for ten minutes with no deadlock and no pile-up.
+  Builds: parked and moving cars, microbuses, tuk-tuks, motorcycles, bicycles, pickups,
+  lorries, buses and fuel tankers in traffic.
 - [ ] **4.2 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
+  Builds: traffic light heads, vehicle and pedestrian, that match the light traffic obeys.
 - [ ] **4.3 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
   marked points, and a crowd that swells at a station entrance when a train is due. Owns:
   `scripts/agents/pedestrian.gd`, `scripts/agents/station_crowd.gd`. Done when: 60
   pedestrians run without leaving the pavement except to cross, and a crowd peaks within the
   minute before a scheduled arrival.
+  Builds: pedestrians (men, women in hijab, women without, children, elderly),
+  schoolchildren in groups, and station crowds.
 - [ ] **4.4 The metro timetable.** Deliverable: services per line, headway by time of day,
   dwell times, first and last trains, and the two western legs of Line 3 at half the trunk
   frequency. Owns: `scripts/metro/timetable.gd`, `data/metro/*.json`. Done when: the
@@ -189,7 +204,7 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
 
 Goal: it looks like a place, not a block-out.
 
-**Gate (end of phase).** A screenshot set of all seven districts and all three station types. The frame budget still held. The credits check fails the build when an entry is planted missing.
+**Gate (end of phase).** A screenshot set of all seven districts and all three station types. Every row of the world content list in PLAN 10.2 and every row of every district brief in PLAN 5.5 is built or struck out with a reason. The frame budget still held. The credits check fails the build when an entry is planted missing.
 
 - [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -199,14 +214,26 @@ Goal: it looks like a place, not a block-out.
   furniture, replacing block-out geometry archetype by archetype. Owns:
   `assets/models/buildings/`, `assets/models/props/`. Done when: no block-out box is visible
   in the detail ring.
+  Builds the rest of the world content list in PLAN 10.2: streetlights, utility poles and
+  cables, bins and skips, rubbish piles, bollards and barriers, minibus shelters, kiosks,
+  ATMs, sabils and zeer, gas cylinders, scaffolding, street cats, street dogs, pigeon coops,
+  cafe furniture, food carts, tea sellers, juice stands, hand carts, donkey carts, market
+  stalls, potholes, standing water, manholes and grates, sand at the kerb, tyre marks,
+  rooftop sheds, staircase doors and building numbers, graffiti and posters, planters, weeds
+  and birds.
 - [ ] **6.3 Hero vehicles and characters.** Deliverable: semi-realistic motorcycle, tuk-tuk
   and microbus, and people with animation. Owns: `assets/models/vehicles/`,
   `assets/models/characters/`. Done when: the three vehicles read at a glance and the
   wheels sit on the ground at every suspension travel.
+  Builds: the three hero vehicles at real proportions, the player character, and the
+  animated pedestrian and vendor set that replaces the phase 4 placeholders.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
   register entry and no photograph ships in the APK.
+  Builds: entrance canopy, stairs, signage, line colours, platforms, track bed, third rail,
+  tunnel portals, viaduct piers, route boards, ticket gates and turnstiles, and the station
+  kiosks and seating.
 - [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.

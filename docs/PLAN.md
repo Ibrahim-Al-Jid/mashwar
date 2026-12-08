@@ -157,31 +157,60 @@ Each brief is the district in one paragraph: what it looks like, how wide its st
 which metro stops sit in it, what it trades, and therefore what a job there is worth. The
 station is part of the brief, not an ornament next to it. Whatever is true of the
 neighbourhood goes into the brief, and the brief is what the district data file is written
-from.
+from. Each brief ends with its content list: the things that make this district itself,
+against the shared catalogue in 10.2.
 
 **El Marg and New El Marg.** Line 1: El Marg, New El Marg
 
 Two stations, and the line ends here. New El Marg is the northern terminus; El Marg is the stop before it, and the two together are the district. Palms are the thing you see: the area is known for growing them, so the lots carry palm rows, irrigation channels and walled smallholdings between low brick houses, with unfinished red-brick upper floors on the newer blocks and a market street running off the station forecourt. Population 798,646 at the 2017 census. Design: the station forecourt is the district's front door and the tuk-tuk rank on it is where jobs start, so the stop and the neighbourhood are one place, not a marker next to a neighbourhood. The run to the centre is the longest on the map, which is exactly why the microbus pays here and the motorcycle does not: bulk produce, feed, bricks and building material, cheap per kilometre, slow to load. Palms are visible from the platform.
 
+**Content.** Palms in rows of 4 to 8 per 100 m, irrigation channels, walled smallholdings, low
+brick houses with unfinished upper floors, donkey carts, dust and sand along every kerb, a
+dusty terminus forecourt with a tuk-tuk rank, a market street off it, produce and building
+material in the back of pickups. Traffic police are rare here. Street cats are everywhere.
+
 **Ain Shams.** Line 1: Ain Shams, Ezbet El-Nakhl
 
 Where the game starts. Workshops, small factories and repair yards behind the main street, 7 to 10 metre roads, 40 to 70 metre blocks, high traffic and no room to turn around. Cargo is machine parts, furniture, scrap and second-hand goods: heavy, awkward, and worth carrying three streets rather than three districts.
+
+**Content.** Workshop and garage fronts with roller doors, tyres and scrap, machine parts on
+the pavement, unfinished red brick and rebar overhead, tuk-tuk ranks at the main street and
+the station forecourt, speed bumps on every minor street, rubbish piles, street cats, a
+mosque, a school, a pharmacy, a kiosk and an ahwa per few blocks. Palms are rare: this is not
+a green district.
 
 **Matariya.** Line 1: El-Matareyya
 
 Market streets. Mixed use, ground floors trading, upper floors living, 8 to 12 metre roads, 45 to 80 metre blocks. Produce, textiles and household goods move in small lots all day, so it is short-hop work and the tuk-tuk is the right vehicle until the motorcycle is paid for.
 
+**Content.** A market street with awnings, stalls and produce carts, hand carts, mixed-use
+buildings trading on the ground floor, textile and household goods shops, tuk-tuk ranks, the
+ordinary furniture of mosque, pharmacy, kiosk and ahwa, and few palms.
+
 **Shubra.** Line 2: Shubra Al Khaimah to Rod El-Farag
 
 The densest district in the game. Alleys 5 to 8 metres, blocks 30 to 55 metres, traffic at its worst. Line 2's northern terminus at Shubra Al Khaimah sits across the governorate line in Qalyubia, which makes it the one station where the city on the map and the city on the sign disagree, and the game says so on the platform. Food, textiles and furniture in tiny consignments; the motorcycle and tuk-tuk own it.
+
+**Content.** Alleys 5 to 8 m wide with laundry, dishes and water tanks overhead, balconies
+almost touching across the street, a church and a mosque side by side, food, textile and
+furniture shops, market stalls, dense microbus and tuk-tuk traffic, and almost no trees.
 
 **Downtown.** Lines 1, 2 and 3: Sadat, Nasser, Attaba, Mohamed Naguib, Orabi, Al-Shohadaa, Bab El Shaariya, El-Geish
 
 Old buildings, one-way streets 6 to 9 metres wide, and the three lines meeting in a triangle: Sadat and Nasser on Line 1, Attaba and Mohamed Naguib on Line 2, Nasser and Attaba again on Line 3. Documents, pharmacy runs, restaurant stock, hotel deliveries and anything fragile. This is where the metro earns its place in the game, because any two points here are one or two rides apart, and parking is the hard part.
 
+**Content.** Colonial-era facades with iron balconies and tall ground floors, one-way
+streets 6 to 9 m wide, crowds, hotel entrances, offices, pharmacies, banks and ATMs, traffic
+police at the busiest junctions in the game, parked cars and taxis, formal planted palms, and
+few tuk-tuks.
+
 **Heliopolis.** Line 3: Al-Ahram, Haroun, Heliopolis, Alf Masken, El Shams Club, El Nozha
 
 Villas, trees and wide streets, 10 to 16 metres, blocks 60 to 110 metres, low traffic. Long runs between pickups, so distance pays instead of volume. Fragile and premium cargo, passengers, and the old tram corridor reused as the main street. The motorcycle is quick here; the microbus makes the money on the airport-side runs.
+
+**Content.** Villas behind walls with gardens, wide avenues with planted medians, street
+trees and palms, the old tram corridor reused as the main street with rails still in the
+asphalt, cafes with pavement seating, more cars than tuk-tuks.
 
 **Nasr City.** Line 3: Stadium EM to Adly Mansour
 
@@ -193,6 +222,10 @@ the real order, because the player uses them: a job can be written as two legs, 
 station, ride, drive to the drop-off, and the fare comes out of the payout.
 
 ### 6.1 The three lines
+
+**Content.** Wide boulevards with medians and street trees, office towers, malls and
+government blocks, the stadium and its event crowds, microbuses and buses, and almost no
+tuk-tuks.
 
 **Line 1, New El Marg to Helwan.** 35 stations, 44 km, 4.7 km of it underground. Opened 1987,
 extended to New El Marg in 1999. Nine-car sets, two three-car units coupled to a third.
@@ -558,6 +591,184 @@ specific game is the goal, we reproduce the look with licensed assets and our ow
 Enforcement: `CREDITS.md` carries one line per asset (file or folder, source, author,
 licence, URL, what was changed), and `scripts/check_assets.sh` fails the build when a file
 under `assets/` has no credits entry. Fictional shop names and no real brand marks.
+
+
+The catalogue below is the demand list for the art pass: every thing a Cairo street contains,
+named, with how it is made and the phase that builds it. Nothing appears in the game unless
+it has a row here or in a district brief, and a district is not finished until every row of
+its brief is either built or struck out with a reason. Struck out is allowed; forgotten is
+not.
+
+| Code | How the thing is made |
+| --- | --- |
+| **P** | Procedural. Placement, count and variation come from the district seed; the shape is a primitive or a small parametric model. |
+| **O** | Our own model. Geometry authored for this game, in `assets/models/` or assembled in code. Ours to ship. |
+| **L** | Licensed pack. CC0 or CC-BY, with a `CREDITS.md` entry and a file in `assets/`. Never extracted from a commercial game, never a photograph we have no rights to. |
+
+Where a thing is both functional and visual, the phase that makes it work comes first and the
+art pass that replaces the placeholder second, as in `3.7 / 6.2`.
+
+### 10.2 What a Cairo street contains
+
+Present in every district unless a district brief in section 5.5 says otherwise. Counts are
+design budgets, not measured facts, and the point of writing them down is that the art pass
+can be checked against a number instead of an impression.
+
+#### 10.2.1 Ground and road surface
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Asphalt with patch repairs, seams and colour drift | P | 3.2 / 6.2 | Three material variants, blended by noise on the seed, never a flat fill |
+| Lane markings: dashed centre, solid edge, stop bars | P | 3.7 | Decals laid from the lane data, not painted into the road texture |
+| Pedestrian crossings | P | 3.7 | Zebra at junctions and outside schools; pedestrians cross only here (4.3) |
+| Speed bumps (matalat) | O + P | 3.7 | 1 per 80 to 120 m of minor street, full width, painted yellow and black. Functional: they slow the vehicle |
+| Kerbs | P | 3.3 | 15 to 18 cm, granite grey, broken at every shop entrance and driveway |
+| Pavement slabs, cracked and lifted | P + O | 3.3 / 6.2 | Slab grid with a few tilted and missing slabs per block |
+| Potholes, standing water, sewage pooling | P | 6.2 | Decals with a normal map; water pools in the low corner of the block |
+| Manholes and drain grates | O | 6.2 | Cast iron, at least one per block, some missing their cover |
+| Sand and dust at the kerb line | P | 6.2 | A thin wedge of sand along the gutter, the single strongest "this is Egypt" cue in a road surface |
+| Tyre marks and oil stains | P | 6.2 | Decals at junctions and outside workshops |
+
+#### 10.2.2 Street furniture and the stuff of the street
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Streetlights, sodium, curved arm | O | 6.2 | One per 25 to 30 m, alternating sides. Emissive at night (6.6) |
+| Utility poles with sagging cable bundles | O | 6.2 | One per 35 m, cables catenary between poles, the skyline of every Cairo street |
+| Traffic lights, vehicle and pedestrian heads | O | 4.2 / 6.2 | Built with the junction controller so the light the player sees is the light traffic obeys |
+| Road signs: stop, no entry, one-way, speed, height limit | O | 3.7 | Arabic and English on the same plate, as the real ones are |
+| Street name plates, blue with white lettering | O | 3.7 | Fictional street names, generated from the seed and stored on the graph node |
+| Advertising billboards and shop banners | O | 3.7 | Fictional brands only, no real logo or mark |
+| Rubbish bins and municipal skips | O / L | 6.2 | One bin per 60 m, skips at market corners |
+| Rubbish piles and bags | P + O | 6.2 | Scattered at empty lots and kerb ends; the district is not clean |
+| Bollards, plastic barriers, tyres used as barriers | L / O | 6.2 | |
+| Minibus and bus stop shelters | O | 6.2 | Where the microbus waits, with a bench and a route board |
+| Tuk-tuk rank markings and shade | O | 3.7 | At the station forecourt and the market; a shed, a bench, two waiting tuk-tuks |
+| Kiosk (koshk) | O | 6.2 | Newspapers, cigarettes, drinks, phone credit; 1 per 120 m of main street |
+| ATM booth and bank frontage | O | 6.2 | Downtown and Nasr City only |
+| Public water cooler (sabil) and clay water jars (zeer) | O | 6.2 | Outside mosques and workshops |
+| Gas cylinder stacks | O | 6.2 | Outside the shop that sells them |
+| Scaffolding on unfinished buildings | O | 6.2 | Bamboo or steel, on the top floor of an unfinished block |
+| Street cats | O + P | 6.2 | Ambient, non-colliding, 1 per 40 m, sit and bolt |
+| Street dogs | O | 6.2 | Rare, at the edge of the district, at night |
+| Pigeon coops on roofs | O | 6.2 | Downtown and Shubra rooftops |
+| Café furniture: plastic chairs, tables, backgammon, shisha | O | 6.2 | Outside the ahwa, spilling onto the pavement |
+| Street food carts: koshary, feteer, corn, sweet potato | O | 6.2 | The cart is a landmark people navigate by; 1 to 2 per market street |
+| Tea seller with stove and glasses | O | 6.2 | On the pavement, near the rank |
+| Juice stand | O | 6.2 | |
+| Hand cart (karro) | O | 6.2 | Pushed by a person, moves along the pavement |
+| Donkey cart | O | 6.2 | El Marg and New El Marg only |
+| Market stalls with awnings | O | 6.2 | Matariya and Shubra; struck daily, so they exist by day only |
+
+#### 10.2.3 Buildings, facades and roofs
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Building archetypes: unfinished red brick, painted concrete, tiled facade, villa | O | 3.3 / 6.2 | Four archetypes minimum per district, no two adjacent lots identical (3.3 gate) |
+| Exposed rebar on unfinished upper floors | O | 6.2 | The single most recognisable Cairo building detail |
+| Ground-floor shopfronts with rolling shutters | O | 3.7 | Shutters up or down by time of day |
+| Awnings and canvas canopies | O | 3.7 | Cloth, faded, sagging |
+| Shop signs: hand-painted, lightbox, neon | O | 3.7 | Fictional names from `data/shop_names.json`; Arabic shaping matters |
+| Balconies: concrete, iron, glass, enclosed with laundry | O | 3.7 | Laundry lines procedural between balconies |
+| AC units, window and split, with drip stains | L / O | 3.7 | 2 to 10 per building, the drip stain under each |
+| Satellite dishes | O | 3.7 | 3 to 8 per building, clustered on the roof edge and the balconies |
+| Roof water tanks | O | 3.7 | One to three per building, steel or plastic |
+| Rooftop sheds, storage, chicken coops | O | 6.2 | |
+| Staircase doors, iron gates, intercoms, building numbers | O | 6.2 | Numbers in Arabic-Indic digits, as on the real doors |
+| Graffiti, posters, pasted notices | P | 6.2 | Decals, fictional content |
+| Mosque: dome, minaret, loudspeakers, green light | O | 3.3 / 6.2 | A landmark type, one or two per district |
+| Church | O | 6.2 | Shubra and Downtown |
+| School with wall and gate | O | 6.2 | A landmark type; children outside at the right hours (4.3) |
+| Office block, government block, mall | O | 6.2 | Downtown, Nasr City |
+| Petrol station: canopy, pumps, kiosk, air and water | O | 3.3 / 6.2 | Functional in phase 5: you refuel here |
+| Workshop and garage: roller door, tyres, lift, scrap | O | 3.3 / 6.2 | Ain Shams and Matariya; the anchor type that makes a job pickup |
+| Pharmacy with green cross | O | 3.7 | A landmark type; pharmacy runs are a Downtown cargo |
+| Bakery with bread rack | O | 6.2 | |
+| Villa wall, gate, garden fence | O | 6.2 | Heliopolis only |
+
+#### 10.2.4 Vehicles and traffic objects
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Parked cars, sedan and hatchback | L / O | 4.1 / 6.3 | 1 per 12 m of kerb where parking is allowed; they are also an obstacle |
+| Moving cars | L / O | 4.1 | 30 in the detail ring (phase 4 gate) |
+| Microbus, generic Hiace shape | O | 6.3 | Waiting at stops, loading, cutting across lanes; a job cargo and a hazard |
+| Tuk-tuk, parked and moving | O | 6.3 | Ranks at stations and markets; traffic in the dense districts |
+| Motorcycle and scooter with a delivery box | O | 6.3 | Filtering between cars |
+| Bicycle | O | 6.2 | Delivery boys |
+| Pickup and lorry with a load | O | 6.2 | Building material, produce |
+| Public bus | O | 6.2 | |
+| Fuel tanker | O | 6.2 | Rare, petrol station delivery |
+| Train, four generations | O | 6.5 | 5000, 1000, 6000 and 7000 Series at their real proportions |
+
+#### 10.2.5 People
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Pedestrians: men, women in hijab, women without, children, elderly | O + L animation | 4.3 / 6.3 | 60 in the detail ring; walk the pavement, cross at the crossings |
+| Street vendors and tea sellers | O | 6.2 | At their carts, animated idle |
+| Cart pullers | O | 6.2 | With the cart, walking |
+| Traffic police, white uniform | O | 6.2 | At the two busiest junctions per district |
+| Schoolchildren in groups | O | 6.2 | Morning and afternoon only |
+| Station crowds | O | 4.3 | Swell before a scheduled arrival, thin after |
+| Garbage collectors with a cart | O | 6.2 | Dawn hours |
+| The player, as a character | O | 6.3 | Seen when out of the vehicle, at a station or a shop door |
+
+#### 10.2.6 Metro and station content
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Station entrance: canopy, stairs, signage, line colour | O from licensed reference | 3.6 / 6.4 | Every station has a register entry in `data/metro/reference.json` |
+| Platform, track bed, third rail, tunnel portal, viaduct pier | O | 3.5 / 6.4 | Underground, at grade and elevated marked as such |
+| Metro signage, route boards, ticket gates, turnstiles | O | 3.7 | Line colours from the operator, station names from `docs/METRO.md` |
+| Station kiosks, vendors, litter, seating | O | 6.4 | |
+| Trains | O | 6.5 | See 2.4 |
+
+#### 10.2.7 Nature
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Date palms | L | 3.7 / 6.2 | El Marg rows of 4 to 8 per 100 m; a few elsewhere |
+| Street trees and ficus | L | 6.2 | Heliopolis and Nasr City mostly |
+| Planters and window boxes | O | 6.2 | |
+| Irrigation channels and smallholding plots | P | 3.3 | El Marg and New El Marg |
+| Weeds and grass tufts at the kerb | P | 6.2 | |
+| Birds: pigeons, kites | O | 6.2 | Ambient, no collision |
+
+#### 10.2.8 Atmosphere
+
+| Item | Made by | Phase | Notes |
+| --- | --- | --- | --- |
+| Sky, sun, day and night, fog | P | 6.6 | Noon and 22:00 must look like different games |
+| Dust haze | P | 6.7 | |
+| Rain and wet roads | P | 6.7 | Changes handling |
+| Emissive signs at night | O + P | 6.6 | Shop signs and streetlights carry the night look |
+
+### 10.3 Deliberately not in the game
+
+Written down so that "we forgot" and "we decided against" are different things. This list is
+part of the art direction: the things we leave out are as deliberate as the things we build.
+
+- Real brand names, logos or shop names. Every shop and every product name is fictional.
+- Real photographs of stations, streets or people. Station geometry is built from licensed
+  reference, and no photograph ships in the APK.
+- Political posters, party banners, campaign faces, and any security or military installation
+  or checkpoint. Traffic police are in; anything political or armed is out.
+- Recognisable real individuals.
+- Graphic injury, blood, or dead bodies. Crashes are physical comedy and cost money.
+- Anything extracted from a commercial game, in any form.
+
+### 10.4 How the list is checked
+
+- **Phase 3.7 and 6.2** check their work against 10.2 and the district briefs in 5.5 rather than
+  against taste.
+- **The phase 6 gate** requires a tick or a struck-out reason for every row of every district
+  brief in 5.5, and for every row of 10.2 in at least one district.
+- **`CREDITS.md`** is filled from the rows marked **L**: each one needs a register entry
+  before `scripts/check_assets.sh` will let the build through.
+- **A new item** found mid-build gets a row in 10.2 and a line in its district brief first, with
+  its provenance and the phase that builds it, and then it gets built. The list leads, the code
+  follows, and the phase entry in `docs/PHASES.md` is edited in the same commit.
 
 ## 11. Tech stack and architecture
 
