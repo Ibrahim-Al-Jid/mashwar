@@ -215,6 +215,11 @@ asphalt, cafes with pavement seating, more cars than tuk-tuks.
 **Nasr City.** Line 3: Stadium EM to Adly Mansour
 
 Wide boulevards, 14 to 22 metres, blocks 90 to 160 metres, medium traffic that spikes when the stadium fills. Bulk cargo, event loads and long-distance work. Adly Mansour at the eastern end is an interchange with the light rail, so a job can begin at the very edge of the map and still be reachable without a vehicle.
+
+**Content.** Wide boulevards with medians and street trees, office towers, malls and
+government blocks, the stadium and its event crowds, microbuses and buses, and almost no
+tuk-tuks.
+
 ## 6. The metro
 
 The metro is a system in the game, not scenery. The three real lines are on the real map, in
@@ -222,10 +227,6 @@ the real order, because the player uses them: a job can be written as two legs, 
 station, ride, drive to the drop-off, and the fare comes out of the payout.
 
 ### 6.1 The three lines
-
-**Content.** Wide boulevards with medians and street trees, office towers, malls and
-government blocks, the stadium and its event crowds, microbuses and buses, and almost no
-tuk-tuks.
 
 **Line 1, New El Marg to Helwan.** 35 stations, 44 km, 4.7 km of it underground. Opened 1987,
 extended to New El Marg in 1999. Nine-car sets, two three-car units coupled to a third.
