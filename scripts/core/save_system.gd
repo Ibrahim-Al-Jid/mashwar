@@ -6,7 +6,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://mashwar_save.json"
 const BACKUP_PATH := "user://mashwar_save.bak.json"
-const VERSION := 1
+const VERSION := 2
 
 
 static func save_game(data: Dictionary) -> bool:

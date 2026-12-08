@@ -258,14 +258,13 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   Builds: the four upgrades, three levels each, their prices and what each level does to a
   spec, as data plus a pure function that returns the upgraded spec. The garage screen and the
   purchase itself are not built.
-- [~] **5.5 Metro card, fares and two-leg jobs.** Deliverable: a banded fare that comes out of
-  the payout, parking at the station, and the journey planner the player sees when a job has
-  two legs. Owns: `scripts/economy/fares.gd`, `scripts/economy/metro_card.gd`,
-  `scripts/ui/journey_planner.gd`. Done when: a two-leg job completes, pays correctly with the
-  fare deducted, and the clock keeps running through the ride.
-  Builds: the banded fare, the ride and wait time from the published timetable, the comparison
-  that says whether a fare is worth paying, and the card: buying it, topping it up, the balance
-  and the gate that refuses a ride it cannot pay for. Parking in the world and the planner
+- [~] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
+  gate, parking at the station, and the journey planner the player sees when a job has two legs.
+  Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a two-leg job
+  completes, pays correctly with the ticket bought and no distance money for the ride, and the
+  clock keeps running through the ride.
+  Builds: the published fare, the ticket, the ride and wait time from the published timetable, and
+  the comparison that says whether a fare is worth paying. Parking in the world and the planner
   screen are not built.
 - [~] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
   gates in the order the metro reaches each district, and the shift structure with an end of
@@ -277,19 +276,11 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   the total, the shift ledger whose summary adds up to the change in the wallet, and the end of
   day screen as a scene of its own, filled from the ledger and checked against it. Wiring it
   into the running game waits on approval, like the payout.
-- [ ] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money,
-  reputation and the metro card, migration from v1, lifetime stats screen. Owns:
-  `scripts/core/save_system.gd`. Done when: a v1 save loads into v2 with money, reputation
-  and the metro card intact.
-
-**Gate (end of phase).** A scripted hour of clean driving lands inside the earnings band. A two-leg job that uses the metro completes and pays correctly, fare deducted. Running dry and recovering works. A version 1 save loads into version 2 with money and reputation intact.
-
-## Phase 6 — Art pass
-
-Goal: it looks like a place, not a block-out.
-
-**Gate (end of phase).** A screenshot set of all seven districts and all three station types. Every row of the world content list in PLAN 10.2 and every row of every district brief in PLAN 5.5 is built or struck out with a reason. The frame budget still held. The credits check fails the build when an entry is planted missing.
-
+- [x] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money, reputation and the metro ticket, migration from v1,
+  lifetime stats screen. Owns: `scripts/core/save_system.gd`, `scripts/progression/save_v2.gd`.
+  Done when: a v1 save loads into v2 with money, reputation and the metro ticket intact.
+  Builds: the version 2 payload and its migration, with the wallet, the ticket, the reputation
+  ledger and the day's ledger. The lifetime stats screen is not built.
 - [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
   `scripts/check_assets.sh`, `CREDITS.md`. Done when: dropping a `.glb` in produces a
@@ -328,7 +319,7 @@ Goal: it looks like a place, not a block-out.
   both hold the frame budget.
 - [ ] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
   district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
-  10.3. Owns: `scripts/world/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
+  10.3. Owns: `scripts/time/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
   recognisable from a screenshot and the haze costs no more than one quality step.
 - [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six

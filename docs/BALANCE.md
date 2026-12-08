@@ -63,15 +63,16 @@ before the two drift apart in silence.
 
 ## The metro has to be worth its fare
 
-A two-leg job is not automatically better than driving it. On the real network, Ain Shams to
-Al-Shohadaa is ten stops, 11.035 real kilometres, 2,207 m of world. Ridden, it takes 176 seconds
-and pays 62.90 EGP net after a 9 EGP fare and 3 EGP of parking. Driven, the same job takes 473
-seconds and pays 58.65 net, and it is outside its own time limit: the road does not fit the
-clock.
+A two-leg job is not automatically better than driving it. On the real network, Ain Shams to Al-
+Shohadaa is ten stations, 11.035 real kilometres, 2,207 m of world, and a ticket for it is 12 EGP.
+Ridden, it takes 176 seconds and pays 45.61 EGP net after the ticket and 3 EGP of parking. Driven,
+the same job takes 473 seconds and pays 58.65 net, and it is outside its own time limit: the road
+does not fit the clock. Riding earns less for the job and more per hour, which is the trade the
+comparison exists to make.
 
-A short job is the other way round. 600 m with the same walk to the station pays 48.7 driven and
-40.7 ridden, so a fare on a short run is money thrown away. Both directions are asserted,
-because a comparison that always picks the metro is not a decision.
+A short job is the other way round. 600 m with the same walk to the station pays 1,545 an hour
+driven against 989 an hour ridden, so a ticket on a short run is money thrown away. Both
+directions are asserted, because a comparison that always picks the metro is not a decision.
 
 ## The sinks
 

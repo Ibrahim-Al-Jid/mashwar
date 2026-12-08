@@ -374,11 +374,17 @@ Five calls inside that:
   the tuk-tuk and contradict PLAN 4.
 - Fuel is charged once, in the payout, for the distance the vehicle actually drove, including
   the empty run to the pickup. A fill at a station takes no second payment.
+- The per-kilometre rate pays the distance the player drove the load, not the distance the load
+  travelled. A two-leg job's ride is not driving, so it earns no distance money: the same job pays
+  45.61 net ridden and 58.65 driven, and the two-leg route keeps its advantage in time rather than
+  in pay.
 - The district gate counts the player's reputation across every district while the number stays
   per district, so a player can open the city by working the neighbourhood they like.
-- The fare is banded by station jumps with a surcharge per interchange, because the real tariff
-  is a policy number the game should not claim, and because a jump count is what the journey
-  planner knows.
+- The fare is the published Cairo Metro tariff, checked against the operator's own table: 10 EGP
+  up to nine stations, 12 up to sixteen, 15 up to twenty-three and 20 up to thirty-nine, with a
+  change of line costing nothing extra because that is what the operator charges. The prices, the
+  boundaries, the date they took effect and the source are in `data/economy.json` under
+  `_metro_source`, and a station count is what the journey planner knows.
 - A ride is timed from the line's own published run and dwell and converted to real seconds at
   the clock's own rate, so the ride is measured on the same clock as the job's limit.
 
