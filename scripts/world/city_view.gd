@@ -49,17 +49,73 @@ func _build_blocks() -> void:
 		_box(Vector3(rect.size.x, 0.18, rect.size.y), centre, PAVEMENT)
 		var lots: Array = block.get("lots", [])
 		var heights: Array = block.get("heights", [])
-		var colour := Color(String(block.get("colour", "#c9b49a")))
-		var anchor_lot: int = int(block.get("anchor_lot", -1))
-		var anchor_kind: String = String(block.get("anchor_kind", ""))
+		var colours: Array = block.get("colours", [])
+		var kinds: Array = block.get("kinds", [])
 		for i in lots.size():
 			var lot: Rect2 = lots[i]
 			var height: float = heights[i]
-			var pos := Vector3(lot.get_center().x, height * 0.5 + 0.18, lot.get_center().y)
-			var shade := colour.darkened(float(i % 3) * 0.06)
-			if i == anchor_lot:
-				shade = SHOP_COLOUR if anchor_kind == "shop" else HOME_COLOUR
-			_box(Vector3(lot.size.x * 0.94, height, lot.size.y * 0.94), pos, shade, true)
+			var colour: Color = colours[i] if i < colours.size() else Color(String(block.get("colour", "#c9b49a")))
+			var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
+			_build_lot(lot, kind, height, colour)
+
+
+## One lot: the building box, then whatever makes that archetype read from the street.
+func _build_lot(lot: Rect2, kind: String, height: float, colour: Color) -> void:
+	var archetype := BuildingArchetypes.get_archetype(kind)
+	var footprint := float(archetype.get("footprint", 0.92))
+	var size := Vector3(lot.size.x * footprint, height, lot.size.y * footprint)
+	var centre := lot.get_center()
+	_box(size, Vector3(centre.x, height * 0.5 + 0.18, centre.y), colour, true)
+
+	var top := height + 0.18
+	match kind:
+		"unfinished_brick":
+			# Exposed rebar: the reason a Cairo skyline reads the way it does.
+			for i in 3:
+				var offset := Vector3(size.x * (float(i) - 1.0) * 0.3, top + 0.5, size.z * 0.2)
+				_box(Vector3(0.12, 1.0, 0.12), Vector3(centre.x + offset.x, top + 0.4, centre.y + offset.z),
+					Color(0.35, 0.22, 0.16))
+		"mosque":
+			_box(Vector3(size.x * 0.5, size.x * 0.28, size.z * 0.5),
+				Vector3(centre.x, top + size.x * 0.12, centre.y), Color(0.86, 0.85, 0.81))
+			var minaret_x := centre.x + size.x * 0.42
+			_box(Vector3(1.4, 12.0, 1.4), Vector3(minaret_x, 6.2, centre.y), Color(0.86, 0.85, 0.81), true)
+			_box(Vector3(2.0, 1.0, 2.0), Vector3(minaret_x, 12.6, centre.y), Color(0.6, 0.55, 0.4))
+		"church":
+			_box(Vector3(size.x * 0.35, height * 1.5, size.z * 0.35),
+				Vector3(centre.x, height * 0.75 + 0.18, centre.y), colour.lightened(0.05), true)
+			_box(Vector3(0.3, 2.2, 0.3), Vector3(centre.x, height * 1.5 + 1.3, centre.y), Color(0.92, 0.92, 0.88))
+			_box(Vector3(1.4, 0.3, 0.3), Vector3(centre.x, height * 1.5 + 1.7, centre.y), Color(0.92, 0.92, 0.88))
+		"school":
+			_box(Vector3(lot.size.x * 0.9, 0.12, lot.size.y * 0.9),
+				Vector3(centre.x, 0.25, centre.y), Color(0.55, 0.52, 0.48))
+		"mall":
+			_box(Vector3(lot.size.x * 0.95, 0.1, lot.size.y * 0.95),
+				Vector3(centre.x, 0.24, centre.y), Color(0.42, 0.42, 0.44))
+		"workshop":
+			_box(Vector3(size.x * 0.7, height * 0.7, 0.25),
+				Vector3(centre.x, height * 0.35 + 0.18, centre.y + size.z * 0.5), Color(0.2, 0.2, 0.2))
+		"pharmacy":
+			_box(Vector3(1.6, 1.6, 0.2), Vector3(centre.x, height * 0.75, centre.y + size.z * 0.5), Color(0.1, 0.6, 0.25))
+		"market":
+			for i in 4:
+				var sx := centre.x + (float(i % 2) - 0.5) * size.x * 0.45
+				var sz := centre.y + (float(i / 2) - 0.5) * size.z * 0.45
+				_box(Vector3(size.x * 0.35, 1.0, size.z * 0.35), Vector3(sx, 0.7, sz), Color(0.75, 0.28, 0.22), true)
+				_box(Vector3(size.x * 0.4, 0.12, size.z * 0.4), Vector3(sx, 1.3, sz), Color(0.9, 0.86, 0.7))
+		"smallholding":
+			_box(Vector3(lot.size.x * 0.8, 0.1, lot.size.y * 0.8), Vector3(centre.x, 0.26, centre.y), Color(0.28, 0.48, 0.22))
+			_box(Vector3(size.x * 0.5, 2.4, size.z * 0.5), Vector3(centre.x, 1.4, centre.y), colour.darkened(0.1), true)
+		"villa", "villa_compound":
+			# The wall and gate are what a Heliopolis street reads by.
+			var wall_colour := colour.darkened(0.12)
+			_box(Vector3(lot.size.x * 0.96, 1.8, 0.25), Vector3(centre.x, 1.08, centre.y + lot.size.y * 0.46), wall_colour)
+			_box(Vector3(0.25, 1.8, lot.size.y * 0.96), Vector3(centre.x + lot.size.x * 0.46, 1.08, centre.y), wall_colour)
+			_box(Vector3(2.4, 2.0, 0.3), Vector3(centre.x, 1.18, centre.y + lot.size.y * 0.46), Color(0.3, 0.28, 0.26))
+			if kind == "villa_compound":
+				for i in 2:
+					var tx := centre.x - size.x * 0.4 + float(i) * size.x * 0.7
+					_box(Vector3(1.2, 4.0, 1.2), Vector3(tx, 2.2, centre.y - lot.size.y * 0.3), Color(0.2, 0.42, 0.2), true)
 
 
 func _build_landmarks() -> void:

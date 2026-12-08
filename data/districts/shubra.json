@@ -69,5 +69,18 @@
   "station": {
     "name": "Shubra Al Khaimah",
     "line": "2"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 2,
+    "painted_concrete": 5,
+    "tiled_facade": 3,
+    "villa": 0
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop",
+    "office"
+  ]
 }

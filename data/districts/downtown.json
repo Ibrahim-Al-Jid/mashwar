@@ -93,5 +93,19 @@
   "station": {
     "name": "Al-Shohadaa",
     "line": "1"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 3,
+    "tiled_facade": 4,
+    "villa": 1
+  },
+  "landmarks": [
+    "office",
+    "mosque",
+    "church",
+    "school",
+    "pharmacy",
+    "mall"
+  ]
 }

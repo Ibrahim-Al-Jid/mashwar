@@ -53,5 +53,18 @@
   "station": {
     "name": "Ain Shams",
     "line": "1"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "workshop",
+    "mosque",
+    "school",
+    "pharmacy",
+    "office"
+  ]
 }

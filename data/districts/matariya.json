@@ -49,5 +49,18 @@
   "station": {
     "name": "El-Matareyya",
     "line": "1"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 2,
+    "painted_concrete": 4,
+    "tiled_facade": 3,
+    "villa": 1
+  },
+  "landmarks": [
+    "market",
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ]
 }

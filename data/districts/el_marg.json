@@ -53,5 +53,18 @@
   "station": {
     "name": "New El Marg",
     "line": "1"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 6,
+    "painted_concrete": 2,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "smallholding",
+    "school",
+    "workshop",
+    "pharmacy"
+  ]
 }

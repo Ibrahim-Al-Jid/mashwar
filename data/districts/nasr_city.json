@@ -73,5 +73,18 @@
   "station": {
     "name": "Stadium EM",
     "line": "3"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 0,
+    "painted_concrete": 3,
+    "tiled_facade": 4,
+    "villa": 1
+  },
+  "landmarks": [
+    "office",
+    "mall",
+    "mosque",
+    "school",
+    "pharmacy"
+  ]
 }

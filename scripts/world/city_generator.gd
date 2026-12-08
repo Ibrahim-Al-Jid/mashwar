@@ -103,20 +103,45 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 	var reserved := [station_block_index, garage_block_index, petrol_block_index]
 	var shops: Array[int] = []
 	var homes: Array[int] = []
-	var palette: Array = spec.get("palette", ["#c9b49a"])
+
+	# Landmarks first: the biggest blocks that are not already spoken for carry the
+	# district's landmark kinds in turn, so each kind the district lists lands somewhere.
+	var eligible: Array[int] = []
+	for block in blocks:
+		var index: int = block["index"]
+		if reserved.has(index):
+			continue
+		var rect: Rect2 = block["rect"]
+		if rect.size.x * rect.size.y >= 1400.0:
+			eligible.append(index)
+	eligible.sort_custom(func(a: int, b: int) -> bool:
+		var ra: Rect2 = blocks[a]["rect"]
+		var rb: Rect2 = blocks[b]["rect"]
+		return ra.size.x * ra.size.y > rb.size.x * rb.size.y)
+	var landmark_of := {}
+	var slot := 0
+	for i in eligible.size():
+		if i % 3 != 0:
+			continue
+		landmark_of[eligible[i]] = LotBuilder.landmark_for_block(spec, eligible[i], slot)
+		slot += 1
+
 	for block in blocks:
 		var index: int = block["index"]
 		var rect: Rect2 = block["rect"]
 		if reserved.has(index):
 			block["lots"] = []
+			block["kinds"] = []
 			continue
-		var lots := _subdivide_lots(rect, lot_range, rng)
-		var heights: Array = []
-		for lot in lots:
-			heights.append(rng.randf_range(height_range.x, height_range.y))
+		var landmark := String(landmark_of.get(index, ""))
+		var dressed := LotBuilder.dress_block(rect, spec, rng, landmark)
+		var lots: Array[Rect2] = dressed["lots"]
 		block["lots"] = lots
-		block["heights"] = heights
-		block["colour"] = palette[rng.randi() % palette.size()]
+		block["kinds"] = dressed["kinds"]
+		block["heights"] = dressed["heights"]
+		block["colours"] = dressed["colours"]
+		block["landmark"] = landmark
+		block["colour"] = dressed["base"]
 		var anchor_index: int = rng.randi() % lots.size()
 		var anchor_lot: Rect2 = lots[anchor_index]
 		var anchor_pos := anchor_lot.get_center()
@@ -176,28 +201,6 @@ static func _pick_block(blocks: Array[Dictionary], near: Vector2, rng: RandomNum
 			best_score = score
 			best = index
 	return best
-
-
-static func _subdivide_lots(rect: Rect2, lot_range: Vector2, rng: RandomNumberGenerator) -> Array[Rect2]:
-	# Lots sit inside the block, leaving a pavement strip on every side, and a deep block
-	# gets two rows of lots with a courtyard between them, which is how a Cairo block reads.
-	var inner := rect.grow(-3.0)
-	if inner.size.x < 10.0 or inner.size.y < 10.0:
-		inner = rect
-	var rows := 1
-	if inner.size.y > 36.0 and inner.size.x > 34.0:
-		rows = 2
-	var lots: Array[Rect2] = []
-	var row_depth: float = inner.size.y / float(rows)
-	for row in rows:
-		var row_top: float = inner.position.y + row_depth * float(row)
-		var offset := 0.0
-		while offset < inner.size.x - 8.0:
-			var depth := rng.randf_range(lot_range.x, lot_range.y)
-			var length: float = minf(depth, inner.size.x - offset)
-			lots.append(Rect2(inner.position.x + offset, row_top + 0.6, length, row_depth - 1.2))
-			offset += length
-	return lots
 
 
 static func _attach_to_nearest_junction(graph: CityGraph, node: int, corners: Array) -> int:

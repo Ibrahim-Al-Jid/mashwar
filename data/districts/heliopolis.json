@@ -69,5 +69,18 @@
   "station": {
     "name": "Al-Ahram",
     "line": "3"
-  }
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 2,
+    "tiled_facade": 2,
+    "villa": 5
+  },
+  "landmarks": [
+    "villa_compound",
+    "mosque",
+    "church",
+    "school",
+    "office"
+  ]
 }
