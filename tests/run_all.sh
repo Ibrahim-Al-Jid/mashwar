@@ -75,8 +75,24 @@ echo "== journey planner test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/journey_planner_test.gd
 echo "== stats test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/stats_test.gd
+echo "== home test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/home_test.gd
+echo "== map test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/map_test.gd
+echo "== garage screen test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/garage_screen_test.gd
+echo "== upgrade levels test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/upgrade_levels_test.gd
+echo "== metro map test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_map_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
+echo "== blocks test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/blocks_test.gd
+
+echo "== world test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/world_test.gd
+
 echo "== smoke test (boots the real scene and delivers a job)"
 LOG="$(mktemp)"
 MASHWAR_AUTOPLAY=1 "$GODOT" --headless --path "$ROOT" --quit-after 600 >"$LOG" 2>&1 || true

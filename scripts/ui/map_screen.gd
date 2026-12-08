@@ -1,0 +1,433 @@
+class_name MapScreen
+extends Control
+## The map: one drawing from the road graph and the metro data (PLAN 5.8, PHASES 3.10).
+##
+## Nothing here is hand-drawn. The streets are the graph's own edges, so a street the player can
+## drive is a street on the map and a street the graph does not carry is not drawn; the three
+## lines and all 89 stations come from data/metro/*.json in line order. If the map and the street
+## disagree, the map is wrong and this file is fixed.
+##
+## The route line is the same path the journey planner prices: `route_line` is the graph's own
+## `path` between the two nodes and `route_distance_m` is that path's length, so the line on the
+## map and the distance a two-leg job charges its drive leg for are one route and cannot drift.
+
+signal closed
+
+const SCENE_PATH := "res://scenes/map_screen.tscn"
+
+const PAPER := Color(0.93, 0.91, 0.86)
+const GROUND := Color(0.88, 0.86, 0.80)
+const INK := Color(0.12, 0.12, 0.14)
+const BLOCK_COLOUR := Color(0.83, 0.80, 0.73)
+const ROAD_COLOUR := Color(0.17, 0.18, 0.21)
+const FOOT_COLOUR := Color(0.52, 0.50, 0.46, 0.55)
+const ROUTE_COLOUR := Color(0.95, 0.60, 0.12)
+const PLAYER_COLOUR := Color(0.20, 0.70, 0.72)
+const PANEL_COLOUR := Color(0.10, 0.11, 0.13, 0.94)
+const PANEL_TEXT := Color(0.86, 0.87, 0.89)
+
+## The map takes this much of the width; the network list has the rest.
+const MAP_SHARE := 0.72
+
+## A station name is the smallest text on this page and the one the player reads, so it is never
+## drawn below this size at 1280 wide, and it grows with the screen. A name that will not fit at
+## that size is left out rather than shrunk: the map's hierarchy is the route, the streets, then
+## the names, and an unreadable name is worse than no name.
+const MIN_LABEL_PX := 12
+const LABEL_BASE_WIDTH := 1280.0
+const LABEL_GAP := 4.0
+
+var city: Dictionary = {}
+var graph: CityGraph
+var alignment: MetroAlignment
+
+var _blocks: Array = []
+var _roads := PackedVector2Array()
+var _foot := PackedVector2Array()
+var _lines: Array = []
+var _stations: Array = []
+var _station_labels: Array = []
+var _network: Array = []
+var _world := Rect2()
+var _player := Vector2.ZERO
+var _heading := 0.0
+var _has_player := false
+var _markers: Array = []
+var _route := PackedVector2Array()
+var _route_m := 0.0
+var _zoom := 1.0
+var _pan := Vector2.ZERO
+var _font: Font
+
+
+# --- what the drawing is made of --------------------------------------------------------
+
+## Every road in the graph, as pairs of points in world metres, so the whole street network is
+## one draw call and one source.
+static func road_segments(from_graph: CityGraph) -> PackedVector2Array:
+	return _segments_of(from_graph, CityGraph.EdgeKind.ROAD)
+
+
+static func foot_segments(from_graph: CityGraph) -> PackedVector2Array:
+	return _segments_of(from_graph, CityGraph.EdgeKind.FOOTPATH)
+
+
+static func _segments_of(from_graph: CityGraph, kind: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if from_graph == null:
+		return out
+	for edge in from_graph.edges:
+		if int(edge["kind"]) != kind:
+			continue
+		out.append(from_graph.node_pos(int(edge["a"])))
+		out.append(from_graph.node_pos(int(edge["b"])))
+	return out
+
+
+## The three lines with their stations in line order, read from the line files: all 89 of them,
+## not only the ones whose district is built.
+static func network() -> Array:
+	var out: Array = []
+	for entry in MetroAlignment.all_lines():
+		var names: Array = []
+		for station in entry.get("stations", []):
+			names.append(str(station["name"]))
+		out.append({
+			"id": str(entry["id"]),
+			"name": str(entry.get("name", entry["id"])),
+			"colour": str(entry.get("colour", "#888888")),
+			"stations": names,
+		})
+	return out
+
+
+## Every station on the three lines, in line order: the list the screen draws and the list a
+## player reads down a line.
+static func station_list() -> Array:
+	var out: Array = []
+	for entry in network():
+		var names: Array = entry["stations"]
+		for name in names:
+			out.append({"name": str(name), "line": str(entry["id"])})
+	return out
+
+
+static func station_count() -> int:
+	return station_list().size()
+
+
+## The driving route to a marker, as the planner prices it: the graph's own path, so the line on
+## the map and the distance the planner charges for are the same route.
+static func route_line(from_graph: CityGraph, from_node: int, to_node: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if from_graph == null or from_node < 0 or to_node < 0:
+		return out
+	var path := from_graph.path(from_node, to_node)
+	for id in path:
+		out.append(from_graph.node_pos(int(id)))
+	return out
+
+
+static func route_distance_m(from_graph: CityGraph, from_node: int, to_node: int) -> float:
+	if from_graph == null or from_node < 0 or to_node < 0:
+		return 0.0
+	return from_graph.path_length(from_graph.path(from_node, to_node))
+
+
+# --- the screen -------------------------------------------------------------------------
+
+## Put the map on screen under `parent` and hand back the node.
+static func open(parent: Node, the_city: Dictionary) -> MapScreen:
+	var packed: PackedScene = load(SCENE_PATH)
+	if packed == null:
+		push_error("MapScreen: cannot load %s" % SCENE_PATH)
+		return null
+	var node: MapScreen = packed.instantiate()
+	parent.add_child(node)
+	node.build(the_city)
+	return node
+
+
+func _ready() -> void:
+	_font = ThemeDB.fallback_font
+	if _network.is_empty() and not city.is_empty():
+		build(city)
+
+
+## Read the city once: the streets, the alignment and the line list. Nothing here writes to the
+## graph or to the metro data.
+## What the drawing is, so nobody later reads it as a bug: the streets are every ROAD edge of
+## the graph, which is what the player can drive, and the footpaths are the FOOTPATH edges, drawn
+## as light dashes under them. The stations drawn on the district are the ones that stand in it;
+## the other stations of the three lines have no position in this district's plane and are not
+## given invented ones, which is why all 89 are listed in the panel instead.
+func build(the_city: Dictionary) -> void:
+	city = the_city
+	graph = city.get("graph", null)
+	_roads = road_segments(graph)
+	_foot = foot_segments(graph)
+	_blocks.clear()
+	for block in city.get("blocks", []):
+		_blocks.append(block["rect"])
+	_network = network()
+	_stations.clear()
+	_lines.clear()
+	alignment = MetroAlignment.new()
+	alignment.build(city)
+	for line in alignment.lines:
+		var points := PackedVector2Array()
+		for segment in alignment.segments:
+			if str(segment["line"]) != str(line["id"]):
+				continue
+			points.append_array(segment["points"])
+		_lines.append({
+			"id": str(line["id"]),
+			"name": str(line.get("name", line["id"])),
+			"colour": Color(str(line.get("colour", "#888888"))),
+			"points": points,
+		})
+	for station in alignment.stations:
+		_stations.append({
+			"name": str(station["name"]),
+			"pos": station["pos"],
+			"depth": str(station.get("depth", "")),
+		})
+	_world = _bounds()
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	queue_redraw()
+
+
+func _bounds() -> Rect2:
+	var out := Rect2()
+	if graph == null or graph.nodes.is_empty():
+		return out
+	var first: Vector2 = graph.nodes[0]["pos"]
+	out = Rect2(first, Vector2.ZERO)
+	for node in graph.nodes:
+		out = out.expand(node["pos"])
+	return out.grow(24.0)
+
+
+func set_player(pos: Vector2, heading: float) -> void:
+	_player = pos
+	_heading = heading
+	_has_player = true
+	queue_redraw()
+
+
+func set_markers(list: Array) -> void:
+	_markers = list.duplicate(true)
+	queue_redraw()
+
+
+## Draw the driving route to a node, replanned from wherever the player is now: the route line is
+## replanned when the player leaves it, which is what keeps it the route he is actually driving.
+func route_to(node_id: int) -> void:
+	if graph == null or not _has_player:
+		return
+	var from_node := graph.nearest_node(_player)
+	_route = route_line(graph, from_node, node_id)
+	_route_m = route_distance_m(graph, from_node, node_id)
+	queue_redraw()
+
+
+func clear_route() -> void:
+	_route = PackedVector2Array()
+	_route_m = 0.0
+	queue_redraw()
+
+
+func route_distance_m_now() -> float:
+	return _route_m
+
+
+## What the screen draws, in the order it draws it: the three lines, each with its stations in
+## line order. The test reads this to prove the screen and the line files agree.
+func rendered_order() -> Array:
+	var out: Array = []
+	for line in _network:
+		var names: Array = line["stations"]
+		for name in names:
+			out.append({"name": str(name), "line": str(line["id"])})
+	return out
+
+
+func drawn_station_count() -> int:
+	return _stations.size()
+
+
+func line_colours() -> Array:
+	var out: Array = []
+	for line in _lines:
+		out.append(line["colour"])
+	return out
+
+
+# --- the drawing ------------------------------------------------------------------------
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
+	var area := map_area()
+	draw_rect(area, GROUND)
+	var block_scale := _scale()
+	for rect in _blocks:
+		var at := to_screen(rect.position)
+		draw_rect(Rect2(at, rect.size * block_scale), BLOCK_COLOUR)
+	# The hierarchy on the page is the route first, then the streets the player drives, then the
+	# footpaths. A footpath is not a street the player drives, so it is dashed, thin and light:
+	# it says where an alley runs without competing with the grid that is the actual information.
+	var foot := _screen_points(_foot)
+	var step := 0
+	while step + 1 < foot.size():
+		draw_dashed_line(foot[step], foot[step + 1], FOOT_COLOUR, 1.0, 4.0)
+		step += 2
+	draw_multiline(_screen_points(_roads), ROAD_COLOUR, 2.0)
+	for line in _lines:
+		var points: PackedVector2Array = line["points"]
+		if points.size() > 1:
+			draw_polyline(_screen_points(points), line["colour"], 3.0)
+	if _route.size() > 1:
+		draw_polyline(_screen_points(_route), ROUTE_COLOUR, 4.0)
+	for station in _stations:
+		draw_circle(to_screen(station["pos"]), 3.5, INK)
+	for label in place_station_labels():
+		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), String(label["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
+	for marker in _markers:
+		var at := to_screen(marker.get("pos", Vector2.ZERO))
+		draw_circle(at, 6.0, Color(str(marker.get("colour", "#d99a1f"))))
+		draw_arc(at, 9.0, 0.0, TAU, 16, INK, 1.5)
+	if _has_player:
+		_draw_player()
+	var name := str((city.get("spec", {}) as Dictionary).get("name", ""))
+	if not name.is_empty():
+		draw_string(_font, area.position + Vector2(14, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+	if _route.size() > 1:
+		draw_string(_font, area.position + Vector2(14, 52), "route %.0f m" % _route_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
+	_draw_network_panel()
+
+
+## The size a station name is drawn at: never below MIN_LABEL_PX at 1280 wide, and it grows with
+## the screen.
+func label_size() -> int:
+	return maxi(MIN_LABEL_PX, int(round(float(MIN_LABEL_PX) * size.x / LABEL_BASE_WIDTH)))
+
+
+## The station names this page can carry: inside the map, never touching each other, and never
+## below the label size. A station on the drawn route is lettered before one he is only passing.
+func place_station_labels() -> Array:
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	var area := map_area()
+	var label_px := label_size()
+	var order: Array = []
+	for station in _stations:
+		order.append({"station": station, "rank": 0 if _near_route(station["pos"]) else 1})
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["rank"]) < int(b["rank"]))
+	var boxes: Array = []
+	var labels: Array = []
+	for entry in order:
+		var station: Dictionary = entry["station"]
+		var at := to_screen(station["pos"])
+		var text := str(station["name"])
+		var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_px).x
+		var box := Rect2(at + Vector2(6.0, -4.0 - float(label_px)), Vector2(width, float(label_px) * 1.3))
+		if box.position.x < area.position.x + 2.0 or box.end.x > area.end.x - 2.0:
+			continue
+		if box.position.y < area.position.y + 2.0 or box.end.y > area.end.y - 2.0:
+			continue
+		var clear := true
+		for other in boxes:
+			if (other as Rect2).intersects(box.grow(LABEL_GAP)):
+				clear = false
+				break
+		if not clear:
+			continue
+		boxes.append(box)
+		labels.append({"at": at, "name": text, "box": box})
+	_station_labels = labels
+	return labels
+
+
+## The names drawn on the map, in the order they were placed. Read-only, for the tests.
+func station_labels() -> Array:
+	return _station_labels
+
+
+## Whether a station stands on the route line the map is showing.
+func _near_route(pos: Vector2) -> bool:
+	for point in _route:
+		if (point as Vector2).distance_to(pos) < 20.0:
+			return true
+	return false
+
+
+func map_area() -> Rect2:
+	var width := size.x * MAP_SHARE
+	return Rect2(Vector2(8, 8), Vector2(maxf(width - 16.0, 1.0), maxf(size.y - 16.0, 1.0)))
+
+
+func _scale() -> float:
+	var area := map_area()
+	if _world.size.x <= 0.0 or _world.size.y <= 0.0:
+		return 1.0
+	return minf(area.size.x / _world.size.x, area.size.y / _world.size.y) * _zoom
+
+
+func to_screen(p: Vector2) -> Vector2:
+	var area := map_area()
+	return area.get_center() + (p - (_world.get_center() + _pan)) * _scale()
+
+
+func _screen_points(points: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(points.size())
+	for index in points.size():
+		out[index] = to_screen(points[index])
+	return out
+
+
+func _draw_player() -> void:
+	var at := to_screen(_player)
+	var forward := Vector2.RIGHT.rotated(-_heading)
+	var side := forward.orthogonal()
+	var tip := at + forward * 11.0
+	var left := at - forward * 6.0 + side * 6.0
+	var right := at - forward * 6.0 - side * 6.0
+	draw_colored_polygon(PackedVector2Array([tip, left, right]), PLAYER_COLOUR)
+	draw_arc(at, 13.0, 0.0, TAU, 20, INK, 1.2)
+
+
+## The list of every station, in line order, one column per line: the part of 3.10 that says the
+## map lists all 89 stations in line order rather than only the ones standing in this district.
+func _draw_network_panel() -> void:
+	var area := map_area()
+	var panel := Rect2(Vector2(area.end.x + 8.0, 8.0), Vector2(maxf(size.x - area.end.x - 16.0, 1.0), maxf(size.y - 16.0, 1.0)))
+	draw_rect(panel, PANEL_COLOUR)
+	var total := 0
+	for line in _network:
+		total += (line["stations"] as Array).size()
+	draw_string(_font, panel.position + Vector2(12, 22), "%d stations on %d lines" % [total, _network.size()], HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 14, PANEL_TEXT)
+	var columns := maxi(_network.size(), 1)
+	var column_w := (panel.size.x - 24.0) / float(columns)
+	for index in _network.size():
+		var line: Dictionary = _network[index]
+		var x := panel.position.x + 12.0 + column_w * float(index)
+		var colour := Color(str(line["colour"]))
+		var names: Array = line["stations"]
+		draw_string(_font, Vector2(x, panel.position.y + 46.0), "%s (%d)" % [str(line["name"]), names.size()], HORIZONTAL_ALIGNMENT_LEFT, column_w - 6.0, 12, colour)
+		var top := panel.position.y + 60.0
+		var room := panel.size.y - 76.0
+		var step := room / float(maxi(names.size(), 1))
+		if names.size() > 1:
+			draw_line(Vector2(x + 4.0, top), Vector2(x + 4.0, top + step * float(names.size() - 1)), colour, 2.0)
+		for row in names.size():
+			var y := top + step * float(row)
+			draw_circle(Vector2(x + 4.0, y), 1.6, colour)
+			draw_string(_font, Vector2(x + 10.0, y + 3.0), str(names[row]), HORIZONTAL_ALIGNMENT_LEFT, column_w - 12.0, 9, PANEL_TEXT)
+
+
+func close() -> void:
+	closed.emit()
+	queue_free()

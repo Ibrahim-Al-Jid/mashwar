@@ -23,6 +23,7 @@ func _initialize() -> void:
 	test_json_round_trip(day)
 	test_through_the_writer(day)
 	test_version_1()
+	test_through_the_old_writer()
 	test_empty_save()
 	print("== save v2 test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -134,6 +135,13 @@ func test_json_round_trip(day: Dictionary) -> void:
 	check(String(summary["started_at"]) == "07:00", "and it started at 07:00 (%s)" % String(summary["started_at"]))
 
 	# The reputation ledger.
+	var place: Home = back["home"]
+	check(not place.has_address(), "a version 1 save loads with no address in it")
+	check(absf(place.rent_for_the_day()) < 0.005, "so it is charged no rent it never agreed to (%.2f)" % place.rent_for_the_day())
+	var levels: UpgradeLevels = back["upgrades"]
+	check(levels.level_of("tuk_tuk", "engine") == 0, "and nothing bought in a garage that did not exist yet (%d)" % levels.level_of("tuk_tuk", "engine"))
+	check(is_equal_approx(float((back["vehicle"] as Dictionary)["pos"][1]), 0.0), "the vehicle section comes through untouched")
+
 	var rep: Reputation = back["reputation"]
 	check(int(rep.by_district.get("ain_shams", 0)) == int(day["rep"].by_district.get("ain_shams", 0)), "the reputation per district comes back (ain_shams %d)" % int(rep.by_district.get("ain_shams", 0)))
 	check(int(rep.by_district.get("matariya", 0)) == int(day["rep"].by_district.get("matariya", 0)), "and the district that went up and came back down (matariya %d)" % int(rep.by_district.get("matariya", 0)))
@@ -202,9 +210,69 @@ func test_version_1() -> void:
 	var life: Lifetime = back["lifetime"]
 	check(life.days == 0 and absf(life.earned) < 0.005, "a version 1 save reads as a game with no finished day in it (%d days)" % life.days)
 
+	var place: Home = back["home"]
+	check(not place.has_address(), "a version 1 save loads with no address in it")
+	check(absf(place.rent_for_the_day()) < 0.005, "so it is charged no rent it never agreed to (%.2f)" % place.rent_for_the_day())
+	var levels: UpgradeLevels = back["upgrades"]
+	check(levels.level_of("tuk_tuk", "engine") == 0, "and nothing bought in a garage that did not exist yet (%d)" % levels.level_of("tuk_tuk", "engine"))
+	check(is_equal_approx(float((back["vehicle"] as Dictionary)["pos"][1]), 0.0), "the vehicle section comes through untouched")
+
 	var rep: Reputation = back["reputation"]
 	check(int(rep.by_district.get("ain_shams", 0)) == 4, "the version 1 reputation lands in the district the player is in (%d)" % int(rep.by_district.get("ain_shams", 0)))
 	check(int(rep.by_district.get("matariya", 0)) == 0, "and nowhere else (%d)" % int(rep.by_district.get("matariya", 0)))
+
+
+## The other direction, and the one a player takes when the game updates: a save written by this
+## code is handed to the writer and the reader the game already had, and what comes back must still
+## carry the wallet, the day, the vehicle, the address and the upgrades. A save that silently
+## resets a day is the worst bug this game can ship.
+func test_through_the_old_writer() -> void:
+	var state := GameState.new()
+	state.money = 5000.0
+	state.deliveries = 3
+	state.district = "ain_shams"
+	state.vehicle_id = "tuk_tuk"
+	state.city_seed = 90210
+
+	var home := Home.new()
+	home.move_in("ain_shams", 42, Vector2(3.5, -7.25))
+	home.park("tuk_tuk", Vector2(1.0, 2.0), 0.5)
+
+	var upgrades := UpgradeLevels.new()
+	var bought := upgrades.buy(state, "tuk_tuk", "engine")
+	check(bool(bought.get("ok", false)), "an engine tune is bought before the save (%s)" % str(bought.get("reason", "")))
+
+	var ticket := MetroTicket.new()
+	var shift := Shift.new()
+	shift.start(600.0, 4)
+	var base := {
+		"state": state.to_dict(),
+		"day_clock": {"minutes": 640.0, "day": 4, "mode": "game"},
+		"clock": 11.5,
+		"job": {"id": 7},
+		"job_state": 1,
+		"vehicle": {"pos": [4.5, 0.0, -2.5], "rot_y": 1.25},
+	}
+	var payload := SaveV2.payload(base, ticket, shift, Reputation.new(), Lifetime.new(), home, upgrades)
+
+	SaveSystem.clear()
+	check(SaveSystem.save_game(payload), "the game's own writer takes the save")
+	var loaded := SaveSystem.load_game()
+	check(int(loaded.get("version", 0)) == 2, "and reads it back as version 2 (%d)" % int(loaded.get("version", 0)))
+	check(loaded.has("ticket") and loaded.has("shift") and loaded.has("home") and loaded.has("upgrades"), "with every section this lane writes still in the file")
+	var vehicle: Dictionary = loaded["vehicle"]
+	check(is_equal_approx(float((vehicle["pos"] as Array)[2]), -2.5) and is_equal_approx(float(vehicle["rot_y"]), 1.25), "the vehicle is where it was left")
+
+	var back := SaveV2.read(loaded)
+	check(absf(float(back["state"]["money"]) - 3800.0) < 0.005, "the wallet comes back as it was (%.2f)" % float(back["state"]["money"]))
+	var day: Shift = back["shift"]
+	check(day.day == 4 and absf(day.started_minutes - 600.0) < 0.005, "the day comes back as it was saved (day %d from %s)" % [day.day, Shift.clock_text(day.started_minutes)])
+	var place: Home = back["home"]
+	check(place.has_address() and String(place.address()["district"]) == "ain_shams", "the address comes back (%s)" % str(place.address()))
+	check(place.has_parked_vehicle() and place.parked_vehicle_id() == "tuk_tuk", "with the vehicle parked at it")
+	var levels: UpgradeLevels = back["upgrades"]
+	check(levels.level_of("tuk_tuk", "engine") == 1, "and the engine tune is still bought (%d)" % levels.level_of("tuk_tuk", "engine"))
+	SaveSystem.clear()
 
 
 ## A save with nothing in it at all must still read: a file cut short is a file the player keeps.

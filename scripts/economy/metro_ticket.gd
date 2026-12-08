@@ -1,10 +1,17 @@
 class_name MetroTicket
 extends RefCounted
-## One metro ticket: bought for a journey at the window, spent at the gate.
+## One metro ticket: bought for a journey at the window, used at two gates.
 ##
 ## The published tariff (data/economy.json, metro.ticket_bands) prices a journey by the number of
 ## stations it covers, so that is what the game sells: a ticket for a journey. It covers up to
 ## the stations it was bought for, it is spent when the player rides, and it is not reusable.
+##
+## A station has two gates and the ticket is used at both. The entry gate checks the ticket covers
+## the journey and marks it entered with the station he went in at and the cover he went in with,
+## and hands the ticket back. The exit gate closes the journey: inside the cover it keeps the
+## ticket and the journey is done, beyond it it refuses and names the excess, which is bought at
+## the window. ride() stays the single-turnstile path for a caller that has one gate and no
+## journey to close.
 ##
 ## The money leaves the wallet at the window and nowhere else. The gate takes no money, which is
 ## what keeps the day's summary equal to the change in the wallet, and it is why the payout quote
@@ -18,6 +25,11 @@ extends RefCounted
 var stations := 0
 ## What the ticket in hand cost, for the ledger and the screen. Zero when there is none.
 var paid := 0.0
+## Where the ticket is in its journey. At the entry gate it is marked entered with the station it
+## went in at and the cover it went in with; the exit gate closes the journey and clears both.
+var entered := false
+var entry_station := ""
+var entry_stations := 0
 ## Tickets bought this game.
 var bought := 0
 ## Money spent on tickets: what left the wallet at a window.
@@ -59,6 +71,89 @@ func can_ride(for_stations: int) -> bool:
 	return for_stations <= stations
 
 
+## One situation, one sentence: the player has no ticket. The window is where a ticket is bought,
+## so the refusal that names the window is the one he reads, at the entry gate, at the exit gate
+## and from a ride that is asked for without one.
+const NO_TICKET := "You need a ticket to get through. Buy one at the window."
+
+
+## The entry gate. It takes no money: the ticket was paid for at the window. `for_stations` is the
+## journey he is starting, so a ticket for a shorter one is refused here rather than at the exit.
+## A negative value means the caller has only the ticket and is not checking the journey.
+func enter(station: String, for_stations: int = -1) -> Dictionary:
+	var cover := stations
+	if not held():
+		return {
+			"ok": false, "reason": NO_TICKET,
+			"station": station, "stations": 0, "paid": 0.0,
+		}
+	if entered:
+		return {
+			"ok": false, "reason": "This ticket is already in use from %s." % entry_station,
+			"station": station, "stations": cover, "paid": paid,
+		}
+	if for_stations > 0 and not can_ride(for_stations):
+		return {
+			"ok": false,
+			"reason": "This ticket covers %d stations and that journey is %d." % [cover, for_stations],
+			"station": station, "stations": cover, "paid": paid,
+		}
+	entered = true
+	entry_station = station
+	entry_stations = cover
+	return {"ok": true, "reason": "", "station": station, "stations": cover, "paid": paid}
+
+
+## The exit gate. Inside the cover the journey is done and the gate keeps the ticket; beyond it
+## the gate refuses, names the excess and what the window charges for the journey he rode, and
+## leaves the ticket in his hand. It never takes money: the wallet has one door, at the window.
+func exit(travelled_stations: int) -> Dictionary:
+	var travelled := maxi(travelled_stations, 0)
+	if not held():
+		return {
+			"ok": false, "journey_done": false, "travelled": travelled, "covered": 0,
+			"paid": 0.0, "excess": 0, "excess_fare": 0.0,
+			"reason": NO_TICKET,
+		}
+	if not entered:
+		return {
+			"ok": false, "journey_done": false, "travelled": travelled, "covered": stations,
+			"paid": paid, "excess": 0, "excess_fare": 0.0,
+			"reason": "This ticket has not been through an entry gate.",
+		}
+	if travelled <= entry_stations:
+		var covered := paid
+		stations = 0
+		paid = 0.0
+		entered = false
+		entry_station = ""
+		entry_stations = 0
+		return {
+			"ok": true, "journey_done": true, "travelled": travelled, "covered": covered,
+			"paid": covered, "excess": 0, "excess_fare": 0.0, "reason": "",
+		}
+	var excess := travelled - entry_stations
+	return {
+		"ok": false, "journey_done": false, "travelled": travelled, "covered": entry_stations,
+		"paid": paid, "excess": excess, "excess_fare": price_for(travelled),
+		"reason": "You rode %d stations and this ticket covers %d. The %d extra has to be bought at the window." % [travelled, entry_stations, excess],
+	}
+
+
+## A journey the player walks away from is forfeited: the ticket is spent where it is, entered or
+## not, and the money he paid for it with it. The window sells him another.
+func abandon() -> Dictionary:
+	if not held():
+		return {"ok": false, "forfeited": false, "paid": 0.0, "reason": "There is no ticket to forfeit."}
+	var lost := paid
+	stations = 0
+	paid = 0.0
+	entered = false
+	entry_station = ""
+	entry_stations = 0
+	return {"ok": true, "forfeited": true, "paid": lost, "reason": ""}
+
+
 ## The gate. A ticket that reaches is taken, and the ride costs nothing more because it is
 ## already paid for. No ticket, or one that does not reach, and the gate does not open.
 func ride(for_stations: int) -> Dictionary:
@@ -66,12 +161,12 @@ func ride(for_stations: int) -> Dictionary:
 	if not held():
 		return {
 			"ok": false, "fare": fare, "paid": 0.0,
-			"reason": "You need a ticket for %d stations." % maxi(for_stations, 0),
+			"reason": NO_TICKET,
 		}
 	if not can_ride(for_stations):
 		return {
 			"ok": false, "fare": fare, "paid": paid,
-			"reason": "The ticket covers %d stations and this ride is %d." % [stations, maxi(for_stations, 0)],
+			"reason": "This ticket covers %d stations and that journey is %d." % [stations, maxi(for_stations, 0)],
 		}
 	var covered := paid
 	stations = 0
@@ -86,7 +181,15 @@ func ride_journey(journey: Dictionary) -> Dictionary:
 
 
 func to_dict() -> Dictionary:
-	return {"stations": stations, "paid": paid, "bought": bought, "spent": spent}
+	return {
+		"stations": stations,
+		"paid": paid,
+		"bought": bought,
+		"spent": spent,
+		"entered": entered,
+		"entry_station": entry_station,
+		"entry_stations": entry_stations,
+	}
 
 
 func from_dict(data: Dictionary) -> void:
@@ -94,3 +197,6 @@ func from_dict(data: Dictionary) -> void:
 	paid = Payout.money(float(data.get("paid", paid)))
 	bought = maxi(int(data.get("bought", bought)), 0)
 	spent = Payout.money(float(data.get("spent", spent)))
+	entered = bool(data.get("entered", entered))
+	entry_station = String(data.get("entry_station", entry_station))
+	entry_stations = maxi(int(data.get("entry_stations", entry_stations)), 0)

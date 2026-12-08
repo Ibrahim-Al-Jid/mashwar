@@ -236,3 +236,79 @@ func day_end_summary() -> Dictionary:
 static func clock_text(minutes: float) -> String:
 	var wrapped := fposmod(minutes, MINUTES_PER_DAY)
 	return "%02d:%02d" % [int(wrapped) / 60, int(wrapped) % 60]
+
+
+# --- the night's rest ------------------------------------------------------------------
+#
+# PLAN 5.8: resting at home ends the shift, folds the day into the lifetime totals and opens
+# the summary, and the vehicle is at the same kerb when the next day starts. The order is the
+# part that matters, so it lives in one function and nowhere else.
+
+## The hour a day starts at: 07:00, the hour a new game starts (D-028). A night's rest ends at
+## it, so a rest is one night and never a whole day of nothing.
+const WAKE_MINUTES := 420.0
+
+
+## The hour a rest ends at: the next 07:00 after the hour the clock shows. A rest that starts
+## before it lands on the same day, a rest at or after it lands on the next one.
+static func next_wake(clock_minutes: float, clock_day: int) -> Dictionary:
+	var now := fposmod(clock_minutes, MINUTES_PER_DAY)
+	var day := clock_day
+	if now >= WAKE_MINUTES:
+		day += 1
+	return {"minutes": WAKE_MINUTES, "day": day}
+
+
+## The game minutes between the hour the shift started and the hour the clock shows now, wrapped
+## into a day. Zero means the clock is standing at the hour the shift started.
+func elapsed_minutes(clock_minutes: float) -> float:
+	return fposmod(fposmod(clock_minutes, MINUTES_PER_DAY) - started_minutes, MINUTES_PER_DAY)
+
+
+## The day's rent, recorded once. The rent is a day's charge and not an accumulating one, so
+## recording it twice with the same amount is recording it once.
+func record_rent(amount: float) -> void:
+	rent = maxf(amount, 0.0)
+
+
+## Rest at home: the night that ends the day. The order is the point of this function and the
+## plan names it (5.8), so it is here and only here:
+##   1. the clock moves to the hour the player wakes at (next_wake),
+##   2. has_ended(clock_day) decides whether a day ended at all,
+##   3. day_end_summary(), with no argument to get wrong,
+##   4. Lifetime.fold(that summary),
+##   5. start(wake hour, wake day): a fresh ledger for the day he wakes into.
+## `rent` is what the address charges for the day, recorded before the summary is taken so the
+## summary carries it; a negative value leaves whatever the ledger already says.
+##
+## The summary comes back for the caller to show, with `ended` and the hour he wakes at. One
+## day cannot be folded twice: a rest with the clock standing at the hour the shift started, on
+## the shift's own day, is the same door used twice, and there is no day behind him to end.
+func rest_at_home(clock_minutes: float, clock_day: int, lifetime: Lifetime, rent: float = -1.0) -> Dictionary:
+	var wake := next_wake(clock_minutes, clock_day)
+	var out := {
+		"ended": false,
+		"folded": false,
+		"day": day,
+		"rent": 0.0,
+		"summary": {},
+		"wake_minutes": float(wake["minutes"]),
+		"wake_day": int(wake["day"]),
+	}
+	if clock_day == day and elapsed_minutes(clock_minutes) <= 0.0:
+		return out
+	if not has_ended(int(wake["day"])):
+		return out
+	if rent >= 0.0:
+		record_rent(rent)
+	var the_day := day
+	var summary := day_end_summary()
+	if lifetime != null:
+		lifetime.fold(summary)
+		out["folded"] = true
+	out["summary"] = summary
+	out["rent"] = float(summary.get("rent", 0.0))
+	out["day"] = the_day
+	start(float(wake["minutes"]), int(wake["day"]))
+	out["ended"] = true
+	return out
