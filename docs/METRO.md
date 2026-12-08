@@ -157,10 +157,29 @@ is complete.
 
 ## Trains needed in service
 
-- **Line 1:** about 38 nine-car trains at a 3.5 minute headway, plus spares. Derived from an assumed 66 minute end to end run.
-- **Line 2:** about 23 eight-car trains at a 3 minute headway, plus spares. Derived from an assumed 35 minute run.
-- **Line 3:** about 26 eight-car trains on the trunk at a 4.5 minute headway, plus spares. Derived from the published 58 minute trip.
-- **Spares:** a 15 percent spare ratio on top of each, a planning assumption, not an operator figure.
+The number of sets a line needs is its round trip divided by the peak headway, rounded up,
+because a set has to be standing at the terminus for every departure slot. The round trip is
+two runs plus two turnarounds, the turnaround being the same 25 seconds the timetable dwells
+for at a platform. `data/metro/fleet.json` carries the answer and `tests/train_test.gd`
+recomputes it from `data/time/metro_service.json`, so a headway that changes without the fleet
+following it fails the suite.
+
+| Line | Route | Run | Cycle | Peak headway | Sets | Spares | Fleet |
+|---|---|---|---|---|---|---|---|
+| Line 1 | New El Marg to Helwan | 66 min | 132.8 min | 3.5 min | 38 | 6 | 44 |
+| Line 2 | Shubra Al Khaimah to El Monib | 35 min | 70.8 min | 3.0 min | 24 | 4 | 28 |
+| Line 3 | Rod El Farag Corridor to Adly Mansour | 60 min | 120.8 min | 9.0 min | 14 | 5 | 32 |
+| Line 3 | Cairo University to Adly Mansour | 58 min | 116.8 min | 9.0 min | 13 | | |
+
+Line 3's two western branches leave their own termini every 9 minutes and meet at Kit-Kat, so
+the trunk carries a set every 4.5 minutes and the 27 sets cover both branches. The spare ratio
+is 15 percent, the planning assumption stated below.
+
+Two figures differ from the first estimate in this file. Line 2 was written as "about 23": 70.8
+minutes divided by 3 is 23.6, and a set cannot serve a slot while it is still coming back, so
+the answer is 24. Line 3 was written as "about 26": that is the trunk cycle divided by the
+combined headway, which assumes one run for both branches. Counting each branch against its own
+run gives 14 and 13, and 27.
 
 ## The working day
 

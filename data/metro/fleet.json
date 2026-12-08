@@ -1,0 +1,103 @@
+{
+  "_what": "The fleet per line: the stock, the cars a set, the depots the sets stand in, and the routes the timetable runs. sets_in_service is the number the peak headway needs, computed from the cycle and written here so the test can compare the two.",
+  "_source": "Stock, formations, depot yards and the 15 percent spare ratio from docs/METRO.md, which cites the operator and the builders. The sets in service are derived: ceil((2 * run + 2 * turnaround) / peak headway) per route, with the run from data/time/metro_service.json. Line 3 runs two western branches at half the trunk frequency, so it has two routes and the trunk carries both.",
+  "spare_ratio": 0.15,
+  "turnaround_s": 25,
+  "scale_m_per_km": 200,
+  "lines": {
+    "line1": {
+      "name": "Line 1",
+      "cars": 9,
+      "stock": [
+        "5000 Series",
+        "1000 Series"
+      ],
+      "sets_in_service": 38,
+      "spares": 6,
+      "depots": [
+        {
+          "station": "Al-Shohadaa",
+          "kind": "yard"
+        },
+        {
+          "station": "Helwan",
+          "kind": "yard"
+        }
+      ],
+      "routes": [
+        {
+          "id": "line1",
+          "from": "New El Marg",
+          "to": "Helwan",
+          "run_key": "run_min",
+          "west_leg": false,
+          "departure_offset_fraction": 0.0
+        }
+      ]
+    },
+    "line2": {
+      "name": "Line 2",
+      "cars": 8,
+      "stock": [
+        "6000 Series"
+      ],
+      "sets_in_service": 24,
+      "spares": 4,
+      "depots": [
+        {
+          "station": "Shubra Al Khaimah",
+          "kind": "yard"
+        },
+        {
+          "station": "El Monib",
+          "kind": "yard"
+        }
+      ],
+      "routes": [
+        {
+          "id": "line2",
+          "from": "Shubra Al Khaimah",
+          "to": "El Monib",
+          "run_key": "run_min",
+          "west_leg": false,
+          "departure_offset_fraction": 0.0
+        }
+      ]
+    },
+    "line3": {
+      "name": "Line 3",
+      "cars": 8,
+      "stock": [
+        "7000 Series"
+      ],
+      "sets_in_service": 27,
+      "spares": 5,
+      "depots": [
+        {
+          "station": "Adly Mansour",
+          "kind": "yard"
+        }
+      ],
+      "routes": [
+        {
+          "id": "line3_west_a",
+          "from": "Rod El Farag Corridor",
+          "to": "Adly Mansour",
+          "run_key": "run_west_min",
+          "west_leg": true,
+          "departure_offset_fraction": 0.0,
+          "merge_station": "Kit-Kat"
+        },
+        {
+          "id": "line3_west_b",
+          "from": "Cairo University",
+          "to": "Adly Mansour",
+          "run_key": "run_min",
+          "west_leg": true,
+          "departure_offset_fraction": 0.5,
+          "merge_station": "Kit-Kat"
+        }
+      ]
+    }
+  }
+}
