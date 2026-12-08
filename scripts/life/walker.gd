@@ -59,13 +59,30 @@ var _had_door := false
 
 func _ready() -> void:
 	_build_body()
-	set_physics_process(true)
+	_apply_mode()
+
+
+## One body awake at a time. On foot the capsule is the body that steps physics and the vehicle
+## sits parked with its own processing off; driving, the vehicle owns the physics tick and this
+## only rides along, following the seat each frame so the rig still tracks one body all day.
+func _apply_mode() -> void:
+	var driving := state == State.IN_VEHICLE
+	set_physics_process(not driving)
+	set_process(driving)
+	if vehicle != null:
+		vehicle.set_physics_process(driving)
+
+
+func _process(_delta: float) -> void:
+	if state == State.IN_VEHICLE:
+		_follow_vehicle()
 
 
 func setup(vehicle_data: Vehicle = null, door_list: Array = []) -> void:
 	vehicle = vehicle_data
 	doors = door_list
 	_build_body()
+	_apply_mode()
 
 
 func _build_body() -> void:
@@ -177,9 +194,10 @@ func _try_step_up() -> bool:
 ## Step out at the parked position. main.gd calls this; the vehicle is left where it stands.
 func exit_vehicle(at: Vector3) -> void:
 	_build_body()
+	state = State.ON_FOOT
 	if _body != null:
 		_body.visible = true
-	state = State.ON_FOOT
+	_apply_mode()
 	global_position = at
 	speed = 0.0
 	velocity = Vector3.ZERO
@@ -189,6 +207,7 @@ func exit_vehicle(at: Vector3) -> void:
 ## Get back in, from anywhere the driver's door can be reached.
 func enter_vehicle() -> void:
 	state = State.IN_VEHICLE
+	_apply_mode()
 	speed = 0.0
 	velocity = Vector3.ZERO
 	move_input = Vector2.ZERO
@@ -334,3 +353,4 @@ func from_dict(data: Dictionary) -> void:
 		global_position = Vector3(float(data.get("x", 0.0)), ROAD_Y, float(data.get("z", 0.0)))
 	else:
 		state = State.IN_VEHICLE
+	_apply_mode()

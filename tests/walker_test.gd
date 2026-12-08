@@ -215,6 +215,8 @@ func _check_handoff() -> void:
 	walker.setup(vehicle, [])
 	walker.exit_vehicle(vehicle.global_position + Vector3(0.0, 0.0, 2.0))
 	check(walker.state == Walker.State.ON_FOOT, "he steps out at the parked position")
+	check(walker.is_physics_processing() and not walker.is_processing(), "on foot the capsule is the body stepping physics")
+	check(not vehicle.is_physics_processing(), "and the parked vehicle is not")
 	var door: Vector3 = walker.driver_door_point()
 	check(door.distance_to(vehicle.global_position) > 0.5, "the driver's door is outside the vehicle body")
 	check(not walker.can_enter(), "he cannot get in from two metres behind the vehicle")
@@ -222,6 +224,8 @@ func _check_handoff() -> void:
 	check(walker.can_enter(), "he can get in at the driver's door")
 	walker.enter_vehicle()
 	check(walker.state == Walker.State.IN_VEHICLE, "and then he is driving")
+	check(vehicle.is_physics_processing() and not walker.is_physics_processing(), "driving, the vehicle is the one stepping physics and the walker is asleep")
+	check(walker.is_processing(), "and the walker still rides along, following the seat every frame")
 	var before: Vector3 = vehicle.global_position
-	walker._follow_vehicle()
+	walker._process(0.016)
 	check(absf(walker.global_position.x - before.x) < 0.001 and walker.global_position.y > before.y, "in the vehicle the body rides at the seat, so the rig follows one body all day")
