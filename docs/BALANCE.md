@@ -23,7 +23,7 @@ Why those numbers:
   hours and a full rebuild in the same. Below it a clean hour stops being progress.
 - The ceiling of 1,100 puts the 26,000 EGP microbus at 24 clean hours. Above it the upgrade
   ladder is a formality and the three vehicles the game is built on arrive in one evening.
-- 950 is the middle, and it is where the measured hour sits.
+- 950 is the middle, and the measured hour sits five percent above it.
 
 ## What the measured hour is
 
@@ -32,25 +32,33 @@ graph: the offers the game would make, in order, with the drive from the last dr
 pickup measured on the road graph, at 6 m/s, which is the pace the job system's own time limits
 assume. It stops when the next delivery would not finish inside the hour.
 
-The measured hour with the tuk-tuk: 19 deliveries, 19.87 km, no time bonuses, 1,137.64 EGP
-gross, 14.21 of fuel, 178.39 of wear, 15.00 of rent, 930.04 kept, which is 938 per hour. The
-band is 800 to 1,100, so the hour is inside it and a percent under the target.
+The measured hour with the tuk-tuk: 19 deliveries, 19.87 km, 12 of the 19 inside 60 percent of
+their limit and so earning the time bonus, 1,037.64 EGP of gross, 162.72 of bonus, 14.21 of
+fuel, 178.39 of wear, 15.00 of rent, 992.76 kept, which is 1,001.74 per hour. The band is 800 to
+1,100, so the hour is inside it and five percent over the target.
 
-The same hour in the other two vehicles, for the record: the motorcycle keeps 985 (993 per hour,
-cheaper fuel and a cheaper body), the microbus 659 (665 per hour, because it burns twice the
-fuel and its body costs two and a half times as much to put right, and this hour's jobs are
-tuk-tuk sized).
+The cargo fees are the plan's six, and they are what hold the gross where it is: a fee table a
+few pounds higher would carry the hour past the band's ceiling.
 
-## The time bonus does not fire
+The same harness runs the hour in the other two vehicles. The motorcycle keeps more of it, on
+cheaper fuel and a cheaper body; the microbus keeps less, because it burns twice the fuel and its
+body costs two and a half times as much to put right, and this hour's jobs are tuk-tuk sized.
 
-The plan gives a quarter of the gross for a delivery inside 60 percent of its time limit. With
-limits of the shape `distance / 6 + 40 s` and a clean run at 6 m/s, a delivery uses about 95
-percent of its limit, so the bonus almost never fires: the measured hour earned none.
+## The time limit has to pay for the empty leg
 
-That is a fact about the limits, not about the bonus. A limit has to be about 1.7 times a clean
-run before 60 percent of it is reachable. If 5.1 widens the limits so the bonus lands, the same
-hour rises by up to a quarter, to roughly 1,220 kept, which is above the band's ceiling. The band
-and the limits have to move together, and `tests/economy_test.gd` is what says so: it goes red
+The plan gives a quarter of the gross for a delivery inside 60 percent of its time limit, so the
+limit has to be reachable by a clean run and no more. A limit built from the loaded distance
+alone is not: delivery time is measured from the moment the job is accepted, which includes the
+drive to the pickup. On sixty real offers the empty leg ran from 0 to 994 m, a mean of 516,
+against a loaded leg of 363 to 1,063 m. A limit that leaves the empty leg out is already spent
+before the cargo is aboard, and the bonus never fires.
+
+So the limit is `(loaded distance + 600 m) / 6 * 1.7`, clamped to 90 and 600 seconds: 600 m of
+empty leg for the mean, a fifth of the time again for the traffic the pace does not model, and
+1.7 times a clean run so that 60 percent of it is a good drive rather than an impossible one.
+With that, twelve of the hour's nineteen deliveries earn the bonus.
+
+The band and the limits move together, and `tests/economy_test.gd` is what says so: it goes red
 before the two drift apart in silence.
 
 ## The metro has to be worth its fare
