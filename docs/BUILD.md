@@ -1,0 +1,98 @@
+# Build and toolchain
+
+What the build environment is, what was installed to it, and the exact commands that
+produce an APK. Everything below was run, not assumed.
+
+## What is installed
+
+| Piece | Version | Where |
+|---|---|---|
+| Godot | 4.7.2 stable, official linux.x86_64 | `~/tools/godot/` |
+| JDK | Temurin 17.0.21+2 | `~/tools/jdk-17.0.21.1+2/` |
+| Android SDK | command-line tools, platform-tools, build-tools 36.0.0, platform android-36 | `~/tools/android-sdk/` |
+| Export templates | 4.7.2.stable (android_debug.apk, android_release.apk) | `~/.local/share/godot/export_templates/4.7.2.stable/` |
+| Signing key | local release keystore, not in the repo | `~/keys/mashwar-release.keystore` |
+
+The machine is a single core container with 2 GB of RAM. It builds fine; it cannot run an
+Android emulator (no KVM, no device attached).
+
+## One-time setup, as performed
+
+```bash
+# Godot and its Android export templates
+curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+unzip -q godot.zip -d ~/tools/godot
+curl -L -o templates.tpz https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+unzip -q templates.tpz -d /tmp/tpl
+mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+cp /tmp/tpl/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
+
+# JDK 17
+curl -L -o jdk17.tar.gz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
+tar xzf jdk17.tar.gz -C ~/tools
+
+# Android SDK
+curl -L -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+unzip -q cmdline-tools.zip -d /tmp/cmdtools
+mkdir -p ~/tools/android-sdk/cmdline-tools
+mv /tmp/cmdtools/cmdline-tools ~/tools/android-sdk/cmdline-tools/latest
+yes | ~/tools/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/tools/android-sdk --licenses
+~/tools/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/tools/android-sdk \
+  "platform-tools" "build-tools;36.0.0" "platforms;android-36"
+
+# Debug keystore for Godot's editor settings, and a release keystore for shipping builds
+keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
+  -keystore ~/.local/share/godot/keystores/debug.keystore -storepass android \
+  -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+keytool -keyalg RSA -keysize 2048 -genkeypair -alias mashwar -keystore ~/keys/mashwar-release.keystore \
+  -storepass "$(cat ~/keys/mashwar-release.pass)" -keypass "$(cat ~/keys/mashwar-release.pass)" \
+  -dname "CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG" -validity 10950 -deststoretype pkcs12
+```
+
+Godot needs to be told where the SDK and JDK are, in
+`~/.config/godot/editor_settings-4.7.tres`:
+
+```
+export/android/java_sdk_path = "/home/sandbox/tools/jdk-17.0.21.1+2"
+export/android/android_sdk_path = "/home/sandbox/tools/android-sdk"
+```
+
+## Exporting an APK
+
+```bash
+export JAVA_HOME=$HOME/tools/jdk-17.0.21.1+2
+export ANDROID_HOME=$HOME/tools/android-sdk
+~/tools/godot/Godot_v4.7.2-stable_linux.x86_64 --headless --path . \
+  --export-release "Android" build/mashwar.apk
+```
+
+Two things that stop an export until they are set, both found by running it:
+
+1. Project settings need `rendering/textures/vram_compression/import_etc2_astc=true`, or
+   Godot refuses with "ETC2/ASTC texture compression is required for Android export".
+2. A release build needs a keystore. Without one Godot writes an unsigned APK and then
+   reports the export as failed.
+
+`scripts/build_android.sh` (added in phase 1.1) wraps this, fills the keystore into a
+temporary copy of `export_presets.cfg`, exports, then verifies.
+
+## Verifying a build
+
+```bash
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs build/mashwar.apk
+$ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging build/mashwar.apk
+```
+
+## Probe result, 8 Dec 2026
+
+A bare Godot project was exported with this toolchain to prove the pipeline before any
+game code exists:
+
+- APK written, 26.4 MB.
+- `apksigner verify` passed. Signer: `CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG`.
+- `aapt2 dump badging`: package `com.ibrahim.probe`, versionCode 1, minSdk 24,
+  targetSdk 36, compileSdk 36, and no `uses-permission` lines at all.
+
+So an APK can be produced and verified here. What cannot happen here is running it: no
+Android device and no usable emulator on a single core with no KVM. Feel and frame rate
+are measured on the owner's phone.

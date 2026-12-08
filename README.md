@@ -17,36 +17,20 @@ Cairo districts, take customer orders and get them delivered.
 
 ## Status
 
-Phase 1, playable core. See [docs/PHASES.md](docs/PHASES.md) for the live checklist.
+Plan stage. This repo holds the plan and nothing else: no game code has been written yet,
+by design. `docs/PHASES.md` is the checklist that starts moving once the owner says go.
 
-## Running it
+## What is in here
 
-Desktop, for development:
-
-```
-godot --path . # or open project.godot in the editor
-```
-
-Android APK:
-
-```
-scripts/build_android.sh
-```
-
-The script needs `GODOT_BIN`, `JAVA_HOME` and `ANDROID_HOME` set. `docs/BUILD.md` has the
-full setup, including how the SDK, JDK and export templates were installed.
-
-## Controls
-
-| Action | Keyboard | Touch |
-|---|---|---|
-| Accelerate | W / Up | right pedal |
-| Brake and reverse | S / Down | left pedal |
-| Steer | A / D | two buttons |
-| Handbrake | Space | small button |
-| Pause | Esc | top right |
+- `docs/PLAN.md`: the design and engineering plan.
+- `docs/PHASES.md`: ten phases, their sub-phases, what each one ships.
+- `docs/BUILD.md`: the toolchain, installed and verified, with the commands that produce an APK.
+- `docs/DECISIONS.md`: every call made, with the reason.
+- `CREDITS.md`: asset licence register and the rules the pipeline follows.
 
 ## Layout
+
+Planned layout, created as each sub-phase lands:
 
 ```
 scripts/core/      game state, save, balance, quality
