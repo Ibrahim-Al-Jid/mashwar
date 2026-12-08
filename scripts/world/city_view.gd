@@ -27,6 +27,9 @@ var metro: MetroAlignment = null
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
 var station_reports: Array = []
+## What the street pass drew, so a test can check that crossings and level crossings exist
+## where they should instead of trusting that a function was called.
+var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
 
 
 func build(city_data: Dictionary) -> void:
@@ -85,8 +88,34 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 	var graph: CityGraph = city["graph"]
 	var a: Vector2 = graph.node_pos(int(edge["a"]))
 	var b: Vector2 = graph.node_pos(int(edge["b"]))
+	var width := float(edge["width"])
 	var boxes: Array = []
-	StreetGeometry.boxes_for_edge(a, b, float(edge["width"]), boxes)
+	StreetGeometry.boxes_for_edge(a, b, width, boxes)
+	# A crossing at each end of the street, where it meets the next one, and one more every
+	# `crossing_every_m` along a long street, so there is always somewhere to cross.
+	var run := a.distance_to(b)
+	if run > 10.0:
+		var direction := (b - a) / run
+		var every := float(StreetSection.table().get("crossing_every_m", 140.0))
+		StreetGeometry.crossing(a + direction * 5.5, direction, width, boxes)
+		StreetGeometry.crossing(b - direction * 5.5, direction, width, boxes)
+		road_counts["crossings"] = int(road_counts["crossings"]) + 2
+		var mid := int(floor(run / every)) - 1
+		for i in maxi(mid, 0):
+			StreetGeometry.crossing(a + direction * (every * (float(i) + 1.0)), direction, width, boxes)
+			road_counts["crossings"] = int(road_counts["crossings"]) + 1
+	# An alley mouth: the kerb drops and the tarmac runs out into the street it meets, which
+	# is what a Cairo alley looks like where it joins a wider road.
+	if String(StreetSection.of(width)["id"]) == "alley":
+		var direction := (b - a) / run
+		road_counts["alley_mouths"] = int(road_counts["alley_mouths"]) + 2
+		for end_value in [a, b]:
+			var end: Vector2 = end_value
+			var inward := 1.0 if end.is_equal_approx(a) else -1.0
+			var mouth: Vector2 = end + direction * (1.6 * inward)
+			boxes.append({"size": Vector3(width + 1.6, 0.05, 3.2),
+				"pos": Vector3(mouth.x, 0.05, mouth.y),
+				"yaw": atan2(direction.x, direction.y), "colour": StreetGeometry.ASPHALT})
 	for box in boxes:
 		(host as Chunk).add_box(box["size"], box["pos"], box["colour"], float(box.get("yaw", 0.0)))
 
@@ -206,6 +235,7 @@ func _marker(pos: Vector2, colour: Color) -> void:
 ## shows nothing at the surface, which is what makes a tunnel portal read as one.
 func _build_metro() -> void:
 	station_reports.clear()
+	road_counts = {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
 	metro = MetroAlignment.new()
 	metro.build(city)
 	var boxes: Array = []
@@ -268,10 +298,57 @@ func _build_metro() -> void:
 						"pos": Vector3(p.x, y, p.y + 6.0 * float(k) - 14.0), "yaw": 0.0,
 						"colour": METRO_CONCRETE})
 
+	_level_crossings(boxes)
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
 		station_reports.append(report)
 	_flush_boxes(boxes, "Metro")
+
+
+## Where an at grade track crosses a street it needs a level crossing: the boards either side
+## of the rails and a barrier post at each kerb. Without it a train running through traffic
+## looks like a bug rather than a railway.
+func _level_crossings(boxes: Array) -> void:
+	var graph: CityGraph = city["graph"]
+	var white := Color(0.93, 0.93, 0.90)
+	var red := Color(0.72, 0.16, 0.14)
+	for seg in metro.segments:
+		if str(seg["depth"]) != MetroAlignment.DEPTH_AT_GRADE:
+			continue
+		var points: PackedVector2Array = seg["points"]
+		for i in range(1, points.size()):
+			var t0 := points[i - 1]
+			var t1 := points[i]
+			for edge in graph.edges:
+				if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+					continue
+				var r0: Vector2 = graph.node_pos(int(edge["a"]))
+				var r1: Vector2 = graph.node_pos(int(edge["b"]))
+				var hit: Variant = Geometry2D.segment_intersects_segment(t0, t1, r0, r1)
+				if hit == null:
+					continue
+				var at := Vector2(hit)
+				road_counts["level_crossings"] = int(road_counts["level_crossings"]) + 1
+				var track_dir := (t1 - t0).normalized()
+				var across := Vector2(track_dir.y, -track_dir.x)
+				var road_dir := (r1 - r0).normalized()
+				for side_value in [-1.0, 1.0]:
+					var side := float(side_value)
+					var board := at + across * (float(MetroAlignment.TRACK_WIDTH_M) * 0.5 + 1.1) * side
+					boxes.append({"size": Vector3(0.5, 0.1, float(edge["width"]) * 0.9),
+						"pos": Vector3(board.x, 0.1, board.y),
+						"yaw": atan2(track_dir.x, track_dir.y), "colour": white})
+					boxes.append({"size": Vector3(0.2, 0.1, float(edge["width"]) * 0.9),
+						"pos": Vector3(board.x, 0.12, board.y),
+						"yaw": atan2(track_dir.x, track_dir.y), "colour": red})
+					# The barrier, at the kerb on the approach side.
+					var post := at + across * (float(MetroAlignment.TRACK_WIDTH_M) * 0.5 + 1.6) * side \
+						+ road_dir * (float(edge["width"]) * 0.5 + 1.0)
+					boxes.append({"size": Vector3(0.24, 2.2, 0.24),
+						"pos": Vector3(post.x, 1.1, post.y), "yaw": 0.0, "colour": red})
+					boxes.append({"size": Vector3(0.5, 0.12, 0.12),
+						"pos": Vector3(post.x, 2.0, post.y),
+						"yaw": atan2(road_dir.x, road_dir.y), "colour": white})
 
 
 ## Anything static that is drawn once rather than streamed goes through here: one MultiMesh,

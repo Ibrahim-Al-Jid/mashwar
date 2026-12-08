@@ -37,6 +37,10 @@ echo "== street test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/street_test.gd
 echo "== street geometry test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/street_geometry_test.gd
+echo "== crossing test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/crossing_test.gd
+echo "== budget test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/budget_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"

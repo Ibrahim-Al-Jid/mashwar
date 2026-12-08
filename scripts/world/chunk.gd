@@ -74,6 +74,28 @@ func box_count() -> int:
 	return _boxes.size()
 
 
+## What this chunk costs to draw, for the budget test in PLAN 12: one MultiMesh, so one draw
+## call, twelve triangles an instance, and a transform and a colour per instance.
+func stats() -> Dictionary:
+	var instances := 0
+	var draw_calls := 0
+	for child in get_children():
+		if child is MultiMeshInstance3D:
+			var instance := child as MultiMeshInstance3D
+			if instance.multimesh != null:
+				instances += instance.multimesh.instance_count
+			draw_calls += 1
+		elif child is MeshInstance3D:
+			draw_calls += 1
+	return {
+		"instances": instances,
+		"draw_calls": draw_calls,
+		"triangles": instances * 12,
+		"mesh_bytes": instances * 64,
+		"level": level,
+	}
+
+
 func _commit() -> void:
 	if _boxes.is_empty():
 		return

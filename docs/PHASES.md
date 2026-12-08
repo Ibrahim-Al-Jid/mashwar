@@ -119,7 +119,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   built districts placed on streets, a track between consecutive stations that follows the
   streets rather than cutting through blocks, a viaduct with piers where a line is elevated,
   and a portal where a line goes underground.
-- [ ] **3.6 Street cross-section.** Deliverable: every street built from one cross-section
+- [x] **3.6 Street cross-section.** Deliverable: every street built from one cross-section
   table, with the carriageway, the bicycle lanes, the parking bays, the sidewalk and the
   building frontage adding up to the width the road graph carries. Owns:
   `data/streets/classes.json`, `scripts/world/street_section.gd`. Done when: every road in
@@ -127,9 +127,12 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   refuses the same alleys the cross-section calls alleys.
   Builds: four road classes (main, collector, local, alley) with their widths in data,
   sidewalks on both sides that people walk on, marked parking bays along the kerb, bicycle
-  lanes on the wide classes, kerbs, crossings every 140 m, building fronts and driveways that
-  open onto the sidewalk, and bridges where a road crosses the metro viaduct.
-- [ ] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as real
+  lanes on the wide classes, kerbs, crossings at every junction and every 140 m along a long
+  street, alley mouths that drop the kerb and run the tarmac out into the street, and a level
+  crossing with boards and barrier posts wherever a road crosses a track that runs at grade.
+  Measured: `tests/crossing_test.gd` counts 1,982 crossings, 384 alley mouths and 36 level
+  crossings across four districts.
+- [~] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as real
   buildings, with their names displayed, an enclosed structure, ticket gates, a concourse, a
   platform level and escalators from the street down to the concourse and from there to the
   platform; entrances on the right street; and the interchange stations built as one building

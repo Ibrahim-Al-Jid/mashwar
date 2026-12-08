@@ -47,6 +47,16 @@ func setup(view_node: CityView, city: Dictionary) -> void:
 		road_holder.roads.append(edge)
 
 
+## Builds every chunk at full detail. Only the budget test asks for this: it wants the whole
+## world measured, not the ring around a player.
+func build_all_full() -> int:
+	var built := 0
+	for chunk in chunks.values():
+		_build(chunk as Chunk, true)
+		built += 1
+	return built
+
+
 func cell_of(pos: Vector2) -> Vector2i:
 	return Vector2i(int(floor(pos.x / SIZE_M)), int(floor(pos.y / SIZE_M)))
 
