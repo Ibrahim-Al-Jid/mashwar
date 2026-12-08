@@ -388,11 +388,10 @@ Five calls inside that:
 - A ride is timed from the line's own published run and dwell and converted to real seconds at
   the clock's own rate, so the ride is measured on the same clock as the job's limit.
 
-When the balance pass lands, `vehicle_multiplier` comes out of `data/vehicle_specs.json` in the
-same change that points `scripts/core/balance.gd` at the plan's multipliers in
-`data/economy.json`. Until then the field stays, because that one line is the live payout the
-HUD and the job system call and deleting the field alone would move the motorcycle by 17.6
-percent per kilometre and the microbus by 20, with nothing to notice it.
+`vehicle_multiplier` is out of `data/vehicle_specs.json`, and `scripts/core/balance.gd` is a call
+into `Payout.quote`. The payout the HUD and the job system read is therefore the plan's formula
+with the plan's rates from `data/economy.json`, and the phase 2 numbers are gone rather than
+lying beside it.
 
 Cost: the balance pass is a data edit plus a test run, and the band goes red when the rates or
 the job limits move away from it. The measured hour sits at 938 because the job system's time

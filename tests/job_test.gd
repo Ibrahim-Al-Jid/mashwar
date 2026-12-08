@@ -41,9 +41,10 @@ func _initialize() -> void:
 
 	var quote := jobs.deliver(jobs.drop_position(), vehicle)
 	check(not quote.is_empty(), "delivery succeeds at the drop")
-	var expected_gross: float = job.base_fee + Balance.PER_KM * (job.distance_m / 1000.0)
+	var per_km := Payout.rate("per_km_egp", 6.0) * Payout.multiplier_for(vehicle)
+	var expected_gross: float = job.base_fee + per_km * (job.distance_m / 1000.0)
 	check(absf(float(quote["gross"]) - expected_gross) < 0.01,
-		"gross pay is base fee plus %.0f EGP per km (%.1f vs %.1f)" % [Balance.PER_KM, float(quote["gross"]), expected_gross])
+		"gross pay is base fee plus %.2f EGP per km (%.1f vs %.1f)" % [per_km, float(quote["gross"]), expected_gross])
 	check(float(quote["bonus"]) > 0.0, "a fast delivery earns the time bonus")
 	check(float(quote["net"]) > 0.0, "the delivery pays (%.0f EGP)" % float(quote["net"]))
 
