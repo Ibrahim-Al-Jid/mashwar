@@ -1,0 +1,77 @@
+{
+  "id": "nasr_city",
+  "name": "Nasr City",
+  "feel": "wide blocks, long boulevards, modern towers",
+  "unlock": "rep 100",
+  "size_m": [
+    1100,
+    900
+  ],
+  "block_size_m": [
+    90,
+    160
+  ],
+  "street_width_m": [
+    14,
+    22
+  ],
+  "main_street_width_m": 26,
+  "building_height_m": [
+    10,
+    30
+  ],
+  "lot_depth_m": [
+    18,
+    30
+  ],
+  "density": 0.74,
+  "palette": [
+    "#d5d2cb",
+    "#bdb9b1",
+    "#e2dfd8",
+    "#a9a49b",
+    "#c8c4bb"
+  ],
+  "props": [
+    "streetlight",
+    "billboard",
+    "hedge",
+    "ac",
+    "palm",
+    "cafe_furniture"
+  ],
+  "stations": [
+    {
+      "name": "Stadium EM",
+      "line": "3"
+    },
+    {
+      "name": "Koleyet El-Banat",
+      "line": "3"
+    },
+    {
+      "name": "Hesham Barakat",
+      "line": "3"
+    },
+    {
+      "name": "Qubaa",
+      "line": "3"
+    },
+    {
+      "name": "Omar Ibn El Khattab",
+      "line": "3"
+    },
+    {
+      "name": "Haykestep",
+      "line": "3"
+    },
+    {
+      "name": "Adly Mansour",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Stadium EM",
+    "line": "3"
+  }
+}

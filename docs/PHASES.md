@@ -82,7 +82,7 @@ Goal: the same job feels like three different games.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
-- [ ] **3.1 District data and seven districts.** Deliverable: seven district files, each with
+- [x] **3.1 District data and seven districts.** Deliverable: seven district files, each with
   its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
   visually distinguishable from a screenshot and lists the right stations.

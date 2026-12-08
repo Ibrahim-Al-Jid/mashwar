@@ -48,6 +48,7 @@ func _initialize() -> void:
 	for i in 90:
 		await physics_frame
 	check(_camera.global_position.z < 2.0, "the camera stops short of the wall (z %.2f, wall face at 1.5)" % _camera.global_position.z)
+	check(_camera.global_position.y > 2.4, "with no room behind it climbs over instead of sitting in the wall (y %.1f)" % _camera.global_position.y)
 
 	print("== camera test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

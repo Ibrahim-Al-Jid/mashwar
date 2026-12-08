@@ -1,0 +1,73 @@
+{
+  "id": "heliopolis",
+  "name": "Heliopolis",
+  "feel": "villas, trees, the old tram corridor",
+  "unlock": "rep 85",
+  "size_m": [
+    1000,
+    820
+  ],
+  "block_size_m": [
+    60,
+    110
+  ],
+  "street_width_m": [
+    10,
+    16
+  ],
+  "main_street_width_m": 20,
+  "building_height_m": [
+    6,
+    14
+  ],
+  "lot_depth_m": [
+    16,
+    26
+  ],
+  "density": 0.62,
+  "palette": [
+    "#e0d6c2",
+    "#cfc3ab",
+    "#eae0cc",
+    "#b9ab90",
+    "#f0e8d6"
+  ],
+  "props": [
+    "tree",
+    "villa_wall",
+    "gate",
+    "streetlight",
+    "hedge",
+    "palm"
+  ],
+  "stations": [
+    {
+      "name": "Al-Ahram",
+      "line": "3"
+    },
+    {
+      "name": "Haroun",
+      "line": "3"
+    },
+    {
+      "name": "Heliopolis",
+      "line": "3"
+    },
+    {
+      "name": "Alf Masken",
+      "line": "3"
+    },
+    {
+      "name": "El Shams Club",
+      "line": "3"
+    },
+    {
+      "name": "El Nozha",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Al-Ahram",
+    "line": "3"
+  }
+}

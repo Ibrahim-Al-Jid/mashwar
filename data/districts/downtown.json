@@ -1,0 +1,97 @@
+{
+  "id": "downtown",
+  "name": "Downtown",
+  "feel": "old buildings, one-ways, crowds on the pavement",
+  "unlock": "rep 70",
+  "size_m": [
+    640,
+    560
+  ],
+  "block_size_m": [
+    35,
+    60
+  ],
+  "street_width_m": [
+    6,
+    9
+  ],
+  "main_street_width_m": 13,
+  "building_height_m": [
+    14,
+    28
+  ],
+  "lot_depth_m": [
+    10,
+    16
+  ],
+  "density": 0.9,
+  "palette": [
+    "#cdbfa6",
+    "#b3a48c",
+    "#9c8f79",
+    "#d8cbb4",
+    "#8a7d68"
+  ],
+  "props": [
+    "shop_sign",
+    "awning",
+    "balcony",
+    "streetlight",
+    "billboard",
+    "cafe_furniture"
+  ],
+  "stations": [
+    {
+      "name": "Al-Shohadaa",
+      "line": "1"
+    },
+    {
+      "name": "Orabi",
+      "line": "1"
+    },
+    {
+      "name": "Nasser",
+      "line": "1"
+    },
+    {
+      "name": "Sadat",
+      "line": "1"
+    },
+    {
+      "name": "Saad Zaghloul",
+      "line": "1"
+    },
+    {
+      "name": "Al-Sayeda Zeinab",
+      "line": "1"
+    },
+    {
+      "name": "Attaba",
+      "line": "2"
+    },
+    {
+      "name": "Mohamed Naguib",
+      "line": "2"
+    },
+    {
+      "name": "Opera",
+      "line": "2"
+    },
+    {
+      "name": "Bab El Shaariya",
+      "line": "3"
+    },
+    {
+      "name": "El-Geish",
+      "line": "3"
+    },
+    {
+      "name": "Maspero",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Al-Shohadaa",
+    "line": "1"
+  }
+}

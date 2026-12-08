@@ -3,7 +3,7 @@ extends Node3D
 ## and keep the money and the job in a save file that survives the app being killed.
 
 const VERSION := "0.2.0"
-const SPEC_PATH := "res://data/districts/ain_shams.json"
+const DISTRICT_DIR := "res://data/districts/"
 const VEHICLE_ID := "tuk_tuk"
 const DEFAULT_SEED := 1234567
 const PICKUP_COLOUR := Color(0.95, 0.60, 0.12)
@@ -38,15 +38,19 @@ var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 
 func _ready() -> void:
 	print("[mashwar] boot %s, Godot %s, %s" % [VERSION, Engine.get_version_info().string, OS.get_name()])
-	var spec := DistrictSpec.load_file(SPEC_PATH)
-	if spec.is_empty():
-		push_error("no district spec; nothing to show")
-		return
 	var saved := SaveSystem.load_game()
 	if not saved.is_empty():
 		state.from_dict(saved.get("state", {}))
 	else:
 		state.city_seed = DEFAULT_SEED
+	# A district is a data file. MASHWAR_DISTRICT picks one for the screenshot and test runs
+	# without touching the save.
+	if OS.has_environment("MASHWAR_DISTRICT"):
+		state.district = OS.get_environment("MASHWAR_DISTRICT")
+	var spec := DistrictSpec.load_file("%s%s.json" % [DISTRICT_DIR, state.district])
+	if spec.is_empty():
+		push_error("no district spec for %s; nothing to show" % state.district)
+		return
 	city = CityGenerator.generate(spec, state.city_seed)
 	var graph: CityGraph = city["graph"]
 	print("[mashwar] district %s: %d nodes, %d edges, %d blocks, %d shops, %d homes, fingerprint %s" % [
@@ -91,7 +95,12 @@ func _start_jobs(saved: Dictionary) -> void:
 	jobs.expired.connect(_on_job_expired)
 	jobs.loaded.connect(_on_job_loaded)
 	jobs.cargo_refused.connect(_on_cargo_refused)
-	if not saved.is_empty():
+	# A save belongs to the district it was written in: its vehicle position and its job
+	# point at nodes of that district's graph, so loading them into another district puts
+	# the vehicle inside a building and the job at a node that does not exist here.
+	var saved_district := String(saved.get("state", {}).get("district", ""))
+	var carries_this_district := saved_district == "" or saved_district == state.district
+	if not saved.is_empty() and carries_this_district:
 		jobs.restore(saved.get("job", {}), int(saved.get("job_state", 0)), float(saved.get("job_accepted_at", -1.0)), float(saved.get("clock", 0.0)))
 		var vehicle_data: Dictionary = saved.get("vehicle", {})
 		var pos: Array = vehicle_data.get("pos", [])
@@ -100,8 +109,8 @@ func _start_jobs(saved: Dictionary) -> void:
 			# only the ground-plane coordinates are trusted.
 			vehicle.position = Vector3(float(pos[0]), Vehicle.ROAD_Y, float(pos[2]))
 			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
-		if jobs.current == null:
-			jobs.offer()
+	if jobs.current == null:
+		jobs.offer()
 
 
 func _build_environment() -> void:

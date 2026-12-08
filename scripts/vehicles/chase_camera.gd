@@ -41,7 +41,12 @@ func _desired_position() -> Vector3:
 			# comfortable boom, take the clear space.
 			if head.distance_to(safe) >= MIN_DISTANCE:
 				return safe
-			return head + direction * maxf(head.distance_to(safe), 0.8)
+			# Too tight to sit behind the vehicle: climb over the obstruction instead of
+			# squeezing into it. Sitting inside a wall is what turned the view into a flat
+			# sheet of building colour in the narrow districts.
+			var clear := maxf(head.distance_to(safe), 0.4)
+			var lift := MIN_DISTANCE + 1.0 - clear
+			return head + direction * (clear * 0.5) + Vector3(0, lift, 0)
 	return wanted
 
 

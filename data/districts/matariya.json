@@ -1,0 +1,53 @@
+{
+  "id": "matariya",
+  "name": "Matariya",
+  "feel": "market streets, mixed use, goods on the pavement",
+  "unlock": "rep 20",
+  "size_m": [
+    820,
+    680
+  ],
+  "block_size_m": [
+    45,
+    80
+  ],
+  "street_width_m": [
+    8,
+    12
+  ],
+  "main_street_width_m": 16,
+  "building_height_m": [
+    9,
+    18
+  ],
+  "lot_depth_m": [
+    10,
+    18
+  ],
+  "density": 0.86,
+  "palette": [
+    "#c2a179",
+    "#a8865f",
+    "#d6bfa0",
+    "#8f7350",
+    "#bfa887"
+  ],
+  "props": [
+    "market_stall",
+    "awning",
+    "crate",
+    "shop_sign",
+    "ac",
+    "hand_cart"
+  ],
+  "stations": [
+    {
+      "name": "El-Matareyya",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "El-Matareyya",
+    "line": "1"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "shubra",
+  "name": "Shubra",
+  "feel": "very dense, narrow alleys, washing across the street",
+  "unlock": "rep 50",
+  "size_m": [
+    700,
+    600
+  ],
+  "block_size_m": [
+    30,
+    55
+  ],
+  "street_width_m": [
+    5,
+    8
+  ],
+  "main_street_width_m": 12,
+  "building_height_m": [
+    12,
+    26
+  ],
+  "lot_depth_m": [
+    8,
+    14
+  ],
+  "density": 0.94,
+  "palette": [
+    "#9a8f84",
+    "#7d746b",
+    "#b0a396",
+    "#6d6459",
+    "#a89b8c"
+  ],
+  "props": [
+    "awning",
+    "laundry",
+    "ac",
+    "satellite",
+    "water_tank",
+    "balcony"
+  ],
+  "stations": [
+    {
+      "name": "Shubra Al Khaimah",
+      "line": "2"
+    },
+    {
+      "name": "Koliet El-Zeraa",
+      "line": "2"
+    },
+    {
+      "name": "Mezallat",
+      "line": "2"
+    },
+    {
+      "name": "Khalafawy",
+      "line": "2"
+    },
+    {
+      "name": "St. Teresa",
+      "line": "2"
+    },
+    {
+      "name": "Rod El-Farag",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "Shubra Al Khaimah",
+    "line": "2"
+  }
+}
