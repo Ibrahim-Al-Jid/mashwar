@@ -429,3 +429,16 @@ its script rather than in `scenes/` because the economy and progression module o
 Cost: money on the screen is shown to two decimals rather than in whole pounds, because a
 rounded line is a line that does not add up to the total beside it. Phase 8 owns the styling and
 the Arabic, and can change the formatting without touching the arithmetic.
+
+## D-032 A day joins the lifetime totals when it is summarised at the roll
+
+The lifetime ledger is the sum of finished days, so it folds a day's own summary and nothing else.
+The summary is the roll of midnight: `Shift.day_end_summary()` reads the ledger the shift already
+kept, and `Lifetime.fold()` adds its lines.
+
+Money is a different matter from the totals. A wallet is the player's the moment he earns it, so
+quitting mid-shift loses nothing he was paid. What a quit mid-shift does lose is the day's place
+in the lifetime figures, because a day that was never summarised was never finished. The stats
+screen reads the lifetime ledger for distance and for every total, so it can never show a day the
+player did not finish, and `GameState` carries no distance of its own to disagree with it.
+

@@ -71,6 +71,8 @@ echo "== summary test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/summary_test.gd
 echo "== save v2 test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/save_v2_test.gd
+echo "== stats test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/stats_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"

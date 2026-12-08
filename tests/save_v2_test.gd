@@ -66,11 +66,16 @@ func _mid_day() -> Dictionary:
 		"job_state": 1,
 		"vehicle": {"pos": [1.0, 0.0, 2.0], "rot_y": 0.5},
 	}
-	return {"base": base, "state": state, "ticket": ticket, "shift": shift, "rep": rep}
+	var yesterday := Shift.new()
+	yesterday.start(420.0, 1)
+	yesterday.record_delivery(Payout.quote(45.0, 900.0, tuk, 60.0, 300.0), 1400.0, rep.delivered("ain_shams", 1.0, true))
+	var life := Lifetime.new()
+	life.fold(yesterday.day_end_summary())
+	return {"base": base, "state": state, "ticket": ticket, "shift": shift, "rep": rep, "life": life}
 
 
 func test_payload_shape(day: Dictionary) -> void:
-	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"])
+	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"], day["life"])
 	check(int(payload["version"]) == 2, "the payload carries version 2 (%d)" % int(payload["version"]))
 	check(payload.has("ticket") and payload.has("shift") and payload.has("reputation"), "with a section each for the ticket, the day and the reputation")
 	check(payload.has("job_state") and payload.has("vehicle"), "and it keeps the sections it was handed")
@@ -82,7 +87,7 @@ func test_payload_shape(day: Dictionary) -> void:
 
 
 func test_json_round_trip(day: Dictionary) -> void:
-	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"])
+	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"], day["life"])
 	var text := JSON.stringify(payload)
 	var parsed: Variant = JSON.parse_string(text)
 	check(typeof(parsed) == TYPE_DICTIONARY, "the payload survives a JSON round trip")
@@ -133,11 +138,18 @@ func test_json_round_trip(day: Dictionary) -> void:
 	check(int(rep.by_district.get("ain_shams", 0)) == int(day["rep"].by_district.get("ain_shams", 0)), "the reputation per district comes back (ain_shams %d)" % int(rep.by_district.get("ain_shams", 0)))
 	check(int(rep.by_district.get("matariya", 0)) == int(day["rep"].by_district.get("matariya", 0)), "and the district that went up and came back down (matariya %d)" % int(rep.by_district.get("matariya", 0)))
 
+	# The lifetime ledger: the sum of the days the game has finished.
+	var life: Lifetime = back["lifetime"]
+	var was_life: Lifetime = day["life"]
+	check(life.days == was_life.days and life.days == 1, "the lifetime ledger comes back with its days (%d)" % life.days)
+	check(absf(life.earned - was_life.earned) < 0.005, "and its takings (%.2f against %.2f)" % [life.earned, was_life.earned])
+	check(absf(life.kept() - was_life.kept()) < 0.005, "and what it kept (%.2f)" % life.kept())
+
 
 ## The same payload through the real writer: the atomic write, the backup, the read back. This is
 ## the path the game will use, so the test uses it rather than its own file handling.
 func test_through_the_writer(day: Dictionary) -> void:
-	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"])
+	var payload := SaveV2.payload(day["base"], day["ticket"], day["shift"], day["rep"], day["life"])
 	check(SaveSystem.save_game(payload), "the writer takes a version 2 payload")
 	var loaded := SaveSystem.load_game()
 	check(not loaded.is_empty(), "and the file reads back")
@@ -186,6 +198,9 @@ func test_version_1() -> void:
 	check(shift.deliveries == 0 and absf(shift.earned) < 0.005 and absf(shift.tickets) < 0.005, "with an empty ledger, not an invented day")
 	check(not shift.has_ended(3), "and it has not ended yet")
 	check(shift.has_ended(4), "but the next clock day ends it")
+
+	var life: Lifetime = back["lifetime"]
+	check(life.days == 0 and absf(life.earned) < 0.005, "a version 1 save reads as a game with no finished day in it (%d days)" % life.days)
 
 	var rep: Reputation = back["reputation"]
 	check(int(rep.by_district.get("ain_shams", 0)) == 4, "the version 1 reputation lands in the district the player is in (%d)" % int(rep.by_district.get("ain_shams", 0)))

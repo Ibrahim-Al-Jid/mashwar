@@ -320,6 +320,10 @@ street at noon.
 in the air after a windy day, and the occasional khamsin that turns the sky yellow and drops
 the far ring out of sight. There is no rain (10.3).
 
+A day joins the lifetime totals when it is summarised at the roll. The lifetime ledger folds the
+day's own summary, so money is in the wallet the moment it is earned, while a day a player quits
+mid-shift keeps its money and never joins the figures the stats screen counts.
+
 ### 5.8 Finding your way
 
 - **Map screen**: one map drawn at runtime from the road graph and the metro data, pannable
