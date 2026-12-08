@@ -67,7 +67,7 @@ func _run() -> void:
 	check(reactions.honks >= 1, "the car sounds its horn (%d)" % reactions.honks)
 	check(reactions.damage == 0.0 and is_equal_approx(vehicle.body_health, health_before), "and the bodywork is untouched")
 
-	var rep_before := reactions.reputation_delta
+	var rep_before := reactions.marks
 	vehicle.global_position = Vector3(car.pos.x + 1.2, 0.05, car.pos.y)
 	vehicle.speed = 8.0
 	reactions.step(0.2)
@@ -75,7 +75,7 @@ func _run() -> void:
 	check(String(hit_event.get("kind", "")) == "hit", "contact is a hit (%s)" % hit_event.get("kind", ""))
 	check(reactions.hits == 1, "and it is counted as one (%d)" % reactions.hits)
 	check(reactions.damage > 0.0 and vehicle.body_health < health_before, "it costs bodywork (%.3f lost, health %.3f)" % [reactions.damage, vehicle.body_health])
-	check(reactions.reputation_delta < rep_before, "and reputation, more than a near miss did (%d against %d)" % [reactions.reputation_delta, rep_before])
+	check(reactions.marks < rep_before, "and reputation, more than a near miss did (%d against %d)" % [reactions.marks, rep_before])
 	check(reactions.near_misses == 1, "the near miss is still its own count (%d)" % reactions.near_misses)
 
 	var events_before := reactions.events.size()
@@ -105,13 +105,13 @@ func _run() -> void:
 			break
 	check(person != null, "a pedestrian standing clear of the crowd and the traffic is found")
 	if person != null:
-		var person_rep := reactions.reputation_delta
+		var person_rep := reactions.marks
 		vehicle.global_position = Vector3(spot.x, 0.05, spot.y)
 		vehicle.speed = 6.0
 		reactions.step(0.2)
 		check(reactions.person_near_misses == 1, "a pedestrian missed at a metre and a half is counted on its own (%d)" % reactions.person_near_misses)
 		check(reactions.hits == 1 and reactions.near_misses == 1, "and it is neither a hit nor a car near miss (%d hits, %d car near misses)" % [reactions.hits, reactions.near_misses])
-		check(reactions.reputation_delta == person_rep + TrafficReactions.PERSON_NEAR_REP, "it costs its own reputation (%d -> %d)" % [person_rep, reactions.reputation_delta])
+		check(reactions.marks == person_rep + TrafficReactions.PERSON_NEAR_REP, "it costs its own reputation (%d -> %d)" % [person_rep, reactions.marks])
 
 	var blocked: TrafficAgent = street.cars[1]
 	blocked.speed = 0.0
@@ -123,7 +123,7 @@ func _run() -> void:
 		reactions.step(0.2)
 	check(reactions.honks > honks_before, "a car the player has held up sounds its horn (%d)" % (reactions.honks - honks_before))
 	var snapshot := reactions.snapshot()
-	check(int(snapshot["hits"]) == 1 and int(snapshot["near_misses"]) == 1 and int(snapshot["person_near_misses"]) == 1, "the counters a screen would read agree (%s)" % str(snapshot))
+	check(int(snapshot["hits"]) == 1 and int(snapshot["near_misses"]) == 1 and int(snapshot["person_near_misses"]) == 1, "the counters a driving report would read agree (%s)" % str(snapshot))
 	print("== traffic reactions test: %d failures" % _failures)
 	if _failures == 0:
 		print("== all green")

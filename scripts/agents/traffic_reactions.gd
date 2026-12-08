@@ -25,7 +25,9 @@ var hits := 0
 var near_misses := 0
 var person_near_misses := 0
 var honks := 0
-var reputation_delta := 0
+## The sum of the marks this file has put on the store, for tests and for the driving report.
+## The reputation itself is not kept here: Reputation.add is the one producer of that number.
+var marks := 0
 var damage := 0.0
 var last_event := ""
 var events: Array = []
@@ -102,7 +104,7 @@ func _rep(delta_rep: int) -> void:
 	if reputation == null:
 		return
 	reputation.add(district, delta_rep)
-	reputation_delta += delta_rep
+	marks += delta_rep
 
 
 func _register(kind: String, other: int, distance: float, speed: float) -> void:
@@ -125,7 +127,7 @@ func snapshot() -> Dictionary:
 		"near_misses": near_misses,
 		"person_near_misses": person_near_misses,
 		"honks": honks,
-		"reputation": reputation_delta,
+		"marks": marks,
 		"damage": damage,
 		"last": last_event,
 	}
