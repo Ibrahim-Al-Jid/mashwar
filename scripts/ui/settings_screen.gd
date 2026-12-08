@@ -1,0 +1,301 @@
+class_name SettingsScreen
+extends Control
+## The settings screen: the clock's mode and the night's brightness, in the two cards the player
+## can reach without leaving the game.
+##
+## It holds no arithmetic of its own. The values live in Settings, which writes them the moment
+## they change, so closing the screen is not the moment a setting is kept: pressing the toggle is.
+## The brightness goes straight onto SkyLight, which multiplies the sun, the moon and the ambient
+## light by it, and the light is refreshed at once so the change is visible while the slider moves.
+
+signal closed
+
+const SCENE_PATH := "res://scripts/ui/settings_screen.tscn"
+
+const BACKGROUND := Color(0.09, 0.10, 0.12)
+const PANEL := Color(0.14, 0.15, 0.18)
+const INK := Color(0.92, 0.93, 0.95)
+const MUTED := Color(0.66, 0.68, 0.72)
+const ACCENT := Color(0.95, 0.60, 0.12)
+
+var settings: Settings
+var clock: GameClock
+var sky: SkyLight
+
+var _built := false
+var _toggle: Button
+var _slider: HSlider
+var _percent: Label
+var _clock_now: Label
+var _mode_state: Label
+
+
+## Put the settings on screen under `parent` and hand it back. `sky` may be null: the store still
+## holds the brightness, which is what a screen with no world in front of it needs.
+static func open(parent: Node, the_settings: Settings, the_clock: GameClock, the_sky: SkyLight = null) -> SettingsScreen:
+	var packed: PackedScene = load(SCENE_PATH)
+	if packed == null:
+		push_error("SettingsScreen: cannot load %s" % SCENE_PATH)
+		return null
+	var node: SettingsScreen = packed.instantiate()
+	parent.add_child(node)
+	node.setup(the_settings, the_clock, the_sky)
+	return node
+
+
+func setup(the_settings: Settings, the_clock: GameClock, the_sky: SkyLight = null) -> void:
+	settings = the_settings
+	clock = the_clock
+	sky = the_sky
+	if not _built:
+		_build()
+	_apply_clock_mode()
+	_apply_brightness()
+	refresh()
+
+
+## The mode the store holds is the mode the day runs in: a screen that showed one thing while the
+## clock did another would be the same class of disagreement as two numbers for one count.
+func _apply_clock_mode() -> void:
+	if clock != null and clock.mode != settings.clock_mode:
+		clock.set_mode(settings.clock_mode)
+
+
+## The clock's mode, flipped by the player. The clock is told first, so the mode the store keeps is
+## the mode the day is running in.
+func toggle_clock() -> int:
+	settings.set_clock_mode(GameClock.Mode.GAME if settings.clock_mode == GameClock.Mode.DEVICE else GameClock.Mode.DEVICE)
+	if clock != null:
+		clock.set_mode(settings.clock_mode)
+	settings.write()
+	refresh()
+	return settings.clock_mode
+
+
+## A brightness from the slider, held inside the range the screen offers and written at once.
+func set_brightness(value: float) -> float:
+	var held := settings.set_brightness(value)
+	_apply_brightness()
+	settings.write()
+	refresh()
+	return held
+
+
+func brightness_value() -> float:
+	return settings.brightness
+
+
+## "game time" or "phone time", the words on the toggle.
+func clock_mode_text() -> String:
+	return "phone time" if settings.clock_mode == GameClock.Mode.DEVICE else "game time"
+
+
+## "100%", the number beside the slider.
+func brightness_text() -> String:
+	return settings.brightness_text()
+
+
+## "day 2, 18:20", the hour the change is being made at.
+func clock_now_text() -> String:
+	if clock == null:
+		return ""
+	return "day %d, %s" % [clock.day + 1, clock.clock_text()]
+
+
+## What the toggle's card says under it, so the player reads the consequence and not only the name.
+func mode_note_text() -> String:
+	if settings.clock_mode == GameClock.Mode.DEVICE:
+		return "The city keeps the hour your phone keeps."
+	return "One day is one real hour, from the hour you last left off."
+
+
+func close() -> void:
+	closed.emit()
+	visible = false
+	queue_free()
+
+
+func refresh() -> void:
+	if not _built:
+		return
+	if _toggle != null:
+		_toggle.text = "Clock: %s" % clock_mode_text()
+	if _mode_state != null:
+		_mode_state.text = mode_note_text()
+	if _slider != null:
+		_slider.set_value_no_signal(settings.brightness)
+	if _percent != null:
+		_percent.text = brightness_text()
+	if _clock_now != null:
+		_clock_now.text = clock_now_text()
+
+
+func _apply_brightness() -> void:
+	if sky == null:
+		return
+	sky.brightness = settings.brightness
+	sky.refresh(true, clock.minute_of_day() if clock != null else -1.0)
+
+
+func _build() -> void:
+	_built = true
+	var page := ColorRect.new()
+	page.color = BACKGROUND
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(page)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 48)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 36)
+	add_child(margin)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 22)
+	margin.add_child(column)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 18)
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "Settings"
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", INK)
+	header.add_child(title)
+	_clock_now = Label.new()
+	_clock_now.add_theme_font_size_override("font_size", 17)
+	_clock_now.add_theme_color_override("font_color", MUTED)
+	_clock_now.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_clock_now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_clock_now)
+
+	var subtitle := Label.new()
+	subtitle.text = "The hour the city keeps, and how bright its night is."
+	subtitle.add_theme_font_size_override("font_size", 17)
+	subtitle.add_theme_color_override("font_color", MUTED)
+	column.add_child(subtitle)
+
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 22)
+	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(rows)
+
+	# The clock: one button, because there are two modes and a player who presses it reads the
+	# other one. The note under the description says what the mode does, which a name alone does not.
+	var clock_row := _row(rows, "The clock", "The day is a real hour long. In phone time the city keeps the hour your device keeps, so a night drive is a night drive.")
+	_toggle = _button("Clock: game time")
+	_toggle.custom_minimum_size = Vector2(300, 58)
+	_toggle.pressed.connect(_on_toggle_pressed)
+	(clock_row["right"] as VBoxContainer).add_child(_toggle)
+	_mode_state = Label.new()
+	_mode_state.add_theme_font_size_override("font_size", 16)
+	_mode_state.add_theme_color_override("font_color", ACCENT)
+	_mode_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(clock_row["left"] as VBoxContainer).add_child(_mode_state)
+
+	# The brightness: a slider, the number it stands at, and the line that says why it exists.
+	var light_row := _row(rows, "Night brightness", "The light on the street at night, from 60 percent to 160. It moves the sun, the moon and the ambient light together.")
+	var slider_row := HBoxContainer.new()
+	slider_row.add_theme_constant_override("separation", 18)
+	(light_row["right"] as VBoxContainer).add_child(slider_row)
+	_slider = HSlider.new()
+	_slider.min_value = Settings.MIN_BRIGHTNESS
+	_slider.max_value = Settings.MAX_BRIGHTNESS
+	_slider.step = 0.05
+	_slider.value = Settings.DEFAULT_BRIGHTNESS
+	_slider.custom_minimum_size = Vector2(280, 40)
+	_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_slider.value_changed.connect(_on_brightness_changed)
+	slider_row.add_child(_slider)
+	_percent = Label.new()
+	_percent.add_theme_font_size_override("font_size", 22)
+	_percent.add_theme_color_override("font_color", INK)
+	_percent.custom_minimum_size = Vector2(84, 0)
+	_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	slider_row.add_child(_percent)
+
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 18)
+	column.add_child(footer)
+	var close_button := _button("Back to the street")
+	close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close_button.pressed.connect(close)
+	footer.add_child(close_button)
+
+
+## One setting: what it is and what it does on the left, the control that changes it on the right,
+## the two of them centred against each other in a row that takes its share of the page.
+func _row(parent: VBoxContainer, title: String, body: String) -> Dictionary:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_corner_radius_all(14)
+	style.border_color = Color(0.24, 0.25, 0.29)
+	style.set_border_width_all(2)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var padding := MarginContainer.new()
+	for side in ["left", "right"]:
+		padding.add_theme_constant_override("margin_" + side, 30)
+	for side in ["top", "bottom"]:
+		padding.add_theme_constant_override("margin_" + side, 24)
+	panel.add_child(padding)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 30)
+	padding.add_child(line)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 10)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(left)
+	var title_label := Label.new()
+	title_label.text = title
+	title_label.add_theme_font_size_override("font_size", 22)
+	title_label.add_theme_color_override("font_color", INK)
+	left.add_child(title_label)
+	var body_label := Label.new()
+	body_label.text = body
+	body_label.add_theme_font_size_override("font_size", 16)
+	body_label.add_theme_color_override("font_color", MUTED)
+	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(body_label)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 10)
+	right.size_flags_horizontal = Control.SIZE_SHRINK_END
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(right)
+	return {"left": left, "right": right}
+
+
+func _button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(0, 58)
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 21)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
+	normal.set_corner_radius_all(10)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.23, 0.25, 0.29, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.30, 0.33, 0.38, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", INK)
+	return button
+
+
+func _on_toggle_pressed() -> void:
+	toggle_clock()
+
+
+func _on_brightness_changed(value: float) -> void:
+	set_brightness(value)

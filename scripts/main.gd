@@ -20,6 +20,9 @@ var touch: TouchControls
 var hud: Hud
 var garage: Garage
 var life: CityLife
+var settings := Settings.new()
+var settings_screen: SettingsScreen
+var _settings_layer: CanvasLayer
 var _markers: Node3D
 var _pickup_marker: MeshInstance3D
 var _drop_marker: MeshInstance3D
@@ -39,6 +42,7 @@ var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 
 func _ready() -> void:
 	print("[mashwar] boot %s, Godot %s, %s" % [VERSION, Engine.get_version_info().string, OS.get_name()])
+	settings.read()
 	var saved := SaveSystem.load_game()
 	if not saved.is_empty():
 		state.from_dict(saved.get("state", {}))
@@ -72,6 +76,7 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	_apply_settings()
 	_start_jobs(saved)
 	_build_pause_menu()
 	_build_garage()
@@ -80,6 +85,8 @@ func _ready() -> void:
 		pause_menu.open()
 	if OS.has_environment("MASHWAR_SHOW_GARAGE"):
 		garage.open(state.vehicle_id)
+	if OS.has_environment("MASHWAR_SHOW_SETTINGS"):
+		_open_settings()
 	if saved.is_empty():
 		jobs.offer()
 		_save_now()
@@ -257,6 +264,52 @@ func _build_pause_menu() -> void:
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
 	pause_menu.save_and_quit.connect(_on_save_and_quit)
+	pause_menu.settings_opened.connect(_open_settings)
+
+
+## The player's settings meet the day's own state. The clock mode is part of the save (D-024), so
+## the save wins at boot and the store is brought into step with it; the brightness lives only in
+## the store and is put on the sky here.
+func _apply_settings() -> void:
+	if life == null:
+		return
+	settings.set_clock_mode(life.clock.mode)
+	settings.write()
+	if life.sky != null:
+		life.sky.brightness = settings.brightness
+		life.sky.refresh(true, life.clock.minute_of_day())
+
+
+## The C key and the settings screen write one setting: the store, the clock and the save.
+func _toggle_clock_mode() -> void:
+	if life == null:
+		return
+	settings.set_clock_mode(GameClock.Mode.GAME if life.clock.mode == GameClock.Mode.DEVICE else GameClock.Mode.DEVICE)
+	life.clock.set_mode(settings.clock_mode)
+	settings.write()
+	_save_now()
+
+
+func _open_settings() -> void:
+	if life == null or settings_screen != null:
+		return
+	get_tree().paused = true
+	if _settings_layer == null:
+		_settings_layer = CanvasLayer.new()
+		_settings_layer.name = "SettingsLayer"
+		_settings_layer.layer = 12
+		add_child(_settings_layer)
+	settings_screen = SettingsScreen.open(_settings_layer, settings, life.clock, life.sky)
+	settings_screen.process_mode = Node.PROCESS_MODE_ALWAYS
+	settings_screen.closed.connect(_on_settings_closed)
+
+
+## Closing the page goes back to the pause menu it came from, and the clock mode the player may
+## have changed there is in the save as well as in the store.
+func _on_settings_closed() -> void:
+	settings_screen = null
+	_save_now()
+	pause_menu.open()
 
 
 func _physics_process(delta: float) -> void:
@@ -281,10 +334,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				pause_menu.open()
 		if event.keycode == KEY_C and life != null:
-			# The clock mode setting, as a key until the settings screen exists (PLAN 11).
-			life.clock.toggle_mode()
+			# The same toggle the settings screen has, so the key and the screen write one setting.
+			_toggle_clock_mode()
 			print("[mashwar] clock mode: %s, %s" % [life.clock.mode_name(), life.clock.clock_text()])
-			_save_now()
 		if event.keycode == KEY_G:
 			if garage.visible:
 				garage.close_garage()

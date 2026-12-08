@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal resumed
 signal save_and_quit
+signal settings_opened
 
 
 func _ready() -> void:
@@ -51,6 +52,10 @@ func _build() -> void:
 	var resume := _button("Resume")
 	resume.pressed.connect(_on_resume)
 	box.add_child(resume)
+
+	var settings := _button("Settings")
+	settings.pressed.connect(_on_settings)
+	box.add_child(settings)
 
 	var quit := _button("Save and quit")
 	quit.pressed.connect(_on_save_and_quit)
@@ -102,3 +107,10 @@ func _on_resume() -> void:
 func _on_save_and_quit() -> void:
 	get_tree().paused = false
 	save_and_quit.emit()
+
+
+## The settings are a page of their own: this menu steps out of the way and the game stays paused
+## until the page is closed, which is what the caller reopens this menu on.
+func _on_settings() -> void:
+	visible = false
+	settings_opened.emit()
