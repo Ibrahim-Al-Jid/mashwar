@@ -1,0 +1,10 @@
+{
+  "cargo": [
+    {"id": "produce", "name": "Produce", "base_fee": 45, "slots": 2, "fragile": false},
+    {"id": "furniture", "name": "Furniture", "base_fee": 90, "slots": 3, "fragile": false},
+    {"id": "documents", "name": "Documents", "base_fee": 25, "slots": 1, "fragile": true},
+    {"id": "machine_parts", "name": "Machine parts", "base_fee": 70, "slots": 3, "fragile": false},
+    {"id": "glass", "name": "Glass", "base_fee": 60, "slots": 2, "fragile": true},
+    {"id": "textiles", "name": "Textiles", "base_fee": 50, "slots": 2, "fragile": false}
+  ]
+}
