@@ -83,6 +83,8 @@ echo "== garage screen test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/garage_screen_test.gd
 echo "== upgrade levels test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/upgrade_levels_test.gd
+echo "== metro map test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_map_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"
