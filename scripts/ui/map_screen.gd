@@ -20,7 +20,7 @@ const GROUND := Color(0.88, 0.86, 0.80)
 const INK := Color(0.12, 0.12, 0.14)
 const BLOCK_COLOUR := Color(0.83, 0.80, 0.73)
 const ROAD_COLOUR := Color(0.17, 0.18, 0.21)
-const FOOT_COLOUR := Color(0.34, 0.35, 0.38)
+const FOOT_COLOUR := Color(0.52, 0.50, 0.46, 0.55)
 const ROUTE_COLOUR := Color(0.95, 0.60, 0.12)
 const PLAYER_COLOUR := Color(0.20, 0.70, 0.72)
 const PANEL_COLOUR := Color(0.10, 0.11, 0.13, 0.94)
@@ -147,6 +147,11 @@ func _ready() -> void:
 
 ## Read the city once: the streets, the alignment and the line list. Nothing here writes to the
 ## graph or to the metro data.
+## What the drawing is, so nobody later reads it as a bug: the streets are every ROAD edge of
+## the graph, which is what the player can drive, and the footpaths are the FOOTPATH edges, drawn
+## as light dashes under them. The stations drawn on the district are the ones that stand in it;
+## the other stations of the three lines have no position in this district's plane and are not
+## given invented ones, which is why all 89 are listed in the panel instead.
 func build(the_city: Dictionary) -> void:
 	city = the_city
 	graph = city.get("graph", null)
@@ -260,7 +265,14 @@ func _draw() -> void:
 	for rect in _blocks:
 		var at := to_screen(rect.position)
 		draw_rect(Rect2(at, rect.size * block_scale), BLOCK_COLOUR)
-	draw_multiline(_screen_points(_foot), FOOT_COLOUR, 1.0)
+	# The hierarchy on the page is the route first, then the streets the player drives, then the
+	# footpaths. A footpath is not a street the player drives, so it is dashed, thin and light:
+	# it says where an alley runs without competing with the grid that is the actual information.
+	var foot := _screen_points(_foot)
+	var step := 0
+	while step + 1 < foot.size():
+		draw_dashed_line(foot[step], foot[step + 1], FOOT_COLOUR, 1.0, 4.0)
+		step += 2
 	draw_multiline(_screen_points(_roads), ROAD_COLOUR, 2.0)
 	for line in _lines:
 		var points: PackedVector2Array = line["points"]
