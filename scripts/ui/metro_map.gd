@@ -330,9 +330,28 @@ func choose(from_name: String, to_name: String) -> Dictionary:
 
 ## The legs, as the lines a player reads on the panel: "Line 1, Ain Shams to Al-Shohadaa".
 func leg_lines() -> Array:
+	var counts := leg_station_counts()
 	var out: Array = []
-	for leg in _route.get("legs", []):
-		out.append("%s, %d stations" % [String(leg["line_name"]), int(leg["stations"])])
+	for index in counts.size():
+		var leg: Dictionary = _route["legs"][index]
+		var count := int(counts[index])
+		var noun := "station" if count == 1 else "stations"
+		# The first leg counts the station he boards at; a later leg counts only what it adds, so
+		# what a player adds up is the number in the header, not one fewer.
+		var more := "" if index == 0 else "more "
+		out.append("%s, %d %s%s" % [String(leg["line_name"]), count, more, noun])
+	return out
+
+
+## How many stations each leg carries, counted so the legs add up to the journey. The first leg
+## includes the station he boards at, and the station he changes at belongs to the leg that
+## arrives there, so no station is counted twice: one line reads 11, two lines read 20 and 19, and
+## 20 + 19 is the 39 in the header.
+func leg_station_counts() -> Array:
+	var out: Array = []
+	var legs: Array = _route.get("legs", [])
+	for index in legs.size():
+		out.append(int((legs[index] as Dictionary)["stations"]) + (1 if index == 0 else 0))
 	return out
 
 
@@ -626,6 +645,14 @@ func place_labels() -> Array:
 ## band is tried in the other one, then further from its line; one that will not fit anywhere is
 ## left out rather than squeezed, and the journey column still names it.
 func _place_labels(label_px: int, area: Rect2, on_route: Dictionary) -> Array:
+	var placements: Array = []
+	_placements = placements
+	_placement_boxes = []
+	# A screen resized under the map can hand this pass a rect with no room in it, and a rect with
+	# no width or height cannot be tested against another without the engine complaining. The page
+	# is left unlettered until it has a size to letter.
+	if area.size.x < float(label_px) * 2.0 or area.size.y < float(label_px) * 2.0:
+		return placements
 	var candidates: Array = []
 	for line_index in _lines.size():
 		var names: Array = (_lines[line_index] as Dictionary)["stations"]
@@ -721,6 +748,8 @@ func _fit_label(candidate: Dictionary, above: bool, far: bool, label_px: int, ar
 	placement["anchor"] = anchor
 	placement["flat"] = flat
 	var box := _label_box(placement, label_px)
+	if box.size.x <= 0.0 or box.size.y <= 0.0:
+		return {}
 	if box.position.x < area.position.x + 2.0 or box.end.x > area.end.x - 2.0:
 		return {}
 	if box.position.y < area.position.y + 2.0 or box.end.y > area.end.y - 2.0:
@@ -728,28 +757,33 @@ func _fit_label(candidate: Dictionary, above: bool, far: bool, label_px: int, ar
 	return placement
 
 
-## The page box a name covers, from the baseline it is drawn on: a name on a slant covers the run
-## of the slant by the height of the type.
+## The page box a name covers, from the baseline it is drawn on. The baseline starts at the anchor
+## and runs (run, rise) to its other end, the type stands lean_y above it and drops drop_y below,
+## so the box is the four corners of that run turned by the slant.
 func _label_box(placement: Dictionary, label_px: int) -> Rect2:
 	var anchor: Vector2 = placement["anchor"]
 	var width := float(placement["width"])
 	var run := width * cos(NAME_ANGLE)
 	var rise := width * sin(NAME_ANGLE)
-	# The type has height as well as length, and it is set on a slant, so the box a name covers is
-	# longer and taller than the line the baseline runs along: the top of the letters leans out
-	# past the end of the baseline by the height of the type times the sine of the slant.
 	var lean_x := float(label_px) * sin(NAME_ANGLE)
 	var lean_y := float(label_px) * cos(NAME_ANGLE)
 	var drop_x := float(label_px) * 0.35 * sin(NAME_ANGLE)
 	var drop_y := float(label_px) * 0.35 * cos(NAME_ANGLE)
-	var left := anchor.x - lean_x
-	var right := anchor.x + run + drop_x
-	if not bool(placement["above"]):
-		left = anchor.x - drop_x
-		right = anchor.x + run + lean_x
 	if bool(placement["flat"]):
 		return Rect2(anchor.x - width, anchor.y - lean_y, width, lean_y + drop_y)
-	return Rect2(left, anchor.y - rise - lean_y, right - left, rise + lean_y + drop_y)
+	var corners: Array = [
+		Vector2(lean_x, -lean_y),
+		Vector2(run + lean_x, rise - lean_y),
+		Vector2(run - drop_x, rise + drop_y),
+		Vector2(-drop_x, drop_y),
+	]
+	var low: Vector2 = anchor + (corners[0] as Vector2)
+	var high: Vector2 = low
+	for corner in corners:
+		var point: Vector2 = anchor + (corner as Vector2)
+		low = Vector2(minf(low.x, point.x), minf(low.y, point.y))
+		high = Vector2(maxf(high.x, point.x), maxf(high.y, point.y))
+	return Rect2(low, high - low)
 
 
 func _draw() -> void:

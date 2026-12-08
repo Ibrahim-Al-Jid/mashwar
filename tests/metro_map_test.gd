@@ -38,6 +38,8 @@ func _initialize() -> void:
 	test_metro_leg_adapter()
 	test_screen()
 	test_numbering_agrees()
+	test_legs_add_up()
+	test_resize()
 	test_label_placement()
 	print("== metro map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -205,6 +207,15 @@ func test_label_placement() -> void:
 			outside.append(String(placement["name"]))
 	check(wrong.is_empty(), "every name is anchored on its own station (%s)" % str(wrong))
 	check(outside.is_empty(), "and drawn inside the diagram (%s)" % str(outside))
+	var bad_boxes: Array = []
+	for placement in placements:
+		var box := screen.label_box(placement)
+		var width := float(placement["width"])
+		var start: Vector2 = placement["anchor"]
+		var end := start - Vector2(width, 0.0) if bool(placement["flat"]) else start + Vector2(width * cos(MetroMap.NAME_ANGLE), width * sin(MetroMap.NAME_ANGLE))
+		if box.size.x <= 0.0 or box.size.y <= 0.0 or not box.grow(0.5).has_point(start) or not box.grow(0.5).has_point(end):
+			bad_boxes.append(String(placement["name"]))
+	check(bad_boxes.is_empty(), "every box covers the run of the name it stands for (%s)" % str(bad_boxes))
 	var boxes: Array = screen.label_boxes()
 	var touching: Array = []
 	for first in boxes.size():
@@ -226,6 +237,94 @@ func test_label_placement() -> void:
 					over_dots.append(String(placement["name"]))
 					break
 	check(over_dots.is_empty(), "and none of them is drawn across a numbered dot (%s)" % str(over_dots))
+
+
+## A screen resized under the map: the placement pass must not choke on a page with no room in it,
+## and must letter the page again once it has one.
+func test_resize() -> void:
+	var screen := MetroMap.open(root, 480.0)
+	screen.choose("Adly Mansour", "Helwan")
+	screen.size = Vector2(1280.0, 720.0)
+	var wide: Array = screen.place_labels()
+	check(wide.size() > 0, "a 1280 by 720 page is lettered (%d names)" % wide.size())
+	for tiny in [Vector2(1.0, 1.0), Vector2(40.0, 40.0), Vector2(0.0, 0.0)]:
+		screen.size = tiny
+		var placed: Array = screen.place_labels()
+		var bad := 0
+		for box in screen.label_boxes():
+			if (box as Rect2).size.x < 0.0 or (box as Rect2).size.y < 0.0:
+				bad += 1
+		check(placed.is_empty() and screen.label_boxes().is_empty(), "a %s page carries no names (%d)" % [str(tiny), placed.size()])
+		check(bad == 0, "and no box of a negative size (%d)" % bad)
+	screen.size = Vector2(900.0, 600.0)
+	var small: Array = screen.place_labels()
+	var outside := 0
+	for placement in small:
+		if not screen.map_area().grow(1.0).encloses(screen.label_box(placement)):
+			outside += 1
+	check(small.size() > 0 and outside == 0, "a 900 by 600 page is lettered again, inside itself (%d names, %d outside)" % [small.size(), outside])
+	check(screen.label_size() == 12, "at no less than 12 px (%d)" % screen.label_size())
+	screen.size = Vector2(1280.0, 720.0)
+	var again: Array = screen.place_labels()
+	check(again.size() == wide.size(), "and the wide page carries what it carried before (%d of %d)" % [again.size(), wide.size()])
+
+
+## The header counts stations, and the leg lines add up to the header: what a player sums on the
+## panel is the number above it, on one line and across a change, in both directions.
+func test_legs_add_up() -> void:
+	var screen := MetroMap.open(root, 480.0)
+	var pairs := [
+		["Ain Shams", "Al-Shohadaa"], ["Al-Shohadaa", "Ain Shams"],
+		["Adly Mansour", "Helwan"], ["Helwan", "Adly Mansour"],
+	]
+	for pair in pairs:
+		var from_name := String(pair[0])
+		var to_name := String(pair[1])
+		screen.choose(from_name, to_name)
+		var header := -1
+		var drawn_legs: Array = []
+		for row in screen.journey_rows():
+			var text := String(row)
+			if text.begins_with("Line ") and (text.ends_with(" station") or text.ends_with(" stations")):
+				drawn_legs.append(_last_number(text))
+			elif text.ends_with(" stations") and not text.begins_with("Line "):
+				header = _last_number(text)
+		var stops: Array = screen.journey_stations()
+		var counts: Array = screen.leg_station_counts()
+		check(header == stops.size(), "%s to %s: the header counts the stations the panel lists (%d)" % [from_name, to_name, header])
+		check(drawn_legs.size() == counts.size() and counts.size() > 0, "%s to %s: a leg line for each leg (%d of %d)" % [from_name, to_name, drawn_legs.size(), counts.size()])
+		var drawn_total := 0
+		for value in drawn_legs:
+			drawn_total += int(value)
+		var leg_total := 0
+		for value in counts:
+			leg_total += int(value)
+		check(drawn_total == header, "%s to %s: the leg lines add up to the header (%d)" % [from_name, to_name, drawn_total])
+		check(leg_total == header, "%s to %s: and so do the legs themselves (%d)" % [from_name, to_name, leg_total])
+		var hops := int(screen.plan(from_name, to_name)["stations"])
+		check(hops == header - 1, "%s to %s: one station fewer hops than stations (%d)" % [from_name, to_name, hops])
+		if counts.size() > 1:
+			var later_adds := true
+			for index in range(1, screen.leg_lines().size()):
+				if not String(screen.leg_lines()[index]).contains("more station"):
+					later_adds = false
+			check(later_adds, "%s to %s: a later leg says what it adds (%s)" % [from_name, to_name, str(screen.leg_lines())])
+
+
+## The last run of digits in a panel row, which is the number a player reads in it.
+func _last_number(text: String) -> int:
+	var digits := ""
+	var best := ""
+	for character in text:
+		if "0123456789".contains(character):
+			digits += character
+		else:
+			if digits != "":
+				best = digits
+			digits = ""
+	if digits != "":
+		best = digits
+	return int(best) if best != "" else -1
 
 
 func _process(_delta: float) -> bool:
