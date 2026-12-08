@@ -100,6 +100,12 @@ func parked_heading() -> float:
 ## nothing here moves it, which is what keeps it at the same kerb in the morning.
 ##
 ## The summary comes back for the caller to show, and `ended` says whether there was a day to end.
+##
+## Decision (the plan has no rule for it): the rent is charged whether or not the wallet covers
+## it, so a wallet under the day's rent goes negative. Clamping it at zero would break the one
+## rule the summary has to keep, that earned less spent is the change in the player's money, and
+## a debt or an eviction would be a rule the plan does not have. Arrears handling is deliberately
+## out of scope until PLAN has a rule for it.
 func rest(state: GameState, shift: Shift, lifetime: Lifetime, clock_minutes: float, clock_day: int) -> Dictionary:
 	var wake := Shift.next_wake(clock_minutes, clock_day)
 	if not has_address():
