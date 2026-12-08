@@ -1,6 +1,6 @@
 {
   "_what": "The fleet per line: the stock, the cars a set, the depots the sets stand in, and the routes the timetable runs. sets_in_service is the number the peak headway needs, computed from the cycle and written here so the test can compare the two.",
-  "_source": "Stock, formations, depot yards and the 15 percent spare ratio from docs/METRO.md, which cites the operator and the builders. The sets in service are derived: ceil((2 * run + 2 * turnaround) / peak headway) per route, with the run from data/time/metro_service.json. Line 3 runs two western branches at half the trunk frequency, so it has two routes and the trunk carries both.",
+  "_source": "Stock, formations, depot yards and the 15 percent spare ratio from docs/METRO.md, which cites the operator and the builders. The sets in service are derived: ceil((2 * run + 2 * turnaround) / peak headway) per route, with the run from data/time/metro_service.json. Line 3 runs two western branches at half the trunk frequency, so it has two routes and the trunk carries both. Seats are not modelled: capacity_per_car is the crush load a car of that stock carries, authored for the game so a set has a number to fill, not a figure from a survey.",
   "spare_ratio": 0.15,
   "turnaround_s": 25,
   "scale_m_per_km": 200,
@@ -8,6 +8,7 @@
     "line1": {
       "name": "Line 1",
       "cars": 9,
+      "capacity_per_car": 220,
       "stock": [
         "5000 Series",
         "1000 Series"
@@ -38,6 +39,7 @@
     "line2": {
       "name": "Line 2",
       "cars": 8,
+      "capacity_per_car": 220,
       "stock": [
         "6000 Series"
       ],
@@ -67,6 +69,7 @@
     "line3": {
       "name": "Line 3",
       "cars": 8,
+      "capacity_per_car": 220,
       "stock": [
         "7000 Series"
       ],

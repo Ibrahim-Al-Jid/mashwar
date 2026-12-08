@@ -440,7 +440,14 @@ func _advance(train: Dictionary, delta_s: float) -> void:
 		# The station ahead is read before the set moves: read afterwards, a set that stepped
 		# past a platform would look for the next one and run through without stopping.
 		var next_m := _next_station(route, float(train["d"]), int(train["dir"]))
-		train["d"] = float(train["d"]) + float(train["dir"]) * float(route["speed"]) * delta_s
+		var next_d := float(train["d"]) + float(train["dir"]) * float(route["speed"]) * delta_s
+		# A driver can stop a set short of the platform and wait there; it goes on when the way
+		# opens again. Nothing sets a limit unless a driver is running this set.
+		if train.has("limit_m"):
+			var limit := float(train["limit_m"])
+			if (next_d - limit) * float(train["dir"]) > 0.0:
+				next_d = limit
+		train["d"] = next_d
 		if next_m >= 0.0 and (float(train["d"]) - next_m) * float(train["dir"]) >= 0.0:
 			train["d"] = next_m
 			var at_end := next_m <= 0.001 or next_m >= float(route["length_m"]) - 0.001
@@ -514,6 +521,36 @@ func standing_sets() -> int:
 
 func active_sets() -> int:
 	return trains.size() - standing_sets()
+
+
+## Keep a set where it stands for a while: a driver holds it at a platform while its doors are
+## open. Only a set already standing at a stop can be held, which is the only place doors open.
+func hold(id: String, seconds: float) -> bool:
+	for train in trains:
+		if String(train["id"]) != id:
+			continue
+		if int(train["state"]) != State.DWELLING:
+			return false
+		train["timer"] = maxf(float(train["timer"]), seconds)
+		return true
+	return false
+
+
+## A set will not run past this distance along its route. A driver sets it while the set ahead
+## is too close and clears it when the way opens.
+func set_limit(id: String, at_m: float) -> bool:
+	for train in trains:
+		if String(train["id"]) == id:
+			train["limit_m"] = at_m
+			return true
+	return false
+
+
+func clear_limit(id: String) -> void:
+	for train in trains:
+		if String(train["id"]) == id:
+			train.erase("limit_m")
+			return
 
 
 ## Where every set is, for whoever draws them: route, distance along it, direction, state.
