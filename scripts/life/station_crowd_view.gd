@@ -4,7 +4,9 @@ extends Node3D
 ## nothing else: one draw call each, no collision body, no per person node. The people are
 ## data in StationCrowd; this node is the only thing that turns them into pixels.
 ##
-## Lane A makes one of these per station and calls refresh() after the crowd steps.
+## Lane A makes one of these per station and calls refresh() after the crowd steps. Call it at
+## the crowd's own rate rather than every frame: the people move at walking pace, and a station
+## of forty costs 2 draw calls and a third of a millisecond a refresh.
 
 const BODY_SIZE := Vector3(0.42, 1.30, 0.28)
 const HEAD_SIZE := Vector3(0.20, 0.22, 0.20)
@@ -50,12 +52,15 @@ func refresh() -> void:
 	if crowd == null or _bodies == null or _heads == null:
 		return
 	var shown := 0
-	for agent in crowd.snapshot():
+	# Straight off the crowd's own people, not a snapshot copy: this runs while the frame is
+	# being built, and a dictionary per person per frame is work the phone does not need.
+	for agent in crowd.agents:
 		if shown >= _capacity:
 			break
 		if String(agent.get("station", "")) != station_name:
 			continue
-		var pos := Vector3(float(agent["x"]), 0.0, float(agent["z"]))
+		var flat: Vector2 = agent["pos"]
+		var pos := Vector3(flat.x, 0.0, flat.y)
 		var basis := Basis(Vector3.UP, float(agent.get("yaw", 0.0)))
 		_bodies.multimesh.set_instance_transform(shown, Transform3D(basis, pos + Vector3(0.0, float(_bodies.get_meta("centre_y")), 0.0)))
 		_heads.multimesh.set_instance_transform(shown, Transform3D(basis, pos + Vector3(0.0, float(_heads.get_meta("centre_y")), 0.0)))

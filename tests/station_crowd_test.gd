@@ -43,6 +43,7 @@ func _initialize() -> void:
 		{"name": "Sadat", "line": "line1", "street": Vector2(100, 0), "gate": Vector2(104, 0), "platform": Vector2(110, 0)},
 		{"name": "Shubra Al Khaimah", "line": "line2", "street": Vector2(200, 0), "gate": Vector2(204, 0), "platform": Vector2(210, 0)},
 		{"name": "Attaba", "line": "line3", "street": Vector2(300, 0), "gate": Vector2(304, 0), "platform": Vector2(310, 0)},
+		{"name": "Ain Helwan", "line": "line1", "street": Vector2(400, 0), "gate": Vector2(404, 0), "platform": Vector2(410, 0)},
 	]
 	check(crowd.setup(stations, density, service, tt), "the crowd takes the stations, the curve and the service")
 
@@ -50,6 +51,7 @@ func _initialize() -> void:
 	_check_swell()
 	_check_life()
 	_check_view()
+	_check_city()
 	print("== station crowd test: %d failures" % _failures)
 	if _failures == 0:
 		print("== all green")
@@ -155,6 +157,51 @@ func _check_life() -> void:
 			if bool(agent["through_gate"]):
 				through += 1
 	check(through == on_platform, "everyone waiting on a platform came through the gate line (%d of %d)" % [through, on_platform])
+
+
+## The worst the game can put on screen at once: every station inside the camera's 900 m far
+## plane, all of them at their rush hour peak. The densest station in the network is Attaba,
+## with four neighbours inside 900 m, so five stations is the bound.
+func _check_city() -> void:
+	service.reset(8.0 * 60.0)
+	crowd.reset_life()
+	var at := 8.0 * 60.0
+	var steps := 0
+	while steps < 900:
+		crowd.step(1.0, at)
+		service.step(1.0)
+		at += 1.0 / 60.0
+		steps += 1
+	var views: Array = []
+	var start := Time.get_ticks_usec()
+	for station in crowd.stations:
+		var view := StationCrowdView.new()
+		if not view.setup(crowd, String(station["name"])):
+			check(false, "a view per station")
+			return
+		root.add_child(view)
+		view.refresh()
+		views.append(view)
+	var first_frame_us := Time.get_ticks_usec() - start
+	var draws := 0
+	var triangles := 0
+	var people := 0
+	for view in views:
+		draws += view.draw_calls()
+		triangles += view.triangles()
+		people += view.visible_people()
+	var start_steady := Time.get_ticks_usec()
+	for round_index in 10:
+		for view in views:
+			view.refresh()
+	var steady_us := (Time.get_ticks_usec() - start_steady) / 10
+	check(people == crowd.stations.size() * StationCrowd.CAP, "at the rush hour all %d stations are full: %d people" % [crowd.stations.size(), people])
+	check(draws == 2 * crowd.stations.size(), "and the whole city crowd is %d draw calls" % draws)
+	check(triangles == 24 * people, "at 24 triangles a person, %d triangles" % triangles)
+	check(triangles <= 120000, "well inside the 120k a chunk may draw (%d)" % triangles)
+	print("      %d stations, %d people, %d draw calls, %d triangles; first frame %.2f ms, a steady frame %.2f ms" % [crowd.stations.size(), people, draws, triangles, float(first_frame_us) / 1000.0, float(steady_us) / 1000.0])
+	for view in views:
+		view.queue_free()
 
 
 ## The pixels: two MultiMesh layers at one station, nothing that collides.
