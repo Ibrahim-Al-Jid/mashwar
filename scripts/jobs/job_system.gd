@@ -10,6 +10,7 @@ signal accepted(job: Job)
 signal loaded(job: Job)
 signal delivered(job: Job, quote: Dictionary)
 signal expired(job: Job)
+signal cargo_refused(reason: String)
 
 enum State { NONE, OFFERED, ACCEPTED, LOADED }
 
@@ -22,6 +23,7 @@ const HOLD_SECONDS := 1.5
 var graph: CityGraph
 var state := State.NONE
 var current: Job
+var loaded_cargo: Cargo
 var clock := 0.0
 
 var _rng := RandomNumberGenerator.new()
@@ -29,12 +31,17 @@ var _shops: Array[int] = []
 var _homes: Array[int] = []
 var _cargo: Array = []
 var _next_id := 1
+var vehicle_spec: Dictionary = {}
 
 
 func setup(city: Dictionary, seed_value: int) -> void:
 	graph = city["graph"]
-	_shops = city["shops"]
-	_homes = city["homes"]
+	_shops.clear()
+	for id in city["shops"]:
+		_shops.append(int(id))
+	_homes.clear()
+	for id in city["homes"]:
+		_homes.append(int(id))
 	_rng.seed = seed_value + 7717
 	_cargo = _load_cargo()
 
@@ -51,6 +58,28 @@ func _load_cargo() -> Array:
 		return []
 	var data: Dictionary = parsed
 	return data.get("cargo", [])
+
+
+## The vehicle in the player's hands decides which streets a job can use. Called at boot and
+## again whenever the garage swaps the vehicle.
+func set_vehicle(spec: Dictionary) -> void:
+	vehicle_spec = spec
+	if state == State.OFFERED:
+		# An offer that the new vehicle cannot drive to is replaced rather than left on screen.
+		if current != null and not _fits(current.pickup, current.drop):
+			current = null
+			state = State.NONE
+
+
+func min_street_width() -> float:
+	return float(vehicle_spec.get("min_street_width_m", 0.0))
+
+
+func _fits(pickup: int, drop: int) -> bool:
+	var points := graph.path(pickup, drop)
+	if points.size() < 2:
+		return false
+	return graph.path_min_width(points) >= min_street_width()
 
 
 func tick(delta: float) -> void:
@@ -78,6 +107,8 @@ func offer() -> Job:
 		var distance := graph.path_length(points)
 		if distance < MIN_DISTANCE_M or distance > MAX_DISTANCE_M:
 			continue
+		if graph.path_min_width(points) < min_street_width():
+			continue
 		var job := Job.new()
 		job.id = _next_id
 		_next_id += 1
@@ -97,6 +128,8 @@ func offer() -> Job:
 
 func accept() -> bool:
 	if state != State.OFFERED or current == null:
+		return false
+	if not _fits(current.pickup, current.drop):
 		return false
 	current.accepted_at = clock
 	state = State.ACCEPTED
@@ -127,6 +160,12 @@ func in_drop_range(vehicle_pos: Vector2) -> bool:
 func load_cargo(vehicle_pos: Vector2) -> bool:
 	if state != State.ACCEPTED or not in_pickup_range(vehicle_pos):
 		return false
+	var slots := int(current.cargo.get("slots", 1))
+	var capacity := int(vehicle_spec.get("cargo_slots", 1))
+	if slots > capacity:
+		cargo_refused.emit("%s needs %d slots and this vehicle has %d" % [current.cargo_name(), slots, capacity])
+		return false
+	loaded_cargo = Cargo.from_data(current.cargo)
 	state = State.LOADED
 	loaded.emit(current)
 	return true
@@ -136,7 +175,9 @@ func deliver(vehicle_pos: Vector2, vehicle: Dictionary) -> Dictionary:
 	if state != State.LOADED or not in_drop_range(vehicle_pos):
 		return {}
 	var elapsed := clock - current.accepted_at
-	var quote := Balance.quote(current.base_fee, current.distance_m, vehicle, elapsed, current.time_limit_s)
+	var condition := loaded_cargo.condition if loaded_cargo != null else 1.0
+	var quote := Balance.quote(current.base_fee, current.distance_m, vehicle, elapsed, current.time_limit_s, condition)
+	loaded_cargo = null
 	state = State.NONE
 	var finished := current
 	current = null

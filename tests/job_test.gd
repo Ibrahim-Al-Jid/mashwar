@@ -22,6 +22,7 @@ func _initialize() -> void:
 	var vehicle := VehicleSpec.load_one("tuk_tuk")
 	var jobs := JobSystem.new()
 	jobs.setup(city, SEED)
+	jobs.set_vehicle(VehicleSpec.load_one("tuk_tuk"))
 
 	var job := jobs.offer()
 	check(job != null, "a job is offered at the start")
@@ -55,6 +56,7 @@ func _initialize() -> void:
 	# The clock: a job left too long expires and a new one can be offered.
 	var late := JobSystem.new()
 	late.setup(city, SEED)
+	late.set_vehicle(VehicleSpec.load_one("tuk_tuk"))
 	var slow_job := late.offer()
 	late.accept()
 	late.tick(slow_job.time_limit_s * 1.7)

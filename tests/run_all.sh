@@ -13,6 +13,12 @@ echo "== camera test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/camera_test.gd
 echo "== save test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/save_test.gd
+echo "== damage test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/damage_test.gd
+echo "== turn test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/turn_test.gd
+echo "== alley test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/alley_test.gd
 echo "== vehicle spec test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_spec_test.gd
 echo "== drive test"

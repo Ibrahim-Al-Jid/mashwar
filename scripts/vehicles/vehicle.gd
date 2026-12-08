@@ -12,6 +12,13 @@ var throttle := 0.0
 var steer := 0.0
 var braking := false
 var speed := 0.0  # metres per second, signed: negative is reverse
+var body_health := 1.0  # 1.0 is straight off the lot, 0.0 is scrap
+var fuel_l := 0.0
+var fuel_capacity_l := 0.0
+var load_fraction := 0.0  # 0 empty, 1 full, from the cargo in the back
+
+## Height every vehicle sits at: the city is one flat plane.
+const ROAD_Y := 0.05
 
 var _top_speed := 0.0
 var _acceleration := 0.0
@@ -28,6 +35,8 @@ func setup(spec_data: Dictionary) -> void:
 	_braking = float(spec.get("braking_mps2", 7.0))
 	_turn_rate = float(spec.get("turn_rate_rad_s", 2.0))
 	_reverse = float(spec.get("reverse_kmh", 18.0)) / 3.6
+	fuel_capacity_l = float(spec.get("fuel_capacity_l", 12.0))
+	fuel_l = fuel_capacity_l
 	_build_body()
 
 
@@ -73,8 +82,11 @@ func speed_kmh() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	# The plan states the load penalty as extra braking distance, not as a rate, so the rate
+	# is divided by it: a full microbus takes 15 percent more metres to stop.
+	var brake_rate := _braking / (1.0 + float(spec.get("load_brake_distance_penalty", 0.05)) * load_fraction)
 	if braking:
-		speed = move_toward(speed, 0.0, _braking * delta)
+		speed = move_toward(speed, 0.0, brake_rate * delta)
 	elif throttle > 0.01:
 		speed = minf(speed + _acceleration * throttle * delta, _top_speed)
 	elif throttle < -0.01:
@@ -91,6 +103,12 @@ func _physics_process(delta: float) -> void:
 
 	velocity = -global_transform.basis.z * speed
 	move_and_slide()
+	# The city is flat, so height is not a gameplay variable. A vehicle shoved inside a
+	# building collider could be pushed down through the road, where the whole world sits
+	# above the camera and nothing brings it back. Pin it to the road instead.
+	if absf(position.y - ROAD_Y) > 0.001:
+		position.y = ROAD_Y
+	_burn_fuel(delta)
 	_apply_feel(delta)
 
 	for i in get_slide_collision_count():
@@ -103,6 +121,33 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.25
 			if impact > 4.0:
 				collided.emit(impact)
+
+
+## Fuel burns per kilometre driven, and a dry tank means no power.
+func _burn_fuel(delta: float) -> void:
+	if fuel_l <= 0.0:
+		fuel_l = 0.0
+		throttle = 0.0
+		return
+	var km := absf(speed) * delta / 1000.0
+	fuel_l = maxf(fuel_l - float(spec.get("fuel_per_100km", 5.5)) / 100.0 * km, 0.0)
+
+
+func is_empty() -> bool:
+	return fuel_l <= 0.001
+
+
+func refuel() -> void:
+	fuel_l = fuel_capacity_l
+
+
+## A hard hit bends the body. Strength is what decides how much: the microbus shrugs off
+## what would fold a motorcycle.
+func take_impact(impact_speed: float) -> float:
+	var strength := float(spec.get("body_strength", 80.0))
+	var loss: float = impact_speed * 0.008 * (120.0 / maxf(strength, 1.0))
+	body_health = clampf(body_health - loss, 0.0, 1.0)
+	return loss
 
 
 ## Subclasses add the character of their vehicle here: lean, roll, pitch.

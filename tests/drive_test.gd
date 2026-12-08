@@ -11,6 +11,7 @@ var _start := Vector3.ZERO
 var _measured_speed := -1.0
 var _measured_heading := 0.0
 var _min_height := 999.0
+var _drive_min_height := 999.0
 var _steer_from := 0.0
 var _failures := 0
 var _phase := "accelerate"
@@ -60,6 +61,15 @@ func _process(delta: float) -> bool:
 	elif _phase == "brake":
 		vehicle.set_input(0.0, 0.0, true)
 		if _time >= ACCEL_WINDOW + 4.0:
+			# Shoved under the road the way a bad collision recovery can, the vehicle has to
+			# come back up: the city is flat and height is not a gameplay variable.
+			_drive_min_height = _min_height
+			vehicle.position.y = -2.0
+			_phase = "sink"
+	elif _phase == "sink":
+		if _time >= ACCEL_WINDOW + 4.4:
+			check(absf(vehicle.global_position.y - Vehicle.ROAD_Y) < 0.01,
+				"a vehicle pushed under the road comes back to road height (y %.2f)" % vehicle.global_position.y)
 			_report()
 			return true
 	return false
@@ -74,7 +84,7 @@ func _report() -> void:
 	check(_measured_speed <= float(spec.get("top_speed_kmh", 55.0)) + 0.5,
 		"speed stays under the %.0f km/h top speed (%.0f)" % [float(spec.get("top_speed_kmh", 55.0)), _measured_speed])
 	check(distance > 20.0, "the vehicle actually travelled (%.1f m)" % distance)
-	check(_min_height > -0.5, "it never fell through the ground (lowest y %.2f)" % _min_height)
+	check(_drive_min_height > -0.5, "it never fell through the ground (lowest y %.2f)" % _drive_min_height)
 	check(_measured_heading > 0.4, "steering turns the vehicle (%.2f rad in 1.5 s)" % _measured_heading)
 	check(vehicle.speed_kmh() < 3.0, "braking stops it (%.1f km/h after 2.5 s of brake)" % vehicle.speed_kmh())
 	print("== drive test: %d failures" % _failures)

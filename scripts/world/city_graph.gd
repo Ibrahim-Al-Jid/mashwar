@@ -109,6 +109,26 @@ func path_length(points: PackedInt64Array) -> float:
 	return total
 
 
+## The narrowest road on a path: what a vehicle has to fit through to drive it. Footpaths
+## are the last few metres to a shop door and are not driven, so they do not count.
+func path_min_width(points: PackedInt64Array) -> float:
+	if points.size() < 2:
+		return 0.0
+	var narrowest := INF
+	var roads := 0
+	for i in range(1, points.size()):
+		var edge := edge_between(int(points[i - 1]), int(points[i]))
+		if edge.is_empty():
+			return 0.0
+		if int(edge["kind"]) != EdgeKind.ROAD:
+			continue
+		roads += 1
+		narrowest = minf(narrowest, float(edge["width"]))
+	if roads == 0:
+		return 0.0
+	return narrowest
+
+
 func nodes_of_kind(kind: int) -> Array[int]:
 	var out: Array[int] = []
 	for node in nodes:
