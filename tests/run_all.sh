@@ -75,6 +75,8 @@ echo "== journey planner test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/journey_planner_test.gd
 echo "== stats test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/stats_test.gd
+echo "== home test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/home_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"

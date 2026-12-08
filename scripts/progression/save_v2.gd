@@ -22,6 +22,7 @@ const KEY_TICKET := "ticket"
 const KEY_SHIFT := "shift"
 const KEY_REPUTATION := "reputation"
 const KEY_LIFETIME := "lifetime"
+const KEY_HOME := "home"
 ## Version 1's clock section. Only the migration reads it, to start the day where the player
 ## left off; the running game keeps its own clock.
 const KEY_DAY_CLOCK := "day_clock"
@@ -36,13 +37,14 @@ const DEFAULT_START_MINUTES := 420.0
 ## or a test, does not have to invent one. The section is written either way, so a save always has
 ## the same shape and a reader never has to guess whether a missing section means zero.
 static func payload(base: Dictionary, ticket: MetroTicket, shift: Shift, reputation: Reputation,
-		lifetime: Lifetime = null) -> Dictionary:
+		lifetime: Lifetime = null, home: Home = null) -> Dictionary:
 	var out := base.duplicate(true)
 	out["version"] = VERSION
 	out[KEY_TICKET] = ticket.to_dict()
 	out[KEY_SHIFT] = shift.to_dict()
 	out[KEY_REPUTATION] = reputation.to_dict()
 	out[KEY_LIFETIME] = (lifetime if lifetime != null else Lifetime.new()).to_dict()
+	out[KEY_HOME] = (home if home != null else Home.new()).to_dict()
 	return out
 
 
@@ -63,6 +65,7 @@ static func read(data: Dictionary) -> Dictionary:
 	out[KEY_REPUTATION] = _reputation_from(data.get(KEY_REPUTATION, {}), state)
 	out[KEY_SHIFT] = _shift_from(data)
 	out[KEY_LIFETIME] = _lifetime_from(data.get(KEY_LIFETIME, {}))
+	out[KEY_HOME] = _home_from(data.get(KEY_HOME, {}))
 	return out
 
 
@@ -104,6 +107,16 @@ static func _lifetime_from(value: Variant) -> Lifetime:
 	if typeof(value) == TYPE_DICTIONARY and not (value as Dictionary).is_empty():
 		life.from_dict(value)
 	return life
+
+
+## A save from before the home was kept has no address in it. The home is not invented from the
+## wallet or from the district the player happens to be standing in: a version 1 save never paid
+## rent for an address, so it loads with none and the game gives him one when it starts.
+static func _home_from(value: Variant) -> Home:
+	var home := Home.new()
+	if typeof(value) == TYPE_DICTIONARY and not (value as Dictionary).is_empty():
+		home.from_dict(value)
+	return home
 
 
 ## A save from before the day was kept starts its ledger at the hour the player resumes, so the
