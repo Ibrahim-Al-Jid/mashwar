@@ -392,3 +392,16 @@ Cost: the balance pass is a data edit plus a test run, and the band goes red whe
 the job limits move away from it. The measured hour sits at 938 because the job system's time
 limits are tight enough that no delivery earns the plan's time bonus; if 5.1 widens them the hour
 rises by up to a quarter and the band has to be re-derived with it.
+
+## D-032 A day joins the lifetime totals when it is summarised at the roll
+
+The lifetime ledger is the sum of finished days, so it folds a day's own summary and nothing else.
+The summary is the roll of midnight: `Shift.day_end_summary()` reads the ledger the shift already
+kept, and `Lifetime.fold()` adds its lines.
+
+Money is a different matter from the totals. A wallet is the player's the moment he earns it, so
+quitting mid-shift loses nothing he was paid. What a quit mid-shift does lose is the day's place
+in the lifetime figures, because a day that was never summarised was never finished. The stats
+screen reads the lifetime ledger for distance and for every total, so it can never show a day the
+player did not finish, and `GameState` carries no distance of its own to disagree with it.
+
