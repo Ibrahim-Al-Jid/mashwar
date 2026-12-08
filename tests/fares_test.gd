@@ -1,0 +1,169 @@
+extends SceneTree
+## The banded metro fare, the ride time built from the published timetable, and the two-leg
+## comparison the phase 5 gate asks for: a job that uses the metro pays with the fare taken
+## off, and still beats driving it.
+##   godot --headless --path . --script res://tests/fares_test.gd
+
+const GEO_PATH := "res://data/metro/stations-geo.json"
+const SERVICE_PATH := "res://data/time/metro_service.json"
+
+var _checks := 0
+var _failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	_checks += 1
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	print("== fares test")
+	test_bands()
+	test_interchanges()
+	test_ride_time()
+	test_journey()
+	test_two_leg()
+	test_short_job_stays_on_the_road()
+	print("== fares test: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func test_bands() -> void:
+	check(MetroFares.fare(0) == 0.0, "no ride costs nothing")
+	check(MetroFares.fare(1) == 5.0, "one stop is the first band (%.0f)" % MetroFares.fare(1))
+	check(MetroFares.fare(4) == 5.0, "four stops is still the first band (%.0f)" % MetroFares.fare(4))
+	check(MetroFares.fare(5) == 7.0, "the fifth stop steps up to 7 (%.0f)" % MetroFares.fare(5))
+	check(MetroFares.fare(9) == 7.0, "nine stops is still the second band (%.0f)" % MetroFares.fare(9))
+	check(MetroFares.fare(10) == 9.0, "the tenth stop steps up to 9 (%.0f)" % MetroFares.fare(10))
+	check(MetroFares.fare(16) == 9.0, "sixteen stops is still the third band (%.0f)" % MetroFares.fare(16))
+	check(MetroFares.fare(17) == 12.0, "the seventeenth stop steps up to 12 (%.0f)" % MetroFares.fare(17))
+	check(MetroFares.fare(34) == 12.0, "the far end of a line is still the last band (%.0f)" % MetroFares.fare(34))
+	var last := 0.0
+	var monotonic := true
+	for jumps in range(1, 40):
+		var price := MetroFares.fare(jumps)
+		if price < last:
+			monotonic = false
+		last = price
+	check(monotonic, "a longer ride never costs less than a shorter one")
+
+
+func test_interchanges() -> void:
+	check(absf(MetroFares.fare(6, 1) - 9.0) < 0.005, "a change of line adds the platform walk to the fare (%.0f)" % MetroFares.fare(6, 1))
+	check(absf(MetroFares.fare(6, 2) - 11.0) < 0.005, "two changes add it twice (%.0f)" % MetroFares.fare(6, 2))
+	check(MetroFares.fare(0, 3) == 0.0, "a journey with no ride is not charged a surcharge")
+
+
+## The ride time comes from the line's own published figures: Line 1 runs end to end in 66
+## minutes over 35 stations, and every stop takes 25 seconds.
+func test_ride_time() -> void:
+	var one_hop := MetroFares.ride_game_minutes(1, 66.0, 35, 25.0)
+	var expected := 66.0 / 34.0 + 25.0 / 60.0
+	check(absf(one_hop - expected) < 0.001, "one stop on Line 1 is the run over its gaps plus the dwell (%.2f game minutes)" % one_hop)
+	var ten := MetroFares.ride_game_minutes(10, 66.0, 35, 25.0)
+	check(absf(ten - expected * 10.0) < 0.001, "ten stops is ten of those (%.2f game minutes)" % ten)
+	check(MetroFares.ride_game_minutes(0, 66.0, 35, 25.0) == 0.0, "no hops is no time")
+	check(absf(MetroFares.wait_game_minutes(3.5) - 1.75) < 0.001, "the average wait is half the Line 1 peak headway (%.2f game minutes)" % MetroFares.wait_game_minutes(3.5))
+	check(absf(MetroFares.access_game_minutes(0) - 3.0) < 0.001, "walking in and out is a minute and a half each end (%.1f game minutes)" % MetroFares.access_game_minutes(0))
+	check(absf(MetroFares.access_game_minutes(1) - 4.0) < 0.001, "an interchange adds the platform walk (%.1f game minutes)" % MetroFares.access_game_minutes(1))
+	# One game minute is two and a half real seconds (D-024), so a ride is measured on the same
+	# clock the job's limit is measured on.
+	check(absf(MetroFares.game_minutes_to_real_seconds(1.0) - 2.5) < 0.001, "a game minute is two and a half real seconds (%.2f)" % MetroFares.game_minutes_to_real_seconds(1.0))
+
+
+func test_journey() -> void:
+	var ride := MetroFares.journey(10, 0, 10, 3.5, 66.0, 35, 25.0)
+	check(absf(float(ride["fare"]) - 9.0) < 0.005, "ten stops costs the third band (%.0f)" % float(ride["fare"]))
+	check(absf(float(ride["parking"]) - 3.0) < 0.005, "parking at the station is charged too (%.0f)" % float(ride["parking"]))
+	var total := float(ride["ride_game_min"]) + float(ride["wait_game_min"]) + float(ride["walk_game_min"])
+	check(absf(float(ride["total_game_min"]) - total) < 0.001, "the journey is the ride, the wait and the walking (%.2f game minutes)" % float(ride["total_game_min"]))
+	check(absf(float(ride["total_real_s"]) - total * 2.5) < 0.01, "and that is the real seconds it costs the player (%.1f s)" % float(ride["total_real_s"]))
+
+
+## The gate, on the real network: a delivery from Ain Shams to Al-Shohadaa, ten stops down
+## Line 1, 11.035 real kilometres, which is 2.2 km of world.
+func test_two_leg() -> void:
+	var tuk := VehicleSpec.load_one("tuk_tuk")
+	var geo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GEO_PATH))
+	var service: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SERVICE_PATH))
+	var line1: Dictionary = (service.get("lines", {}) as Dictionary).get("line1", {})
+	var stations: Array = ((geo.get("lines", {}) as Dictionary).get("line1", {}) as Dictionary).get("stations", [])
+	var from := _station(stations, "Ain Shams")
+	var to := _station(stations, "Al-Shohadaa")
+	check(not from.is_empty() and not to.is_empty(), "both ends of the ride are on Line 1")
+	var hops := int(to["index"]) - int(from["index"])
+	var real_km := float(to["km_from_start"]) - float(from["km_from_start"])
+	var world_m := real_km * 1000.0 * WorldLayout.SCALE
+	check(hops == 10, "Ain Shams to Al-Shohadaa is ten stops (%d)" % hops)
+	check(absf(world_m - 2207.0) < 5.0, "which is %.0f m of world at one game metre per five real metres" % world_m)
+
+	var job := {
+		"base_fee": Payout.cargo_fee("gas_cylinder"),
+		"distance_m": world_m,
+		# The same rule scripts/jobs/job_system.gd writes: distance at 6 m/s plus forty
+		# seconds of slack, kept inside 90 to 300 seconds.
+		"time_limit_s": clampf(world_m / 6.0 + 40.0, 90.0, 300.0),
+	}
+	var drive := {"distance_m": world_m * float(MetroFares.metro().get("road_distance_factor", 1.25)), "pace_mps": 6.0}
+	var leg := {
+		"drive_to_station_m": 300.0,
+		"drive_from_station_m": 250.0,
+		"jumps": hops,
+		"interchanges": 0,
+		"hops": hops,
+		"headway_min": float(line1.get("peak_headway_min", 3.5)),
+		"run_min": float(line1.get("run_min", 66.0)),
+		"station_count": int((geo.get("lines", {}) as Dictionary).get("line1", {}).get("stations", []).size()),
+		"dwell_s": float(line1.get("dwell_s", 25.0)),
+	}
+	var cmp := MetroFares.compare_two_leg(job, tuk, drive, leg)
+	var by_metro: Dictionary = cmp["metro"]
+	var by_road: Dictionary = cmp["drive"]
+	print("      two legs, %.0f m: metro %.0f s and %.2f EGP net (fare %.0f), road %.0f s and %.2f EGP net" % [
+		world_m, float(by_metro["elapsed_s"]), float(by_metro["net"]), float(cmp["fare"]),
+		float(by_road["elapsed_s"]), float(by_road["net"])])
+	print("      per hour: metro %.0f, road %.0f" % [float(by_metro["net_per_hour"]), float(by_road["net_per_hour"])])
+
+	check(float(by_metro["net"]) > 0.0, "the two-leg job still pays after the fare (%.2f EGP)" % float(by_metro["net"]))
+	check(float(by_metro["elapsed_s"]) < float(by_road["elapsed_s"]), "the metro is faster than driving it (%.0f s against %.0f s)" % [float(by_metro["elapsed_s"]), float(by_road["elapsed_s"])])
+	check(float(by_metro["net_per_hour"]) > float(by_road["net_per_hour"]), "and pays better per hour (%.0f against %.0f)" % [float(by_metro["net_per_hour"]), float(by_road["net_per_hour"])])
+	check(bool(by_metro["on_time"]), "a clean metro run is inside the limit")
+	check(not bool(by_road["on_time"]), "driving the same job is not: the road does not fit the clock")
+
+	# The fare has to come out of the payout, not sit beside it.
+	var quote: Dictionary = by_metro["quote"]
+	var expected := float(quote["gross"]) + float(quote["bonus"]) - float(quote["damage"]) - float(quote["fuel"]) \
+		- float(cmp["fare"]) - float(cmp["parking"])
+	check(absf(float(quote["net"]) - expected) < 0.01, "the fare and the parking are deducted from the net (%.2f against %.2f)" % [float(quote["net"]), expected])
+	check(absf(float(quote["fare"]) - (float(cmp["fare"]) + float(cmp["parking"]))) < 0.01, "the quote carries the fare it was charged (%.2f)" % float(quote["fare"]))
+	check(float(quote["fuel"]) < float(by_road["fuel"]), "and the vehicle burns fuel on the legs it drives, not on the ride (%.2f against %.2f)" % [float(quote["fuel"]), float(by_road["fuel"])])
+
+
+## The other half of the rule: a short job is not worth a fare. If the metro beat driving on
+## every job the comparison would not be a decision.
+func test_short_job_stays_on_the_road() -> void:
+	var tuk := VehicleSpec.load_one("tuk_tuk")
+	var job := {"base_fee": 45.0, "distance_m": 600.0, "time_limit_s": clampf(600.0 / 6.0 + 40.0, 90.0, 300.0)}
+	var drive := {"distance_m": 600.0, "pace_mps": 6.0}
+	var leg := {
+		"drive_to_station_m": 300.0, "drive_from_station_m": 250.0,
+		"jumps": 2, "interchanges": 0, "hops": 2,
+		"headway_min": 3.5, "run_min": 66.0, "station_count": 35, "dwell_s": 25.0,
+	}
+	var cmp := MetroFares.compare_two_leg(job, tuk, drive, leg)
+	check(float(cmp["metro"]["net"]) < float(cmp["drive"]["net"]), "a short job pays better driven than ridden (%.2f against %.2f)" % [float(cmp["metro"]["net"]), float(cmp["drive"]["net"])])
+	check(float(cmp["metro"]["net_per_hour"]) < float(cmp["drive"]["net_per_hour"]), "and better per hour too (%.0f against %.0f)" % [float(cmp["metro"]["net_per_hour"]), float(cmp["drive"]["net_per_hour"])])
+
+
+func _station(stations: Array, name: String) -> Dictionary:
+	for index in stations.size():
+		var row: Dictionary = stations[index]
+		if String(row.get("name", "")) == name:
+			var copy := row.duplicate()
+			copy["index"] = index + 1
+			return copy
+	return {}
