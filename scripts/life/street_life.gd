@@ -87,11 +87,23 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 	var width := maxf(length * 0.42, 0.9)
 	var parts: Array = []
 	match id:
-		"motorcycle", "bicycle":
-			# Two wheels and a rider, not a car: narrow, low, with the rider standing over it.
+		"bicycle":
+			# Two wheels with a low frame between them and a rider over it: the gaps under the
+			# frame are what says bicycle rather than a small box.
 			parts = [
-				{"size": Vector3(width * 0.42, 0.45, length * 0.82), "centre": Vector3(0.0, 0.35, 0.0)},
-				{"size": Vector3(width * 0.5, 0.85, length * 0.26), "centre": Vector3(0.0, 1.0, length * 0.06)},
+				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, -length * 0.34)},
+				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, length * 0.34)},
+				{"size": Vector3(0.12, 0.14, length * 0.7), "centre": Vector3(0.0, 0.72, 0.0)},
+				{"size": Vector3(0.34, 0.62, 0.26), "centre": Vector3(0.0, 1.12, 0.0)},
+			]
+		"motorcycle":
+			# The same shape with weight on it: wider wheels, a tank between them and the rider
+			# sitting up over the middle.
+			parts = [
+				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, -length * 0.33)},
+				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, length * 0.33)},
+				{"size": Vector3(0.3, 0.34, length * 0.62), "centre": Vector3(0.0, 0.62, 0.0)},
+				{"size": Vector3(0.42, 0.78, 0.3), "centre": Vector3(0.0, 1.12, -0.02)},
 			]
 		"tuk_tuk":
 			# A narrow nose and a tall canopy behind it, which is the shape on every Cairo street.
