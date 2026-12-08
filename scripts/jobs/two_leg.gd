@@ -28,6 +28,12 @@ const FARES_PATH := "res://scripts/economy/fares.gd"
 const ROAD_FACTOR := 1.35
 ## A ride of one or two stations is not worth the walk down to the platform.
 const MIN_HOPS := 2
+## A ride is only offered when the drive it replaces is at least this long. Two hops and a 10 EGP
+## ticket against a 1.4 km drive is not a choice worth putting in front of the player, and it is
+## the shape that could be farmed: short enough that the ticket is small next to the driving it
+## saves, so the ride out-earns the road. Measured before the rule, that was the one case in eight
+## that did (102.72 net ridden against 96.01 driven).
+const MIN_REPLACED_DRIVE_M := 3000.0
 ## How many destinations one offer will try before giving up on the metro.
 const CANDIDATES_PER_OFFER := 6
 
@@ -179,6 +185,9 @@ func _build(job: Job, candidate: Dictionary, to_station: float, at_minutes: floa
 		return {}
 	var ride_m := world_m
 	var whole_way_m := to_station + road_factor() * world_m
+	# The drive the ride replaces has to be long enough to be worth the choice.
+	if whole_way_m < MIN_REPLACED_DRIVE_M:
+		return {}
 	var metro_leg := {
 		"drive_to_station_m": to_station,
 		"drive_from_station_m": 0.0,

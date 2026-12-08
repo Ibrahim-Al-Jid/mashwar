@@ -97,8 +97,16 @@ func _initialize() -> void:
 	if planner_built and planner.available():
 		check(planner.plan(probe, 180.0, VehicleSpec.load_one("tuk_tuk"), rng).is_empty(),
 			"no two-leg route is planned while the metro is shut")
-		check(not planner.plan(probe, 720.0, VehicleSpec.load_one("tuk_tuk"), rng).is_empty(),
-			"a two-leg route is planned for the same job at noon")
+		# The planner draws its destinations from a random offset, and a short ride is refused by
+		# the rule that a ride has to replace at least 3 km of driving, so it is given a few
+		# draws to land on one that qualifies.
+		var planned := false
+		for attempt in 12:
+			rng.seed = SEED + attempt
+			if not planner.plan(probe, 720.0, VehicleSpec.load_one("tuk_tuk"), rng).is_empty():
+				planned = true
+				break
+		check(planned, "a two-leg route is planned for the same job at noon")
 	else:
 		print("skip  the shut-metro rule is not checked here: no fare module in this tree")
 	night_life.free()
@@ -174,6 +182,13 @@ func _sweep_job(job: Job, jobs: JobSystem, city: Dictionary, life: CityLife, dis
 	check(float(job.metro.get("to_station_m", 0.0)) > 0.0, "%s: the drive to the station is real (%.0f m)" % [where, float(job.metro.get("to_station_m", 0.0))])
 	check(is_equal_approx(job.distance_m, float(job.metro.get("to_station_m", 0.0)) + float(job.metro.get("ride_m", 0.0))),
 		"%s: the paid distance is the drive to the station plus the ride" % where)
+	check(float(job.metro.get("whole_way_m", 0.0)) >= TwoLeg.MIN_REPLACED_DRIVE_M - 0.001,
+		"%s: the ride replaces at least %.0f m of driving (%.0f m)" % [where, TwoLeg.MIN_REPLACED_DRIVE_M, float(job.metro.get("whole_way_m", 0.0))])
+	# The money follows the wheel: a ride may be worth more per hour, but it must not out-earn the
+	# drive it replaces in absolute money, or it stops being a choice and starts being a farm.
+	check(float(job.metro.get("metro_net", 0.0)) <= float(job.metro.get("drive_net", 0.0)) + 0.005,
+		"%s: the ride does not out-earn the drive it replaces (%.2f ridden against %.2f driven)" % [
+			where, float(job.metro.get("metro_net", 0.0)), float(job.metro.get("drive_net", 0.0))])
 	# PLAN 3: the metro is offered only when the two legs beat driving the whole way.
 	check(float(job.metro.get("metro_net_per_hour", 0.0)) > float(job.metro.get("drive_net_per_hour", 0.0)),
 		"%s: the two legs beat driving the whole way (%.0f against %.0f an hour)" % [
