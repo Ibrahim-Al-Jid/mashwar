@@ -40,6 +40,7 @@ var _upgrade_box: VBoxContainer
 var _title: Label
 var _status_label: Label
 var _money_label: Label
+var _footer: Label
 
 
 ## Put the garage on screen under `parent` and hand it back. Nothing is wired into the game: the
@@ -189,6 +190,25 @@ func _upgrade_order() -> Array:
 	return out
 
 
+## The cheapest next level he can pay for, in one line, on the card of the vehicle he picked: it
+## is what ties the two columns together without repeating the whole right-hand list.
+func _next_hint() -> String:
+	var best_id := ""
+	var best_price := -1.0
+	for upgrade_id in _upgrade_order():
+		var id := String(upgrade_id)
+		var price := levels.next_price(_selected, id)
+		if price < 0.0 or not levels.can_afford(state, _selected, id):
+			continue
+		if best_price < 0.0 or price < best_price:
+			best_price = price
+			best_id = id
+	if best_id.is_empty():
+		return "nothing he can pay for next"
+	var row := rows().get(best_id, {}) as Dictionary
+	return "next: %s, %s, %.0f EGP" % [String(row.get("name", best_id)), String(row.get("change", "")), best_price]
+
+
 func _spec(vehicle_id: String) -> Dictionary:
 	return levels.spec_for(VehicleSpec.load_one(vehicle_id))
 
@@ -223,6 +243,18 @@ func _build() -> void:
 	_money_label.add_theme_font_size_override("font_size", 20)
 	_money_label.add_theme_color_override("font_color", ACCENT)
 	head.add_child(_money_label)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(110, 40)
+	close.add_theme_font_size_override("font_size", 16)
+	close.add_theme_stylebox_override("normal", _panel_style(PANEL, Color(0, 0, 0, 0)))
+	close.add_theme_stylebox_override("hover", _panel_style(PANEL_SELECTED, ACCENT))
+	close.add_theme_stylebox_override("pressed", _panel_style(PANEL_SELECTED, ACCENT))
+	close.pressed.connect(func() -> void: close())
+	head.add_child(close)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -231,24 +263,19 @@ func _build() -> void:
 	_vehicle_box.custom_minimum_size = Vector2(280, 0)
 	_vehicle_box.add_theme_constant_override("separation", 10)
 	body.add_child(_vehicle_box)
+	_footer = Label.new()
+	_footer.add_theme_font_size_override("font_size", 14)
+	_footer.add_theme_color_override("font_color", MUTED)
+	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_vehicle_box.add_child(_footer)
 	_upgrade_box = VBoxContainer.new()
 	_upgrade_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_upgrade_box.add_theme_constant_override("separation", 10)
 	body.add_child(_upgrade_box)
-	var footer := Label.new()
-	footer.name = "Footer"
-	footer.add_theme_font_size_override("font_size", 14)
-	footer.add_theme_color_override("font_color", MUTED)
-	column.add_child(footer)
 	_status_label = Label.new()
 	_status_label.add_theme_font_size_override("font_size", 16)
 	_status_label.add_theme_color_override("font_color", BAD)
 	column.add_child(_status_label)
-	var close := Button.new()
-	close.text = "Close"
-	close.custom_minimum_size = Vector2(120, 40)
-	close.pressed.connect(func() -> void: close())
-	column.add_child(close)
 
 
 func _refresh() -> void:
@@ -257,19 +284,21 @@ func _refresh() -> void:
 	_cards.clear()
 	_rows.clear()
 	for child in _vehicle_box.get_children():
+		if child == _footer:
+			continue
 		child.queue_free()
 	for child in _upgrade_box.get_children():
 		child.queue_free()
 	_title.text = "Garage"
 	_money_label.text = "%.2f EGP" % (state.money if state != null else 0.0)
-	var footer := find_child("Footer", true, false) as Label
-	if footer != null:
-		footer.text = "spent on upgrades: %.2f EGP" % levels.spent
+	if _footer != null:
+		_footer.text = "spent on upgrades: %.2f EGP" % levels.spent
 	_status_label.text = _status
 	_status_label.add_theme_color_override("font_color", GOOD if _status.is_empty() else BAD)
 	for card in cards():
 		var id := String(card["id"])
 		var panel := PanelContainer.new()
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		panel.add_theme_stylebox_override("panel", _panel_style(PANEL_SELECTED if bool(card["selected"]) else PANEL, ACCENT if bool(card["selected"]) else Color(0, 0, 0, 0)))
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 4)
@@ -287,8 +316,17 @@ func _refresh() -> void:
 		stats.add_theme_font_size_override("font_size", 14)
 		stats.add_theme_color_override("font_color", MUTED)
 		box.add_child(stats)
+		if bool(card["selected"]):
+			var hint := Label.new()
+			hint.text = _next_hint()
+			hint.add_theme_font_size_override("font_size", 13)
+			hint.add_theme_color_override("font_color", ACCENT)
+			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(hint)
 		_vehicle_box.add_child(panel)
 		_cards[id] = card
+	if _footer != null:
+		_vehicle_box.move_child(_footer, -1)
 	var listing := rows()
 	for upgrade_id in listing.keys():
 		var row: Dictionary = listing[upgrade_id]
@@ -298,12 +336,13 @@ func _refresh() -> void:
 
 func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	var panel := PanelContainer.new()
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", _panel_style(PANEL, Color(0, 0, 0, 0)))
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 16)
 	panel.add_child(line)
 	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.custom_minimum_size = Vector2(240, 0)
 	line.add_child(left)
 	var name_label := Label.new()
 	name_label.text = String(row["name"])
@@ -336,6 +375,7 @@ func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	buy.text = "Bought" if top else "Buy"
 	buy.disabled = top
 	buy.custom_minimum_size = Vector2(110, 40)
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var drawn := level + 1
 	buy.pressed.connect(func() -> void: press(upgrade_id, drawn))
 	line.add_child(buy)
