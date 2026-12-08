@@ -99,6 +99,13 @@ func offer() -> Job:
 	if _shops.is_empty() or _homes.is_empty() or _cargo.is_empty():
 		return null
 	for attempt in 40:
+		# The cargo decides whether the job is possible at all: a motorcycle has one slot
+		# and cannot take a two-slot load, so it must never be offered one. Filtering here
+		# keeps every offer acceptable, instead of refusing it at the accept step and
+		# leaving the player with an offer that will not go away.
+		var cargo: Dictionary = _cargo[_rng.randi() % _cargo.size()]
+		if int(cargo.get("slots", 1)) > int(vehicle_spec.get("cargo_slots", 1)):
+			continue
 		var shop: int = _shops[_rng.randi() % _shops.size()]
 		var home: int = _homes[_rng.randi() % _homes.size()]
 		var points := graph.path(shop, home)
@@ -112,7 +119,7 @@ func offer() -> Job:
 		var job := Job.new()
 		job.id = _next_id
 		_next_id += 1
-		job.cargo = _cargo[_rng.randi() % _cargo.size()]
+		job.cargo = cargo
 		job.pickup = shop
 		job.drop = home
 		job.distance_m = distance

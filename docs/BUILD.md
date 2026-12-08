@@ -164,3 +164,32 @@ What changed: the save is verified before it replaces a good one; the chase came
 short of walls; a second job can no longer replace the one in hand; the job clock freezing
 in the background is now a decision rather than an accident; two fingers on one button no
 longer cancel each other; money is grouped in the HUD.
+
+## v0.2.0 — phase 2, three vehicles and cargo
+
+Same build and signing flow, versionCode 3 so it installs over v0.1.1.
+
+| | |
+| --- | --- |
+| Version | 0.2.0 (versionCode 3) |
+| Permissions declared | 0 |
+| ABI | arm64-v8a |
+| Size | 26,492,631 bytes |
+| SHA-256 | `7b03bbe8ff9331d41637a297624b08345e84ed77961a8b9542a780c3ab64afef` |
+
+What changed for a player: three vehicles to choose from at the garage (G), each with its
+own speed, tank, cargo space and appetite for a narrow street; a fuel tank that drains as
+you drive, refilled by holding E at a petrol station; cargo with weight and condition, so a
+full load lengthens braking and a crash can bruise fragile goods; body damage that bends
+the vehicle and shows a repair quote once it is hurt; and a status line with fuel, body and
+cargo condition.
+
+Fixed since v0.1.1: a job could be offered that the vehicle had no room for (a motorcycle
+offered a two-slot load), which left an offer that would not go away; and a vehicle could
+be pushed under the road, where the whole world sat above the camera, with the bad height
+saved so every later launch started underground.
+
+Gate evidence: one job driven end to end in all three vehicles; 0 to 40 km/h and braking
+within the spec table's tolerance for each; the microbus refuses routes narrower than its
+body; the same crash costs three different amounts. Not verified here: that it installs and
+runs on a phone, and the frame rate and feel are still the owner's check.
