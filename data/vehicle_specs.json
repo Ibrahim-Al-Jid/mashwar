@@ -1,4 +1,25 @@
 {
+  "motorcycle": {
+    "id": "motorcycle",
+    "name": "Motorcycle",
+    "top_speed_kmh": 85,
+    "accel_0_40_s": 3.2,
+    "turn_rate_rad_s": 2.6,
+    "grip": 0.90,
+    "braking_mps2": 9.0,
+    "reverse_kmh": 6,
+    "cargo_slots": 1,
+    "length_m": 2.05,
+    "width_m": 0.78,
+    "height_m": 1.15,
+    "body_colour": "#a83b2c",
+    "fuel_per_100km": 3.5,
+    "body_strength": 55,
+    "price": 6000,
+    "vehicle_multiplier": 0.85,
+    "fragile_multiplier": 1.6,
+    "lean": 0.42
+  },
   "tuk_tuk": {
     "id": "tuk_tuk",
     "name": "Tuk-tuk",
@@ -12,6 +33,33 @@
     "length_m": 2.7,
     "width_m": 1.4,
     "height_m": 1.75,
-    "body_colour": "#3f7d4f"
+    "body_colour": "#3f7d4f",
+    "fuel_per_100km": 5.5,
+    "body_strength": 80,
+    "price": 0,
+    "vehicle_multiplier": 1.0,
+    "fragile_multiplier": 1.3,
+    "roll": 0.18
+  },
+  "microbus": {
+    "id": "microbus",
+    "name": "Microbus",
+    "top_speed_kmh": 75,
+    "accel_0_40_s": 7.5,
+    "turn_rate_rad_s": 1.1,
+    "grip": 0.94,
+    "braking_mps2": 3.5,
+    "reverse_kmh": 12,
+    "cargo_slots": 6,
+    "length_m": 4.84,
+    "width_m": 1.88,
+    "height_m": 2.1,
+    "body_colour": "#e6e0d0",
+    "fuel_per_100km": 12.0,
+    "body_strength": 140,
+    "price": 26000,
+    "vehicle_multiplier": 1.25,
+    "fragile_multiplier": 0.8,
+    "roll": 0.07
   }
 }

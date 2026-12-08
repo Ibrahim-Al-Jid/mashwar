@@ -18,6 +18,7 @@ var jobs := JobSystem.new()
 var pause_menu: PauseMenu
 var touch: TouchControls
 var hud: Hud
+var garage: Garage
 var _markers: Node3D
 var _pickup_marker: MeshInstance3D
 var _drop_marker: MeshInstance3D
@@ -65,9 +66,12 @@ func _ready() -> void:
 	add_child(hud)
 	_start_jobs(saved)
 	_build_pause_menu()
+	_build_garage()
 	_build_touch_controls()
 	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
 		pause_menu.open()
+	if OS.has_environment("MASHWAR_SHOW_GARAGE"):
+		garage.open(state.vehicle_id)
 	if saved.is_empty():
 		jobs.offer()
 		_save_now()
@@ -114,13 +118,11 @@ func _build_environment() -> void:
 
 
 func _spawn_vehicle() -> void:
-	var spec := VehicleSpec.load_one(VEHICLE_ID)
-	if spec.is_empty():
-		push_error("no vehicle spec")
+	var built := VehicleSpec.make(state.vehicle_id)
+	if built == null:
+		push_error("no vehicle spec for %s" % state.vehicle_id)
 		return
-	vehicle = Vehicle.new()
-	vehicle.name = "Vehicle"
-	vehicle.setup(spec)
+	vehicle = built
 	add_child(vehicle)
 	var spawn: Vector2 = city["spawn"]
 	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
@@ -171,6 +173,39 @@ func _build_touch_controls() -> void:
 		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 96.0)
 
 
+func _build_garage() -> void:
+	garage = Garage.new()
+	garage.name = "Garage"
+	add_child(garage)
+	garage.chosen.connect(_on_vehicle_chosen)
+
+
+## Swap the vehicle under the player without losing where they are or what the camera was
+## following.
+func _on_vehicle_chosen(vehicle_id: String) -> void:
+	if jobs.state != JobSystem.State.NONE:
+		print("[mashwar] garage refused: a job is in hand")
+		return
+	if vehicle_id == state.vehicle_id:
+		return
+	var pose := vehicle.position
+	var yaw := vehicle.rotation.y
+	var old := vehicle
+	vehicle = VehicleSpec.make(vehicle_id)
+	if vehicle == null:
+		vehicle = old
+		return
+	state.vehicle_id = vehicle_id
+	add_child(vehicle)
+	vehicle.position = pose
+	vehicle.rotation.y = yaw
+	vehicle.collided.connect(_on_vehicle_collided)
+	old.queue_free()
+	camera.follow(vehicle)
+	print("[mashwar] now driving the %s" % String(vehicle.spec.get("name", vehicle_id)))
+	_save_now()
+
+
 func _build_pause_menu() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
@@ -193,10 +228,17 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if pause_menu.visible:
+			if garage.visible:
+				garage.close_garage()
+			elif pause_menu.visible:
 				pause_menu.close()
 			else:
 				pause_menu.open()
+		if event.keycode == KEY_G:
+			if garage.visible:
+				garage.close_garage()
+			elif not pause_menu.visible:
+				garage.open(state.vehicle_id)
 
 
 func _drive_input(delta: float) -> void:

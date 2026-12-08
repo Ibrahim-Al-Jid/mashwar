@@ -13,6 +13,8 @@ echo "== camera test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/camera_test.gd
 echo "== save test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/save_test.gd
+echo "== vehicle spec test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_spec_test.gd
 echo "== drive test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/drive_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"

@@ -26,6 +26,29 @@ static func load_one(id: String) -> Dictionary:
 	return all[id]
 
 
+## The id is the only thing the game passes around; this turns it into the vehicle that
+## feels like it. Adding a vehicle is a spec entry plus, at most, one subclass.
+static func make(id: String) -> Vehicle:
+	var spec_data := load_one(id)
+	if spec_data.is_empty():
+		return null
+	var vehicle: Vehicle
+	match id:
+		"motorcycle":
+			vehicle = Motorcycle.new()
+		"microbus":
+			vehicle = Microbus.new()
+		_:
+			vehicle = Tuktuk.new()
+	vehicle.name = "Vehicle"
+	vehicle.setup(spec_data)
+	return vehicle
+
+
+static func ids() -> Array:
+	return load_all().keys()
+
+
 static func top_speed_mps(spec: Dictionary) -> float:
 	return float(spec.get("top_speed_kmh", 50.0)) / 3.6
 

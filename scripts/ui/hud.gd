@@ -15,7 +15,7 @@ func _ready() -> void:
 	_info = _label(Vector2(24, 18), 22, Color(1, 1, 1))
 	_job = _label(Vector2(24, 56), 20, Color(0.96, 0.94, 0.88))
 	_hint = _label(Vector2(24, 690), 16, Color(0.85, 0.83, 0.78))
-	_hint.text = "W or up to drive, S to reverse, A and D to steer, space to brake, E to accept, load and deliver, R to reset, Esc to pause"
+	_hint.text = "W or up to drive, S to reverse, A and D to steer, space to brake, E to accept, load and deliver, G for the garage, R to reset, Esc to pause"
 	_toast = _label(Vector2(24, 120), 26, Color(0.98, 0.86, 0.45))
 	_toast.visible = false
 
@@ -33,7 +33,9 @@ func _label(at: Vector2, font_size: int, colour: Color) -> Label:
 
 
 func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> void:
-	_info.text = "%s    %d km/h    EGP %s    %d deliveries" % [district, speed_kmh, _thousands(money), deliveries]
+	_info.text = "%s    %d km/h    EGP %s    %d %s" % [
+		district, speed_kmh, _thousands(money), deliveries,
+		"delivery" if deliveries == 1 else "deliveries"]
 
 
 ## 12450 reads as 12,450: five and six figure balances have to stay legible at a glance.

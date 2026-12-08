@@ -91,6 +91,7 @@ func _physics_process(delta: float) -> void:
 
 	velocity = -global_transform.basis.z * speed
 	move_and_slide()
+	_apply_feel(delta)
 
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
@@ -102,6 +103,11 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.25
 			if impact > 4.0:
 				collided.emit(impact)
+
+
+## Subclasses add the character of their vehicle here: lean, roll, pitch.
+func _apply_feel(_delta: float) -> void:
+	pass
 
 
 func set_input(new_throttle: float, new_steer: float, is_braking: bool) -> void:
