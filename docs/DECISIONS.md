@@ -104,3 +104,32 @@ the unlock order follows the line: Ain Shams, Matariya, El Marg, Shubra, Downtow
 Nasr City, at reputation 20, 30, 50, 70, 85 and 100.
 
 Cost: one more district to build and one more set of art to author.
+
+## D-014 The save is versioned JSON written through a temporary file
+
+One file, `user://mashwar_save.json`, written to `.tmp` and renamed over the real file, with
+the previous good save kept as `.bak`. A save carries `version`, the game state, the job and
+its clock, and the vehicle pose, and a newer version number is the only thing that lets a
+migration run. A kill during the write leaves the old file intact, and a corrupted main file
+falls back to the backup.
+
+Cost: three files instead of one, and every new persisted field needs a place in the payload
+and a default for saves that predate it.
+
+## D-015 Touch and keyboard feed the same three input fields
+
+The vehicle takes throttle, steer and braking as plain numbers, so the on-screen buttons and
+the keys write to the same fields and neither knows about the other. Buttons are 112 px and
+anchored to the screen corners, not to pixel positions, so a different aspect ratio does not
+move them off screen.
+
+Cost: no gesture driving, and the button layout needs a look on a real phone.
+
+## D-016 The autopilot and the walkthrough are test hooks, not gameplay
+
+`MASHWAR_AUTODRIVE` drives the tuk-tuk for screenshots and `MASHWAR_AUTOPLAY` walks one job
+through the real scene in the smoke test. They exist so the suite can prove the scene wiring
+(pickup range, hold timer, payment, save on delivery) without a person at the controls, and
+they are inert in a normal run.
+
+Cost: two environment branches in `main.gd` that a player never reaches.

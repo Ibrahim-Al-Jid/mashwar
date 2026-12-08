@@ -113,3 +113,29 @@ gitignored.
 
 Last verified build: `com.ibrahimaljid.mashwar`, version 0.1.0, minSdk 24, targetSdk 36,
 arm64-v8a, 0 permissions declared, signed and `apksigner verify` clean.
+
+## Phase 1 gate build
+
+Built on the development machine, signed with the release key, and verified with
+`apksigner verify` and `aapt2 dump badging`.
+
+| | |
+| --- | --- |
+| Package | `com.ibrahimaljid.mashwar` |
+| Version | 0.1.0 (versionCode 1) |
+| minSdk / targetSdk | 24 / 36 |
+| ABI | arm64-v8a |
+| Permissions declared | 0 |
+| Size | 26M (26462365 bytes) |
+| SHA-256 | `4da14b6a5d6050a4f4ecbed8b637ea96e97f206dd0e583291ad30554a555f74b` |
+
+Not verified here: that it installs and runs. There is no Android device and no emulator on
+this machine, so the install, the frame rate and the feel are the owner's check. The export
+also logs one warning about a missing adaptive icon (`mipmap-anydpi-v26/themed_icon.xml`);
+the app falls back to the plain icon and the icon pass is in phase 8.
+
+### What the headless suite covers before the APK is built
+
+`./tests/run_all.sh` runs the city generator and router checks, the job loop checks, the save
+checks, the vehicle checks, and a smoke run of the real scene that accepts a job, drives to
+the pickup, loads, delivers, is paid, and saves.

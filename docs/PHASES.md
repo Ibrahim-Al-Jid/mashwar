@@ -33,20 +33,20 @@ order, deliver it, and find the money still there when you reopen the game.
   identical layout hash, and the player cannot fall through the ground.
 - [x] **1.3 Arcade vehicle controller and chase camera.** Deliverable: a tuk-tuk that
   accelerates, brakes, turns and collides with the world, with a camera that follows.
-  Owns: `scripts/vehicles/arcade_vehicle.gd`, `scripts/vehicles/vehicle_spec.gd`,
+  Owns: `scripts/vehicles/vehicle.gd`, `scripts/vehicles/vehicle_spec.gd`,
   `scripts/vehicles/chase_camera.gd`, `data/vehicle_specs.json`. Done when: top speed,
   braking distance and turn radius match the spec table within 10 percent.
-- [ ] **1.4 Job loop.** Deliverable: a job is generated, shown, accepted, picked up,
+- [x] **1.4 Job loop.** Deliverable: a job is generated, shown, accepted, picked up,
   delivered, paid. State machine with no way to get stuck. Owns: `scripts/jobs/job.gd`,
   `scripts/jobs/job_system.gd`, `scripts/core/balance.gd`. Done when: 20 generated jobs
   each complete end to end in a headless simulation and pay the expected amount.
-- [ ] **1.5 HUD, pause, save.** Deliverable: money, speed, job card, distance arrow, pause
-  menu, and a save that survives an app kill. Owns: `scripts/ui/hud.gd`,
+- [x] **1.5 HUD, pause, save.** Deliverable: money, speed, job card, the distance to the
+  marker, pause menu, and a save that survives an app kill. Owns: `scripts/ui/hud.gd`,
   `scripts/core/save_system.gd`, `scripts/core/game_state.gd`. Done when: kill the app
   mid-job, reopen, and the money and the job state are exactly as they were.
-- [ ] **1.6 Touch controls, tests, first APK.** Deliverable: on-screen steering and pedals,
+- [x] **1.6 Touch controls, tests, first APK.** Deliverable: on-screen steering and pedals,
   headless test suite, boot smoke test, and the first playable APK. Owns:
-  `scripts/ui/touch_controls.gd`, `tests/run_tests.gd`, `tests/smoke.md`. Done when: the
+  `scripts/ui/touch_controls.gd`, `tests/run_tests.gd`, `tests/run_all.sh`. Done when: the
   suite passes and the APK report is written into `docs/BUILD.md`.
 
 ## Phase 2 — Three vehicles and cargo

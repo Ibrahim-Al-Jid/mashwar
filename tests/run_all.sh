@@ -7,6 +7,27 @@ echo "== import"
 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 echo "== city and graph tests"
 "$GODOT" --headless --path "$ROOT" --script res://tests/run_tests.gd
+echo "== job test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/job_test.gd
+echo "== save test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/save_test.gd
 echo "== drive test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/drive_test.gd
+echo "== smoke test (boots the real scene and delivers a job)"
+LOG="$(mktemp)"
+MASHWAR_AUTOPLAY=1 "$GODOT" --headless --path "$ROOT" --quit-after 600 >"$LOG" 2>&1 || true
+if grep -qE "SCRIPT ERROR|Parse Error|Cannot call method" "$LOG"; then
+	echo "FAIL: the smoke run logged an error" >&2
+	grep -E "SCRIPT ERROR|Parse Error|Cannot call method" "$LOG" | head -5 >&2
+	rm -f "$LOG"
+	exit 1
+fi
+if ! grep -q "delivered" "$LOG"; then
+	echo "FAIL: the smoke run never completed a delivery" >&2
+	grep -E "^\[mashwar\]" "$LOG" | tail -5 >&2
+	rm -f "$LOG"
+	exit 1
+fi
+grep -E "^\[mashwar\]" "$LOG" | tail -4
+rm -f "$LOG"
 echo "== all green"
