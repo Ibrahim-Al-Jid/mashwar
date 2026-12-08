@@ -59,6 +59,18 @@ echo "== street life test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/street_life_test.gd
 echo "== job time test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/job_time_test.gd
+echo "== economy test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/economy_test.gd
+echo "== fares test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/fares_test.gd
+echo "== progression test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/progression_test.gd
+echo "== metro ticket test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_ticket_test.gd
+echo "== summary test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/summary_test.gd
+echo "== save v2 test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/save_v2_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"
