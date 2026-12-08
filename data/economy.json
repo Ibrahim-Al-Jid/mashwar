@@ -1,0 +1,164 @@
+{
+  "_what": "Every number the economy runs on: the payout rates, the cargo fees, what damage, fuel and repairs cost, the earnings band the balance pass is measured against, the metro fare table, and the reputation and unlock rules. Scripts in scripts/economy and scripts/progression read this file; no rate is written in code.",
+  "_source": "PLAN 8 for the payout formula, the cargo fee list, the per km rate, the vehicle multipliers, the fuel price, the garage rent, the tow fee, the time bonus, the damage rule and the difficulty presets. D-013 and PLAN 5.1 for the district unlock order and its reputation thresholds. PLAN 6.4 and docs/METRO.md for the metro service figures the ride time is built from. Where the plan does not settle a number, the entry says so and gives the reasoning.",
+  "_decisions": [
+    "The plan does not state the earnings band it wants, only that a scripted hour must land inside one. earnings_band_egp_per_hour is that band, derived from the sinks and the progression pace below, not from the simulation's output.",
+    "PLAN 8 and data/vehicle_specs.json disagree on the vehicle class multiplier (plan 1.0 / 1.15 / 1.35, spec 0.85 / 1.0 / 1.25). payout.vehicle_class_multiplier holds the plan's values and wins; see the note in that entry.",
+    "PLAN 8 lists six cargo types (parcel, food, water crates, gas cylinder, furniture, electronics) that data/cargo.json does not carry yet, and the fees it does carry disagree with the plan (furniture 90 against the plan's 70). cargo_base_fee_egp holds the plan's fees; a job's own base_fee still wins at runtime until 5.1 rewrites data/cargo.json.",
+    "Fuel is charged once, per delivery, as the plan's net formula says. A refill at a station therefore restores the tank without a second cash charge, and scripts/progression/shift.gd records the litres but not a second expense. Charging at the pump as well would take the fuel money twice."
+  ],
+
+  "payout": {
+    "per_km_egp": 6.0,
+    "time_bonus_share": 0.25,
+    "time_bonus_threshold": 0.6,
+    "fuel_price_egp_per_l": 13.0,
+    "vehicle_class_multiplier": {
+      "motorcycle": 1.0,
+      "tuk_tuk": 1.15,
+      "microbus": 1.35
+    },
+    "money_decimals": 2,
+    "_why": {
+      "rates": "PLAN 8, verbatim: 6 EGP per km, a quarter of the gross for a delivery under 60 percent of the time limit, 13 EGP a litre.",
+      "vehicle_class_multiplier": "PLAN 8: motorcycle 1.0, tuk-tuk 1.15, microbus 1.35, because a bigger vehicle takes bigger jobs. data/vehicle_specs.json carries 0.85 / 1.0 / 1.25 from phase 2, which would pay the motorcycle less per km than the tuk-tuk and contradict PLAN 4 ('cheapest to run, so the money per hour is good'). The plan wins here and the spec field is now redundant.",
+      "money_decimals": "Money is carried to two decimals and rounded to whole pounds on screen, so a payout screen's lines add up to its total and a shift's earnings add up to the change in the wallet."
+    }
+  },
+
+  "cargo_base_fee_egp": {
+    "parcel": 25,
+    "food": 30,
+    "water_crates": 35,
+    "gas_cylinder": 45,
+    "furniture": 70,
+    "electronics": 90
+  },
+  "default_base_fee_egp": 40,
+  "_why_cargo": {
+    "fees": "PLAN 8's list, in its order. The fee is the part of the pay that does not depend on distance, so it is what makes a 400 m run worth taking.",
+    "default": "40 EGP is what scripts/jobs/job_system.gd already falls back to for a cargo without a fee, kept so a data gap does not pay zero."
+  },
+
+  "damage": {
+    "fraction_of_gross_at_full_loss": 1.0
+  },
+  "_why_damage": {
+    "fraction_of_gross_at_full_loss": "PLAN 8: damage = gross x cargo_damage_fraction, and the fraction is the share of the load's value that was lost, so a cargo ruined to 0 condition takes the whole gross and a perfect one takes nothing. It comes off the gross and not the net because the customer pays for what arrived."
+  },
+
+  "fuel": {
+    "tank_refill_charges_cash": false
+  },
+  "_why_fuel": {
+    "tank_refill_charges_cash": "The plan's net already subtracts the fuel a job burned, so the money leaves the wallet delivery by delivery. A station that also charged for the litres would take it twice. The station screen shows litres and the cost already paid."
+  },
+
+  "repair": {
+    "low_health_threshold": 0.4,
+    "low_health_extra_share": 0.35,
+    "wear_per_clean_hour": 0.03
+  },
+  "_why_repair": {
+    "low_health_threshold": "PLAN 8: body health below 40 percent costs progressively more. Above it the bill is straight: the share of the body that is gone, times what a full rebuild costs.",
+    "low_health_extra_share": "Below 40 percent the bill climbs by up to 35 percent of a rebuild as the body reaches zero, so a wrecked tuk-tuk is 8,100 EGP against 6,000 for a full panel job. That is about nine clean hours: painful enough that crashing is a decision, and still recoverable because the plan says the starter vehicle is never taken away.",
+    "wear_per_clean_hour": "A clean hour of driving costs 3 percent of a rebuild, which is 180 EGP on the tuk-tuk and 450 on the microbus. It is what the earnings band has to cover on top of fuel and rent, and it is the number that keeps a long session from being free."
+  },
+
+  "garage_rent_egp_per_day": 15,
+  "_why_rent": "PLAN 8: 15 EGP a day, small, and it keeps the pressure on. A shift is one game day, so it is charged once per shift.",
+
+  "tow": {
+    "fee_egp": 30,
+    "game_minutes": 15
+  },
+  "_why_tow": "PLAN 8: out of fuel, towed to the nearest petrol station for 30 EGP and a quarter of an hour of game time. A quarter of an hour is 37.5 real seconds.",
+
+  "earnings_band_egp_per_hour": {
+    "low": 800,
+    "high": 1100,
+    "target": 950
+  },
+  "_why_band": {
+    "what_it_measures": "Money the player keeps from one real hour of clean driving: the net of every delivery after fuel and damage, less the repair wear that hour put on the body, less the day's garage rent. Not gross, and not the payout screen's net, because both of those leave out the two sinks that arrive later.",
+    "low": "800. The hour's own sinks are a tank (8 litres at 13 EGP is 104 on the tuk-tuk), the wear (180) and the rent (15), so 300 EGP of the hour is spoken for before the player saves anything. 800 leaves 500 clear, which buys the 6,000 EGP motorcycle in seven and a half clean hours and a 6,000 EGP full rebuild in the same. Below 800 a clean hour stops being progress and the plan's 'reward for playing better' stops existing.",
+    "high": "1,100. At 1,100 the 26,000 EGP microbus is 24 clean hours, and above that the upgrade ladder becomes a formality: the two vehicles that give the game its three handling models would arrive in one long evening.",
+    "target": "950 is where the measured hour is meant to sit. tests/economy_test.gd drives a real hour through the real job generator and lands at 938 with the tuk-tuk, which is inside the band and a percent under the target.",
+    "the_time_bonus_is_the_loose_part": "The hour is measured with the time limits the generator writes today. At 6 m/s a clean run uses about 95 percent of a limit of distance/6 + 40 s, so the plan's bonus for a delivery under 60 percent of the limit almost never fires: the measured hour carries none. If 5.1 widens the limits so the bonus starts landing, the same hour rises by up to a quarter and the band has to be re-derived with it. The test is the alarm for that: it will go red before the two numbers drift apart in silence."
+  },
+
+  "clean_hour": {
+    "pace_mps": 6.0,
+    "leg_overhead_s": 6.0,
+    "load_hold_s": 1.5
+  },
+  "_why_clean_hour": {
+    "pace_mps": "6 m/s is what scripts/jobs/job_system.gd assumes when it writes a time limit: 21.6 km/h average with junctions and turns. The simulated hour drives at exactly that, so the balance pass does not quietly assume a better driver than the one the limits are written for.",
+    "leg_overhead_s": "Six seconds at each end for stopping inside the zone, turning round and getting going again. It is not free driving and it is not in any distance, so leaving it out would overstate the deliveries an hour holds.",
+    "load_hold_s": "PLAN 3: stop inside the pickup zone and hold for 1.5 s."
+  },
+
+  "metro": {
+    "fare_bands": [
+      { "jumps_max": 4, "fare_egp": 5 },
+      { "jumps_max": 9, "fare_egp": 7 },
+      { "jumps_max": 16, "fare_egp": 9 },
+      { "jumps_max": 0, "fare_egp": 12 }
+    ],
+    "interchange_surcharge_egp": 2,
+    "access_walk_game_min": 1.5,
+    "platform_walk_game_min": 1.0,
+    "parking_egp": 3,
+    "road_distance_factor": 1.25
+  },
+  "_why_metro": {
+    "fare_bands": "docs/METRO.md section 6.7 says the real tariff is banded by distance and changes with policy, and that the game uses its own banded fare. The bands count station jumps rather than metres because that is what the journey planner knows and what a player can check against the map. A band of 0 jumps_max is the last band and catches everything above the one before it: 5 EGP to four stops, 7 to nine, 9 to sixteen, 12 beyond.",
+    "interchange_surcharge_egp": "docs/METRO.md, interchanges: the walk between platforms is part of the journey time and part of the fare. Two pounds a change is the fare side of that sentence; the walk time is platform_walk_game_min.",
+    "access_walk_game_min": "Street to platform, each end: gates, stairs or escalator, and finding the right platform. 1.5 game minutes is 3.75 real seconds, and it is what stops a one-stop ride from being free of friction.",
+    "platform_walk_game_min": "The change of platforms at an interchange, in game minutes, on top of the walk in and out.",
+    "parking_egp": "Leaving the tuk-tuk at a station costs 3 EGP. Small, but a two-leg job has to beat driving after it is paid, and parking is part of what it has to beat.",
+    "road_distance_factor": "The straight line between two stations is not the road between them. Streets bend and a driver cannot cross a block, so the drive a two-leg job is compared against is the station to station distance times 1.25. It is an assumption, stated here because the comparison turns on it, and it errs against the metro: a longer drive makes the metro look better."
+  },
+
+  "reputation": {
+    "clean_delivery": 1,
+    "damaged_delivery": 0,
+    "wrecked_delivery": -2,
+    "expired_job": -1,
+    "clean_condition": 0.9,
+    "wrecked_condition": 0.4,
+    "max": 100,
+    "min": 0
+  },
+  "_why_reputation": {
+    "clean_delivery": "PLAN 8: reputation rises with clean deliveries. One point for a delivery on time with the load at 90 percent or better, so a district's 20 point gate is about twenty good runs.",
+    "damaged_delivery": "A delivery that arrives late or with a damaged load still pays, and moves nothing. The plan makes failure soft: you lose the margin, not the run.",
+    "wrecked_delivery": "PLAN 8: falls with wrecks. Two points down for a load under 40 percent condition, so a wreck costs two clean deliveries to make up.",
+    "expired_job": "PLAN 8: falls with abandoned jobs. One point down, and it is charged to the district the goods were waiting in, because that is the shop the player let down.",
+    "clean_condition": "90 percent is where a load counts as clean. A tuk-tuk over a pothole loses a few percent and should not cost reputation for it.",
+    "wrecked_condition": "40 percent is the same line the repair curve uses for a body that needs more than a panel: below it the customer got scrap.",
+    "max": "PLAN 8 and D-013: the last district opens at 100, so 100 is the ceiling and a player at the top has nothing left to prove in that district."
+  },
+
+  "progression": {
+    "unlock_order": ["ain_shams", "matariya", "el_marg", "shubra", "downtown", "heliopolis", "nasr_city"],
+    "unlock_threshold": {
+      "ain_shams": 0,
+      "matariya": 20,
+      "el_marg": 30,
+      "shubra": 50,
+      "downtown": 70,
+      "heliopolis": 85,
+      "nasr_city": 100
+    },
+    "gate_counts": "total"
+  },
+  "_why_progression": {
+    "unlock_order": "D-013 and PLAN 5.1: the order the metro reaches the districts, which is the order the lines run. Ain Shams and Matariya on Line 1, El Marg at the northern end of Line 1, Shubra at the northern end of Line 2, then Downtown where all three meet, Heliopolis and Nasr City on Line 3.",
+    "unlock_threshold": "D-013: 20, 30, 50, 70, 85 and 100. Ain Shams is the start district and opens at nothing.",
+    "gate_counts": "The gate counts the player's reputation across every district, not the reputation in one of them. Reputation is still kept per district, because that is what the plan asks for and what the end of day summary shows. Counting the total means a player who likes Ain Shams can open the city by working Ain Shams, and a player who spreads out is not punished for it."
+  },
+
+  "upgrades_reference": "data/upgrades.json",
+  "_why_upgrades_reference": "The upgrade prices are a money sink, so they are set against this band: a first engine tune costs about one and a half clean hours. The file itself is data/upgrades.json."
+}

@@ -1,0 +1,58 @@
+{
+  "_what": "The four upgrades, their three levels, their prices and what each level does to a vehicle's numbers. Prices are set against the earnings band in data/economy.json; the effects are multipliers on the fields data/vehicle_specs.json already carries, so an upgrade changes the driving without a new physics number.",
+  "_source": "PLAN 8: money gates vehicles and upgrades (engine, tyres, cargo rack, suspension). The effects are this file's own, because the plan names the four and does not price them.",
+  "_rules": [
+    "A level applies to one vehicle. Buying tyres for the tuk-tuk does not buy them for the microbus, so the save keeps a level per upgrade per vehicle id.",
+    "Levels are bought in order. Level 2 needs level 1, and the price shown is the price of that step.",
+    "A rack adds slots up to the vehicle's rack_slots_cap, so a motorcycle with a rack is still a one-load machine at heart and a microbus cannot be turned into a lorry.",
+    "Every effect is a multiplier or an addition to a field in data/vehicle_specs.json, so the result is still one plain spec dictionary and the vehicle controller is untouched."
+  ],
+  "upgrades": {
+    "engine": {
+      "name": "Engine tune",
+      "levels": [
+        { "level": 1, "price_egp": 1200, "effect": { "accel_0_40_s_mult": 0.92, "top_speed_kmh_mult": 1.04 } },
+        { "level": 2, "price_egp": 3000, "effect": { "accel_0_40_s_mult": 0.85, "top_speed_kmh_mult": 1.08 } },
+        { "level": 3, "price_egp": 6500, "effect": { "accel_0_40_s_mult": 0.78, "top_speed_kmh_mult": 1.12 } }
+      ],
+      "_why": "Two numbers a player feels immediately: how fast it gets to 40, and how fast it goes at the top. Level 3 is a fifth quicker to 40 and 12 percent faster, which is the difference between making a light and sitting at it, and it costs more than the motorcycle."
+    },
+    "tyres": {
+      "name": "Tyres",
+      "levels": [
+        { "level": 1, "price_egp": 900, "effect": { "grip_mult": 1.05, "braking_mps2_mult": 1.08 } },
+        { "level": 2, "price_egp": 2200, "effect": { "grip_mult": 1.10, "braking_mps2_mult": 1.16 } },
+        { "level": 3, "price_egp": 4800, "effect": { "grip_mult": 1.16, "braking_mps2_mult": 1.25 } }
+      ],
+      "_why": "The cheapest upgrade and the one that pays for itself: a quarter less braking distance at level 3 is a crash you do not have, and a crash costs two clean deliveries of reputation plus a repair bill."
+    },
+    "rack": {
+      "name": "Cargo rack",
+      "levels": [
+        { "level": 1, "price_egp": 800, "effect": { "slots_add": 1 } },
+        { "level": 2, "price_egp": 1900, "effect": { "slots_add": 2 } },
+        { "level": 3, "price_egp": 4200, "effect": { "slots_add": 3 } }
+      ],
+      "_why": "Slots are what let a vehicle take the job in the first place, so a rack widens the offers instead of speeding up the ones you have. The cap is what keeps the three vehicles distinct."
+    },
+    "suspension": {
+      "name": "Suspension",
+      "levels": [
+        { "level": 1, "price_egp": 1000, "effect": { "load_brake_distance_penalty_mult": 0.85, "body_strength_mult": 1.05 } },
+        { "level": 2, "price_egp": 2400, "effect": { "load_brake_distance_penalty_mult": 0.70, "body_strength_mult": 1.10 } },
+        { "level": 3, "price_egp": 5200, "effect": { "load_brake_distance_penalty_mult": 0.55, "body_strength_mult": 1.15 } }
+      ],
+      "_why": "A full load stops 15 percent longer on a microbus (PLAN 4). Suspension takes most of that penalty away and stiffens the body, which is the upgrade a player buys after the first time a full load put them into a wall."
+    }
+  },
+  "rack_slots_cap": {
+    "motorcycle": 2,
+    "tuk_tuk": 4,
+    "microbus": 7
+  },
+  "_why_rack_cap": {
+    "motorcycle": "2. One slot is the motorcycle's whole character, so a rack makes it a two-parcel bike and no more.",
+    "tuk_tuk": "4. The bread-and-butter three-slot vehicle gets one more, which is what makes a furniture job possible without buying the microbus.",
+    "microbus": "7. Six slots already swallow the biggest cargo; the rack adds one and stops."
+  }
+}
