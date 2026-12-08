@@ -261,8 +261,10 @@ func step(delta: float) -> void:
 				leader_speed = other.speed
 		var goal := car.next_target_pos()
 		var blocked := false
-		# At a junction with lights the cycle decides who crosses, and the box rule is for the
-		# junctions that have no lights: two rules over one junction would deadlock it.
+		# At a lit junction the cycle decides who crosses, so the box rule stands down there on
+		# purpose. Do not "restore" the missing box check: two rules over one junction deadlock
+		# it. A car waits for the box rule while the light that would let it in turns green for
+		# cross traffic that is waiting for the box in turn, and neither side ever moves.
 		var lit := junctions != null and junctions.is_controlled(car.b_node)
 		if not lit and goal.distance_to(car.pos) < hold:
 			for other in cars:
