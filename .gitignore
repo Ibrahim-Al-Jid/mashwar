@@ -1,0 +1,20 @@
+# Godot 4
+.godot/
+*.import
+export_presets.cfg.bak
+
+# Builds
+build/
+dist/
+*.apk
+*.aab
+*.idsig
+
+# Signing material (never commit)
+*.keystore
+*.jks
+*.pass
+
+# OS
+.DS_Store
+Thumbs.db
