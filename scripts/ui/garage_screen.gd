@@ -41,6 +41,7 @@ var _title: Label
 var _status_label: Label
 var _money_label: Label
 var _footer: Label
+var _price_texts: PackedStringArray = []
 
 
 ## Put the garage on screen under `parent` and hand it back. Nothing is wired into the game: the
@@ -327,11 +328,17 @@ func _refresh() -> void:
 		_cards[id] = card
 	if _footer != null:
 		_vehicle_box.move_child(_footer, -1)
+	_price_texts.clear()
 	var listing := rows()
 	for upgrade_id in listing.keys():
 		var row: Dictionary = listing[upgrade_id]
 		_rows[String(upgrade_id)] = row
 		_upgrade_box.add_child(_row_panel(String(upgrade_id), row))
+
+
+## The price each upgrade row is showing, in the order the rows are drawn. Read-only, for tests.
+func price_texts() -> PackedStringArray:
+	return _price_texts
 
 
 func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
@@ -362,14 +369,17 @@ func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	change.add_theme_color_override("font_color", INK)
 	change.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	change.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	change.custom_minimum_size = Vector2(220, 0)
+	change.custom_minimum_size = Vector2(200, 0)
 	line.add_child(change)
 	var price := Label.new()
 	var can_pay := bool(row["affordable"])
-	price.text = "top level" if top else "%.0f EGP" % float(row["price"])
+	# The number beside "level 1 of 3" is the price of the level he would buy next, so it says so:
+	# a bare price next to a level number reads as that level's price.
+	price.text = "top level" if top else "next level: %.0f EGP" % float(row["price"])
+	_price_texts.append(price.text)
 	price.add_theme_font_size_override("font_size", 17)
 	price.add_theme_color_override("font_color", MUTED if top else (GOOD if can_pay else BAD))
-	price.custom_minimum_size = Vector2(120, 0)
+	price.custom_minimum_size = Vector2(170, 0)
 	line.add_child(price)
 	var buy := Button.new()
 	buy.text = "Bought" if top else "Buy"

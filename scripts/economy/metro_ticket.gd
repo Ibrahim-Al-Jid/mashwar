@@ -71,6 +71,12 @@ func can_ride(for_stations: int) -> bool:
 	return for_stations <= stations
 
 
+## One situation, one sentence: the player has no ticket. The window is where a ticket is bought,
+## so the refusal that names the window is the one he reads, at the entry gate, at the exit gate
+## and from a ride that is asked for without one.
+const NO_TICKET := "You need a ticket to get through. Buy one at the window."
+
+
 ## The entry gate. It takes no money: the ticket was paid for at the window. `for_stations` is the
 ## journey he is starting, so a ticket for a shorter one is refused here rather than at the exit.
 ## A negative value means the caller has only the ticket and is not checking the journey.
@@ -78,7 +84,7 @@ func enter(station: String, for_stations: int = -1) -> Dictionary:
 	var cover := stations
 	if not held():
 		return {
-			"ok": false, "reason": "You need a ticket to get through. Buy one at the window.",
+			"ok": false, "reason": NO_TICKET,
 			"station": station, "stations": 0, "paid": 0.0,
 		}
 	if entered:
@@ -107,7 +113,7 @@ func exit(travelled_stations: int) -> Dictionary:
 		return {
 			"ok": false, "journey_done": false, "travelled": travelled, "covered": 0,
 			"paid": 0.0, "excess": 0, "excess_fare": 0.0,
-			"reason": "You need a ticket to open the gate.",
+			"reason": NO_TICKET,
 		}
 	if not entered:
 		return {
@@ -155,12 +161,12 @@ func ride(for_stations: int) -> Dictionary:
 	if not held():
 		return {
 			"ok": false, "fare": fare, "paid": 0.0,
-			"reason": "You need a ticket for %d stations." % maxi(for_stations, 0),
+			"reason": NO_TICKET,
 		}
 	if not can_ride(for_stations):
 		return {
 			"ok": false, "fare": fare, "paid": paid,
-			"reason": "The ticket covers %d stations and this ride is %d." % [stations, maxi(for_stations, 0)],
+			"reason": "This ticket covers %d stations and that journey is %d." % [stations, maxi(for_stations, 0)],
 		}
 	var covered := paid
 	stations = 0

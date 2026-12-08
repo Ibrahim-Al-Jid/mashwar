@@ -67,6 +67,8 @@ func test_rows(screen: GarageScreen, levels: UpgradeLevels) -> void:
 	check(int(engine["level"]) == 0, "nothing bought yet (%d)" % int(engine["level"]))
 	check(absf(float(engine["price"]) - levels.next_price("tuk_tuk", "engine")) < 0.005, "the price shown is the API's next price (%.0f)" % float(engine["price"]))
 	check(absf(float(engine["price"]) - 1200.0) < 0.005, "which is 1,200 for the first engine level (%.0f)" % float(engine["price"]))
+	var prices: PackedStringArray = screen.price_texts()
+	check(prices.size() > 0 and String(prices[0]) == "next level: 1200 EGP", "and the price is labelled as the level it buys, not the level he is on (%s)" % (String(prices[0]) if prices.size() > 0 else "none"))
 	check(bool(engine["affordable"]), "and he can afford it with 5,000 in the wallet")
 	check(String(engine["change"]).contains("0-40 6.00 to 5.52 s"), "the change it shows is the spec's own (0-40): %s" % String(engine["change"]))
 	check(String(engine["change"]).contains("top 55 to 57 km/h"), "and the top speed it brings: %s" % String(engine["change"]))
