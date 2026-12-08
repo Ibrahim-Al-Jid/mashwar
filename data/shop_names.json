@@ -1,0 +1,176 @@
+{
+  "_what": "Shop names painted on the street-facing shopfronts, in Arabic and English, with the trade each one belongs to.",
+  "_source": "Authored for the game. The names follow the naming habits of Cairo shopfronts (the trade plus a family name or a good-omen word) rather than reproducing any real business, so no sign in the game points at a shop that exists.",
+  "_rules": {
+    "script": "Every shop carries both scripts. Arabic is authored with its joins and diacritics left implicit, the way a painted sign sets it, and the renderer shapes it.",
+    "choice": "A shopfront draws from the trades its district's streets support, so a pharmacy appears on a main street and a koshary shop near a station.",
+    "length": "The Arabic name is the one painted; the English sits under it where the sign has a second line."
+  },
+  "trades": [
+    "grocery",
+    "pharmacy",
+    "bakery",
+    "koshary",
+    "foul",
+    "cafe",
+    "barber",
+    "produce",
+    "butcher",
+    "stationery",
+    "clothes",
+    "mobiles",
+    "hardware",
+    "houseware",
+    "fish",
+    "juice",
+    "sweets",
+    "pastry",
+    "sandwich",
+    "optician",
+    "shoes",
+    "herbs",
+    "fries"
+  ],
+  "shops": [
+    {
+      "ar": "بقالة النور",
+      "en": "Al-Nour Grocery",
+      "trade": "grocery"
+    },
+    {
+      "ar": "بقالة البركة",
+      "en": "Al-Baraka Grocery",
+      "trade": "grocery"
+    },
+    {
+      "ar": "صيدلية الشفاء",
+      "en": "Al-Shifa Pharmacy",
+      "trade": "pharmacy"
+    },
+    {
+      "ar": "صيدلية النيل",
+      "en": "Al-Nil Pharmacy",
+      "trade": "pharmacy"
+    },
+    {
+      "ar": "فرن التحرير",
+      "en": "Al-Tahrir Bakery",
+      "trade": "bakery"
+    },
+    {
+      "ar": "مخبز السنطة",
+      "en": "Al-Santa Bakery",
+      "trade": "bakery"
+    },
+    {
+      "ar": "كشري أبو طارق",
+      "en": "Abu Tarek Koshary",
+      "trade": "koshary"
+    },
+    {
+      "ar": "كشري الزعيم",
+      "en": "Al-Zaeem Koshary",
+      "trade": "koshary"
+    },
+    {
+      "ar": "فول وطعمية الصفا",
+      "en": "Al-Safa Foul and Ta'meya",
+      "trade": "foul"
+    },
+    {
+      "ar": "مقهى النيل",
+      "en": "Al-Nil Cafe",
+      "trade": "cafe"
+    },
+    {
+      "ar": "قهوة القهوة",
+      "en": "El-Qahwa Cafe",
+      "trade": "cafe"
+    },
+    {
+      "ar": "حلاق الأمانة",
+      "en": "Al-Amana Barber",
+      "trade": "barber"
+    },
+    {
+      "ar": "خضار البركة",
+      "en": "Al-Baraka Greengrocer",
+      "trade": "produce"
+    },
+    {
+      "ar": "جزار الحسين",
+      "en": "Al-Hussein Butcher",
+      "trade": "butcher"
+    },
+    {
+      "ar": "مكتبة الأمل",
+      "en": "Al-Amal Stationery",
+      "trade": "stationery"
+    },
+    {
+      "ar": "ملابس السلام",
+      "en": "Al-Salam Clothes",
+      "trade": "clothes"
+    },
+    {
+      "ar": "موبايلات المستقبل",
+      "en": "Al-Mustaqbal Mobiles",
+      "trade": "mobiles"
+    },
+    {
+      "ar": "سباكة المهندس",
+      "en": "El-Mohandes Plumbing",
+      "trade": "hardware"
+    },
+    {
+      "ar": "أدوات منزلية الوفاء",
+      "en": "Al-Wafaa Houseware",
+      "trade": "houseware"
+    },
+    {
+      "ar": "سمك البحيرة",
+      "en": "Al-Buhayra Fish",
+      "trade": "fish"
+    },
+    {
+      "ar": "عصائر فؤاد",
+      "en": "Fouad Juices",
+      "trade": "juice"
+    },
+    {
+      "ar": "حلويات الشرق",
+      "en": "Al-Sharq Sweets",
+      "trade": "sweets"
+    },
+    {
+      "ar": "فطائر الشام",
+      "en": "Al-Sham Pastries",
+      "trade": "pastry"
+    },
+    {
+      "ar": "ساندوتشات الشبراوي",
+      "en": "El-Shabrawy Sandwiches",
+      "trade": "sandwich"
+    },
+    {
+      "ar": "نظارات العيون",
+      "en": "Al-Oyoun Optician",
+      "trade": "optician"
+    },
+    {
+      "ar": "أحذية الجوهرة",
+      "en": "Al-Gawhara Shoes",
+      "trade": "shoes"
+    },
+    {
+      "ar": "عطارة ابن سينا",
+      "en": "Ibn Sina Herbs",
+      "trade": "herbs"
+    },
+    {
+      "ar": "بطاطس الشيبسي",
+      "en": "El-Chipsy Fries",
+      "trade": "fries"
+    }
+  ]
+}
