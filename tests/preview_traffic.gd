@@ -6,7 +6,7 @@ extends SceneTree
 ## writes /tmp/bodies_side.png and /tmp/bodies_chase.png
 
 const SPACING := 3.6
-const CHASE_SPACING := 6.5
+const CHASE_SPACING := 7.0
 
 var _frames := 0
 var _side_group: Node3D
@@ -17,7 +17,7 @@ var _base := ""
 
 
 func _initialize() -> void:
-	root.size = Vector2i(2560, 720)
+	root.size = Vector2i(1280, 720) if OS.has_environment("MASHWAR_CHASE") else Vector2i(2560, 720)
 	RenderingServer.set_default_clear_color(Color(0.16, 0.17, 0.19))
 	var spec := DistrictSpec.load_id("ain_shams")
 	var city := CityGenerator.generate(spec, 555000111)
@@ -56,8 +56,10 @@ func _initialize() -> void:
 		_label(_side_group, id, Vector3(at_x, -0.55, 0.9))
 		cursor += float(lengths[index]) + 1.6
 		# the chase view: the same nine down the road, seen from behind
-		_add_body(_chase_group, street, id, colour, Vector3(0.0, 0.0, -CHASE_SPACING * float(index)), 0.0)
-		_label(_chase_group, id, Vector3(1.9, 0.35, -CHASE_SPACING * float(index)))
+		# two lanes, so the long bodies do not hide the short ones behind them
+		var lane := -2.6 if index % 2 == 0 else 2.6
+		_add_body(_chase_group, street, id, colour, Vector3(lane, 0.0, -CHASE_SPACING * float(index)), 0.0)
+		_label(_chase_group, id, Vector3(lane + 2.4, 0.4, -CHASE_SPACING * float(index)))
 
 	# the ground the bodies stand on, and the metre they are measured against
 	var ground := MeshInstance3D.new()
@@ -87,11 +89,21 @@ func _initialize() -> void:
 	_side.look_at_from_position(Vector3(0.0, 1.5, 40.0), Vector3(0.0, 1.5, 0.0), Vector3.UP)
 	_side.current = true
 
-	_chase_group.visible = false
 	_chase = Camera3D.new()
-	_chase.fov = 70.0
+	_chase.fov = 50.0
+	_chase.near = 0.2
+	_chase.far = 400.0
 	root.add_child(_chase)
-	_chase.look_at_from_position(Vector3(-1.2, 3.2, 13.0), Vector3(0.0, 1.4, -26.0), Vector3.UP)
+	_chase.look_at_from_position(Vector3(-3.2, 5.6, 15.0), Vector3(0.0, 1.0, -24.0), Vector3.UP)
+	# The chase view is a second run of the same script, one camera per run: switching cameras
+	# between frames did not take in the movie-maker path.
+	if OS.has_environment("MASHWAR_CHASE"):
+		_side_group.visible = false
+		_chase_group.visible = true
+		_side.current = false
+		_chase.current = true
+	else:
+		_chase_group.visible = false
 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-46.0, 38.0, 0.0)
@@ -125,16 +137,13 @@ func _label(parent: Node3D, text: String, at: Vector3) -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames == 6:
-		_save("%s_side.png" % _base)
-		_side_group.visible = false
-		_chase_group.visible = true
-		_chase.current = true
+	if _frames < 6:
 		return false
-	if _frames == 12:
+	if OS.has_environment("MASHWAR_CHASE"):
 		_save("%s_chase.png" % _base)
-		quit(0)
-		return false
+	else:
+		_save("%s_side.png" % _base)
+	quit(0)
 	return false
 
 
