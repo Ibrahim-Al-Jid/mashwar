@@ -26,7 +26,7 @@ order, deliver it, and find the money still there when you reopen the game.
   permissions. Owns: `project.godot`, `export_presets.cfg`, `scripts/build_android.sh`,
   `docs/BUILD.md`. Done when: `apksigner verify` passes, `aapt2 dump badging` shows no
   permissions, and the APK boots to a black scene.
-- [ ] **1.2 Deterministic city block-out.** Deliverable: one district laid out from a seed,
+- [x] **1.2 Deterministic city block-out.** Deliverable: one district laid out from a seed,
   roads, blocks, building volumes, sidewalks, collision. Same seed gives the same city.
   Owns: `scripts/world/city_generator.gd`, `scripts/world/district_spec.gd`,
   `data/districts/ain_shams.json`. Done when: two runs with the same seed produce an

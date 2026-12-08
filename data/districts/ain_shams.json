@@ -1,0 +1,13 @@
+{
+  "id": "ain_shams",
+  "name": "Ain Shams",
+  "size_m": [760, 640],
+  "block_size_m": [40, 70],
+  "street_width_m": [7, 10],
+  "main_street_width_m": 14,
+  "building_height_m": [8, 22],
+  "lot_depth_m": [12, 22],
+  "density": 0.86,
+  "station": {"name": "Ain Shams", "line": "1", "second": "Ezbet El-Nakhl"},
+  "palette": ["#c9b49a", "#b89a7a", "#d8c8b0", "#a8896b", "#cfc0a6"]
+}
