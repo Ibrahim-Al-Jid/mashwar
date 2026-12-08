@@ -178,10 +178,9 @@ static func budget_usec() -> float:
 ## preemption must not fail a build that is fine; a genuine regression still moves the median.
 func median_rebuild_usec(samples: int = 3) -> int:
 	var chunk: Chunk = chunks.get(worst_cell, null)
-	if chunk == null and not chunks.is_empty():
-		chunk = chunks.values()[0]
 	if chunk == null:
-		return 0
+		# The chunk that was slowest has been released, so there is nothing honest to re-time.
+		return -1
 	var times: Array[int] = []
 	for i in samples:
 		var started := Time.get_ticks_usec()

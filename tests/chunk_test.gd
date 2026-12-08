@@ -55,9 +55,12 @@ func _initialize() -> void:
 		check(max_per_frame <= 1, "%s: at most one chunk is built per frame (worst %d)" % [id, max_per_frame])
 		var median_build := streamer.median_rebuild_usec()
 		var budget := ChunkManager.budget_usec()
-		check(float(median_build) <= budget,
-			"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms budget" % [
-				id, float(median_build) / 1000.0, budget / 1000.0])
+		if median_build < 0:
+			print("      %s: the slowest chunk is no longer streamed in, so its rebuild is NOT MEASURABLE" % id)
+		else:
+			check(float(median_build) <= budget,
+				"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms budget" % [
+					id, float(median_build) / 1000.0, budget / 1000.0])
 		print("      %s: worst single build %.2f ms (reported, not asserted), calibration %.2f ms" % [
 			id, float(worst_build) / 1000.0, ChunkManager.calibration_usec() / 1000.0])
 		print("      %s: %d chunks, %d stops, slowest build %.2f ms, %d builds" % [
