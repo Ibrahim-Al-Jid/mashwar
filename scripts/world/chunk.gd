@@ -27,7 +27,11 @@ static func shared_material() -> StandardMaterial3D:
 	return _material
 
 
+var cell := Vector2i.ZERO
+
+
 func setup(cell: Vector2i, block_list: Array) -> void:
+	self.cell = cell
 	coord = cell
 	blocks = block_list
 	name = "Chunk_%d_%d" % [cell.x, cell.y]

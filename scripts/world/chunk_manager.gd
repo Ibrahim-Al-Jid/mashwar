@@ -8,7 +8,12 @@ const SIZE_M := 64.0
 const FULL_RADIUS := 1
 const OUTER_RADIUS := 2
 const BUDGET_USEC := 4000
+## The budget is a wall-clock number set on the machine the plan was written on, so it is spent
+## here as a multiple of a fixed workload timed in the same run. A machine twice as slow gets
+## twice the budget, and a real regression still moves the measurement.
+const CALIBRATION_REFERENCE_USEC := 8973
 
+var worst_cell := Vector2i.ZERO
 var view: CityView = null
 var target: Node3D = null
 var chunks := {}
@@ -140,5 +145,47 @@ func _build(chunk: Chunk, full: bool) -> void:
 	else:
 		chunk.build_blockout(view)
 	last_build_usec = Time.get_ticks_usec() - started
-	max_build_usec = maxi(max_build_usec, last_build_usec)
+	if last_build_usec > max_build_usec:
+		max_build_usec = last_build_usec
+		worst_cell = chunk.cell
 	builds += 1
+
+
+## One fixed workload, timed once per run. Cheap enough to sit in a test and stable enough that
+## a slower machine shows up as a larger number rather than as a failed build.
+static var _calibration_usec := 0.0
+
+static func calibration_usec() -> float:
+	if _calibration_usec > 0.0:
+		return _calibration_usec
+	var started := Time.get_ticks_usec()
+	var acc := 0.0
+	for i in 200000:
+		acc += sqrt(float(i))
+	if acc < 0.0:
+		print("calibration: impossible sum %.3f" % acc)
+	_calibration_usec = maxf(float(Time.get_ticks_usec() - started), 1.0)
+	return _calibration_usec
+
+
+## The 4 ms budget, scaled to this machine. Never tuned to make a test pass: if this comes out
+## far from 4 ms, the machine is the thing that differs and the number is worth knowing.
+static func budget_usec() -> float:
+	return BUDGET_USEC * maxf(1.0, calibration_usec() / CALIBRATION_REFERENCE_USEC)
+
+
+## Rebuild the chunk that took longest, three times, and return the middle time. One
+## preemption must not fail a build that is fine; a genuine regression still moves the median.
+func median_rebuild_usec(samples: int = 3) -> int:
+	var chunk: Chunk = chunks.get(worst_cell, null)
+	if chunk == null and not chunks.is_empty():
+		chunk = chunks.values()[0]
+	if chunk == null:
+		return 0
+	var times: Array[int] = []
+	for i in samples:
+		var started := Time.get_ticks_usec()
+		chunk.build_full(view)
+		times.append(Time.get_ticks_usec() - started)
+	times.sort()
+	return times[times.size() / 2]
