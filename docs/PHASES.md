@@ -91,7 +91,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   traffic and metro access alike. Owns: `scripts/world/road_graph.gd`. Done when: a
   connectivity test reaches 98 percent of nodes from the garage, and one-ways are respected
   by routing.
-- [ ] **3.3 Block and lot subdivision, archetypes, landmarks.** Deliverable: buildings that
+- [x] **3.3 Block and lot subdivision, archetypes, landmarks.** Deliverable: buildings that
   look like a Cairo block, with markets, workshops, petrol stations, mosques and plazas as
   landmarks. Owns: `scripts/world/lot_builder.gd`,
   `scripts/world/building_archetypes.gd`. Done when: a district contains at least four
@@ -100,10 +100,13 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   facade, villa), exposed rebar, mosque, church, school, office and government block, mall,
   petrol station, workshop and garage, pharmacy frontage, villa walls and gates, irrigation
   channels and smallholding plots in El Marg.
-- [ ] **3.4 Chunk streaming, LOD, collision baking.** Deliverable: 64 m chunks with a full
+- [x] **3.4 Chunk streaming, LOD, collision baking.** Deliverable: 64 m chunks with a full
   ring, a blockout ring, and a 4 ms build budget. Owns: `scripts/world/chunk.gd`,
   `scripts/world/chunk_manager.gd`. Done when: driving at top speed for two minutes never
   shows a hole and never exceeds the frame budget.
+  Builds: 64 m chunks that each commit as one MultiMesh and one collision body, a full
+  detail ring of 3x3 chunks, a blockout ring out to 5x5, one chunk built per frame inside a
+  4 ms ceiling, and geometry that leaves with its chunk instead of accumulating.
 - [ ] **3.5 The metro alignment.** Deliverable: all three lines laid on the world in line
   order, from `docs/METRO.md`, with each segment marked underground, at grade or elevated.
   Owns: `data/metro/line1.json`, `line2.json`, `line3.json`,

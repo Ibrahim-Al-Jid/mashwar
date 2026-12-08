@@ -20,6 +20,9 @@ var _materials: Dictionary = {}
 var _collision: StaticBody3D
 var _built := false
 
+## The chunk streamer that owns the blocks. It follows whatever node is set on it.
+var streamer: ChunkManager = null
+
 
 func build(city_data: Dictionary) -> void:
 	city = city_data
@@ -32,9 +35,17 @@ func build(city_data: Dictionary) -> void:
 	_collision.name = "CityCollision"
 	add_child(_collision)
 	_build_ground()
-	_build_blocks()
 	_build_landmarks()
 	_build_anchor_markers()
+	streamer = ChunkManager.new()
+	streamer.name = "Chunks"
+	add_child(streamer)
+	streamer.setup(self, city)
+
+
+func _process(_delta: float) -> void:
+	if streamer != null:
+		streamer.step()
 
 
 func _build_ground() -> void:
@@ -42,30 +53,48 @@ func _build_ground() -> void:
 	_box(Vector3(size.x + 160.0, 0.4, size.y + 160.0), Vector3(size.x * 0.5, -0.2, size.y * 0.5), ASPHALT, true)
 
 
-func _build_blocks() -> void:
-	for block in city["blocks"]:
-		var rect: Rect2 = block["rect"]
-		var centre := Vector3(rect.get_center().x, 0.09, rect.get_center().y)
-		_box(Vector3(rect.size.x, 0.18, rect.size.y), centre, PAVEMENT)
-		var lots: Array = block.get("lots", [])
-		var heights: Array = block.get("heights", [])
-		var colours: Array = block.get("colours", [])
-		var kinds: Array = block.get("kinds", [])
-		for i in lots.size():
-			var lot: Rect2 = lots[i]
-			var height: float = heights[i]
-			var colour: Color = colours[i] if i < colours.size() else Color(String(block.get("colour", "#c9b49a")))
-			var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
-			_build_lot(lot, kind, height, colour)
+## Draws one block's buildings. A chunk calls this so the meshes and their collision live
+## with the chunk and can be freed together when it streams out.
+func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
+	var lots: Array = block.get("lots", [])
+	var heights: Array = block.get("heights", [])
+	var colours: Array = block.get("colours", [])
+	var kinds: Array = block.get("kinds", [])
+	var rect: Rect2 = block["rect"]
+	for i in lots.size():
+		var lot: Rect2 = lots[i]
+		var height: float = heights[i]
+		var colour: Color = colours[i] if i < colours.size() else Color(block.get("colour", "#c9b49a"))
+		var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
+		_build_lot(lot, kind, height, colour, host, body)
+	_box(Vector3(rect.size.x, 0.18, rect.size.y),
+		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
+
+
+## The cheap version: one box per block at the block's own height. This is what the ring
+## outside the full-detail ring shows, so a fast vehicle never drives into empty ground.
+func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
+	var rect: Rect2 = block["rect"]
+	var heights: Array = block.get("heights", [])
+	var tallest := 8.0
+	for h in heights:
+		tallest = maxf(tallest, float(h))
+	tallest *= 0.8
+	var colour: Color = Color(block.get("colour", "#c9b49a")).darkened(0.08)
+	_box(Vector3(rect.size.x, 0.18, rect.size.y),
+		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
+	_box(Vector3(rect.size.x * 0.92, tallest, rect.size.y * 0.92),
+		Vector3(rect.get_center().x, tallest * 0.5 + 0.18, rect.get_center().y), colour, true, host, body)
 
 
 ## One lot: the building box, then whatever makes that archetype read from the street.
-func _build_lot(lot: Rect2, kind: String, height: float, colour: Color) -> void:
+func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
+		host: Node3D = null, body: StaticBody3D = null) -> void:
 	var archetype := BuildingArchetypes.get_archetype(kind)
 	var footprint := float(archetype.get("footprint", 0.92))
 	var size := Vector3(lot.size.x * footprint, height, lot.size.y * footprint)
 	var centre := lot.get_center()
-	_box(size, Vector3(centre.x, height * 0.5 + 0.18, centre.y), colour, true)
+	_box(size, Vector3(centre.x, height * 0.5 + 0.18, centre.y), colour, true, host, body)
 
 	var top := height + 0.18
 	match kind:
@@ -79,13 +108,13 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color) -> void:
 			_box(Vector3(size.x * 0.5, size.x * 0.28, size.z * 0.5),
 				Vector3(centre.x, top + size.x * 0.12, centre.y), Color(0.86, 0.85, 0.81))
 			var minaret_x := centre.x + size.x * 0.42
-			_box(Vector3(1.4, 12.0, 1.4), Vector3(minaret_x, 6.2, centre.y), Color(0.86, 0.85, 0.81), true)
-			_box(Vector3(2.0, 1.0, 2.0), Vector3(minaret_x, 12.6, centre.y), Color(0.6, 0.55, 0.4))
+			_box(Vector3(1.4, 12.0, 1.4), Vector3(minaret_x, 6.2, centre.y), Color(0.86, 0.85, 0.81), true, host, body)
+			_box(Vector3(2.0, 1.0, 2.0), Vector3(minaret_x, 12.6, centre.y), Color(0.6, 0.55, 0.4), false, host, body)
 		"church":
 			_box(Vector3(size.x * 0.35, height * 1.5, size.z * 0.35),
 				Vector3(centre.x, height * 0.75 + 0.18, centre.y), colour.lightened(0.05), true)
-			_box(Vector3(0.3, 2.2, 0.3), Vector3(centre.x, height * 1.5 + 1.3, centre.y), Color(0.92, 0.92, 0.88))
-			_box(Vector3(1.4, 0.3, 0.3), Vector3(centre.x, height * 1.5 + 1.7, centre.y), Color(0.92, 0.92, 0.88))
+			_box(Vector3(0.3, 2.2, 0.3), Vector3(centre.x, height * 1.5 + 1.3, centre.y), Color(0.92, 0.92, 0.88), false, host, body)
+			_box(Vector3(1.4, 0.3, 0.3), Vector3(centre.x, height * 1.5 + 1.7, centre.y), Color(0.92, 0.92, 0.88), false, host, body)
 		"school":
 			_box(Vector3(lot.size.x * 0.9, 0.12, lot.size.y * 0.9),
 				Vector3(centre.x, 0.25, centre.y), Color(0.55, 0.52, 0.48))
@@ -96,26 +125,26 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color) -> void:
 			_box(Vector3(size.x * 0.7, height * 0.7, 0.25),
 				Vector3(centre.x, height * 0.35 + 0.18, centre.y + size.z * 0.5), Color(0.2, 0.2, 0.2))
 		"pharmacy":
-			_box(Vector3(1.6, 1.6, 0.2), Vector3(centre.x, height * 0.75, centre.y + size.z * 0.5), Color(0.1, 0.6, 0.25))
+			_box(Vector3(1.6, 1.6, 0.2), Vector3(centre.x, height * 0.75, centre.y + size.z * 0.5), Color(0.1, 0.6, 0.25), false, host, body)
 		"market":
 			for i in 4:
 				var sx := centre.x + (float(i % 2) - 0.5) * size.x * 0.45
 				var sz := centre.y + (float(i / 2) - 0.5) * size.z * 0.45
-				_box(Vector3(size.x * 0.35, 1.0, size.z * 0.35), Vector3(sx, 0.7, sz), Color(0.75, 0.28, 0.22), true)
-				_box(Vector3(size.x * 0.4, 0.12, size.z * 0.4), Vector3(sx, 1.3, sz), Color(0.9, 0.86, 0.7))
+				_box(Vector3(size.x * 0.35, 1.0, size.z * 0.35), Vector3(sx, 0.7, sz), Color(0.75, 0.28, 0.22), true, host, body)
+				_box(Vector3(size.x * 0.4, 0.12, size.z * 0.4), Vector3(sx, 1.3, sz), Color(0.9, 0.86, 0.7), false, host, body)
 		"smallholding":
-			_box(Vector3(lot.size.x * 0.8, 0.1, lot.size.y * 0.8), Vector3(centre.x, 0.26, centre.y), Color(0.28, 0.48, 0.22))
-			_box(Vector3(size.x * 0.5, 2.4, size.z * 0.5), Vector3(centre.x, 1.4, centre.y), colour.darkened(0.1), true)
+			_box(Vector3(lot.size.x * 0.8, 0.1, lot.size.y * 0.8), Vector3(centre.x, 0.26, centre.y), Color(0.28, 0.48, 0.22), false, host, body)
+			_box(Vector3(size.x * 0.5, 2.4, size.z * 0.5), Vector3(centre.x, 1.4, centre.y), colour.darkened(0.1), true, host, body)
 		"villa", "villa_compound":
 			# The wall and gate are what a Heliopolis street reads by.
 			var wall_colour := colour.darkened(0.12)
-			_box(Vector3(lot.size.x * 0.96, 1.8, 0.25), Vector3(centre.x, 1.08, centre.y + lot.size.y * 0.46), wall_colour)
-			_box(Vector3(0.25, 1.8, lot.size.y * 0.96), Vector3(centre.x + lot.size.x * 0.46, 1.08, centre.y), wall_colour)
-			_box(Vector3(2.4, 2.0, 0.3), Vector3(centre.x, 1.18, centre.y + lot.size.y * 0.46), Color(0.3, 0.28, 0.26))
+			_box(Vector3(lot.size.x * 0.96, 1.8, 0.25), Vector3(centre.x, 1.08, centre.y + lot.size.y * 0.46), wall_colour, false, host, body)
+			_box(Vector3(0.25, 1.8, lot.size.y * 0.96), Vector3(centre.x + lot.size.x * 0.46, 1.08, centre.y), wall_colour, false, host, body)
+			_box(Vector3(2.4, 2.0, 0.3), Vector3(centre.x, 1.18, centre.y + lot.size.y * 0.46), Color(0.3, 0.28, 0.26), false, host, body)
 			if kind == "villa_compound":
 				for i in 2:
 					var tx := centre.x - size.x * 0.4 + float(i) * size.x * 0.7
-					_box(Vector3(1.2, 4.0, 1.2), Vector3(tx, 2.2, centre.y - lot.size.y * 0.3), Color(0.2, 0.42, 0.2), true)
+					_box(Vector3(1.2, 4.0, 1.2), Vector3(tx, 2.2, centre.y - lot.size.y * 0.3), Color(0.2, 0.42, 0.2), true, host, body)
 
 
 func _build_landmarks() -> void:
@@ -154,22 +183,34 @@ func _marker(pos: Vector2, colour: Color) -> void:
 	_box(Vector3(1.6, 4.0, 1.6), Vector3(pos.x, 2.2, pos.y), colour)
 
 
-func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false) -> MeshInstance3D:
+func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
+		host: Node3D = null, body: StaticBody3D = null) -> MeshInstance3D:
+	# Inside a chunk the box joins the chunk's MultiMesh instead of becoming its own node:
+	# one draw call for the whole chunk, and the collider lands on the chunk's body.
+	if host is Chunk:
+		(host as Chunk).add_box(size, pos, colour)
+		if collide:
+			_add_collision(size, pos, body)
+		return null
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = _material(colour)
 	instance.position = pos
-	add_child(instance)
+	(host if host != null else self).add_child(instance)
 	if collide:
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = size
-		shape.shape = box
-		shape.position = pos
-		_collision.add_child(shape)
+		_add_collision(size, pos, body)
 	return instance
+
+
+func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = pos
+	(body if body != null else _collision).add_child(shape)
 
 
 func _material(colour: Color) -> StandardMaterial3D:

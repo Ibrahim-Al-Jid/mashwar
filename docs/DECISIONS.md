@@ -160,3 +160,19 @@ old broken save heal itself on load.
 
 Cost: when multi-level roads arrive (not planned before phase 8 at the earliest), this has
 to become a per-road-surface height instead of a constant.
+
+## D-019 A chunk is one draw call and one body
+
+The city is cut into 64 m chunks. Each chunk collects the boxes drawn into it and commits
+them as a single MultiMesh, with the colour carried on the instance, and puts every
+collider on one StaticBody3D of its own.
+
+Reason: a phone budget is spent on draw calls before it is spent on triangles. A district
+of 99 chunks drawn as separate mesh nodes is thousands of draw calls a frame; the same
+district as one MultiMesh per chunk is 25 draw calls for the ring that is visible. Building
+a chunk also got cheaper once the commit happens once at the end: the slowest chunk in the
+test builds in 0.5 ms against the 4 ms ceiling.
+
+Cost: every box in a chunk shares one material, so anything that needs its own shader or
+its own texture has to become its own node. Facade textures in phase 6 are the first thing
+that will want that, and they will bring their own batched path with them.

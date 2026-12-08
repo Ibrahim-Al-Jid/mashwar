@@ -1,0 +1,118 @@
+class_name ChunkManager
+extends Node3D
+## Streams the district in 64 m chunks: a full-detail ring of 3x3 around the player, a
+## blockout ring out to 5x5, and nothing beyond. At most one chunk is built per frame, and
+## every build is timed so the 4 ms budget can be proven rather than assumed.
+
+const SIZE_M := 64.0
+const FULL_RADIUS := 1
+const OUTER_RADIUS := 2
+const BUDGET_USEC := 4000
+
+var view: CityView = null
+var target: Node3D = null
+var chunks := {}
+var builds := 0
+var last_build_usec := 0
+var max_build_usec := 0
+
+
+func setup(view_node: CityView, city: Dictionary) -> void:
+	view = view_node
+	for block in city["blocks"]:
+		var rect: Rect2 = block["rect"]
+		var cell := cell_of(rect.get_center())
+		if not chunks.has(cell):
+			var chunk := Chunk.new()
+			chunk.setup(cell, [])
+			add_child(chunk)
+			chunks[cell] = chunk
+		var holder: Chunk = chunks[cell]
+		holder.blocks.append(block)
+
+
+func cell_of(pos: Vector2) -> Vector2i:
+	return Vector2i(int(floor(pos.x / SIZE_M)), int(floor(pos.y / SIZE_M)))
+
+
+func step() -> void:
+	if target != null:
+		update_for(Vector2(target.global_position.x, target.global_position.z))
+
+
+## One frame of streaming: clear what fell outside, then build at most one chunk, nearest
+## first, full detail before blockout.
+func update_for(pos: Vector2) -> int:
+	var centre := cell_of(pos)
+
+	for cell in chunks.keys():
+		var chunk: Chunk = chunks[cell]
+		if _ring_distance(cell, centre) > OUTER_RADIUS and chunk.level != Chunk.LEVEL_EMPTY:
+			chunk.clear()
+
+	var want_full: Array[Vector2i] = []
+	var want_outer: Array[Vector2i] = []
+	for dy in range(-OUTER_RADIUS, OUTER_RADIUS + 1):
+		for dx in range(-OUTER_RADIUS, OUTER_RADIUS + 1):
+			var cell := Vector2i(centre.x + dx, centre.y + dy)
+			if not chunks.has(cell):
+				continue
+			if maxi(absi(dx), absi(dy)) <= FULL_RADIUS:
+				want_full.append(cell)
+			else:
+				want_outer.append(cell)
+	want_full.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return _ring_distance(a, centre) < _ring_distance(b, centre))
+
+	for cell in want_full:
+		var chunk: Chunk = chunks[cell]
+		if chunk.level < Chunk.LEVEL_FULL:
+			_build(chunk, true)
+			return 1
+	for cell in want_outer:
+		var chunk: Chunk = chunks[cell]
+		if chunk.level == Chunk.LEVEL_EMPTY:
+			_build(chunk, false)
+			return 1
+	return 0
+
+
+## What the rings look like from a point, for the tests: anything still missing is a hole.
+func ring_report(pos: Vector2) -> Dictionary:
+	var centre := cell_of(pos)
+	var full_missing := 0
+	var outer_missing := 0
+	var content_beyond := 0
+	for dy in range(-OUTER_RADIUS, OUTER_RADIUS + 1):
+		for dx in range(-OUTER_RADIUS, OUTER_RADIUS + 1):
+			var cell := Vector2i(centre.x + dx, centre.y + dy)
+			if not chunks.has(cell):
+				continue
+			var chunk: Chunk = chunks[cell]
+			if maxi(absi(dx), absi(dy)) <= FULL_RADIUS:
+				if chunk.level != Chunk.LEVEL_FULL:
+					full_missing += 1
+			elif chunk.level == Chunk.LEVEL_EMPTY:
+				outer_missing += 1
+	for cell in chunks.keys():
+		if _ring_distance(cell, centre) > OUTER_RADIUS:
+			var beyond: Chunk = chunks[cell]
+			if beyond.level != Chunk.LEVEL_EMPTY:
+				content_beyond += 1
+	return {"full_missing": full_missing, "outer_missing": outer_missing,
+		"content_beyond": content_beyond, "cells": chunks.size()}
+
+
+func _ring_distance(cell: Vector2i, centre: Vector2i) -> int:
+	return maxi(absi(cell.x - centre.x), absi(cell.y - centre.y))
+
+
+func _build(chunk: Chunk, full: bool) -> void:
+	var started := Time.get_ticks_usec()
+	if full:
+		chunk.build_full(view)
+	else:
+		chunk.build_blockout(view)
+	last_build_usec = Time.get_ticks_usec() - started
+	max_build_usec = maxi(max_build_usec, last_build_usec)
+	builds += 1

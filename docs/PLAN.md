@@ -138,15 +138,16 @@ back; and because the bad height was saved, the next launch started underground.
 
 ### 5.3 Streaming on a phone
 
-The city is cut into 64 m chunks. Each chunk owns its merged static mesh, its collision
-bodies and its prop instances.
+The city is cut into 64 m chunks. Each chunk owns its geometry, its collision body and its
+prop instances, so a chunk that streams out takes all three with it.
 
 - Full detail ring: 3x3 chunks around the player (192 m).
 - Blockout ring: 5x5 (320 m), one merged low-poly mesh, no props, no signs.
 - Beyond that: fog and nothing.
 - Budget: at most one chunk built per frame, 4 ms ceiling. Chunk build work is queued by
   distance so a fast vehicle never outruns the build.
-- Buildings and props are drawn with MultiMesh: one draw call per archetype per chunk.
+- Every box a chunk draws is committed into one MultiMesh with the colour carried per
+  instance, so a chunk is one draw call.
 - Signs are pooled Label3D nodes, capped at 40 visible, Arabic text shaped by Godot's
   HarfBuzz text server.
 

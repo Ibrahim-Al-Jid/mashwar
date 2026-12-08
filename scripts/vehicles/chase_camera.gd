@@ -26,7 +26,9 @@ func _desired_position() -> Vector3:
 	var wanted: Vector3 = target.global_position + back * DISTANCE + Vector3(0, HEIGHT, 0)
 	# Reversing into a wall used to put the camera inside it. Cast from the vehicle's head
 	# to where the camera wants to sit, and stop short of whatever is in the way.
-	var space := get_world_3d().direct_space_state
+	var space: PhysicsDirectSpaceState3D = null
+	if is_inside_tree():
+		space = get_world_3d().direct_space_state
 	if space != null:
 		var exclude: Array[RID] = []
 		if target is CollisionObject3D:

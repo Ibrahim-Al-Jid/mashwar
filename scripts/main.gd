@@ -141,6 +141,8 @@ func _spawn_vehicle() -> void:
 	var spawn: Vector2 = city["spawn"]
 	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
 	vehicle.position = _spawn_position
+	if view != null and view.streamer != null:
+		view.streamer.target = vehicle
 	vehicle.collided.connect(_on_vehicle_collided)
 
 
@@ -216,6 +218,7 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	vehicle.collided.connect(_on_vehicle_collided)
 	old.queue_free()
 	camera.follow(vehicle)
+	view.streamer.target = vehicle
 	jobs.set_vehicle(vehicle.spec)
 	if jobs.current == null:
 		jobs.offer()

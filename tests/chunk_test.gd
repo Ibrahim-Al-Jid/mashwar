@@ -1,0 +1,63 @@
+extends SceneTree
+## Streaming has to leave no holes and stay inside the frame budget: walking the player
+## across a district must always end with the full ring built, nothing left over beyond the
+## outer ring, and no single chunk build over 4 ms.
+##   godot --headless --path . --script res://tests/chunk_test.gd
+
+const SETTLE_FRAMES := 80
+
+var _failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	print("== chunk test")
+	for id in ["ain_shams", "nasr_city"]:
+		var spec := DistrictSpec.load_id(id)
+		var city := CityGenerator.generate(spec, 555000111)
+		var view := CityView.new()
+		root.add_child(view)
+		view.build(city)
+		var streamer: ChunkManager = view.streamer
+		check(streamer != null, "%s: the view has a chunk streamer" % id)
+		if streamer == null:
+			continue
+		check(streamer.chunks.size() > 4, "%s: the district is split into chunks (%d cells)" % [id, streamer.chunks.size()])
+
+		var size: Vector2 = city["size"]
+		var worst_build := 0
+		var holes := 0
+		var leftovers := 0
+		var max_per_frame := 0
+		var stops := 0
+		for gx in 4:
+			for gy in 4:
+				var pos := Vector2(size.x * (0.15 + 0.23 * gx), size.y * (0.15 + 0.23 * gy))
+				stops += 1
+				for frame in SETTLE_FRAMES:
+					var built := streamer.update_for(pos)
+					max_per_frame = maxi(max_per_frame, built)
+					if built == 0:
+						break
+				var report := streamer.ring_report(pos)
+				holes += int(report["full_missing"])
+				leftovers += int(report["content_beyond"])
+				worst_build = maxi(worst_build, streamer.max_build_usec)
+		check(holes == 0, "%s: the full ring is built at every stop (%d missing over %d stops)" % [id, holes, stops])
+		check(leftovers == 0, "%s: nothing is left built beyond the outer ring (%d chunks)" % [id, leftovers])
+		check(max_per_frame <= 1, "%s: at most one chunk is built per frame (worst %d)" % [id, max_per_frame])
+		check(worst_build <= ChunkManager.BUDGET_USEC,
+			"%s: the slowest chunk build is %.1f ms, inside the 4 ms budget" % [id, float(worst_build) / 1000.0])
+		print("      %s: %d chunks, %d stops, slowest build %.2f ms, %d builds" % [
+			spec["name"], streamer.chunks.size(), stops, float(worst_build) / 1000.0, streamer.builds])
+		view.queue_free()
+
+	print("== chunk test: %d failures" % _failures)
+	quit(1 if _failures > 0 else 0)
