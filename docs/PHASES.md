@@ -170,21 +170,30 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
 
-- [ ] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
+- [~] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
   lit windows, with a setting that locks the clock to the phone's local time. Owns:
-  `scripts/world/clock.gd`, `scripts/world/sky.gd`, `data/time/sky.json`, `data/time/density.json`.
-  Done when: noon, sunset and 22:00 look like three different hours of the same street, the
-  clock survives a save and a resume in both modes, the density and shop hour tables are data
-  the rest of the game reads, and the frame budget holds at night as well as at noon.
-  Builds: the clock and its two modes, a sun and a moon with a keyed sky, ambient and fog, the
-  street light grid, emissive shop signs and lit windows, headlights on every vehicle, the
-  brightness setting, and the half-hour density curve.
-- [ ] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
-  gaps and brake for leaders. Owns: `scripts/agents/traffic_agent.gd`. Done when: 30 cars run
-  for ten minutes with no deadlock and no pile-up.
-  Builds: parked and moving cars, microbuses, tuk-tuks, motorcycles, bicycles, pickups,
-  lorries, buses and fuel tankers in traffic.
+  `scripts/time/clock.gd`, `scripts/time/sky.gd`, `scripts/time/city_lights.gd`,
+  `scripts/life/city_life.gd`, `data/time/city_life.json`. Done when: noon, sunset and 22:00
+  look like three different hours of the same street, the clock survives a save and a resume in
+  both modes, the density and shop hour tables are data the rest of the game reads, and the
+  frame budget holds at night as well as at noon.
+  Builds: the clock and its two modes (one game day is one real hour, and the device mode
+  follows the phone), a sun placed from 30.04 north at the equinox declination with a moon at
+  night, sky, ambient and fog keyed to eleven hours, shadows only while the sun is up, lamp
+  posts, lit windows from the facade data, lit shop signs from the shop hours, headlights on
+  the player's vehicle, the half-hour density curve, and the clock in the save in both modes.
+  Left: the settings-screen toggle and the brightness setting.
+  On branch `phase4/clock-and-traffic` until the merge order is decided.
+- [~] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
+  gaps and brake for leaders. Owns: `scripts/life/traffic_agent.gd`, `scripts/life/street_life.gd`.
+  Done when: 30 cars run for ten minutes with no deadlock and no pile-up.
+  Builds: cars on rails over the road graph, one lane per direction, a gap measured in metres of
+  the lane ahead, a junction yield with patience, spawn and despawn to the half-hour count, and
+  60 pedestrians on the pavement. Verified headless over ten simulated minutes: closest pair
+  4.9 m, worst stop 2.4 s.
+  Left: one box per vehicle kind, and the light cycle of 4.3.
+  On branch `phase4/clock-and-traffic` until the merge order is decided.
 - [ ] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
@@ -197,11 +206,16 @@ loop.
   `data/time/density.json` rather than a fixed number.
   Builds: pedestrians (men, women in hijab, women without, children, elderly),
   schoolchildren in groups, and station crowds.
-- [ ] **4.5 The metro timetable.** Deliverable: services per line, headway by time of day,
+- [~] **4.5 The metro timetable.** Deliverable: services per line, headway by time of day,
   dwell times, first and last trains, and the two western legs of Line 3 at half the trunk
-  frequency. Owns: `scripts/metro/timetable.gd`, `data/metro/*.json`. Done when: the
+  frequency. Owns: `scripts/metro/timetable.gd`, `data/time/metro_service.json`. Done when: the
   timetable reproduces the headways in `docs/METRO.md` for a full in-game day, first and last
   trains included, and the 01:00 to 05:00 shutdown is a state the job system respects.
+  Builds: first and last departures, a headway per band, the west legs at half the trunk
+  frequency, a full day of departures from the table, and the shutdown as a state the job
+  system obeys.
+  Left: trains as agents (4.6).
+  On branch `phase4/clock-and-traffic` until the merge order is decided.
 - [ ] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
   stop, dwell, load and unload, in the 9-car and 8-car formations of each line, and never
   overtake. Owns: `scripts/metro/train_agent.gd`. Done when: a train cannot catch the one

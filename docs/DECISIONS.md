@@ -336,3 +336,19 @@ written into its own section rather than collected in an appendix:
 
 Cost: this is a longer plan than the game strictly needs to be playable. The alternative is
 finding each of these missing at the phase where it is most expensive to add.
+
+## D-028 The night is four layers, and traffic runs on rails
+
+Everything that lights up is its own MultiMesh with its own unshaded material, so a district's
+night costs four draw calls and the headlights are the only real lights in the scene; nothing
+emissive goes into the chunk material. A car's metres come from the edge it is on, so two cars
+in one lane cannot occupy the same metres. A junction is a yield, lowest id first, with four
+seconds of patience. Shop types are drawn from `data/time/city_life.json` by node id, because
+the generator types its anchors only as a shop or a home. A new game starts at 07:00.
+
+Reason: the light has to change without rebuilding the city, the chunk material is shared by
+every box in a chunk and cannot carry a per-instance emissive flag cheaply, and a traffic model
+that measures its gaps in lane metres cannot deadlock itself into a pile-up.
+
+Cost: a lit window is a quad on a facade rather than a lit room, and nothing in traffic can
+drift out of its lane.
