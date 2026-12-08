@@ -133,3 +133,15 @@ through the real scene in the smoke test. They exist so the suite can prove the 
 they are inert in a normal run.
 
 Cost: two environment branches in `main.gd` that a player never reaches.
+
+## D-017 Time stops while the app is in the background
+
+The job clock only advances while the game is being played. Backgrounding the app freezes
+it, and coming back finds the job with the time it had. The alternative, running the clock
+against wall time, would expire jobs and burn deliveries while the phone sat in a pocket,
+which punishes the player for closing the app and makes the ten minute session the plan
+promises impossible to trust.
+
+Cost: closing the app mid job is a way to pause a clock. Accepted for now because the job
+clock is not yet a competitive score, and phase 5's reputation is where a real cost can be
+attached if it becomes one.

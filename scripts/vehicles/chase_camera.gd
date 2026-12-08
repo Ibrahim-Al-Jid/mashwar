@@ -5,6 +5,8 @@ extends Camera3D
 const DISTANCE := 7.2
 const HEIGHT := 3.4
 const LOOK_HEIGHT := 1.2
+const MIN_DISTANCE := 2.4
+const WALL_CLEARANCE := 0.35
 
 var target: Node3D
 var _look_at_point := Vector3.ZERO
@@ -19,8 +21,28 @@ func follow(node: Node3D) -> void:
 
 
 func _desired_position() -> Vector3:
-	var back: Vector3 = target.global_transform.basis.z * DISTANCE
-	return target.global_position + back + Vector3(0, HEIGHT, 0)
+	var head: Vector3 = target.global_position + Vector3(0, LOOK_HEIGHT + 0.7, 0)
+	var back: Vector3 = target.global_transform.basis.z
+	var wanted: Vector3 = target.global_position + back * DISTANCE + Vector3(0, HEIGHT, 0)
+	# Reversing into a wall used to put the camera inside it. Cast from the vehicle's head
+	# to where the camera wants to sit, and stop short of whatever is in the way.
+	var space := get_world_3d().direct_space_state
+	if space != null:
+		var exclude: Array[RID] = []
+		if target is CollisionObject3D:
+			exclude.append((target as CollisionObject3D).get_rid())
+		var query := PhysicsRayQueryParameters3D.create(head, wanted, 0xFFFFFFFF, exclude)
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			var point: Vector3 = hit["position"]
+			var direction := (wanted - head).normalized()
+			var safe := point - direction * WALL_CLEARANCE
+			# Never push back out through the wall: if the clear space is shorter than the
+			# comfortable boom, take the clear space.
+			if head.distance_to(safe) >= MIN_DISTANCE:
+				return safe
+			return head + direction * maxf(head.distance_to(safe), 0.8)
+	return wanted
 
 
 func _physics_process(delta: float) -> void:

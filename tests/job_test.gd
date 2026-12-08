@@ -61,5 +61,16 @@ func _initialize() -> void:
 	check(late.state == JobSystem.State.NONE, "an overrun job expires")
 	check(late.offer() != null, "a new job is offered after an expiry")
 
+	# A second offer must not replace a job the player is already carrying.
+	jobs.offer()
+	jobs.accept()
+	var carried: Job = jobs.current
+	check(jobs.offer() == null, "no second job is offered while one is accepted")
+	check(jobs.current == carried, "the accepted job is still the one in hand")
+	jobs.load_cargo(jobs.pickup_position())
+	check(jobs.state == JobSystem.State.LOADED, "the job loads")
+	check(jobs.offer() == null, "no second job is offered while one is loaded")
+	check(jobs.current == carried, "the loaded job is still the one in hand")
+
 	print("== job test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

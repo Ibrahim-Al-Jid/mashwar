@@ -16,6 +16,7 @@ var _brake_down := false
 var _left_down := false
 var _right_down := false
 var _interact_down := false
+var _press_count := {}
 var _root: Control
 
 
@@ -78,28 +79,37 @@ func _place(button: Button) -> void:
 	button.position = Vector2(x, screen.y + from_bottom.y)
 
 
+## A button can be held by two fingers at once, and letting go with one of them must not
+## cancel the other, so each button counts its own presses instead of tracking a bool.
+func _held(node_name: String, down: bool) -> bool:
+	var count := int(_press_count.get(node_name, 0)) + (1 if down else -1)
+	count = maxi(count, 0)
+	_press_count[node_name] = count
+	return count > 0
+
+
 func _on_accelerate(down: bool) -> void:
-	_accelerate_down = down
+	_accelerate_down = _held("Accelerate", down)
 	_refresh()
 
 
 func _on_brake(down: bool) -> void:
-	_brake_down = down
+	_brake_down = _held("Brake", down)
 	_refresh()
 
 
 func _on_left(down: bool) -> void:
-	_left_down = down
+	_left_down = _held("SteerLeft", down)
 	_refresh()
 
 
 func _on_right(down: bool) -> void:
-	_right_down = down
+	_right_down = _held("SteerRight", down)
 	_refresh()
 
 
 func _on_interact(down: bool) -> void:
-	_interact_down = down
+	_interact_down = _held("Action", down)
 	_refresh()
 
 

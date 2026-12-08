@@ -63,6 +63,10 @@ func tick(delta: float) -> void:
 
 
 func offer() -> Job:
+	# A job is only ever offered when nothing is in hand. Offering over an accepted or
+	# loaded job would silently swap the cargo the player is carrying for another.
+	if state != State.NONE:
+		return null
 	if _shops.is_empty() or _homes.is_empty() or _cargo.is_empty():
 		return null
 	for attempt in 40:

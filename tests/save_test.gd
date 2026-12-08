@@ -47,6 +47,14 @@ func _initialize() -> void:
 	check(not recovered.is_empty(), "a corrupted save falls back to the backup")
 	check(float(recovered.get("state", {}).get("money", 0.0)) == 321.0, "the backup is the previous good save")
 
+	# The write is checked before it replaces a good save, so a truncated file is caught.
+	var scratch := "user://scratch.json"
+	var f := FileAccess.open(scratch, FileAccess.WRITE)
+	f.store_string("{\"version\": 1, \"state\": {}")
+	f.close()
+	check(not SaveSystem.verify_file(scratch, "{\"version\": 1, \"state\": {}}"), "a truncated write fails the read back")
+	DirAccess.remove_absolute(scratch)
+
 	SaveSystem.clear()
 	check(not SaveSystem.has_save(), "clearing removes the save")
 

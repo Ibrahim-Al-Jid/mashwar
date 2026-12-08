@@ -28,6 +28,7 @@ var _auto_target := Vector2.INF
 var _auto_replan := 0.0
 var _unstuck := 0.0
 var _autoplay := OS.has_environment("MASHWAR_AUTOPLAY")
+var _backgrounded_at := 0
 var _autoplay_press := false
 var _interact_was_down := false
 var _spawn_position := Vector3.ZERO
@@ -382,7 +383,17 @@ func _save_now() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_GO_BACK_REQUEST:
+			# The job clock is frozen while the app is not being played: the tree stops
+			# processing, so the clock cannot advance, and the save stores it where it
+			# stood. Coming back to a job with the same time left is the kind reading;
+			# the alternative would expire a job while the phone was in a pocket.
+			_backgrounded_at = int(Time.get_unix_time_from_system())
 			_save_now()
+		NOTIFICATION_APPLICATION_RESUMED:
+			if _backgrounded_at > 0:
+				var away := int(Time.get_unix_time_from_system()) - _backgrounded_at
+				print("[mashwar] resumed after %d s away; the job clock did not advance" % away)
+				_backgrounded_at = 0
 
 
 func _on_save_and_quit() -> void:

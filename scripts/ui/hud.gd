@@ -33,7 +33,20 @@ func _label(at: Vector2, font_size: int, colour: Color) -> Label:
 
 
 func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> void:
-	_info.text = "%s    %d km/h    EGP %d    %d deliveries" % [district, speed_kmh, money, deliveries]
+	_info.text = "%s    %d km/h    EGP %s    %d deliveries" % [district, speed_kmh, _thousands(money), deliveries]
+
+
+## 12450 reads as 12,450: five and six figure balances have to stay legible at a glance.
+func _thousands(value: int) -> String:
+	var digits := str(absi(value))
+	var out := ""
+	var count := 0
+	for i in range(digits.length() - 1, -1, -1):
+		out = digits[i] + out
+		count += 1
+		if count % 3 == 0 and i > 0:
+			out = "," + out
+	return ("-" if value < 0 else "") + out
 
 
 func set_job(text: String) -> void:
