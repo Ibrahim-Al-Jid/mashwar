@@ -2,7 +2,7 @@ extends Node3D
 ## Application root: generate the district, spawn the tuk-tuk, offer jobs, deliver them,
 ## and keep the money and the job in a save file that survives the app being killed.
 
-const VERSION := "0.1.0"
+const VERSION := "0.1.1"
 const SPEC_PATH := "res://data/districts/ain_shams.json"
 const VEHICLE_ID := "tuk_tuk"
 const DEFAULT_SEED := 1234567
