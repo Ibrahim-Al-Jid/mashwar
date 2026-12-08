@@ -130,6 +130,12 @@ the game.
 6. **Anchors.** Shops (pickup), homes and offices (drop-off), petrol stations, and the
    player's garage are tagged during generation, so jobs always point at real places.
 
+The ground is one flat plane, and a vehicle's height is not a gameplay variable: it is
+pinned to road height every physics step, and the save file stores only the two ground
+coordinates. Without that, a vehicle shoved inside a building collider could be pushed
+down through the road, where the whole world sits above the camera and nothing brings it
+back; and because the bad height was saved, the next launch started underground.
+
 ### 5.3 Streaming on a phone
 
 The city is cut into 64 m chunks. Each chunk owns its merged static mesh, its collision
@@ -832,6 +838,22 @@ traffic count and texture size. Auto-detected on first run, changeable in settin
   empty) and APK size.
 - **Device testing**: needs a real phone. Not available in the build environment, so
   device performance is measured by the owner and reported back into `docs/PERF.md`.
+
+### 13.1 Version numbers and releases
+
+The version number follows the phase, so anybody holding a build knows how far the game has
+got without opening it.
+
+- **The minor number is the phase.** Phase 1 shipped as 0.1.0, phase 2 ships as 0.2.0, and
+  so on to 0.10.0 for phase 10. A build from the middle of a phase is not released.
+- **The patch number is for fixes inside a phase.** A fix shipped to the same phase bumps
+  it: the phase 1 audit fix went out as 0.1.1. A patch never adds a feature.
+- **versionCode goes up by one on every release**, so a new build always installs over the
+  one before it.
+- **Every release is tagged `v0.<phase>.<patch>`** with the phase named in the title, and
+  its body lists what a player would notice or what was fixed since the last version, in
+  plain language. Not a changelog of commits.
+- The same rule is written in `docs/BUILD.md`, next to the build that produces the file.
 
 ## 14. The ten phases
 

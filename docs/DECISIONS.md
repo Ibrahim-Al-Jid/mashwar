@@ -145,3 +145,18 @@ promises impossible to trust.
 Cost: closing the app mid job is a way to pause a clock. Accepted for now because the job
 clock is not yet a competitive score, and phase 5's reputation is where a real cost can be
 attached if it becomes one.
+
+## D-018 The city is flat, so a vehicle is pinned to road height
+
+Height is not part of driving here: there are no ramps, bridges or multi-level roads in
+phase 2's Cairo. A vehicle's y is set to road height every physics step and the save file
+keeps only x and z.
+
+Reason: a vehicle placed inside a building collider (which the autoplay test hook can do,
+and a hard collision could) was pushed down out of the way, ending under the road with the
+entire world above the camera, and the bad height was written to the save, so every later
+launch started underground. Pinning the height makes that state impossible and makes an
+old broken save heal itself on load.
+
+Cost: when multi-level roads arrive (not planned before phase 8 at the earliest), this has
+to become a per-road-surface height instead of a constant.

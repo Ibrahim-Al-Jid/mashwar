@@ -58,23 +58,23 @@ Goal: the same job feels like three different games.
 
 **Gate (end of phase).** One job driven end to end in all three vehicles. 0 to 40 times and braking distances within 10 percent of the spec table. The microbus refuses a 3.5 m alley. The same crash costs three different amounts. APK installs.
 
-- [ ] **2.1 Vehicle spec resource and garage selection.** Deliverable: specs live in data,
+- [x] **2.1 Vehicle spec resource and garage selection.** Deliverable: specs live in data,
   the player can switch vehicles between jobs. Owns: `data/vehicle_specs.json`,
   `scripts/vehicles/vehicle_spec.gd`, `scripts/ui/garage.gd`. Done when: switching vehicles
   changes handling with no code change.
-- [ ] **2.2 Motorcycle.** Deliverable: lean, fast, narrow, threads gaps, one slot. Owns:
+- [x] **2.2 Motorcycle.** Deliverable: lean, fast, narrow, threads gaps, one slot. Owns:
   `scripts/vehicles/motorcycle.gd`, `data/vehicle_specs.json`. Done when: it fits a 3 m gap
   the tuk-tuk cannot, and its 0 to 40 time is within spec.
-- [ ] **2.3 Tuk-tuk refinement.** Deliverable: body roll, load shift, tight turning, feels
+- [x] **2.3 Tuk-tuk refinement.** Deliverable: body roll, load shift, tight turning, feels
   like three wheels. Owns: `scripts/vehicles/tuktuk.gd`. Done when: it can complete a
   180 degree turn inside a 6 m street.
-- [ ] **2.4 Microbus.** Deliverable: heavy, wide, six slots, long braking, blocked from
+- [x] **2.4 Microbus.** Deliverable: heavy, wide, six slots, long braking, blocked from
   alleys. Owns: `scripts/vehicles/microbus.gd`. Done when: full load adds the planned
   15 percent braking distance and alleys under 4 m are refused at the route level.
-- [ ] **2.5 Cargo system.** Deliverable: slots, weight, fragility, damage accumulation,
+- [x] **2.5 Cargo system.** Deliverable: slots, weight, fragility, damage accumulation,
   visual load on the vehicle. Owns: `scripts/vehicles/cargo.gd`, `data/cargo.json`. Done
   when: the same crash costs three different amounts on the three vehicles.
-- [ ] **2.6 Per-vehicle HUD and damage model.** Deliverable: fuel, body health, cargo
+- [x] **2.6 Per-vehicle HUD and damage model.** Deliverable: fuel, body health, cargo
   condition, repair cost preview. Owns: `scripts/ui/hud.gd`, `scripts/core/balance.gd`.
   Done when: a wrecked vehicle visibly costs more to run than a clean one.
 

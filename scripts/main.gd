@@ -83,17 +83,22 @@ func _start_jobs(saved: Dictionary) -> void:
 	jobs.name = "Jobs"
 	add_child(jobs)
 	jobs.setup(city, state.city_seed)
+	jobs.set_vehicle(vehicle.spec)
 	jobs.offered.connect(_on_job_offered)
 	jobs.accepted.connect(_on_job_state_changed)
 	jobs.loaded.connect(_on_job_state_changed)
 	jobs.delivered.connect(_on_job_delivered)
 	jobs.expired.connect(_on_job_expired)
+	jobs.loaded.connect(_on_job_loaded)
+	jobs.cargo_refused.connect(_on_cargo_refused)
 	if not saved.is_empty():
 		jobs.restore(saved.get("job", {}), int(saved.get("job_state", 0)), float(saved.get("job_accepted_at", -1.0)), float(saved.get("clock", 0.0)))
 		var vehicle_data: Dictionary = saved.get("vehicle", {})
 		var pos: Array = vehicle_data.get("pos", [])
 		if pos.size() == 3:
-			vehicle.position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+			# Height is not part of a flat city, and an old save can carry a bad one, so
+			# only the ground-plane coordinates are trusted.
+			vehicle.position = Vector3(float(pos[0]), Vehicle.ROAD_Y, float(pos[2]))
 			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
 		if jobs.current == null:
 			jobs.offer()
@@ -170,7 +175,7 @@ func _build_touch_controls() -> void:
 	touch.name = "TouchControls"
 	add_child(touch)
 	if touch.visible:
-		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 96.0)
+		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 118.0)
 
 
 func _build_garage() -> void:
@@ -202,6 +207,9 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	vehicle.collided.connect(_on_vehicle_collided)
 	old.queue_free()
 	camera.follow(vehicle)
+	jobs.set_vehicle(vehicle.spec)
+	if jobs.current == null:
+		jobs.offer()
 	print("[mashwar] now driving the %s" % String(vehicle.spec.get("name", vehicle_id)))
 	_save_now()
 
@@ -346,6 +354,14 @@ func _interact(delta: float) -> void:
 		jobs.accept()
 	_interact_was_down = down
 
+	if down and _in_petrol_range(pos) and vehicle.fuel_l < vehicle.fuel_capacity_l - 0.01:
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			vehicle.refuel()
+			hud.toast("Tank full")
+		return
+
 	var holding := false
 	if down:
 		if jobs.state == JobSystem.State.ACCEPTED and jobs.in_pickup_range(pos):
@@ -364,6 +380,13 @@ func _interact(delta: float) -> void:
 		_hold = 0.0
 
 
+func _in_petrol_range(pos: Vector2) -> bool:
+	if not city.has("petrol"):
+		return false
+	var graph: CityGraph = jobs.graph
+	return pos.distance_to(graph.node_pos(int(city["petrol"]["node"]))) <= JobSystem.INTERACT_RANGE_M + 4.0
+
+
 func _update_markers() -> void:
 	var show_pickup := jobs.state == JobSystem.State.ACCEPTED
 	var show_drop := jobs.state == JobSystem.State.LOADED
@@ -379,6 +402,18 @@ func _update_markers() -> void:
 
 func _update_hud() -> void:
 	hud.set_info(city["spec"]["name"], int(round(vehicle.speed_kmh())), int(round(state.money)), state.deliveries)
+	# A repair quote at full health reads as a bill for nothing, so it only appears once the
+	# body has taken a hit.
+	var repair := ""
+	if vehicle.body_health < 0.999:
+		repair = "    repair about EGP %d" % int(Balance.repair_cost(vehicle.body_health, vehicle.spec))
+	hud.set_status("%s    fuel %.0f%%    body %.0f%%%s%s" % [
+		String(vehicle.spec.get("name", "")),
+		vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1) * 100.0,
+		vehicle.body_health * 100.0,
+		"" if jobs.loaded_cargo == null else "    cargo %.0f%%" % (jobs.loaded_cargo.condition * 100.0),
+		repair,
+	])
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 	match jobs.state:
 		JobSystem.State.OFFERED:
@@ -417,7 +452,7 @@ func _save_now() -> void:
 		"job": jobs.current.to_dict() if jobs.current != null else {},
 		"job_state": int(jobs.state),
 		"job_accepted_at": jobs.current.accepted_at if jobs.current != null else -1.0,
-		"vehicle": {"pos": [vehicle.position.x, vehicle.position.y, vehicle.position.z], "rot_y": vehicle.rotation.y},
+		"vehicle": {"pos": [vehicle.position.x, Vehicle.ROAD_Y, vehicle.position.z], "rot_y": vehicle.rotation.y},
 	}
 	SaveSystem.save_game(payload)
 
@@ -453,6 +488,7 @@ func _on_job_offered(job: Job) -> void:
 
 func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 	state.add_delivery(quote)
+	vehicle.load_fraction = 0.0
 	hud.toast("Delivered: +EGP %d" % int(round(float(quote["net"]))))
 	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
 		job.cargo_name(), float(quote["net"]), float(quote["base"]), float(quote["bonus"]), float(quote["fuel"])])
@@ -466,8 +502,22 @@ func _on_job_expired(job: Job) -> void:
 	jobs.offer()
 
 
+func _on_job_loaded(_job: Job) -> void:
+	var slots := int(jobs.current.cargo.get("slots", 1))
+	vehicle.load_fraction = clampf(float(slots) / maxf(float(vehicle.spec.get("cargo_slots", 1)), 1.0), 0.0, 1.0)
+	_save_now()
+
+
+func _on_cargo_refused(reason: String) -> void:
+	hud.toast(reason)
+
+
 func _on_vehicle_collided(impact_speed: float) -> void:
-	print("[mashwar] impact at %.1f m/s" % impact_speed)
+	var body_loss := vehicle.take_impact(impact_speed)
+	var cargo_loss := 0.0
+	if jobs.loaded_cargo != null:
+		cargo_loss = jobs.loaded_cargo.take_impact(impact_speed, float(vehicle.spec.get("fragile_multiplier", 1.0)), float(vehicle.spec.get("body_strength", 80.0)))
+	print("[mashwar] impact at %.1f m/s: body -%.2f, cargo -%.2f" % [impact_speed, body_loss, cargo_loss])
 	if _autodrive:
 		_unstuck = 1.2
 		_auto_replan = 0.0

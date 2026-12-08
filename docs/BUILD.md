@@ -97,6 +97,14 @@ So an APK can be produced and verified here. What cannot happen here is running 
 Android device and no usable emulator on a single core with no KVM. Feel and frame rate
 are measured on the owner's phone.
 
+## Version numbers
+
+The version follows the phase: phase 1 is 0.1.x, phase 2 is 0.2.x, up to 0.10.x for phase
+10. The patch number is for fixes shipped inside a phase and never adds a feature. The
+versionCode goes up by one on every release so a new build installs over the old one. Every
+release is tagged `v0.<phase>.<patch>`, titled with the phase, and its body says what a
+player would notice or what was fixed, not what commits landed.
+
 ## One command build
 
 ```bash
