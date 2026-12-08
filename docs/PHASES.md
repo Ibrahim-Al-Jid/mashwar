@@ -21,7 +21,7 @@ order, deliver it, and find the money still there when you reopen the game.
 
 **Gate (end of phase).** A signed APK installs on your phone. The headless suite is green. A ten minute session accepts, picks up, delivers, and survives the app being killed. The manifest dump shows no permissions.
 
-- [ ] **1.1 Project skeleton and build pipeline.** Deliverable: a Godot project that
+- [x] **1.1 Project skeleton and build pipeline.** Deliverable: a Godot project that
   exports a signed APK from a one-line script, with the Android manifest carrying no
   permissions. Owns: `project.godot`, `export_presets.cfg`, `scripts/build_android.sh`,
   `docs/BUILD.md`. Done when: `apksigner verify` passes, `aapt2 dump badging` shows no

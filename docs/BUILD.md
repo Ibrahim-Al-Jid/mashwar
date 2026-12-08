@@ -96,3 +96,20 @@ game code exists:
 So an APK can be produced and verified here. What cannot happen here is running it: no
 Android device and no usable emulator on a single core with no KVM. Feel and frame rate
 are measured on the owner's phone.
+
+## One command build
+
+```bash
+./scripts/build_android.sh
+```
+
+It imports, exports a release APK, aligns it, signs it, verifies the signature, and dumps the
+manifest. It fails if the APK declares any permission at all, because this game declares none.
+
+Signing material is never in this repo. The script reads the keystore and its password file
+from outside the working tree (`MASHWAR_KEYSTORE`, `MASHWAR_KEYSTORE_PASS_FILE`, and
+`MASHWAR_KEY_ALIAS` override the defaults). The exported APK lands in `build/`, which is
+gitignored.
+
+Last verified build: `com.ibrahimaljid.mashwar`, version 0.1.0, minSdk 24, targetSdk 36,
+arm64-v8a, 0 permissions declared, signed and `apksigner verify` clean.
