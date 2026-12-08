@@ -1,0 +1,336 @@
+class_name Walker
+extends CharacterBody3D
+## The player on foot: one capsule against the same chunk collision the vehicle stops on.
+##
+## The vehicle drives the city and this walks it. The walker owns no camera, no prompt and no
+## ticket money: main.gd calls it in and out of the vehicle, the shoulder rig follows
+## `head_anchor` in both modes, and the gates call MetroTicket themselves. That is the split
+## docs/PHASES.md 4.9 draws, and it keeps the state machine testable without a scene.
+##
+## The city is flat, so height is not a gameplay variable: the capsule is pinned to the road
+## and a kerb is stepped over rather than climbed.
+
+signal entered_vehicle()
+signal left_vehicle()
+signal door_in_range(door: Dictionary)
+signal door_left_range()
+
+enum State {
+	IN_VEHICLE,
+	ON_FOOT,
+	AT_DOOR,
+	# Reserved for 6.10, which owns the gates and the train. Nothing sets these yet.
+	AT_ENTRY_GATE,
+	RIDING,
+	AT_EXIT_GATE,
+}
+
+const WALK_SPEED := 1.3
+const SPRINT_SPEED := 2.4
+const ACCELERATION := 6.0
+const BRAKING := 10.0
+const TURN_RATE := 8.0
+const BODY_HEIGHT := 1.70
+const BODY_RADIUS := 0.35
+const HEAD_HEIGHT := 1.62
+const SEAT_HEIGHT := 1.15
+const STEP_UP_M := 0.30
+const DOOR_RADIUS_M := 1.8
+const ENTER_RANGE_M := 2.0
+const ROAD_Y := 0.0
+
+var state: State = State.IN_VEHICLE
+var speed := 0.0
+var heading := 0.0
+var doors: Array = []
+var move_input := Vector2.ZERO
+var sprinting := false
+var reference_yaw := 0.0
+var vehicle: Vehicle = null
+var current_door: Dictionary = {}
+var head_anchor: Node3D
+var gate_sentence := ""
+
+var _body: MeshInstance3D
+var _capsule: CollisionShape3D
+var _gravity: float = 9.8
+var _had_door := false
+
+
+func _ready() -> void:
+	_build_body()
+	set_physics_process(true)
+
+
+func setup(vehicle_data: Vehicle = null, door_list: Array = []) -> void:
+	vehicle = vehicle_data
+	doors = door_list
+	_build_body()
+
+
+func _build_body() -> void:
+	if _capsule != null:
+		return
+	collision_layer = 1
+	collision_mask = 1
+	floor_snap_length = STEP_UP_M
+	up_direction = Vector3.UP
+	_capsule = CollisionShape3D.new()
+	_capsule.name = "Body"
+	var shape := CapsuleShape3D.new()
+	shape.radius = BODY_RADIUS
+	shape.height = BODY_HEIGHT
+	_capsule.shape = shape
+	_capsule.position = Vector3(0, BODY_HEIGHT * 0.5, 0)
+	add_child(_capsule)
+	_body = MeshInstance3D.new()
+	_body.name = "Figure"
+	var mesh := CapsuleMesh.new()
+	mesh.radius = BODY_RADIUS
+	mesh.height = BODY_HEIGHT
+	_body.mesh = mesh
+	_body.position = Vector3(0, BODY_HEIGHT * 0.5, 0)
+	add_child(_body)
+	head_anchor = Node3D.new()
+	head_anchor.name = "HeadAnchor"
+	head_anchor.position = Vector3(0, HEAD_HEIGHT, 0)
+	add_child(head_anchor)
+	_gravity = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+
+
+## What main.gd feeds it: a direction in the rig's own frame, and whether sprint is held.
+func set_move_input(input: Vector2, is_sprinting: bool, rig_yaw: float = 0.0) -> void:
+	move_input = input
+	sprinting = is_sprinting
+	reference_yaw = rig_yaw
+
+
+func facing() -> Vector3:
+	return Vector3(-sin(heading), 0.0, -cos(heading))
+
+
+func _physics_process(delta: float) -> void:
+	if state == State.IN_VEHICLE:
+		_follow_vehicle()
+		return
+	if state != State.ON_FOOT:
+		speed = 0.0
+		velocity = Vector3.ZERO
+		_watch_doors()
+		return
+	var wanted := Vector3.ZERO
+	if move_input.length() > 0.1:
+		wanted = (Basis(Vector3.UP, reference_yaw) * Vector3(move_input.x, 0.0, -move_input.y)).normalized()
+	var target := 0.0
+	if wanted != Vector3.ZERO:
+		target = SPRINT_SPEED if sprinting else WALK_SPEED
+	speed = move_toward(speed, target, (ACCELERATION if target > speed else BRAKING) * delta)
+	if wanted != Vector3.ZERO:
+		var wanted_heading := atan2(-wanted.x, -wanted.z)
+		heading = rotate_toward(heading, wanted_heading, TURN_RATE * delta)
+	velocity = facing() * speed
+	velocity.y -= _gravity * delta
+	move_and_slide()
+	if speed > 0.05:
+		_try_step_up()
+	_pin_to_road()
+	_watch_doors()
+
+
+## The player rides inside the vehicle, so the rig has one body to follow all day: in the
+## vehicle the walker sits at the seat and is not drawn, on foot it is where he stands.
+func _follow_vehicle() -> void:
+	if vehicle == null:
+		return
+	global_position = vehicle.global_position + Vector3(0.0, SEAT_HEIGHT, 0.0)
+	heading = vehicle.rotation.y
+	if _body != null:
+		_body.visible = false
+
+
+func _pin_to_road() -> void:
+	# The city is flat and the chunk collision is boxes, so the feet belong on the road plane.
+	# A capsule pushed inside a building could otherwise be shoved below it, where the whole
+	# world sits above the camera and nothing brings it back.
+	# Only from below: a kerb or a station step is a place the feet belong, and pinning to the
+	# road plane would make every step unwalkable.
+	if is_on_floor() and global_position.y < ROAD_Y - 0.001:
+		global_position.y = ROAD_Y
+
+
+## A kerb is a step, a facade is a wall: 30 cm up and a quarter metre forward if there is room.
+func _try_step_up() -> bool:
+	if not is_on_wall():
+		return false
+	var lift := Vector3(0.0, STEP_UP_M, 0.0)
+	if test_move(global_transform, lift):
+		return false
+	var ahead := Vector3(facing().x, 0.0, facing().z) * 0.25
+	if test_move(global_transform.translated(lift), ahead):
+		return false
+	global_position += lift + ahead
+	return true
+
+
+# --- the vehicle handoff -------------------------------------------------------------------
+
+## Step out at the parked position. main.gd calls this; the vehicle is left where it stands.
+func exit_vehicle(at: Vector3) -> void:
+	_build_body()
+	if _body != null:
+		_body.visible = true
+	state = State.ON_FOOT
+	global_position = at
+	speed = 0.0
+	velocity = Vector3.ZERO
+	left_vehicle.emit()
+
+
+## Get back in, from anywhere the driver's door can be reached.
+func enter_vehicle() -> void:
+	state = State.IN_VEHICLE
+	speed = 0.0
+	velocity = Vector3.ZERO
+	move_input = Vector2.ZERO
+	entered_vehicle.emit()
+
+
+## The point outside the driver's door: a step to the side and a little forward of the vehicle's
+## origin. Which side is the spec's, not this script's.
+func driver_door_point() -> Vector3:
+	if vehicle == null:
+		return global_position
+	var spec: Dictionary = vehicle.spec
+	var lateral := float(spec.get("width_m", 1.4)) * 0.5 + 0.55
+	var forward := float(spec.get("length_m", 2.7)) * 0.2
+	var basis := Basis(Vector3.UP, vehicle.rotation.y)
+	return vehicle.global_position + basis * Vector3(lateral, 0.0, -forward)
+
+
+## Whether he can get back in from where he stands: at the driver's door, not across the road.
+func can_enter(max_m: float = ENTER_RANGE_M) -> bool:
+	if state != State.ON_FOOT:
+		return false
+	if vehicle == null:
+		return false
+	return global_position.distance_to(driver_door_point()) <= max_m
+
+
+# --- doors ---------------------------------------------------------------------------------
+
+## Doors arrive as a published list keyed by node id, never as a tree walk: the world builds
+## them, this reads them.
+func set_doors(door_list: Array) -> void:
+	doors = door_list
+
+
+func nearest_door(max_m: float = DOOR_RADIUS_M) -> Dictionary:
+	var best := {}
+	var best_distance := max_m
+	for door in doors:
+		var point: Vector2 = door.get("position", Vector2.ZERO)
+		var distance := Vector2(global_position.x, global_position.z).distance_to(point)
+		if distance <= best_distance:
+			best_distance = distance
+			best = door
+	return best
+
+
+func _watch_doors() -> void:
+	if state != State.ON_FOOT:
+		return
+	var door := nearest_door()
+	if door.is_empty() and _had_door:
+		_had_door = false
+		current_door = {}
+		door_left_range.emit()
+	elif not door.is_empty():
+		_had_door = true
+		current_door = door
+		door_in_range.emit(door)
+
+
+## Stand at the door. Whether that goes inside is the door's business, not the walker's: this
+## is the state 4.9's done-when watches for.
+func use_door(door: Dictionary = {}) -> bool:
+	var target := door if not door.is_empty() else current_door
+	if target.is_empty():
+		return false
+	current_door = target
+	state = State.AT_DOOR
+	speed = 0.0
+	velocity = Vector3.ZERO
+	return true
+
+
+func leave_door() -> void:
+	if state != State.AT_DOOR:
+		return
+	state = State.ON_FOOT
+
+
+func at_door() -> bool:
+	return state == State.AT_DOOR
+
+
+# --- the gates, for 6.10 ----------------------------------------------------------------
+
+## The entry machine records the journey and hands the ticket back; it takes no money. The
+## window sells the ticket. Both are MetroTicket's calls, and the sentence it returns is shown
+## as given.
+func at_entry_gate(ticket, station: String, for_stations: int = -1) -> Dictionary:
+	var answer: Dictionary = ticket.enter(station, for_stations) if ticket != null else {}
+	gate_sentence = String(answer.get("reason", ""))
+	if bool(answer.get("ok", false)):
+		state = State.AT_ENTRY_GATE
+	return answer
+
+
+func ride() -> void:
+	state = State.RIDING
+	speed = 0.0
+	velocity = Vector3.ZERO
+
+
+## Off the train and at the exit gate, where the ticket is checked a second time.
+func at_exit_gate(ticket, travelled_stations: int) -> Dictionary:
+	var answer: Dictionary = ticket.exit(travelled_stations) if ticket != null else {}
+	gate_sentence = String(answer.get("reason", ""))
+	state = State.AT_EXIT_GATE
+	return answer
+
+
+## Giving up a journey spends the ticket where it is.
+func abandon_journey(ticket) -> Dictionary:
+	var answer: Dictionary = ticket.abandon() if ticket != null else {}
+	gate_sentence = String(answer.get("reason", ""))
+	if state == State.AT_ENTRY_GATE or state == State.RIDING or state == State.AT_EXIT_GATE:
+		state = State.ON_FOOT
+	return answer
+
+
+# --- what the save carries --------------------------------------------------------------
+
+## 4.9 asks the save to carry whether the player is in the vehicle or on foot. This is the
+## walker's half; main.gd puts it in the payload.
+func to_dict() -> Dictionary:
+	return {
+		"mode": "foot" if state != State.IN_VEHICLE else "drive",
+		"x": global_position.x,
+		"z": global_position.z,
+		"yaw": heading,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var mode := String(data.get("mode", "drive"))
+	heading = float(data.get("yaw", 0.0))
+	if mode == "foot":
+		state = State.ON_FOOT
+		if _body != null:
+			_body.visible = true
+		global_position = Vector3(float(data.get("x", 0.0)), ROAD_Y, float(data.get("z", 0.0)))
+	else:
+		state = State.IN_VEHICLE
