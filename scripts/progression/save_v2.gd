@@ -1,7 +1,7 @@
 class_name SaveV2
 extends RefCounted
-## Save version 2: the wallet, the metro ticket, the reputation ledger and the day's ledger, and
-## the migration from a version 1 save that had no ticket and no day.
+## Save version 2: the wallet, the metro ticket, the reputation ledger, the day's ledger and the
+## lifetime ledger, and the migration from a version 1 save that had none of the last three.
 ##
 ## The file is still SaveSystem's: it writes atomically, keeps a backup and refuses a file that
 ## does not read back. What it stores is this payload, and what comes back out is this reading.
@@ -21,6 +21,7 @@ const KEY_STATE := "state"
 const KEY_TICKET := "ticket"
 const KEY_SHIFT := "shift"
 const KEY_REPUTATION := "reputation"
+const KEY_LIFETIME := "lifetime"
 ## Version 1's clock section. Only the migration reads it, to start the day where the player
 ## left off; the running game keeps its own clock.
 const KEY_DAY_CLOCK := "day_clock"
@@ -31,12 +32,17 @@ const DEFAULT_START_MINUTES := 420.0
 
 ## The whole save, built from the caller's own payload plus what this lane owns. The caller keeps
 ## its sections (the clock, the job, the vehicle) and hands its state over unchanged.
-static func payload(base: Dictionary, ticket: MetroTicket, shift: Shift, reputation: Reputation) -> Dictionary:
+## `lifetime` is optional only so a caller that has never finished a day, which is a fresh game
+## or a test, does not have to invent one. The section is written either way, so a save always has
+## the same shape and a reader never has to guess whether a missing section means zero.
+static func payload(base: Dictionary, ticket: MetroTicket, shift: Shift, reputation: Reputation,
+		lifetime: Lifetime = null) -> Dictionary:
 	var out := base.duplicate(true)
 	out["version"] = VERSION
 	out[KEY_TICKET] = ticket.to_dict()
 	out[KEY_SHIFT] = shift.to_dict()
 	out[KEY_REPUTATION] = reputation.to_dict()
+	out[KEY_LIFETIME] = (lifetime if lifetime != null else Lifetime.new()).to_dict()
 	return out
 
 
@@ -56,6 +62,7 @@ static func read(data: Dictionary) -> Dictionary:
 	out[KEY_TICKET] = _ticket_from(data.get(KEY_TICKET, {}))
 	out[KEY_REPUTATION] = _reputation_from(data.get(KEY_REPUTATION, {}), state)
 	out[KEY_SHIFT] = _shift_from(data)
+	out[KEY_LIFETIME] = _lifetime_from(data.get(KEY_LIFETIME, {}))
 	return out
 
 
@@ -87,6 +94,16 @@ static func _reputation_from(value: Variant, state: Dictionary) -> Reputation:
 	if total > 0 and not district.is_empty():
 		rep.set_rep(district, total)
 	return rep
+
+
+## A save from before the lifetime was kept reads as a game with no finished day in it. The
+## lifetime is the sum of the days, and a version 1 save never wrote one down, so inventing one
+## from the wallet would be inventing days that were never played.
+static func _lifetime_from(value: Variant) -> Lifetime:
+	var life := Lifetime.new()
+	if typeof(value) == TYPE_DICTIONARY and not (value as Dictionary).is_empty():
+		life.from_dict(value)
+	return life
 
 
 ## A save from before the day was kept starts its ledger at the hour the player resumes, so the
