@@ -134,12 +134,21 @@ func test_two_leg() -> void:
 	check(bool(by_metro["on_time"]), "a clean metro run is inside the limit")
 	check(not bool(by_road["on_time"]), "driving the same job is not: the road does not fit the clock")
 
-	# The fare has to come out of the payout, not sit beside it.
+	# The fare is charged once. The card pays it at the gate, so the payout's quote carries no
+	# fare and the route's net is the payout less the fare and the parking. A quote that took it
+	# off the pay as well would charge the player twice for one ride.
 	var quote: Dictionary = by_metro["quote"]
+	check(float(quote["fare"]) == 0.0, "the payout does not take the fare a second time (%.2f)" % float(quote["fare"]))
 	var expected := float(quote["gross"]) + float(quote["bonus"]) - float(quote["damage"]) - float(quote["fuel"]) \
-		- float(cmp["fare"]) - float(cmp["parking"])
-	check(absf(float(quote["net"]) - expected) < 0.01, "the fare and the parking are deducted from the net (%.2f against %.2f)" % [float(quote["net"]), expected])
-	check(absf(float(quote["fare"]) - (float(cmp["fare"]) + float(cmp["parking"]))) < 0.01, "the quote carries the fare it was charged (%.2f)" % float(quote["fare"]))
+		- float(cmp["charged_to_card"]) - float(cmp["parking"])
+	check(absf(float(by_metro["net"]) - expected) < 0.01, "the net is the payout less the fare and the parking (%.2f against %.2f)" % [float(by_metro["net"]), expected])
+	var card := MetroCard.new()
+	card.buy()
+	card.top_up(20.0)
+	var charge := card.charge(hops, 0)
+	check(bool(charge["ok"]), "a topped up card pays for the ride")
+	check(absf(float(charge["fare"]) - float(cmp["charged_to_card"])) < 0.005,
+		"and the card takes exactly the fare the comparison charged (%.2f against %.2f)" % [float(charge["fare"]), float(cmp["charged_to_card"])])
 	check(float(quote["fuel"]) < float(by_road["fuel"]), "and the vehicle burns fuel on the legs it drives, not on the ride (%.2f against %.2f)" % [float(quote["fuel"]), float(by_road["fuel"])])
 
 

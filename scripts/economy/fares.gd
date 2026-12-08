@@ -110,6 +110,11 @@ static func journey(jumps: int, interchanges: int, hops: int, headway_min: float
 ## net pay and the net per hour, which is the number that decides whether a route is worth
 ## taking: a fare is only worth paying if it buys back more time than it costs.
 ##
+## The fare is charged once. The gate takes it off the metro card when the player rides, so the
+## payout's own quote is built with no fare in it and the fare comes off the route's net here,
+## which is the same money in the same place. A quote that took it off the pay as well would
+## charge the player twice for one ride.
+##
 ## job:   {base_fee, distance_m, time_limit_s}
 ## drive: {distance_m, pace_mps}                       the whole job on the road
 ## metro: {drive_to_station_m, drive_from_station_m, jumps, interchanges, hops,
@@ -133,14 +138,14 @@ static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Diction
 		float(metro_leg.get("dwell_s", 0.0)))
 	var driven := float(metro_leg.get("drive_to_station_m", 0.0)) + float(metro_leg.get("drive_from_station_m", 0.0))
 	var metro_elapsed := driven / pace + overhead + float(ride["total_real_s"])
-	var metro_quote := Payout.quote(base_fee, distance_m, vehicle, metro_elapsed, limit,
-		1.0, float(ride["fare"]) + float(ride["parking"]), driven)
+	var metro_quote := Payout.quote(base_fee, distance_m, vehicle, metro_elapsed, limit, 1.0, 0.0, driven)
 
 	return {
 		"gross": drive_quote["gross"],
 		"drive": _route(drive_quote, drive_elapsed, drive_distance),
-		"metro": _route(metro_quote, metro_elapsed, driven),
+		"metro": _route(metro_quote, metro_elapsed, driven, float(ride["fare"]) + float(ride["parking"])),
 		"fare": ride["fare"],
+		"charged_to_card": ride["fare"],
 		"parking": ride["parking"],
 		"ride_game_min": ride["ride_game_min"],
 		"ride_real_s": ride["total_real_s"],
@@ -149,9 +154,12 @@ static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Diction
 	}
 
 
-static func _route(quote: Dictionary, elapsed_s: float, distance_m: float) -> Dictionary:
+## `extra_cost` is what the route costs on top of the payout: the fare the card pays at the
+## gate and the parking at the station. It is subtracted from the net here and not from the
+## quote, so the payout screen shows one net and the player is charged once.
+static func _route(quote: Dictionary, elapsed_s: float, distance_m: float, extra_cost: float = 0.0) -> Dictionary:
 	var hours := maxf(elapsed_s, 0.001) / 3600.0
-	var net := float(quote["net"])
+	var net := Payout.money(float(quote["net"]) - maxf(extra_cost, 0.0))
 	return {
 		"quote": quote,
 		"elapsed_s": elapsed_s,
@@ -161,4 +169,5 @@ static func _route(quote: Dictionary, elapsed_s: float, distance_m: float) -> Di
 		"on_time": bool(quote["on_time"]),
 		"fuel": float(quote["fuel"]),
 		"fare": float(quote["fare"]),
+		"extra_cost": Payout.money(maxf(extra_cost, 0.0)),
 	}

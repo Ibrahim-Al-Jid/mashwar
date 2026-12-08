@@ -120,6 +120,21 @@
     "road_distance_factor": "The straight line between two stations is not the road between them. Streets bend and a driver cannot cross a block, so the drive a two-leg job is compared against is the station to station distance times 1.25. It is an assumption, stated here because the comparison turns on it, and it errs against the metro: a longer drive makes the metro look better."
   },
 
+  "metro_card": {
+    "price_egp": 20,
+    "top_up_min_egp": 10,
+    "top_up_step_egp": 5,
+    "max_balance_egp": 200,
+    "low_balance_egp": 10
+  },
+  "_why_metro_card": {
+    "price_egp": "The card is plastic, not credit: 20 EGP once and it starts empty. A player who never takes a two-leg job never pays it, and the first two-leg job pays for it out of one fare band.",
+    "top_up_min_egp": "Ten pounds is the smallest top-up at a ticket window, and it is more than the cheapest fare, so a first top-up always gets a ride.",
+    "top_up_step_egp": "Top-ups are in fives, so a balance lands on whole pounds and the window never has to make change.",
+    "max_balance_egp": "Two hundred pounds on one card. Without a ceiling the card becomes a savings account that dodges the garage rent, and the plan wants money either spent or saved on purpose.",
+    "low_balance_egp": "The journey planner warns below ten pounds, which is one short ride: enough to finish the trip in hand and not enough for another."
+  },
+
   "reputation": {
     "clean_delivery": 1,
     "damaged_delivery": 0,
