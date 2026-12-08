@@ -46,6 +46,9 @@ func test_real_ride() -> void:
 	check(node.visible, "the planner is on screen")
 	check(node.header().find("Ain Shams") >= 0 and node.header().find("Al-Shohadaa") >= 0, "the header names the two stations (%s)" % node.header())
 	check(node.row_text("route") == "10 stations, no change", "the route row counts the stations (%s)" % node.row_text("route"))
+	check(node.row_text("drive_to") == "300 m", "the drive to the station is on the screen (%s)" % node.row_text("drive_to"))
+	check(node.row_text("drive_from") == "250 m", "and the drive from it (%s)" % node.row_text("drive_from"))
+	check(absf(_money_of(node.row_text("drive_to")) - 300.0) < 0.005, "in the metres the comparison was given")
 
 	var metro: Dictionary = comparison["metro"]
 	var drive: Dictionary = comparison["drive"]
@@ -109,6 +112,7 @@ func test_it_prints_the_comparison() -> void:
 	var comparison := {
 		"fare": 15.0, "ride_game_min": 31.25, "wait_game_min": 2.5, "walk_game_min": 4.0,
 		"stations": 20, "interchanges": 1,
+		"drive_to_station_m": 412.0, "drive_from_station_m": 388.0,
 		"metro": {"elapsed_s": 271.0, "net": 71.4, "net_per_hour": 948.0},
 		"drive": {"elapsed_s": 512.0, "net": 62.1, "net_per_hour": 437.0},
 	}
@@ -127,6 +131,7 @@ func test_it_prints_the_comparison() -> void:
 	check(node.row_text("driven_rate") == "437 an hour", "and the driven rate (%s)" % node.row_text("driven_rate"))
 	check(node.row_text("verdict") == "the metro, 511 an hour better", "and the verdict is the gap between them (%s)" % node.row_text("verdict"))
 	check(node.row_text("route") == "20 stations, 1 change", "the route row says how many changes (%s)" % node.row_text("route"))
+	check(node.row_text("drive_to") == "412 m" and node.row_text("drive_from") == "388 m", "and both drive legs print as given (%s, %s)" % [node.row_text("drive_to"), node.row_text("drive_from")])
 	check(node.header() == "Ataba to Adly Mansour, via Line 3", "the header reads the route (%s)" % node.header())
 	node.queue_free()
 

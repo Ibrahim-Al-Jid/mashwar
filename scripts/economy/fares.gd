@@ -169,6 +169,8 @@ static func compare_two_leg(job: Dictionary, vehicle: Dictionary, drive: Diction
 		"metro": _route(metro_quote, metro_elapsed, driven, float(ride["fare"]) + float(ride["parking"])),
 		"fare": ride["fare"],
 		"parking": ride["parking"],
+		"drive_to_station_m": float(metro_leg.get("drive_to_station_m", 0.0)),
+		"drive_from_station_m": float(metro_leg.get("drive_from_station_m", 0.0)),
 		"ride_game_min": ride["ride_game_min"],
 		"wait_game_min": ride["wait_game_min"],
 		"walk_game_min": ride["walk_game_min"],

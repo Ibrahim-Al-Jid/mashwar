@@ -15,7 +15,7 @@ signal closed
 
 const SCENE_PATH := "res://scripts/ui/journey_planner.tscn"
 const ROW_ORDER := [
-	"route", "ticket", "ride", "wait", "walk",
+	"route", "drive_to", "drive_from", "ticket", "ride", "wait", "walk",
 	"ridden_time", "driven_time", "ridden_net", "driven_net",
 	"ridden_rate", "driven_rate", "verdict",
 ]
@@ -139,6 +139,8 @@ func _button_style(colour: Color) -> StyleBoxFlat:
 func _row_name(key: String) -> String:
 	match key:
 		"route": return "Route"
+		"drive_to": return "Drive to it"
+		"drive_from": return "Drive from it"
 		"ticket": return "Ticket"
 		"ride": return "Ride"
 		"wait": return "Wait"
@@ -166,6 +168,10 @@ func show_plan(comparison: Dictionary, route: Dictionary) -> void:
 		String(route.get("line", "the metro"))]
 	_set_row("route", "%d station%s, %s" % [
 		stations, "" if stations == 1 else "s", "no change" if changes <= 0 else "%d change%s" % [changes, "" if changes == 1 else "s"]])
+	# The two legs that get the load to the platform and away from it. They are the ones the
+	# player actually drives, so a route without them is half a route.
+	_set_row("drive_to", "%d m" % int(round(float(comparison.get("drive_to_station_m", 0.0)))))
+	_set_row("drive_from", "%d m" % int(round(float(comparison.get("drive_from_station_m", 0.0)))))
 	_set_row("ticket", _money(float(comparison.get("fare", 0.0))))
 	_set_row("ride", "%.1f game min" % float(comparison.get("ride_game_min", 0.0)))
 	_set_row("wait", "%.1f game min" % float(comparison.get("wait_game_min", 0.0)))
