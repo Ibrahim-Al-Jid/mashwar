@@ -648,6 +648,13 @@ tuk-tuk 1.15, microbus 1.35 (bigger vehicle, bigger jobs). Fuel price 13 EGP per
 **Money sinks**: fuel, repairs (body health below 40 percent costs progressively more),
 upgrades, vehicle purchase, garage rent per day (small, 15 EGP, keeps the pressure on).
 
+Every rate above is data. `data/economy.json` holds the per km rate, the cargo fee table, the
+vehicle class multipliers, the fuel price, the damage share, the repair curve, the rent, the tow
+fee, the fare bands, the reputation weights and the district gates, each with the reasoning
+beside it, plus the earnings band the balance pass is measured against. `data/upgrades.json`
+holds the four upgrades, their levels and their prices. `docs/BALANCE.md` records what a
+scripted hour of clean driving actually pays, and the tests that measure it.
+
 **Progression**: reputation per district rises with clean deliveries and falls with
 wrecks and abandoned jobs. Reputation gates districts. Money gates vehicles and upgrades
 (engine, tyres, cargo rack, suspension). No XP bar, no currency the player has to buy.

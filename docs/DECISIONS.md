@@ -352,3 +352,37 @@ that measures its gaps in lane metres cannot deadlock itself into a pile-up.
 
 Cost: a lit window is a quad on a facade rather than a lit room, and nothing in traffic can
 drift out of its lane.
+
+## D-029 The economy is data, and the earnings band is derived from the sinks
+
+The payout formula, the cargo fees, the fuel price, the repair curve, the rent, the fare bands,
+the reputation weights and the district gates all live in `data/economy.json` with the reasoning
+beside each number, and the upgrade ladder in `data/upgrades.json`. `scripts/economy` and
+`scripts/progression` are pure functions over them, so moving a number is a data edit and a test
+run.
+
+The plan asks for an hour of clean driving inside an earnings band without saying what the band
+is. The band is 800 to 1,100 EGP kept per real hour, target 950, and it is derived from what an
+hour costs and what the vehicles cost rather than from what the formula happens to pay: 300 EGP
+of any hour goes on a tank, the wear and the rent, 800 still buys the motorcycle in seven and a
+half hours, and 1,100 puts the microbus at 24. The measured hour lands at 938.
+
+Five calls inside that:
+
+- The plan's vehicle class multipliers (1.0 / 1.15 / 1.35) win over the phase 2 numbers still in
+  `data/vehicle_specs.json` (0.85 / 1.0 / 1.25), which would pay the motorcycle less per km than
+  the tuk-tuk and contradict PLAN 4.
+- Fuel is charged once, in the payout, for the distance the vehicle actually drove, including
+  the empty run to the pickup. A fill at a station takes no second payment.
+- The district gate counts the player's reputation across every district while the number stays
+  per district, so a player can open the city by working the neighbourhood they like.
+- The fare is banded by station jumps with a surcharge per interchange, because the real tariff
+  is a policy number the game should not claim, and because a jump count is what the journey
+  planner knows.
+- A ride is timed from the line's own published run and dwell and converted to real seconds at
+  the clock's own rate, so the ride is measured on the same clock as the job's limit.
+
+Cost: the balance pass is a data edit plus a test run, and the band goes red when the rates or
+the job limits move away from it. The measured hour sits at 938 because the job system's time
+limits are tight enough that no delivery earns the plan's time bonus; if 5.1 widens them the hour
+rises by up to a quarter and the band has to be re-derived with it.

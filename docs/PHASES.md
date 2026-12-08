@@ -239,25 +239,41 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   metro, drop-off. Owns: `scripts/jobs/job_system.gd`, `data/cargo.json`. Done when: 500
   generated jobs contain no impossible order and every two-leg order is cheaper than driving
   it in one leg.
-- [ ] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
+- [~] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
   an hour of clean driving pays for a repair and a tank. Owns:
-  `scripts/core/balance.gd`, `docs/BALANCE.md`. Done when: a scripted one hour simulation
-  lands inside the target earnings band.
+  `scripts/economy/payout.gd`, `scripts/economy/earnings_sim.gd`, `data/economy.json`,
+  `docs/BALANCE.md`. Done when: a scripted one hour simulation lands inside the target earnings
+  band.
+  Builds: the formula as pure functions over `data/economy.json`, the band derived from the
+  sinks and the vehicle ladder, and a scripted hour driven through the real job generator that
+  lands at 938 EGP kept against a band of 800 to 1,100. `scripts/core/balance.gd` still holds
+  the phase 1 copy that the HUD and the job system call; replacing it is the wiring step.
 - [ ] **5.3 Fuel, refuel, repairs, health.** Deliverable: petrol stations, refuelling, a
   workshop, repair pricing. Owns: `scripts/world/stations.gd`,
   `scripts/core/vehicle_condition.gd`. Done when: running dry is possible and recoverable.
-- [ ] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
+- [~] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
-  `data/upgrades.json`. Done when: an upgrade measurably changes the driving numbers.
-- [ ] **5.5 Metro card, fares and two-leg jobs.** Deliverable: a banded fare that comes out of
+  `data/upgrades.json`, `scripts/progression/upgrades.gd`. Done when: an upgrade measurably
+  changes the driving numbers.
+  Builds: the four upgrades, three levels each, their prices and what each level does to a
+  spec, as data plus a pure function that returns the upgraded spec. The garage screen and the
+  purchase itself are not built.
+- [~] **5.5 Metro card, fares and two-leg jobs.** Deliverable: a banded fare that comes out of
   the payout, parking at the station, and the journey planner the player sees when a job has
-  two legs. Owns: `scripts/metro/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a
+  two legs. Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a
   two-leg job completes, pays correctly with the fare deducted, and the clock keeps running
   through the ride.
-- [ ] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
+  Builds: the banded fare, the ride and wait time from the published timetable, and the
+  comparison that says whether a fare is worth paying. The metro card, parking in the world and
+  the planner screen are not built.
+- [~] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
   gates in the order the metro reaches each district, and the shift structure with an end of
-  day summary. Owns: `scripts/core/reputation.gd`, `scripts/ui/summary.gd`. Done when:
-  reputation moves in both directions and gates actually block.
+  day summary. Owns: `scripts/progression/reputation.gd`, `scripts/progression/shift.gd`,
+  `scripts/ui/summary.gd`. Done when: reputation moves in both directions and gates actually
+  block.
+  Builds: reputation in both directions per district, the gates at D-013's thresholds counting
+  the total, and the shift ledger whose summary adds up to the change in the wallet. The
+  summary screen is not built.
 - [ ] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money,
   reputation and the metro card, migration from v1, lifetime stats screen. Owns:
   `scripts/core/save_system.gd`. Done when: a v1 save loads into v2 with money, reputation
