@@ -99,6 +99,11 @@ func build(city: Dictionary) -> void:
 				stations.append(station)
 			if not station["lines"].has(str(entry["id"])):
 				station["lines"].append(str(entry["id"]))
+				# A second line at a station gets its own platform, joined to the first by a
+				# footpath inside the building: an interchange is one place, not two stations
+				# that happen to be near each other.
+				if (station["lines"] as Array).size() > 1:
+					_add_platform(graph, station)
 			names.append(name)
 
 		var total := 0.0
@@ -153,7 +158,16 @@ func _add_station(graph: CityGraph, name: String, pos: Vector2, depth: String) -
 	if junction >= 0:
 		graph.add_edge(entrance, junction, CityGraph.EdgeKind.FOOTPATH, 3.0)
 	return {"name": name, "pos": pos, "depth": depth, "lines": [],
-		"entrance": entrance, "platform": platform}
+		"entrance": entrance, "platform": platform, "platforms": [platform]}
+
+
+func _add_platform(graph: CityGraph, station: Dictionary) -> void:
+	var platforms: Array = station["platforms"]
+	var offset := Vector2(0, 8.0) * (float(platforms.size()) + 1.0)
+	var node := graph.add_node(CityGraph.NodeKind.PLATFORM, (station["pos"] as Vector2) + offset,
+		{"name": station["name"]})
+	graph.add_edge(int(platforms[platforms.size() - 1]), node, CityGraph.EdgeKind.FOOTPATH, 5.0)
+	platforms.append(node)
 
 
 func _route(graph: CityGraph, a: Dictionary, b: Dictionary) -> Dictionary:

@@ -189,6 +189,19 @@ The alignment is a list of track segments with a length, a curve and a vertical 
 the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are properties of
 the segment, not decoration.
 
+## Where the stations really are
+
+`data/metro/stations-geo.json` holds the published latitude and longitude of all 89 stations
+and their Arabic names, with the great-circle distance from the start of each line. The
+source is the Wikipedia list of Cairo Metro stations, read on 8 December 2026, and the file
+records it.
+
+Great-circle distance is a lower bound on the track: summing it station to station gives
+42.17 km for Line 1 against the published 44 km, 19.30 km for Line 2 against 21.6 km, and
+40.62 km for Line 3 against 41.2 km. The difference is the curves, so the published totals
+are what the game scales from and the coordinates are what set the proportions between
+stations.
+
 ## What is not verified
 
 - Line 1 headway: one source says 2.5 minutes and the same source also says 3.5 to 4 minutes. No operator page settles it. The game plans on 3.5 minutes at peak and flags the 2.5 as possible.

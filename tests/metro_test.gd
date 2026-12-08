@@ -127,5 +127,18 @@ func _initialize() -> void:
 	check(elevated >= 1, "Shubra: the northern terminus is reached on a viaduct (%d elevated segments)" % elevated)
 	check(underground >= 1, "Shubra: the line goes underground south of it (%d underground segments)" % underground)
 
+	# An interchange is one building with a walk between platforms.
+	var interchange_ok := true
+	var graph_d: CityGraph = downtown["graph"]
+	for s in downtown_metro.stations:
+		var platforms: Array = s["platforms"]
+		if (s["lines"] as Array).size() != platforms.size():
+			interchange_ok = false
+		if platforms.size() > 1:
+			var walk: Array = graph_d.reachable_nodes(int(platforms[0]), [CityGraph.NodeKind.PLATFORM])
+			if not walk.has(int(platforms[1])):
+				interchange_ok = false
+	check(interchange_ok, "downtown: every interchange has a platform per line and a walk between them")
+
 	print("== metro test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
