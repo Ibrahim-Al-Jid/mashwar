@@ -36,12 +36,27 @@ const APPROACH_ALLOWANCE_M := 600.0
 const TIME_LIMIT_FACTOR := 1.7
 const MIN_TIME_LIMIT_S := 90.0
 const MAX_TIME_LIMIT_S := 600.0
+## A two-leg job's limit also has to cover the ride, which no amount of driving allowance pays
+## for, so its ceiling is higher.
+const TWO_LEG_MAX_TIME_LIMIT_S := 900.0
+## One offer in three takes the metro, when the metro is the better route.
+const TWO_LEG_SHARE := 0.34
 
 var graph: CityGraph
 var state := State.NONE
 var current: Job
 var loaded_cargo: Cargo
 var clock := 0.0
+
+## Two-leg orders are generated, but the switch is off: the ride, the parking and a marker for a
+## destination in another district are phase 5.5's, and main.gd's drive-to-drop flow would take a
+## two-leg job and pay it as if it were driven end to end. Turned on by the tests, and by the
+## live loop once 5.5 lands.
+var two_leg_enabled := false
+var two_leg_share := TWO_LEG_SHARE
+var two_leg: TwoLeg = null
+
+var _city: Dictionary = {}
 
 var _rng := RandomNumberGenerator.new()
 var _shops: Array[int] = []
@@ -57,6 +72,7 @@ var availability: JobClockGate
 
 func setup(city: Dictionary, seed_value: int) -> void:
 	graph = city["graph"]
+	_city = city
 	_shops.clear()
 	for id in city["shops"]:
 		_shops.append(int(id))
@@ -153,11 +169,45 @@ func offer() -> Job:
 		# plan's 25 percent bonus needs without turning a limit into a formality.
 		var run_m := distance + APPROACH_ALLOWANCE_M
 		job.time_limit_s = clampf(run_m / CLEAN_PACE_MPS * TIME_LIMIT_FACTOR, MIN_TIME_LIMIT_S, MAX_TIME_LIMIT_S)
+		_consider_metro(job)
 		current = job
 		state = State.OFFERED
 		offered.emit(job)
 		return job
 	return null
+
+
+## Turns the offer into a two-leg one when the metro is the better route. Nothing is offered
+## while the switch is off, and nothing is offered when the fare module is not in this tree.
+func _consider_metro(job: Job) -> void:
+	if not two_leg_enabled:
+		return
+	if two_leg == null:
+		if availability == null or availability.timetable == null:
+			return
+		var planner := TwoLeg.new()
+		if not planner.setup(_city, availability.timetable):
+			return
+		two_leg = planner
+	if not two_leg.available():
+		return
+	if _rng.randf() > two_leg_share:
+		return
+	var minutes := 720.0
+	if availability != null and availability.clock != null:
+		minutes = availability.clock.minutes
+	var built := two_leg.plan(job, minutes, vehicle_spec, _rng)
+	if built.is_empty():
+		return
+	var ride := two_leg.describe(built)
+	job.metro_leg = true
+	job.metro = ride
+	job.drop = int((_city["station"] as Dictionary).get("node", job.drop))
+	job.distance_m = float(ride["to_station_m"]) + float(ride["ride_m"])
+	# The limit has to pay for the ride as well as the drive to the station, so the ceiling is
+	# the two-leg one.
+	var drive_limit := (float(ride["to_station_m"]) + APPROACH_ALLOWANCE_M) / CLEAN_PACE_MPS * TIME_LIMIT_FACTOR
+	job.time_limit_s = clampf(drive_limit + float(ride["ride_real_s"]), MIN_TIME_LIMIT_S, TWO_LEG_MAX_TIME_LIMIT_S)
 
 
 ## The one place the job system asks the clock. With no gate set every hour is open, so the

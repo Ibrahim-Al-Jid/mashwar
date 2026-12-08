@@ -87,6 +87,13 @@ echo "== metro map test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/metro_map_test.gd
 echo "== settings test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/settings_test.gd
+
+echo "== job sweep test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/job_sweep_test.gd
+echo "== station crowd test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_crowd_test.gd
+echo "== train agent test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/train_agent_test.gd
 echo "== battery test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== blocks test"
