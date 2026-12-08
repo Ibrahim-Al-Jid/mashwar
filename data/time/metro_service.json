@@ -1,0 +1,24 @@
+{
+  "_what": "The timetable data for the three lines: first and last departures, the headway in each band, the dwell time and the run, so the service state is a function of the hour and not a loop.",
+  "_source": "Headways, first and last trains from docs/METRO.md section 6.4, which cites the operator. Line 1 peak is the 3.5 minute figure the plan derives from the published 2.5 to 4 minute range. Line 2 off-peak is the 6 minute assumption METRO.md states. Dwell times and the Line 1 and 2 end to end runs are game assumptions: the published runs are Line 3's 58 and 60 minutes only.",
+  "bands": [
+    { "id": "morning_peak", "from": "06:30", "to": "09:30" },
+    { "id": "evening_peak", "from": "16:00", "to": "19:30" }
+  ],
+  "lines": {
+    "line1": {
+      "first": "05:00", "last": "01:00", "peak_headway_min": 3.5, "off_peak_headway_min": 6.0,
+      "dwell_s": 25, "run_min": 66, "cars": 9
+    },
+    "line2": {
+      "first": "05:00", "last": "01:00", "peak_headway_min": 3.0, "off_peak_headway_min": 6.0,
+      "dwell_s": 25, "run_min": 35, "cars": 8
+    },
+    "line3": {
+      "first": "05:15", "first_west": "05:20", "last": "23:55", "last_west": "23:29",
+      "peak_headway_min": 4.5, "off_peak_headway_min": 6.5,
+      "west_peak_headway_min": 9.0, "west_off_peak_headway_min": 13.0,
+      "dwell_s": 25, "run_min": 58, "run_west_min": 60, "cars": 8
+    }
+  }
+}

@@ -32,6 +32,10 @@ var _homes: Array[int] = []
 var _cargo: Array = []
 var _next_id := 1
 var vehicle_spec: Dictionary = {}
+## What the hour allows. Null means no gate, which is what the phase 1 to 3 tests expect; the
+## application root hands in a JobClockGate so a job is only offered from a shop that is open
+## and only a two-leg job while the metro is running (PLAN 5.7).
+var availability: JobClockGate
 
 
 func setup(city: Dictionary, seed_value: int) -> void:
@@ -108,6 +112,9 @@ func offer() -> Job:
 			continue
 		var shop: int = _shops[_rng.randi() % _shops.size()]
 		var home: int = _homes[_rng.randi() % _homes.size()]
+		# A shop that is shut at this hour cannot hand over cargo, so it is not offered.
+		if not can_offer_at_shop(shop, false):
+			continue
 		var points := graph.path(shop, home)
 		if points.size() < 2:
 			continue
@@ -133,8 +140,23 @@ func offer() -> Job:
 	return null
 
 
+## The one place the job system asks the clock. With no gate set every hour is open, so the
+## rule cannot change what the earlier phases do.
+func can_offer_at_shop(shop: int, metro_leg: bool = false) -> bool:
+	return availability == null or availability.can_offer(shop, metro_leg)
+
+
 func accept() -> bool:
 	if state != State.OFFERED or current == null:
+		return false
+	# The hour can turn between the offer and the accept: a shop that has just shut, or a metro
+	# that has just stopped running, is not a job the player can start.
+	if not can_offer_at_shop(current.pickup, current.metro_leg):
+		# The hour turned between the offer and the accept. The offer is dropped and another
+		# one is made, rather than leaving the player holding a job that will never open.
+		current = null
+		state = State.NONE
+		offer()
 		return false
 	if not _fits(current.pickup, current.drop):
 		return false

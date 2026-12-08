@@ -19,6 +19,7 @@ var pause_menu: PauseMenu
 var touch: TouchControls
 var hud: Hud
 var garage: Garage
+var life: CityLife
 var _markers: Node3D
 var _pickup_marker: MeshInstance3D
 var _drop_marker: MeshInstance3D
@@ -68,6 +69,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "HUD"
 	add_child(hud)
+	# The day is built before the first offer: a job is only offered from a shop that is open,
+	# and that rule needs a clock to exist first.
+	_build_city_life(saved)
 	_start_jobs(saved)
 	_build_pause_menu()
 	_build_garage()
@@ -87,6 +91,8 @@ func _start_jobs(saved: Dictionary) -> void:
 	jobs.name = "Jobs"
 	add_child(jobs)
 	jobs.setup(city, state.city_seed)
+	if life != null:
+		jobs.availability = life.gate
 	jobs.set_vehicle(vehicle.spec)
 	jobs.offered.connect(_on_job_offered)
 	jobs.accepted.connect(_on_job_state_changed)
@@ -111,6 +117,23 @@ func _start_jobs(saved: Dictionary) -> void:
 			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
 	if jobs.current == null:
 		jobs.offer()
+
+
+## The city's day: the clock, the light, the street life and the metro service. It is one node,
+## so everything lane B owns is reachable from here and nothing of it is spread through the
+## rest of the root.
+func _build_city_life(saved: Dictionary) -> void:
+	life = CityLife.new()
+	life.name = "CityLife"
+	add_child(life)
+	var saved_clock: Dictionary = {}
+	if not saved.is_empty():
+		saved_clock = saved.get("day_clock", {})
+	if not life.setup(city, vehicle, state.district, saved_clock):
+		push_error("the city's day did not build; the game runs without a clock")
+		life = null
+		return
+	print("[mashwar] %s, %s, %s" % [life.clock.clock_text(), life.service_state(), life.clock.mode_name() + " clock"])
 
 
 func _build_environment() -> void:
@@ -219,6 +242,9 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	old.queue_free()
 	camera.follow(vehicle)
 	view.streamer.target = vehicle
+	if life != null:
+		life.lights.attach(vehicle)
+		life.street.target = vehicle
 	jobs.set_vehicle(vehicle.spec)
 	if jobs.current == null:
 		jobs.offer()
@@ -254,6 +280,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				pause_menu.close()
 			else:
 				pause_menu.open()
+		if event.keycode == KEY_C and life != null:
+			# The clock mode setting, as a key until the settings screen exists (PLAN 11).
+			life.clock.toggle_mode()
+			print("[mashwar] clock mode: %s, %s" % [life.clock.mode_name(), life.clock.clock_text()])
+			_save_now()
 		if event.keycode == KEY_G:
 			if garage.visible:
 				garage.close_garage()
@@ -419,7 +450,8 @@ func _update_hud() -> void:
 	var repair := ""
 	if vehicle.body_health < 0.999:
 		repair = "    repair about EGP %d" % int(Balance.repair_cost(vehicle.body_health, vehicle.spec))
-	hud.set_status("%s    fuel %.0f%%    body %.0f%%%s%s" % [
+	hud.set_status("%s    %s    fuel %.0f%%    body %.0f%%%s%s" % [
+		life.clock.clock_text() if life != null else "--:--",
 		String(vehicle.spec.get("name", "")),
 		vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1) * 100.0,
 		vehicle.body_health * 100.0,
@@ -459,6 +491,7 @@ func _save_now() -> void:
 	if vehicle == null:
 		return
 	var payload := {
+		"day_clock": life.clock.to_dict() if life != null else {},
 		"state": state.to_dict(),
 		"clock": jobs.clock,
 		"job": jobs.current.to_dict() if jobs.current != null else {},
@@ -477,12 +510,18 @@ func _notification(what: int) -> void:
 			# stood. Coming back to a job with the same time left is the kind reading;
 			# the alternative would expire a job while the phone was in a pocket.
 			_backgrounded_at = int(Time.get_unix_time_from_system())
+			# The day stops with the app. A backgrounded game must not integrate a clock
+			# nobody is watching, and the job clock already freezes the same way (D-017).
+			if life != null:
+				life.set_paused(true)
 			_save_now()
 		NOTIFICATION_APPLICATION_RESUMED:
 			if _backgrounded_at > 0:
 				var away := int(Time.get_unix_time_from_system()) - _backgrounded_at
 				print("[mashwar] resumed after %d s away; the job clock did not advance" % away)
 				_backgrounded_at = 0
+			if life != null:
+				life.set_paused(false)
 
 
 func _on_save_and_quit() -> void:

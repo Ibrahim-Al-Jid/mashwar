@@ -43,6 +43,24 @@ echo "== budget test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/budget_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
+echo "== clock test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/clock_test.gd
+echo "== sky test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/sky_test.gd
+echo "== density test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/density_test.gd
+echo "== shop hours test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/shop_hours_test.gd
+echo "== timetable test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/timetable_test.gd
+echo "== lights test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/lights_test.gd
+echo "== street life test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/street_life_test.gd
+echo "== job time test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/job_time_test.gd
+echo "== battery test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/battery_test.gd
 echo "== smoke test (boots the real scene and delivers a job)"
 LOG="$(mktemp)"
 MASHWAR_AUTOPLAY=1 "$GODOT" --headless --path "$ROOT" --quit-after 600 >"$LOG" 2>&1 || true

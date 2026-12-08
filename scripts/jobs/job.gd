@@ -10,6 +10,9 @@ var distance_m: float = 0.0
 var time_limit_s: float = 120.0
 var base_fee: float = 0.0
 var accepted_at: float = -1.0
+## A job whose second leg is a metro ride. Nothing generates one before phase 5, but the flag
+## exists so the timetable's shutdown is a rule the job system already obeys.
+var metro_leg := false
 
 
 func cargo_name() -> String:
@@ -24,6 +27,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "cargo": cargo, "pickup": pickup, "drop": drop,
 		"distance_m": distance_m, "time_limit_s": time_limit_s, "base_fee": base_fee,
+		"metro_leg": metro_leg,
 	}
 
 
@@ -36,4 +40,5 @@ static func from_dict(data: Dictionary) -> Job:
 	job.distance_m = float(data.get("distance_m", 0.0))
 	job.time_limit_s = float(data.get("time_limit_s", 120.0))
 	job.base_fee = float(data.get("base_fee", 0.0))
+	job.metro_leg = bool(data.get("metro_leg", false))
 	return job

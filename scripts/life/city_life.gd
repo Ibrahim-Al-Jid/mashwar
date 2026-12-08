@@ -1,0 +1,137 @@
+class_name CityLife
+extends Node3D
+## The city's day: the clock, the light, the street life and the metro service, in one node the
+## application root adds. Everything else in lane B is reachable through this.
+##
+## It owns no geometry of its own and touches no phase 3 file: the light is its own nodes, the
+## traffic is its own MultiMeshes, and the only thing it asks of the world is the generated city
+## dictionary and the player's vehicle as a ring centre.
+
+const SKY_PATH := "res://data/time/sky.json"
+const DENSITY_PATH := "res://data/time/density.json"
+const SHOP_PATH := "res://data/time/shop_hours.json"
+const LIFE_PATH := "res://data/time/city_life.json"
+const TIMETABLE_PATH := "res://data/time/metro_service.json"
+
+var clock := GameClock.new()
+var density := DensityCurve.new()
+var hours := ShopHours.new()
+var timetable := Timetable.new()
+var gate := JobClockGate.new()
+var sky: SkyLight
+var lights: CityLights
+var street: StreetLife
+var life_data: Dictionary = {}
+var shop_weights: Dictionary = {}
+var district_id := ""
+
+var _shop_types: Dictionary = {}
+var _weight_roll := 0
+
+
+func setup(city: Dictionary, ring_target: Node3D, district: String, saved_clock: Dictionary = {}) -> bool:
+	district_id = district
+	life_data = _read_json(LIFE_PATH)
+	if life_data.is_empty():
+		return false
+	if not density.load_file(DENSITY_PATH):
+		return false
+	if not hours.load_file(SHOP_PATH):
+		return false
+	timetable.load_file(TIMETABLE_PATH)
+	shop_weights = life_data.get("shop_types", {})
+	for shop_type in shop_weights.keys():
+		_weight_roll += int(shop_weights[shop_type])
+
+	if saved_clock.is_empty():
+		clock.set_minutes(float(life_data.get("start_minutes", 420.0)))
+	else:
+		clock.from_dict(saved_clock)
+
+	var sky_data := _read_json(SKY_PATH)
+	sky = SkyLight.new()
+	sky.name = "Sky"
+	add_child(sky)
+	sky.setup(sky_data, clock)
+
+	lights = CityLights.new()
+	lights.name = "Lights"
+	add_child(lights)
+	lights.setup(city, clock, sky, hours, life_data, ring_target, Callable(self, "shop_type_of"))
+
+	street = StreetLife.new()
+	street.name = "StreetLife"
+	add_child(street)
+	street.setup(city, density, life_data, clock, ring_target, int(city.get("seed", 1234567)))
+
+	gate.setup(hours, timetable, clock, Callable(self, "shop_type_of"))
+	return true
+
+
+func _process(delta: float) -> void:
+	clock.advance(delta)
+	if sky != null:
+		sky.tick(clock)
+	if lights != null:
+		lights.tick(clock.minutes)
+	if street != null:
+		street.tick(delta, clock.minutes)
+
+
+func set_paused(value: bool) -> void:
+	clock.paused = value
+
+
+## Which kind of shop a shop node is. The generator does not type its anchors, so the type is
+## drawn from the district's own weights, deterministically from the node id: the same street
+## has the same bakery every launch, and a test can ask twice and get the same answer.
+func shop_type_of(node_id: int) -> String:
+	if _shop_types.has(node_id):
+		return String(_shop_types[node_id])
+	if shop_weights.is_empty():
+		return "shopfront"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(node_id) * 7919 + district_id.hash()
+	var roll := rng.randi() % maxi(_weight_roll, 1)
+	var running := 0
+	var chosen := "shopfront"
+	var names := shop_weights.keys()
+	names.sort()
+	for name in names:
+		running += int(shop_weights[name])
+		if roll < running:
+			chosen = String(name)
+			break
+	_shop_types[node_id] = chosen
+	return chosen
+
+
+func metro_running() -> bool:
+	return timetable.is_system_running(clock.minutes)
+
+
+func to_dict() -> Dictionary:
+	return {"clock": clock.to_dict(), "district": district_id}
+
+
+func load_dict(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	clock.from_dict(data.get("clock", {}))
+
+
+func service_state() -> String:
+	if metro_running():
+		return "metro running"
+	return "metro shut"
+
+
+static func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		push_error("CityLife: missing %s" % path)
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("CityLife: %s is not an object" % path)
+		return {}
+	return parsed
