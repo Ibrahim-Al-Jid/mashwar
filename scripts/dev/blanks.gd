@@ -1,6 +1,10 @@
 extends SceneTree
 ## Every side of a lot that faces a visible gap and carries no dressing at all: the blank-panel
 ## class. Prints the pair, the gap in metres and both heights.
+##
+## It reads Facade.facades, which is written when a building is dressed and not when its pieces are
+## replayed from PieceCache, so a side that reads undressed here may still carry pieces. Confirm a
+## hit against the chunk's own pieces before calling it blank.
 ##   godot --headless --path . --script res://scripts/dev/blanks.gd
 
 const DISTRICT := "downtown"
