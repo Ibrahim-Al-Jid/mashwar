@@ -31,6 +31,8 @@ func _initialize() -> void:
 	var returns_with_base := 0
 	var flanks := 0
 	var flanks_with_base := 0
+	var seams := 0
+	var seams_with_base := 0
 	for block in city["blocks"]:
 		var lots: Array = block["lots"]
 		var kinds: Array = block.get("kinds", [])
@@ -57,7 +59,8 @@ func _initialize() -> void:
 				# The narrow slots only: a wide one already carries a full plinth and a door, and
 				# this test is about the metre-wide return that used to carry nothing.
 				var opens := bool(e.get("opens", false))
-				if gap >= minf(wide, 20.0) or (gap < least and not opens):
+				var plain := opens and gap < Facade.SEAM_MAX
+				if not plain and (gap >= minf(wide, 20.0) or (gap < least and not opens)):
 					continue
 				var face := 0.0
 				var lo := 0.0
@@ -96,7 +99,11 @@ func _initialize() -> void:
 						continue
 					base = true
 					break
-				if bool(e.get("opens", false)):
+				if plain:
+					seams += 1
+					if base:
+						seams_with_base += 1
+				elif opens:
 					returns += 1
 					if base:
 						returns_with_base += 1
@@ -104,12 +111,15 @@ func _initialize() -> void:
 					flanks += 1
 					if base:
 						flanks_with_base += 1
-	check(returns > 0, "the built world has returns between two frontages (%d)" % returns)
+	check(returns > 0, "the built world has passages of 1.2 m and wider (%d)" % returns)
 	check(returns_with_base == returns,
 		"every return carries a base line at ground level (%d of %d)" % [returns_with_base, returns])
 	check(flanks > 0, "the built world has true flanks (%d)" % flanks)
 	check(flanks_with_base == 0,
 		"no true flank carries a base line (%d of %d)" % [flanks_with_base, flanks])
+	check(seams > 0, "the built world has party walls under 1.2 m (%d)" % seams)
+	check(seams_with_base == 0,
+		"no party wall carries a base band (%d of %d)" % [seams_with_base, seams])
 	var counted := Coplanar.count(boxes)
 	check(int(counted["exposed"]) <= 29,
 		"exposed coplanar pairs do not creep back up over the 29 accepted at a5319e8 (%d)" % int(counted["exposed"]))

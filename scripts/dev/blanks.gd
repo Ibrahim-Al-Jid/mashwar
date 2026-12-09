@@ -19,6 +19,7 @@ func _initialize() -> void:
 	var boxes: Array = Chunk.recorded
 	print("pieces built: %d" % boxes.size())
 	var blank := 0
+	var party := 0
 	var dressed := 0
 	var shown := 0
 	for block in city["blocks"]:
@@ -42,7 +43,8 @@ func _initialize() -> void:
 				if bool(e["street"]):
 					continue
 				var gap := float(e["gap"])
-				if gap < least or gap >= 20.0:
+				var opens_here := bool(e.get("opens", false))
+				if gap >= 20.0 or (gap < least and not opens_here):
 					continue
 				var face := 0.0
 				var lo := 0.0
@@ -83,6 +85,10 @@ func _initialize() -> void:
 					if d < -0.1 or d > 0.7:
 						continue
 					count += 1
+				var plain := bool(e.get("opens", false)) and gap < Facade.SEAM_MAX
+				if count == 0 and plain:
+					party += 1
+					continue
 				if count == 0:
 					blank += 1
 					if shown < 8:
@@ -92,5 +98,6 @@ func _initialize() -> void:
 							str(bool(e.get("opens", false)))])
 				else:
 					dressed += 1
-	print("sides facing a gap: %d dressed, %d carrying nothing" % [dressed, blank])
+	print("sides facing a gap: %d dressed, %d plain by design (party walls), %d undressed by accident" % [
+		dressed, party, blank])
 	quit(0)

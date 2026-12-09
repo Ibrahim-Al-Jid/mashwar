@@ -41,8 +41,11 @@ const PLINTH_H := 1.2
 ## A line in the wall's own material at 8 cm is invisible at the light this city has: it reads as
 ## the wall, so the projection has to carry it. Both are here rather than in the box so a variant
 ## can be rendered without editing the geometry.
-static var plinth_proud := 0.132
-static var plinth_tint := 1.0
+static var plinth_proud := 0.002
+static var plinth_tint := 0.95
+## A return narrower than this is a party wall between two buildings, not a passage. It stays open
+## and carries nothing: no plinth, no openings, no dressing. That is its correct state.
+const SEAM_MAX := 1.2
 const FLOOR_H := 3.0
 ## A side is street-facing when it sits in the outer band of its block. Lots are inset from the
 ## block's own rectangle, so the test is a band and not an equality: the outer ring of lots is
@@ -195,6 +198,10 @@ static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: 
 	for entry in flanks_in:
 		var side := int(entry["side"]) if entry is Dictionary else int(entry)
 		var rich := bool(entry.get("rich", true)) if entry is Dictionary else true
+		# A party wall carries nothing, by design: it is the seam where two buildings meet, and a
+		# base line on it would be a line across a crack.
+		if entry is Dictionary and bool(entry.get("plain", false)):
+			continue
 		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index,
 			footprint, false, rich, bool(entry.get("opens", false)) if entry is Dictionary else false)
 	return added
@@ -523,8 +530,10 @@ static func flank_sides_from(analysis: Dictionary, index: int, setback: float,
 		# one that used to carry nothing at all.
 		if gap < least and not opens:
 			continue
-		out.append({"side": side, "rich": gap >= wide,
-			"opens": bool(entry.get("opens", false))})
+		if opens and gap < SEAM_MAX:
+			out.append({"side": side, "rich": false, "opens": true, "plain": true})
+			continue
+		out.append({"side": side, "rich": gap >= wide, "opens": opens, "plain": false})
 	return out
 
 

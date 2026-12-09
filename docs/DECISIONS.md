@@ -555,13 +555,25 @@ buildings front, which is what makes the return visible from the pavement. It is
 the block analysis already holds, so it costs no new measurement, and it is marked on the side
 rather than on the lot: a building can have one return and one true flank.
 
-A return gets one base line in the wall's own material, a plinth's height, and nothing else. No
-opening and no door: a door onto a slot a metre wide is a lie the player can see, and the openings
-above already carry the wall. A flank that does not open keeps nothing at ground level, which is
-right, because it is seen through a slot behind the street. A wide flank keeps its plinth and its
-door. The treatment is part of the piece cache key, so a wall dressed for a return is never served
-to a flank.
+A return narrower than 1.2 m is a party wall between two buildings and stays open, plain: no
+plinth, no openings, no dressing. That is the correct state for it and not a gap in the dressing. A
+seam is a real thing in a dense Cairo block, a light well or the line between two plots built at
+different times, and closing it would make the block read as one long wall, which is worse than what
+is there. The blank-side instrument therefore reports three states and never two: dressed, plain by
+design, or undressed by accident, and only the third is a defect.
 
-`tests/return_test.gd` walks the built world and asserts both halves of the rule: 386 returns in
-Downtown, every one carrying its base line, and 168 true flanks, none carrying one. The same test
+A passage 1.2 m and wider carries a base band at ground level, and the band is flush with the wall
+face: the same plane, the wall's own material mixed about five per cent darker, its top edge at
+1.2 m, and no projection at all. A proud box on a return is a post, whatever its depth, because the
+return is seen edge on and only the front face of the box is visible. A flush band reads as a
+horizontal band from an angle and disappears edge on, which is the right failure: nothing rather
+than a post.
+
+No return carries an opening or a door at ground level: a door onto a slot a metre wide is a lie
+the player can see, and the openings above already carry the wall. A wide flank keeps its plinth and
+its door. The treatment is part of the piece cache key, so a wall dressed for a passage is never
+served to a party wall.
+
+`tests/return_test.gd` walks the built world and asserts all three states: 399 passages, every one
+carrying its band; 346 party walls, none carrying one; 168 true flanks, none carrying one. The same test
 asserts the coplanar count on the same build, so a piece added here cannot bring the shimmer back.
