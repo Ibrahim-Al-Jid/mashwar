@@ -84,7 +84,7 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 10, of which 7 done, 0 open and 3 not started (3.8, 3.9, 3.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 11, of which 8 done, 0 open and 3 not started (3.8, 3.10, 3.11).** Counted from the boxes below, not typed beside them.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -190,12 +190,18 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Latin, and the shop a frontage draws is chosen from the lot's own place in the city rather than
   its index along the block, so a street deals out the whole list of trades instead of the first
   few names over and over.
-- [ ] **3.9 Depots and trains that run.** Deliverable: the depot stations built as depots,
+- [x] **3.9 Depots and trains that run.** Deliverable: the depot stations built as depots,
   and trains that move along the alignment at the published counts and headways, stopping at
   platforms and standing in the depot between runs. Owns: `scripts/metro/train_service.gd`,
   `data/metro/fleet.json`. Done when: every line carries the number of trains the headway in
   `docs/METRO.md` needs, they run in the right direction on the right track, and none of them
   overtakes another.
+  Checked by: `tests/train_test.gd` asserts the sets in service equal what each headway needs
+  (stated against computed, with the spares), that every set runs on the track its direction
+  belongs to, that no set passes the one ahead over the hour, and that at 03:00 every set stands in
+  the depot; `tests/depot_test.gd` asserts the depot stations in the four built districts carry a
+  yard and no other station does. Four of the five depots are in a built district; El Monib is in
+  none, so its yard waits for the district that holds it.
 - [ ] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored, with the minimap and the route line from PLAN 5.8.
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
