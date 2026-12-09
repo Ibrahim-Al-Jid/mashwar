@@ -57,6 +57,11 @@ func _initialize() -> void:
 				for entry in Facade.flank_sides(lot, lots, setback, footprint, footprints, wide_gap):
 					var side := int((entry as Dictionary)["side"])
 					named[side] = true
+					# A party wall is named by the rule and dressed by nothing: it is the seam where
+					# two buildings meet, and a base line or an elevation on it would be a lie.
+					# return_test.gd asserts that state; this test does not ask for dressing there.
+					if bool((entry as Dictionary).get("plain", false)):
+						continue
 					expected[_key(lot, side)] = bool((entry as Dictionary)["rich"])
 				for side in 4:
 					var gap := Facade.building_gap(lot, lots, side, footprint, footprints)
