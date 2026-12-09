@@ -123,9 +123,14 @@ static func shop_count() -> int:
 ## the list over and over and a whole parade would come out the same trade. This spreads the draw
 ## over the whole list, and it is stable: the same lot carries the same shop across runs.
 static func shop_index_for(lot: Rect2) -> int:
-	var x := int(round(lot.position.x * 7.0))
-	var y := int(round(lot.position.y * 7.0))
-	return absi((x * 73856093) ^ (y * 19349663)) % shop_count()
+	# The lot's own rectangle, to the centimetre, and not a coarse grid of its position: lots sit
+	# a few centimetres apart, so rounding position alone gave neighbouring shops the same index,
+	# the same trade and the same shape, and a parade came out as one sign repeated.
+	var x := int(round(lot.position.x * 100.0))
+	var y := int(round(lot.position.y * 100.0))
+	var w := int(round(lot.size.x * 100.0))
+	var h := int(round(lot.size.y * 100.0))
+	return absi((x * 73856093) ^ (y * 19349663) ^ (w * 83492791) ^ (h * 2654435761)) % shop_count()
 
 
 static func _entry(index: int) -> Dictionary:
@@ -478,14 +483,22 @@ static func flank_sides(lot: Rect2, lots: Array, setback: float, footprint: floa
 static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Color,
 		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92,
 		shopfront: bool = true, rich: bool = true) -> int:
+	# The building stands inside its lot by its own footprint, so the wall a player sees is inset
+	# from the lot line by half of what the footprint takes off each axis. Every piece goes on that
+	# wall and not on the lot line: on the long side of a lot the difference is nearly a metre, and
+	# a balcony or a sill band placed on the lot line hangs in the air beyond the corner of the
+	# building, which is what a slab and a rail standing out into open sky was.
+	var inset := (1.0 - footprint) * 0.5
+	var wall := Rect2(lot.position + Vector2(lot.size.x * inset, lot.size.y * inset),
+		lot.size * footprint)
 	var along_x := side < 2
-	var face_len := lot.size.y if along_x else lot.size.x
+	var face_len := wall.size.y if along_x else wall.size.x
 	if face_len < 1.2:
 		return 0
 	var sign := 1.0 if (side == 1 or side == 3) else -1.0
-	var centre := lot.get_center()
-	var face := Vector3(centre.x + sign * lot.size.x * 0.5, 0.0, centre.y) if along_x \
-		else Vector3(centre.x, 0.0, centre.y + sign * lot.size.y * 0.5)
+	var centre := wall.get_center()
+	var face := Vector3(centre.x + sign * wall.size.x * 0.5, 0.0, centre.y) if along_x \
+		else Vector3(centre.x, 0.0, centre.y + sign * wall.size.y * 0.5)
 	var outward := Vector3(sign, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, sign)
 	var along := Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
 	var added := 0
@@ -618,11 +631,16 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 				text_at = face + outward * (project * 0.5) + along * 0.09 + Vector3(0, board_y, 0)
 			host.add_sign(Transform3D(Basis(Vector3.UP, text_yaw), text_at),
 				float(spec["text_width"]), shop_index)
+			# The board is recorded with the wall it hangs on to the centimetre and with its own
+			# place along that wall, so a parade is the shops that are actually next to each other
+			# on one frontage. Rounded to the metre, a whole street across several buildings came
+			# back as one line, and shops nowhere near each other were judged as a parade.
 			boards.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
 			"name": shop_name, "trade": trade, "shape": String(spec["shape"]),
 				"along": board_len, "height": board_h, "project": project, "underside": underside,
 				"frontage": face_len, "side": side,
-				"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
+				"at": centre.y if along_x else centre.x,
+				"line": ("%d|%.2f" % [side, face.x]) if along_x else ("%d|%.2f" % [side, face.z])})
 
 	# 3. awning or shutter, one per side, chosen by which side of the block it is on
 	var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x else Vector3(face_len * 0.8, 0.14, 0.9)

@@ -71,25 +71,59 @@ func _initialize() -> void:
 		check(over.is_empty(), "%s: no board takes more frontage than it has (%s)" % [id, str(over.slice(0, 3))])
 		check(far.is_empty(), "%s: no sign stands out past the pavement (%s)" % [id, str(far.slice(0, 3))])
 		check(foreign.is_empty(), "%s: every board's shape is its own trade's (%s)" % [id, str(foreign.slice(0, 3))])
-		var parades := {}
+		# A parade is the shops that are next to each other on one frontage, so the run is built
+		# from the wall each board hangs on and the boards' own places along it, and it breaks
+		# where two boards are not touching.
+		# Every trade the shop data names has a board form of its own. A trade that falls through to
+		# a default is the silent-default fault, and it shows up as a street of identical signs.
+		var shop_rows: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/shop_names.json"))
+		var uncovered: Array = []
+		if typeof(shop_rows) == TYPE_ARRAY:
+			for row in shop_rows:
+				var trade := String((row as Dictionary).get("trade", ""))
+				if trade != "" and not SignShapes.has_shape(trade):
+					uncovered.append(trade)
+		check(uncovered.is_empty(), "%s: every trade in the shop data has a board form (%s)" % [
+			id, str(uncovered.slice(0, 3))])
+		# Grouped by the side of the building the shop is on and then by whether the boards touch:
+		# two frontages that are a few centimetres apart are still one street, and two shops with a
+		# street or a car park between them are not a parade however exactly their walls line up.
+		var lines := {}
 		for value in boards:
 			var b: Dictionary = value
-			var key := String(b["line"])
-			if not parades.has(key):
-				parades[key] = []
-			parades[key].append(b)
+			var key := "side %d" % int(b["side"])
+			if not lines.has(key):
+				lines[key] = []
+			lines[key].append(b)
 		var long_parades := 0
 		var flat: Array = []
-		for key in parades:
-			var run: Array = parades[key]
-			if run.size() < PARADE:
-				continue
-			long_parades += 1
-			var seen := {}
-			for value in run:
-				seen[String((value as Dictionary)["shape"])] = true
-			if seen.size() < 2:
-				flat.append("%s has %d shops and one shape" % [key, run.size()])
+		for key in lines:
+			var along: Array = lines[key]
+			along.sort_custom(func(a, b): return float(a["at"]) < float(b["at"]))
+			var run: Array = []
+			var reach := -INF
+			for value in along:
+				var b: Dictionary = value
+				var start := float(b["at"]) - float(b["frontage"]) * 0.5
+				if not run.is_empty() and start - reach > 0.3:
+					if run.size() >= PARADE:
+						long_parades += 1
+						var seen := {}
+						for item in run:
+							seen[String((item as Dictionary)["shape"])] = true
+						if seen.size() < 2:
+							flat.append("%s has %d shops and one shape" % [key, run.size()])
+					run = []
+					reach = -INF
+				run.append(b)
+				reach = maxf(reach, float(b["at"]) + float(b["frontage"]) * 0.5)
+			if run.size() >= PARADE:
+				long_parades += 1
+				var seen_last := {}
+				for item in run:
+					seen_last[String((item as Dictionary)["shape"])] = true
+				if seen_last.size() < 2:
+					flat.append("%s has %d shops and one shape" % [key, run.size()])
 		check(long_parades > 0, "%s: there are parades long enough to judge (%d)" % [id, long_parades])
 		check(flat.is_empty(), "%s: every long parade shows more than one shape (%s)" % [id, str(flat.slice(0, 3))])
 		view.queue_free()

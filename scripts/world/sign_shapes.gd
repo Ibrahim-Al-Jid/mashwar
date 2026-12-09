@@ -42,6 +42,13 @@ const TRADE_COLOURS := {
 }
 
 
+## The form a trade's board takes. A trade with no form is a fault and not a default: a silent
+## fallback is how a whole parade ends up wearing one shape, so `tests/shop_sign_test.gd` fails on
+## any trade the shop data names that this table does not.
+static func has_shape(trade: String) -> bool:
+	return SHAPES.has(trade)
+
+
 static func shape_for(trade: String) -> String:
 	return String(SHAPES.get(trade, "fascia"))
 
