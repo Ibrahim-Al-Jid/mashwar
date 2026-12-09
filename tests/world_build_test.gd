@@ -26,10 +26,7 @@ func _initialize() -> void:
 	check(a.blocks.size() == b.blocks.size(), "the same seed builds the same blocks (%d)" % a.blocks.size())
 	var district_count := DistrictSpec.all_ids().size()
 	check(a.district_junctions.size() == district_count, "every district is in the world (%d of %d)" % [a.district_junctions.size(), district_count])
-	var district_connectors := 0
-	for connector in a.connectors:
-		if String(connector["a"]) != "stray":
-			district_connectors += 1
+	var district_connectors := a.connectors.size()
 	check(district_connectors == district_count - 1, "a connector joins each district to the next (%d for %d districts)" % [district_connectors, district_count])
 
 	var start := -1
@@ -52,6 +49,16 @@ func _initialize() -> void:
 		if reachable < junctions.size():
 			islands.append("%s %d/%d" % [id, reachable, junctions.size()])
 	check(islands.is_empty(), "and every district's junctions are on it (%s)" % str(islands))
+
+	# Strong connectivity, in those words: every junction reaches the network and is reached from
+	# it. A pocket a driver can enter and never leave is the failure this names, by district and
+	# by junction, because a count alone is what let twelve percent hide.
+	var pockets: Array = a.graph.strong_pockets(start)
+	var pocket_names: Array = []
+	for node in pockets:
+		var pos: Vector2 = a.graph.node_pos(int(node))
+		pocket_names.append("%s junction %d at %.0f, %.0f" % [a.world.district_of(pos), int(node), pos.x, pos.y])
+	check(pockets.is_empty(), "every junction can drive back to the network (strong connectivity, %d pocket junctions %s)" % [pockets.size(), str(pocket_names.slice(0, 6))])
 
 	var owned := true
 	var outside := 0

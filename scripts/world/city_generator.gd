@@ -56,6 +56,11 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 				b2 = swap2
 			graph.add_edge(a2, b2, CityGraph.EdgeKind.ROAD, float(xs[col]["width"]), one_way2)
 
+	# Strong connectivity is the rule the streets keep: a one-way pattern that seals a loop off from
+	# the rest of the district is a pocket a driver can enter and never leave. The generator opens
+	# the fewest one-way streets that unseal it, before the blocks are cut.
+	_open_pockets(graph)
+
 	# Blocks are the cells between streets, inset by half the street width on each side.
 	var blocks: Array[Dictionary] = []
 	for row in range(ys.size() - 1):
@@ -214,3 +219,52 @@ static func _attach_to_nearest_junction(graph: CityGraph, node: int, corners: Ar
 	if best >= 0:
 		graph.add_edge(node, best, CityGraph.EdgeKind.FOOTPATH, 2.0)
 	return best
+
+
+## Every junction of a district has to be strongly connected with every other: reachable from the
+## rest and able to drive back to it. The one-way pattern is what breaks that, so the pattern is
+## what gets mended, in the generator, once, for every district and every seed alike.
+static func _open_pockets(graph: CityGraph) -> int:
+	var junctions: Array = graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION)
+	if junctions.size() < 2:
+		return 0
+	var root: int = int(junctions[0])
+	var opened := 0
+	for pass_index in 1024:
+		var pockets: Array = graph.strong_pockets(root)
+		if pockets.is_empty():
+			break
+		opened += _open_way_back(graph, int(pockets[0]), root)
+	graph.opened_one_ways = opened
+	return opened
+
+
+## Open the shortest way back from a pocket to the rest of the district: the one-way edges on the
+## shortest undirected path between the two become two-way. One-way streets stay one-way
+## everywhere else, so only the streets that close a loop open, and only as many as strong
+## connectivity needs.
+static func _open_way_back(graph: CityGraph, pocket: int, from_id: int) -> int:
+	var previous := {pocket: pocket}
+	var queue: Array[int] = [pocket]
+	var found := false
+	while not queue.is_empty() and not found:
+		var current: int = queue.pop_front()
+		for next in graph.neighbours(current):
+			if previous.has(next):
+				continue
+			previous[next] = current
+			if next == from_id:
+				found = true
+				break
+			queue.append(next)
+	if not found:
+		return 0
+	var opened := 0
+	var node := from_id
+	while node != pocket:
+		var before: int = int(previous[node])
+		var edge: Dictionary = graph.edge_between(node, before)
+		if not edge.is_empty() and graph.open_way(int(edge["id"])):
+			opened += 1
+		node = before
+	return opened

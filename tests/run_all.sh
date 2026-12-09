@@ -11,6 +11,8 @@ echo "== job test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/job_test.gd
 echo "== graph test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/graph_test.gd
+echo "== strong connectivity test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/strong_connectivity_test.gd
 echo "== district test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/district_test.gd
 echo "== camera test"

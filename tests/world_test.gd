@@ -66,7 +66,9 @@ func _initialize() -> void:
 			"%s is one place carrying both lines" % name)
 
 	# The districts are the neighbourhoods the corridor crosses, placed by their stations.
-	check(world.districts.size() == 7, "seven districts sit on the corridor (%d)" % world.districts.size())
+	# The districts are the neighbourhoods the corridor crosses, placed by their stations. The world
+	# holds the whole roster now, not the seven the corridor was first drawn through.
+	check(world.districts.size() == DistrictSpec.all_ids().size(), "every district in the roster sits on the corridor (%d of %d)" % [world.districts.size(), DistrictSpec.all_ids().size()])
 	var owned := true
 	var overlaps := 0
 	for d in world.districts:

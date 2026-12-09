@@ -112,43 +112,30 @@ func _connect_districts() -> void:
 		connectors.append({"a": best_a, "b": best_b, "length": best_distance})
 		joined.append(best_b)
 		waiting.erase(best_b)
-	_join_stray_components()
+	_assert_strongly_connected()
 
 
-## Every junction has to be on the road network a driver can reach, including the ones a
-## district's own graph left on their own. The nearest pair between the network and a stray piece
-## is joined, once per piece, until nothing is left off it. No junction is dropped and no
-## distance is invented: the pair chosen is the shortest one that exists.
-func _join_stray_components() -> void:
-	for pass_index in 64:
-		var junctions: Array = graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION)
-		if junctions.size() < 2:
-			return
-		var reached: Array = graph.reachable_nodes(int(junctions[0]), [CityGraph.NodeKind.JUNCTION])
-		var inside := {}
-		for node in reached:
-			inside[int(node)] = true
-		var best_a := -1
-		var best_b := -1
-		var best_distance := INF
-		for na in reached:
-			for nb in junctions:
-				if inside.has(int(nb)):
-					continue
-				var distance: float = graph.node_pos(int(na)).distance_to(graph.node_pos(int(nb)))
-				if distance < best_distance:
-					best_distance = distance
-					best_a = int(na)
-					best_b = int(nb)
-		if best_b < 0:
-			return
-		graph.add_edge(best_a, best_b, CityGraph.EdgeKind.ROAD, CONNECTOR_WIDTH_M)
-		# Named, so a repair of the join rule's blind spot reads as one in the build log instead of
-		# being a number that appeared out of nowhere.
-		var from_id := world.district_of(graph.node_pos(best_a))
-		var to_id := world.district_of(graph.node_pos(best_b))
-		connectors.append({"a": "stray", "b": "stray", "length": best_distance, "from": from_id, "to": to_id})
-		print("[mashwar] stray join %s -> %s, %.1f m" % [from_id, to_id, best_distance])
+## Strong connectivity is the rule the world keeps, not a repair it makes: every junction has to
+## be reachable from the network and able to drive back to it. A pocket a driver can enter but
+## never leave is worse than one they cannot enter, so the build fails and names the district and
+## the junctions instead of joining them quietly.
+func _assert_strongly_connected() -> void:
+	var junctions: Array = graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION)
+	if junctions.size() < 2:
+		return
+	var pockets: Array = graph.strong_pockets(int(junctions[0]))
+	if pockets.is_empty():
+		return
+	var named := {}
+	for node in pockets:
+		var pos: Vector2 = graph.node_pos(int(node))
+		var id := world.district_of(pos)
+		if not named.has(id):
+			named[id] = []
+		(named[id] as Array).append("%d (%.0f, %.0f)" % [int(node), pos.x, pos.y])
+	for id in named:
+		var listed: Array = named[id]
+		push_error("[mashwar] %s is not strongly connected: %d junctions cannot drive back to the network, %s" % [String(id), listed.size(), str(listed.slice(0, 6))])
 
 
 ## A connector may only attach where the district can actually drive to it. Attaching to a

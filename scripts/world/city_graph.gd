@@ -31,6 +31,10 @@ var nodes: Array[Dictionary] = []
 var edges: Array[Dictionary] = []
 var district_id: String = ""
 
+## How many one-way streets the generator had to open to make the district strongly connected.
+## Recorded so the number is one a person can check instead of a shape that quietly changed.
+var opened_one_ways: int = 0
+
 var _adjacency: Array = []  # node id -> Array[int] of edge ids
 var _router := AStar2D.new()
 
@@ -169,6 +173,59 @@ func neighbours(node_id: int) -> Array[int]:
 	for edge_id in _adjacency[node_id]:
 		var edge: Dictionary = edges[edge_id]
 		out.append(edge["b"] if edge["a"] == node_id else edge["a"])
+	return out
+
+
+## Open a one-way street to two-way traffic. The lane split is recomputed and the router learns
+## the reverse direction, so an opened street is drivable both ways by every part of the game and
+## not only by the reachability walk.
+func open_way(edge_id: int) -> bool:
+	var edge: Dictionary = edges[edge_id]
+	if not bool(edge["one_way"]):
+		return false
+	edge["one_way"] = false
+	edge["lanes"] = lanes_for_width(float(edge["width"]), false)
+	if int(edge["kind"]) == EdgeKind.ROAD or int(edge["kind"]) == EdgeKind.FOOTPATH:
+		_router.connect_points(int(edge["a"]), int(edge["b"]), true)
+	return true
+
+
+## The nodes a vehicle can arrive from, the mirror of neighbours_out: a one-way edge leads into
+## its b end only.
+func neighbours_in(node_id: int) -> Array[int]:
+	var out: Array[int] = []
+	for edge_id in _adjacency[node_id]:
+		var edge: Dictionary = edges[edge_id]
+		var outward: bool = int(edge["a"]) == node_id
+		if bool(edge["one_way"]) and outward:
+			continue
+		out.append(int(edge["b"]) if outward else int(edge["a"]))
+	return out
+
+
+## Every node of the kind that is not strongly connected with here: the ones that cannot be
+## driven to, and the ones that can be driven to but cannot drive back. A pocket a driver can
+## enter and never leave is the case this exists for.
+func strong_pockets(from_id: int, kinds: Array = [NodeKind.JUNCTION]) -> Array[int]:
+	var reached := {}
+	for node in reachable_nodes(from_id, kinds):
+		reached[int(node)] = true
+	var back := {from_id: true}
+	var queue: Array[int] = [from_id]
+	while not queue.is_empty():
+		var current: int = queue.pop_back()
+		for next in neighbours_in(current):
+			if back.has(next):
+				continue
+			back[next] = true
+			queue.append(next)
+	var out: Array[int] = []
+	for node in nodes:
+		if not kinds.has(int(node["kind"])):
+			continue
+		var id := int(node["id"])
+		if not reached.has(id) or not back.has(id):
+			out.append(id)
 	return out
 
 
