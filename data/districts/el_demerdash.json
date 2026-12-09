@@ -1,0 +1,77 @@
+{
+  "id": "el_demerdash",
+  "name": "El-Demerdash",
+  "name_ar": "",
+  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 12,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    67
+  ],
+  "street_width_m": [
+    7.0,
+    10.3
+  ],
+  "main_street_width_m": 14.6,
+  "building_height_m": [
+    10.9,
+    24.5
+  ],
+  "lot_depth_m": [
+    11,
+    21
+  ],
+  "density": 0.85,
+  "palette": [
+    "#c4b295",
+    "#b09274",
+    "#d3c3ab",
+    "#9d8468",
+    "#c9bda6"
+  ],
+  "props": [
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "shop_mix": {
+    "food": 2,
+    "talk": 3,
+    "retail": 3,
+    "service": 3,
+    "quiet": 4
+  },
+  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "stations": [
+    {
+      "name": "El-Demerdash",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "El-Demerdash",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 5,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "_derivation": "Station district, line1 index 12 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 12 that gives density 0.85, 10.9-24.5 m and a 14.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}

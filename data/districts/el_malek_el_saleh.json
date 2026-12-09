@@ -1,0 +1,78 @@
+{
+  "id": "el_malek_el_saleh",
+  "name": "El-Malek El-Saleh",
+  "name_ar": "",
+  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 20,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    43,
+    70
+  ],
+  "street_width_m": [
+    7.3,
+    10.8
+  ],
+  "main_street_width_m": 15.5,
+  "building_height_m": [
+    11.6,
+    26.8
+  ],
+  "lot_depth_m": [
+    12,
+    22
+  ],
+  "density": 0.9,
+  "palette": [
+    "#bfae96",
+    "#a99077",
+    "#cfc0a8",
+    "#96806a",
+    "#c6b7a1"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate"
+  ],
+  "shop_mix": {
+    "food": 2,
+    "talk": 3,
+    "retail": 3,
+    "service": 4,
+    "quiet": 3
+  },
+  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "stations": [
+    {
+      "name": "El-Malek El-Saleh",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "El-Malek El-Saleh",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "_derivation": "Station district, line1 index 20 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.9, 11.6-26.8 m and a 15.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}

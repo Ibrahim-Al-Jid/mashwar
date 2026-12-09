@@ -1,0 +1,77 @@
+{
+  "id": "mar_girgis",
+  "name": "Mar Girgis",
+  "name_ar": "",
+  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 21,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    42,
+    70
+  ],
+  "street_width_m": [
+    7.2,
+    10.6
+  ],
+  "main_street_width_m": 15.3,
+  "building_height_m": [
+    11.5,
+    26.2
+  ],
+  "lot_depth_m": [
+    12,
+    21
+  ],
+  "density": 0.88,
+  "palette": [
+    "#bfae96",
+    "#a99077",
+    "#cfc0a8",
+    "#96806a",
+    "#c6b7a1"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 3,
+    "service": 2,
+    "quiet": 4
+  },
+  "signage": "small painted boards, a koshary shop's lit front and workshop plates",
+  "tone": "a residential street with a shop every few doors and children in the road",
+  "stations": [
+    {
+      "name": "Mar Girgis",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Mar Girgis",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "_derivation": "Station district, line1 index 21 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 21 that gives density 0.88, 11.5-26.2 m and a 15.3 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}
