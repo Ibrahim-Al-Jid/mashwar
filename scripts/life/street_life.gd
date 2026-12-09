@@ -405,6 +405,11 @@ func _reroute(car: TrafficAgent) -> void:
 
 
 func _reroute_person(person: PedestrianAgent) -> void:
+	# A person who has walked out their route is standing at the end of their last leg, so that is
+	# the node the next route starts from. Planning from a_node instead re-walks the last street
+	# from its far end, which puts the body half a street from where it was standing.
+	if person.b_node >= 0:
+		person.a_node = person.b_node
 	for attempt in 4:
 		var destination := _random_destination(_centre)
 		if destination < 0 or destination == person.a_node:
