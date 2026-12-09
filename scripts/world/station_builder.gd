@@ -448,6 +448,55 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
 
+	# Direction boards. A rider standing on a platform has to know which line this platform serves
+	# and where that line goes, so one board hangs over each platform in the line's own colour,
+	# naming the termini the line file names, in the Arabic those termini carry in the roster.
+	var line_ids: Array = station.get("lines", [])
+	var boards: Array = []
+	for i in slots.size():
+		if line_ids.is_empty():
+			break
+		var line_id := String(line_ids[mini(i, line_ids.size() - 1)])
+		var line: Dictionary = MetroAlignment.line(line_id)
+		if line.is_empty():
+			continue
+		var board_colour := Color(str(line.get("colour", "#888888")))
+		var arabic: Array = []
+		var latin: Array = []
+		for terminus in (line.get("termini", []) as Array):
+			latin.append(String(terminus))
+			var arabic_name := MetroAlignment.arabic_name(String(terminus))
+			arabic.append(arabic_name if arabic_name != "" else String(terminus))
+		var board_w := minf(platform_len * 0.8, 4.6)
+		var board_h := 0.72
+		var board_along := float(slots[i]) * long_m * 0.24
+		var board_lateral := (platform_offset - 0.4) * side
+		var board_y := platform_y + kerb + float(platform_kit.get("lamp_m", 1.6)) + 1.2
+		# Facing the platform, not the wall: the board hangs on the building side of the platform, so
+		# the rider reading it stands on the platform and looks back toward the station.
+		var face_dir := across * side
+		var face_yaw := atan2(face_dir.x, face_dir.y)
+		var board_centre := _place(centre, direction, across, board_along, board_lateral, board_y)
+		# The board hangs parallel to the platform, so its long side runs along the track and its
+		# thin side faces the rider: the station's own yaw would lay it across the platform like a fin.
+		_add(out, Vector3(board_w, board_h, 0.14), board_centre, face_yaw, board_colour)
+		_add(out, Vector3(board_w * 0.93, board_h * 0.74, 0.03),
+			board_centre + Vector3(face_dir.x, 0.0, face_dir.y) * 0.08, face_yaw, SIGN_FACE)
+		# It stands on two posts from the platform deck. There is no ceiling over an at grade
+		# platform for a hanger to hold on to, and a board hanging from nothing reads as a bug.
+		var post_top := board_y - board_h * 0.5
+		var post_foot := platform_y + kerb
+		for post in [-1.0, 1.0]:
+			_add(out, Vector3(0.07, post_top - post_foot, 0.07),
+				_place(centre, direction, across, board_along + post * board_w * 0.32, board_lateral,
+					(post_top + post_foot) * 0.5), yaw, STEEL)
+		boards.append({"pos": board_centre + Vector3(face_dir.x, 0.0, face_dir.y) * 0.1,
+			"yaw": face_yaw, "line": line_id, "colour": board_colour,
+			"arabic": arabic, "termini": latin,
+			"width": board_w * 0.93, "height": board_h * 0.74})
+	report["platform_boards"] = boards
+	report["parts"].append("platform_boards")
+
 	if bool(layout.get("change_hall", false)):
 		var hall: Dictionary = kit_parts.get("change_hall", {})
 		var hall_deep := float(hall.get("depth_m", 6.0))

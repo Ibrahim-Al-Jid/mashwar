@@ -87,6 +87,39 @@ func _initialize() -> void:
 				wrong += 1
 		check(seen > 0, "%s: the stations name their lines (%d)" % [id, seen])
 		check(wrong == 0, "%s: every station's band is its line's colour (%d wrong)" % [id, wrong])
+		# Direction boards: one per platform, in the line's colour, naming that line's termini in the
+		# Arabic the roster carries for them. This is the thing a rider reads to know which way the
+		# train goes, so it is asserted on the built world rather than described.
+		var boards := 0
+		var wrong_colour := 0
+		var wrong_names := 0
+		var boards_drawn := 0
+		for value in view.station_reports:
+			var report: Dictionary = value
+			var list: Array = report.get("platform_boards", [])
+			var platforms: Array = report.get("platforms", [])
+			if list.size() != maxi(platforms.size(), 1):
+				wrong_names += 1
+			for board_value in list:
+				var board: Dictionary = board_value
+				boards += 1
+				var line: Dictionary = MetroAlignment.line(String(board.get("line", "")))
+				if not Color(str(line.get("colour", "#000000"))).is_equal_approx(board.get("colour", Color.BLACK)):
+					wrong_colour += 1
+				var want: Array = []
+				for terminus in (line.get("termini", []) as Array):
+					var ar := MetroAlignment.arabic_name(String(terminus))
+					want.append(ar if ar != "" else String(terminus))
+				if str(want) != str(board.get("arabic", [])):
+					wrong_names += 1
+		for child in view.get_children():
+			if child is Label3D and String(child.name).begins_with("StationBoard_ar_"):
+				boards_drawn += 1
+		check(boards > 0, "%s: the stations hang direction boards over their platforms (%d)" % [id, boards])
+		check(wrong_colour == 0, "%s: every board is its line's colour (%d wrong)" % [id, wrong_colour])
+		check(wrong_names == 0, "%s: every board names its line's own termini (%d wrong)" % [id, wrong_names])
+		check(boards_drawn == boards, "%s: every board is drawn (%d of %d)" % [id, boards_drawn, boards])
+
 		# And the band, the face and the kerb roundel are all on the station.
 		var parts := 0
 		for value in view.station_reports:

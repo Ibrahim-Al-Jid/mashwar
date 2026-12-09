@@ -680,6 +680,21 @@ func _station_signs(reports: Array) -> void:
 		var fitted := {}
 		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, face_height, face_width, face_height, fitted, paint)
 		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55, 3.0, 0.0, {}, paint)
+		# The platform direction boards: which line this platform serves and where it goes, in the
+		# line's colour, on the white face the builder hung over the platform.
+		var board_index := 0
+		for board_value in (r.get("platform_boards", []) as Array):
+			var board: Dictionary = board_value
+			var names: Array = board.get("arabic", [])
+			var board_text := ""
+			for i in names.size():
+				board_text += ("" if i == 0 else " / ") + String(names[i])
+			if board_text.is_empty():
+				continue
+			_add_station_label("StationBoard_ar_%d_%d" % [station_signs.size(), board_index], board_text,
+				board["pos"] as Vector3, float(board["yaw"]), font, float(board["height"]),
+				float(board["width"]), float(board["height"]), {}, Color(0.10, 0.12, 0.16))
+			board_index += 1
 		station_signs.append({"name": String(r.get("name", "")), "name_ar": String(r.get("name_ar", "")),
 			"pos": band, "kerb": kerb, "face_width": face_width, "face_height": face_height,
 			"pixel_size": float(fitted.get("pixel_size", 0.0)),
