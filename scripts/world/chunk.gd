@@ -191,8 +191,13 @@ func build_blockout(view: CityView) -> void:
 func build_full(view: CityView) -> void:
 	clear()
 	_ensure_body()
+	# The wall kind, the roof kind and the roof props of every building come from the district, so
+	# they are applied here rather than inside the facade: the chunk owns the detail layer and the
+	# props batch, and this pass writes into both.
+	var spec: Dictionary = view.city.get("spec", {})
 	for block in blocks:
 		view.draw_block(block, self, body)
+		BuildingDressing.dress_block(self, block, spec)
 	for edge in roads:
 		view.draw_road(edge, self)
 	_commit()

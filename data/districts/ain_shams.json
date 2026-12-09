@@ -40,6 +40,11 @@
     "satellite",
     "crate"
   ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 4
+  },
   "stations": [
     {
       "name": "Ain Shams",

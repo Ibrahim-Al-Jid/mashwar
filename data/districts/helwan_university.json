@@ -43,6 +43,10 @@
     "crate",
     "laundry"
   ],
+  "roof_props": {
+    "satellite": 2,
+    "ac": 2
+  },
   "shop_mix": {
     "food": 2,
     "talk": 3,
