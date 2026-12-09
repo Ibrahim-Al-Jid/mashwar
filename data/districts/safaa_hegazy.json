@@ -1,0 +1,76 @@
+{
+  "id": "safaa_hegazy",
+  "name": "Safaa Hegazy",
+  "feel": "صفاء حجازي, station 13 of 34 on line3",
+  "unlock": "rep 66",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    55,
+    102
+  ],
+  "street_width_m": [
+    9,
+    14
+  ],
+  "main_street_width_m": 15,
+  "building_height_m": [
+    11,
+    25
+  ],
+  "lot_depth_m": [
+    15,
+    26
+  ],
+  "density": 0.87,
+  "palette": [
+    "#cfc3ab",
+    "#b9ab90",
+    "#e0d6c2",
+    "#a99b83",
+    "#efe6d3"
+  ],
+  "props": [
+    "tree",
+    "hedge",
+    "gate",
+    "streetlight",
+    "bench",
+    "palm"
+  ],
+  "stations": [
+    {
+      "name": "Safaa Hegazy",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Safaa Hegazy",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 2,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "villa_compound",
+    "mosque",
+    "church",
+    "school",
+    "office"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "restrained boards, a few projecting signs, the tram corridor's old plates",
+  "tone": "shops on the ground floor, offices above, the pavement busy between eight and eight",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Safaa Hegazy (data/metro/stations/safaa_hegazy.json): line3, station 13 of 34 on line3, so its position on the line is 0.73 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}

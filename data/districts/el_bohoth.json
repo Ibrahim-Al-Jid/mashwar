@@ -1,0 +1,76 @@
+{
+  "id": "el_bohoth",
+  "name": "El Bohoth",
+  "feel": "البحوث, station 14 of 20 on line2",
+  "unlock": "rep 68",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    53,
+    99
+  ],
+  "street_width_m": [
+    9,
+    14
+  ],
+  "main_street_width_m": 15,
+  "building_height_m": [
+    11,
+    24
+  ],
+  "lot_depth_m": [
+    15,
+    26
+  ],
+  "density": 0.85,
+  "palette": [
+    "#cfc3ab",
+    "#b9ab90",
+    "#e0d6c2",
+    "#a99b83",
+    "#efe6d3"
+  ],
+  "props": [
+    "tree",
+    "hedge",
+    "gate",
+    "streetlight",
+    "bench",
+    "palm"
+  ],
+  "stations": [
+    {
+      "name": "El Bohoth",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "El Bohoth",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 2,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "villa_compound",
+    "mosque",
+    "church",
+    "school",
+    "office"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "restrained boards, a few projecting signs, the tram corridor's old plates",
+  "tone": "shops on the ground floor, offices above, the pavement busy between eight and eight",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for El Bohoth (data/metro/stations/el_bohoth.json): line2, station 14 of 20 on line2, so its position on the line is 0.63 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}

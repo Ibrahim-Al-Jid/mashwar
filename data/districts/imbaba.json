@@ -1,0 +1,76 @@
+{
+  "id": "imbaba",
+  "name": "Imbaba",
+  "feel": "إمبابة, station 5 of 34 on line3",
+  "unlock": "rep 50",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    45,
+    87
+  ],
+  "street_width_m": [
+    7,
+    12
+  ],
+  "main_street_width_m": 13,
+  "building_height_m": [
+    10,
+    20
+  ],
+  "lot_depth_m": [
+    13,
+    23
+  ],
+  "density": 0.77,
+  "palette": [
+    "#c2b6a4",
+    "#ada08c",
+    "#d4c9b6",
+    "#9a8d79",
+    "#e3dacb"
+  ],
+  "props": [
+    "kiosk",
+    "awning",
+    "streetlight",
+    "bollard",
+    "cart",
+    "planter"
+  ],
+  "stations": [
+    {
+      "name": "Imbaba",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Imbaba",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 2,
+    "tiled_facade": 2,
+    "villa": 5
+  },
+  "landmarks": [
+    "mosque",
+    "market",
+    "workshop_row",
+    "clinic",
+    "school"
+  ],
+  "shop_mix": {
+    "food": 6,
+    "talk": 4,
+    "retail": 3,
+    "service": 3,
+    "quiet": 1
+  },
+  "signage": "cluttered fascias, hand-painted shutters, a lit box over the pavement",
+  "tone": "low brick going up, rebar on the roof, a cart at every corner",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Imbaba (data/metro/stations/imbaba.json): line3, station 5 of 34 on line3, so its position on the line is 0.24 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}

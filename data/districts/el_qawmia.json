@@ -1,0 +1,76 @@
+{
+  "id": "el_qawmia",
+  "name": "El-Qawmia",
+  "feel": "القومية, station 3 of 34 on line3",
+  "unlock": "rep 46",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    42,
+    84
+  ],
+  "street_width_m": [
+    6,
+    11
+  ],
+  "main_street_width_m": 12,
+  "building_height_m": [
+    9,
+    19
+  ],
+  "lot_depth_m": [
+    12,
+    23
+  ],
+  "density": 0.74,
+  "palette": [
+    "#d3c0a4",
+    "#c0ab8c",
+    "#e2d2b8",
+    "#ab9679",
+    "#efe2cb"
+  ],
+  "props": [
+    "shop_front",
+    "awning",
+    "crate",
+    "streetlight",
+    "bench",
+    "planter"
+  ],
+  "stations": [
+    {
+      "name": "El-Qawmia",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "El-Qawmia",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 2,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "school",
+    "mosque",
+    "office",
+    "market",
+    "clinic"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 5,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "painted fascias in one colour, the trade written large, little else",
+  "tone": "villas behind trees, wide pavements, quiet between the arterials",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for El-Qawmia (data/metro/stations/el_qawmia.json): line3, station 3 of 34 on line3, so its position on the line is 0.12 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}

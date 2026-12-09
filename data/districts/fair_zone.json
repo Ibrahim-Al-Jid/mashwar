@@ -1,0 +1,76 @@
+{
+  "id": "fair_zone",
+  "name": "Fair Zone",
+  "feel": "أرض المعارض, station 21 of 34 on line3",
+  "unlock": "rep 82",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    56,
+    104
+  ],
+  "street_width_m": [
+    9,
+    14
+  ],
+  "main_street_width_m": 15,
+  "building_height_m": [
+    11,
+    26
+  ],
+  "lot_depth_m": [
+    15,
+    27
+  ],
+  "density": 0.88,
+  "palette": [
+    "#c9b49a",
+    "#bda98f",
+    "#d6c3a8",
+    "#a8927a",
+    "#e0d2ba"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "crate",
+    "streetlight",
+    "lamp_post",
+    "cart"
+  ],
+  "stations": [
+    {
+      "name": "Fair Zone",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Fair Zone",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 3,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "workshop_row",
+    "market",
+    "clinic"
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 4,
+    "service": 4,
+    "quiet": 2
+  },
+  "signage": "painted boards and workshop plates, a pharmacy cross on the corner",
+  "tone": "workshops behind the frontage, washing on the balconies, the street loud until late",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Fair Zone (data/metro/stations/fair_zone.json): line3, station 21 of 34 on line3, so its position on the line is 0.79 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}

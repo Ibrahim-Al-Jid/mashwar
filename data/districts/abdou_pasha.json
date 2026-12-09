@@ -1,0 +1,76 @@
+{
+  "id": "abdou_pasha",
+  "name": "Abdou Pasha",
+  "feel": "عبده باشا, station 19 of 34 on line3",
+  "unlock": "rep 78",
+  "size_m": [
+    760,
+    640
+  ],
+  "block_size_m": [
+    58,
+    107
+  ],
+  "street_width_m": [
+    10,
+    15
+  ],
+  "main_street_width_m": 16,
+  "building_height_m": [
+    12,
+    27
+  ],
+  "lot_depth_m": [
+    16,
+    27
+  ],
+  "density": 0.9,
+  "palette": [
+    "#d3c0a4",
+    "#c0ab8c",
+    "#e2d2b8",
+    "#ab9679",
+    "#efe2cb"
+  ],
+  "props": [
+    "shop_front",
+    "awning",
+    "crate",
+    "streetlight",
+    "bench",
+    "planter"
+  ],
+  "stations": [
+    {
+      "name": "Abdou Pasha",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Abdou Pasha",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 2,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "school",
+    "mosque",
+    "office",
+    "market",
+    "clinic"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 5,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "painted fascias in one colour, the trade written large, little else",
+  "tone": "villas behind trees, wide pavements, quiet between the arterials",
+  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Abdou Pasha (data/metro/stations/abdou_pasha.json): line3, station 19 of 34 on line3, so its position on the line is 0.91 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+}
