@@ -26,6 +26,12 @@ var garage_screen: GarageScreen = null
 ## it is created once for the session and handed to the screen that sells them.
 var upgrade_levels := UpgradeLevels.new()
 var life: CityLife
+## The day the player is playing, the days behind it, and the address he rests at. One of each,
+## held here: two shifts would fold the same day twice.
+var shift: Shift = null
+var lifetime: Lifetime = null
+var home: Home = null
+var _rest_refused_day := -2
 var settings := Settings.new()
 var settings_screen: SettingsScreen
 var _settings_layer: CanvasLayer
@@ -82,6 +88,7 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	_build_session(saved)
 	_apply_settings()
 	_start_jobs(saved)
 	_build_pause_menu()
@@ -489,6 +496,13 @@ func _interact(delta: float) -> void:
 			hud.toast("Tank full")
 		return
 
+	if down and _in_home_range(pos):
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			_rest()
+		return
+
 	if down and _in_garage_range(pos) and vehicle.body_health < 0.999:
 		_hold += delta
 		if _hold >= JobSystem.HOLD_SECONDS:
@@ -528,6 +542,57 @@ func _in_petrol_range(pos: Vector2) -> bool:
 
 
 ## The garage the workshop stands in, the same shape as the petrol check above it.
+## The day, the lifetime and the address, read out of the save by the same reader the phase 5
+## files use, so a save written before any of them existed still loads. A player with no address
+## is given the first home the district placed, because a game that starts with nowhere to sleep
+## has no first night in it.
+func _build_session(saved: Dictionary) -> void:
+	var session := SaveV2.read(saved if not saved.is_empty() else {})
+	shift = session[SaveV2.KEY_SHIFT]
+	lifetime = session[SaveV2.KEY_LIFETIME]
+	home = session[SaveV2.KEY_HOME]
+	if home.has_address() or (city["homes"] as Array).is_empty():
+		return
+	var node := int((city["homes"] as Array)[0])
+	var door: Vector2 = view.home_doors.get(node, (city["graph"] as CityGraph).node_pos(node))
+	home.move_in(state.district, node, door)
+
+
+## The address's door, which is the only place a day can be ended.
+func _in_home_range(pos: Vector2) -> bool:
+	if home == null or not home.has_address():
+		return false
+	return pos.distance_to(home.door_position()) <= JobSystem.INTERACT_RANGE_M + 4.0
+
+
+## The night at the door. The shift folds the day into the lifetime once and the rent comes off
+## the wallet inside that one call, and nothing else folds a day, so what the first rest reports
+## and what the second reports add up to the change in the wallet.
+func _rest() -> void:
+	if shift == null or home == null:
+		return
+	var clock_minutes: float = float(life.clock.minute_of_day()) if life != null else float(shift.started_minutes)
+	var night := home.rest(state, shift, lifetime, clock_minutes, shift.day)
+	if not bool(night.get("ended", false)):
+		if _rest_refused_day != shift.day:
+			_rest_refused_day = shift.day
+			hud.toast("There is no day behind you yet: you have just woken up.")
+		return
+	_rest_refused_day = -2
+	if life != null:
+		life.clock.set_minutes(float(night["wake_minutes"]))
+		life.clock.day = int(night["wake_day"])
+	var summary: Dictionary = night.get("summary", {})
+	hud.toast("Day %d: %d EGP in, %d delivered, rent %d. %s" % [
+		int(night.get("day", 0)),
+		int(round(float(summary.get("earned", 0.0)))),
+		int(summary.get("deliveries", 0)),
+		int(round(float(night.get("rent", 0.0)))),
+		Shift.clock_text(float(night["wake_minutes"])),
+	])
+	_save_now()
+
+
 func _in_garage_range(pos: Vector2) -> bool:
 	if not city.has("garage"):
 		return false
@@ -634,6 +699,14 @@ func _save_now() -> void:
 		"vehicle": {"pos": [vehicle.position.x, Vehicle.ROAD_Y, vehicle.position.z], "rot_y": vehicle.rotation.y},
 		"upgrades": upgrade_levels.to_dict(),
 	}
+	# The sections this file owns, under the keys the phase 5 reader looks for. The reputation
+	# and the ticket belong to the files that keep them and are not written from here.
+	if shift != null:
+		payload["shift"] = shift.to_dict()
+	if lifetime != null:
+		payload["lifetime"] = lifetime.to_dict()
+	if home != null:
+		payload["home"] = home.to_dict()
 	SaveSystem.save_game(payload)
 
 

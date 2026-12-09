@@ -15,6 +15,11 @@ const STATION_COLOUR := Color(0.72, 0.18, 0.16)  # Line 1 red, as a placeholder 
 const RAIL_STEEL := Color(0.38, 0.37, 0.36)
 const SHOP_COLOUR := Color(0.93, 0.60, 0.16)
 const HOME_COLOUR := Color(0.22, 0.52, 0.58)
+const DOOR_COLOUR := Color(0.19, 0.13, 0.09)
+const DOOR_FRAME_COLOUR := Color(0.60, 0.56, 0.48)
+const DOOR_STEP_COLOUR := Color(0.55, 0.53, 0.49)
+const DOOR_W_M := 1.25
+const DOOR_H_M := 2.25
 const GARAGE_COLOUR := Color(0.24, 0.55, 0.28)
 const PETROL_COLOUR := Color(0.85, 0.78, 0.20)
 
@@ -37,6 +42,10 @@ var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
 ## Pieces of street furniture placed in the last build, and how many of them carry a light.
 var furniture_pieces := 0
 var furniture_lit := 0
+## Every home node's doorway, node id to the point outside the door a player stands on. Main
+## rests the player at the door of the address the save carries, so a home with no entry here
+## would be a house the player can see and cannot go into.
+var home_doors: Dictionary = {}
 
 
 func build(city_data: Dictionary) -> void:
@@ -238,12 +247,61 @@ func _build_anchor_markers() -> void:
 	var graph: CityGraph = city["graph"]
 	for node_id in city["shops"]:
 		_marker(graph.node_pos(node_id), SHOP_COLOUR)
+	home_doors.clear()
 	for node_id in city["homes"]:
-		_marker(graph.node_pos(node_id), HOME_COLOUR)
+		var pos: Vector2 = graph.node_pos(node_id)
+		var facing := _street_facing(graph, pos)
+		_marker(pos, HOME_COLOUR)
+		var axis := _door_axis(facing)
+		_home_door(pos, axis)
+		home_doors[int(node_id)] = pos + axis * 1.25
 
 
 func _marker(pos: Vector2, colour: Color) -> void:
 	_box(Vector3(1.6, 4.0, 1.6), Vector3(pos.x, 2.2, pos.y), colour)
+
+
+## Which way the street is from a home: the nearest junction, because that is the road the home
+## is attached to. A door on the wrong side is a door in a wall nobody can walk up to.
+func _street_facing(graph: CityGraph, pos: Vector2) -> Vector2:
+	var best := Vector2.ZERO
+	var best_distance := INF
+	for id in graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION):
+		var spot := graph.node_pos(int(id))
+		var distance := pos.distance_to(spot)
+		if distance < best_distance:
+			best_distance = distance
+			best = spot - pos
+	if best.length() < 0.01:
+		return Vector2.RIGHT
+	return best.normalized()
+
+
+## Which face of the home the door is cut into: the side the street is on, snapped to the axis
+## the block-out has pieces on. A door on the corner reads as a slab floating off the wall.
+func _door_axis(facing: Vector2) -> Vector2:
+	if absf(facing.x) >= absf(facing.y):
+		return Vector2(1.0 if facing.x >= 0.0 else -1.0, 0.0)
+	return Vector2(0.0, 1.0 if facing.y >= 0.0 else -1.0)
+
+
+## The doorway itself: a dark leaf standing in the face of the home, a frame round it, and a step
+## down to the pavement. The home's own marker is the wall it is cut into, so the door sits on
+## that box's surface rather than inside it.
+func _home_door(pos: Vector2, axis: Vector2) -> void:
+	var along_x := absf(axis.x) > 0.5
+	var face := pos + axis * 0.82
+	var leaf := Vector3(0.14, DOOR_H_M, DOOR_W_M) if along_x else Vector3(DOOR_W_M, DOOR_H_M, 0.14)
+	_box(leaf, Vector3(face.x, DOOR_H_M * 0.5, face.y), DOOR_COLOUR)
+	var jamb := Vector3(0.18, DOOR_H_M + 0.2, 0.18)
+	var across := Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
+	for side in [-1.0, 1.0]:
+		var offset := across * (DOOR_W_M * 0.5 + 0.11) * float(side)
+		_box(jamb, Vector3(face.x, (DOOR_H_M + 0.2) * 0.5, face.y) + offset, DOOR_FRAME_COLOUR)
+	var lintel := Vector3(0.2, 0.2, DOOR_W_M + 0.4) if along_x else Vector3(DOOR_W_M + 0.4, 0.2, 0.2)
+	_box(lintel, Vector3(face.x, DOOR_H_M + 0.12, face.y), DOOR_FRAME_COLOUR)
+	var step := Vector3(0.7, 0.16, DOOR_W_M + 0.5) if along_x else Vector3(DOOR_W_M + 0.5, 0.16, 0.7)
+	_box(step, Vector3(face.x + axis.x * 0.42, 0.08, face.y + axis.y * 0.42), DOOR_STEP_COLOUR)
 
 
 ## The metro on the ground: a track along the streets the line runs on, a deck and piers
