@@ -57,6 +57,16 @@ func _initialize() -> void:
 			previous = m
 			previous_name = name
 
+	# The library as a whole, not just each file: a cap per model still lets thirty heavy props ship.
+	var library_bytes := 0
+	for entry in models:
+		library_bytes += FileAccess.get_file_as_bytes(String(entry)).size()
+	if library_bytes > AssetRules.LIBRARY_MAX_BYTES:
+		faults.append("the model library is %.1f MB, over the %.0f MB the whole prop library may take" % [
+			float(library_bytes) / 1048576.0, float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
+	print("  library: %.1f MB of %.0f MB" % [float(library_bytes) / 1048576.0,
+		float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
+
 	print("== assets: %d files under assets/, %d models, %d uncredited, %d faults" % [
 		credit_files.size(), checked, uncredited, faults.size()])
 	for fault in faults:

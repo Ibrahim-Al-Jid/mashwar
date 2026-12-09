@@ -29,6 +29,13 @@ const CENTRE_TOLERANCE_MIN_M := 0.01
 const LOD_TRIANGLE_FRACTION := 0.7
 const LOD_FOOTPRINT_TOLERANCE_M := 0.05
 const MAX_TEXTURE_PX := 1024
+## The longest side a texture may be, per category. A prop the player walks past gets 1024; the
+## things they stand next to and look at, a vehicle or a shopfront, get 2048.
+const TEXTURE_MAX_PX := {"props": 1024, "buildings": 1024, "vehicles": 2048, "characters": 1024,
+	"trains": 2048}
+## The whole shipped prop library, in bytes. Four Poly Haven props came to 20.7 MB, so thirty of them
+## at that weight would put a 150 MB APK in someone's hands before a single building exists.
+const LIBRARY_MAX_BYTES := 60 * 1024 * 1024
 const MAX_FILE_BYTES := 8 * 1024 * 1024
 const MAX_MATERIALS := 4
 ## Triangle ceilings, counted on the shipped file: 2,000 for anything within 20 m of the player and
@@ -124,10 +131,11 @@ static func check(m: Dictionary, category: String, lod := 0, previous: Dictionar
 		faults.append("%.1f MB is over the 8 MB a model may take" % (float(m["bytes"]) / 1048576.0))
 	if int(m.get("materials", 0)) > MAX_MATERIALS:
 		faults.append("%d materials, the convention allows %d" % [int(m["materials"]), MAX_MATERIALS])
+	var px: int = int(TEXTURE_MAX_PX.get(category, MAX_TEXTURE_PX))
 	for size in m.get("textures", []):
 		var s: Vector2i = size
-		if maxi(s.x, s.y) > MAX_TEXTURE_PX:
-			faults.append("a %dx%d texture is over %d pixels a side" % [s.x, s.y, MAX_TEXTURE_PX])
+		if maxi(s.x, s.y) > px:
+			faults.append("a %dx%d texture is over the %d pixels a %s may take" % [s.x, s.y, px, category])
 	var root_scale: Vector3 = m.get("root_scale", Vector3.ONE)
 	if absf(root_scale.x - 1.0) > 0.001 or absf(root_scale.y - 1.0) > 0.001 \
 			or absf(root_scale.z - 1.0) > 0.001:

@@ -135,6 +135,32 @@ func _initialize() -> void:
 		if root != null:
 			root.free()
 
+	# The prop library: a kind with a shipped model instances it, a kind without one returns null so
+	# the world keeps its boxes, and every size it advertises matches the file on disk.
+	PropLibrary.clear_cache()
+	var modelled: Array = []
+	for kind in PropLibrary.MODELS.keys():
+		if not PropLibrary.has_model(String(kind)):
+			continue
+		modelled.append(kind)
+		var placed := PropLibrary.instance_for(String(kind))
+		var count := 0
+		if placed != null:
+			for node in _walk_nodes(placed):
+				if node is MeshInstance3D and node.mesh != null:
+					count += 1
+		check(count > 0, "prop library instances %s (%d meshes)" % [kind, count])
+		var measured := AssetRules.measure(String(PropLibrary.MODELS[kind]))
+		var advertised: Vector3 = PropLibrary.SIZES.get(kind, Vector3.ZERO)
+		check(measured["size"].distance_to(advertised) < 0.05,
+			"the %s size in the library matches the file: %s against %s" % [kind,
+				str(advertised), str(measured["size"])])
+		if placed != null:
+			placed.free()
+	check(modelled.size() >= 4, "the library carries the four shipped props (%s)" % str(modelled))
+	check(PropLibrary.instance_for("no_such_kind") == null,
+		"a kind with no model returns null, so the caller draws its boxes")
+
 	# The credits check: the file itself, the folder it sits in, and neither.
 	var credits := "| `assets/models/props/` | Kenney | CC0 | no |\n"
 	check(AssetRules.credits_has(credits, "assets/models/props/crate.glb"),
