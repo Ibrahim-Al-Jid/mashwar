@@ -12,6 +12,12 @@ before rebuilding them.
 - Two renders of the same world inside one process are identical even when a static tone changed
   between them: the piece cache is keyed by the block, not by the palette. A measurement that
   compares two builds must run them in two processes, as `scripts/dev/hairline.gd` does.
+- A glb written by `scripts/dev/build_vehicles.gd` is not the glb a scene loads until Godot
+  reimports it, and a headless `--script` run does not reimport. Frames taken straight after a
+  build show the previous model, silently and with no error, which is how three vehicle passes
+  were photographed from a stale import. Run `--headless --path . --import` after the build and
+  before the shot, or the frame is evidence of nothing. `vehicle_model_bounds_test` reads the
+  imported resource too, so it also passes on the old model until the reimport.
 
 ## Known placeholders, and what replaces each
 
