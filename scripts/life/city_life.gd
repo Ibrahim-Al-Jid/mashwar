@@ -22,6 +22,9 @@ var gate := JobClockGate.new()
 var sky: SkyLight
 var lights: CityLights
 var street: StreetLife
+## The trains the timetable runs. Nothing else steps them: this is the driver, and it moves with
+## the same clock the streets do.
+var metro: TrainService
 var life_data: Dictionary = {}
 ## What the air is doing today. The day's weather is picked from the seed, the district and the
 ## day number, so it is not saved: a resumed game works it out again and gets the same answer.
@@ -81,10 +84,24 @@ func setup(city: Dictionary, ring_target: Node3D, district: String, saved_clock:
 			street.junctions.crossing_m = float(street.people[0].offset)
 
 	gate.setup(hours, timetable, clock, Callable(self, "shop_type_of"))
+
+	metro = TrainService.new()
+	if not metro.setup(timetable):
+		metro = null
+	else:
+		# The line is where the clock says it is: a save loaded at seven in the morning finds the
+		# morning's running, not the first minute of the day.
+		metro.reset(clock.minutes)
 	return true
 
 
 func _process(delta: float) -> void:
+	tick(delta)
+
+
+## One step of the city: the clock, the sky, the lamps, the streets and the trains. Everything
+## that moves in time moves from here, so a test steps the same thing the game does.
+func tick(delta: float) -> void:
 	clock.advance(delta)
 	if sky != null:
 		sky.tick(clock)
@@ -93,6 +110,13 @@ func _process(delta: float) -> void:
 	_apply_weather(false)
 	if street != null:
 		street.tick(delta, clock.minutes)
+	if metro != null:
+		# The trains keep the city's clock rather than one of their own: a clock that jumps back
+		# (a save loaded, a debug set) puts the line back where that hour has it.
+		if clock.minutes < metro.minutes:
+			metro.reset(clock.minutes)
+		metro.minutes = clock.minutes
+		metro.step(delta)
 
 
 ## Work the day's weather out again when the day turns or the hour has moved on, and hand it to
