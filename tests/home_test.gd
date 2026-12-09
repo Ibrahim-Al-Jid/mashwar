@@ -17,6 +17,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	print("== home test")
 	test_a_rest_too_soon_is_refused()
 	test_the_night_ends_the_day()

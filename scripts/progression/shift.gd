@@ -306,8 +306,8 @@ func rest_at_home(clock_minutes: float, clock_day: int, lifetime: Lifetime, rent
 	if clock_day == day and elapsed_minutes(clock_minutes) < minimum_rest_hours() * 60.0:
 		out["reason"] = "too_early"
 		out["min_hours"] = minimum_rest_hours()
-		out["message"] = "You have only been out %d minutes. A shift is %d hours: come back when you have driven one." % [
-			int(elapsed_minutes(clock_minutes)), int(minimum_rest_hours())]
+		out["message"] = Locale.shared().tf("game.rest.too_early", [
+			int(elapsed_minutes(clock_minutes)), int(minimum_rest_hours())])
 		return out
 	if not has_ended(int(wake["day"])):
 		return out

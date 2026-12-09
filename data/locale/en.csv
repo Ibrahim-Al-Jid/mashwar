@@ -1,88 +1,106 @@
 key,en
-hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
-hud.info,%s    %d km/h    EGP %s    %d %s
-hud.delivery_one,delivery
-hud.delivery_many,deliveries
-menu.title,Mashwar
-menu.premise,"Deliveries across Cairo, one shift at a time."
-menu.continue,Continue
-menu.new_game,New game
-menu.settings,Settings
-menu.quit,Quit
-pause.title,Paused
-pause.resume,Resume
-pause.board,Job board
-pause.map,Map
-pause.settings,Settings
-pause.quit,Save and quit
-pause.note,The game saves on every pickup and delivery.
-board.row.cargo,Cargo
-board.row.pickup,Collect from
-board.row.drop,Deliver to
-board.row.distance,Distance
-board.row.fee,Pays
-board.row.time,Time allowed
-board.row.cargo_hold,Space
-board.row.note,Note
-board.take,Take it
-board.leave,Leave it
-settings.title,Settings
-settings.subtitle,"The hour the city keeps, and how bright its night is."
-settings.row.clock.title,The clock
-settings.row.clock.body,"The day is a real hour long. In phone time the city keeps the hour your device keeps, so a night drive is a night drive."
-settings.clock.game,game time
-settings.clock.phone,phone time
-settings.clock.note_device,The city keeps the hour your phone keeps.
-settings.clock.note_game,"One day is one real hour, from the hour you last left off."
-settings.clock.button,Clock: %s
-settings.clock.now,"day %d, %s"
-settings.row.light.title,Night brightness
-settings.row.light.body,"The light on the street at night, from 60 percent to 160. It moves the sun, the moon and the ambient light together."
-settings.row.sound.title,City sound
-settings.row.sound.body,"The street's own bed, the shopfronts you pass while they are open, and the five calls. Turned off, the city is quiet apart from your own vehicle."
-settings.sound.on,on
-settings.sound.off,off
-settings.sound.button,City sound: %s
-settings.row.quality.title,Quality
-settings.row.quality.body,"Low, medium, high, or auto. Auto asks the device on the first run and stays where it landed; a player who sets it here keeps it."
-settings.quality.low,Low
-settings.quality.medium,Medium
-settings.quality.high,High
-settings.quality.auto,Auto
-settings.quality.button,Quality: %s
-settings.row.controls.title,Controls
-settings.row.controls.body,"Touch, gamepad, or auto. On auto the on-screen pad appears unless a gamepad is connected. A pad reaches every action the game plays with."
-settings.controls.reach,A pad reaches %d of %d actions.
-settings.controls.button,Controls: %s
-settings.row.steering.title,Steering
-settings.row.steering.body,"How far a full turn of the wheel takes you, whether it turns the other way, and whether the phone answers with a buzz."
-settings.steering.inverted,inverted
-settings.steering.normal,normal
-settings.steering.button,Steering: %s
-settings.vibration.on,on
-settings.vibration.off,off
-settings.vibration.button,Vibration: %s
-settings.row.language.title,Language
-settings.row.language.body,English or Arabic. Arabic is laid out right to left.
-settings.language.en,English
-settings.language.ar,Arabic
-settings.language.button,Language: %s
-settings.back,Back to the street
-guide.take,A shop has an order. Drive to the shop with the marker and press E to take it.
-guide.to_pickup,The pickup is marked. Drive to it.
-guide.load,You are at the shop. Press E to load the cargo.
-guide.to_drop,The drop is marked. Take the cargo there.
-guide.hand_over,You are at the drop. Press E to hand it over.
-guide.done,"That is a delivery: the fee, the time bonus and any damage are on the summary at the end of the shift."
 board.empty,No order on the board
+board.leave,Leave it
+board.list_sep,", "
+board.note.metro,part of it goes by metro
+board.note.none,Nothing to add
+board.row.cargo,Cargo
+board.row.cargo_hold,Space
+board.row.distance,Distance
+board.row.drop,Deliver to
+board.row.fee,Pays
+board.row.note,Note
+board.row.pickup,Collect from
+board.row.time,Time allowed
+board.take,Take it
 board.unknown,Not known
 board.value.distance,%.1f km
 board.value.fee,EGP %d
-board.value.minutes,%d minutes
-board.value.slot_one,%d slot
-board.value.slot_many,%d slots
 board.value.fragile,", fragile"
-board.note.metro,part of it goes by metro
-board.note.none,Nothing to add
-board.list_sep,", "
+board.value.minutes,%d minutes
+board.value.slot_many,%d slots
+board.value.slot_one,%d slot
 board.value.slot_two,%d slots
+game.delivered,Delivered: +EGP %d
+game.job.collect,"Collect %s at the orange marker, %d m away. %s"
+game.job.deliver,"Deliver to the teal marker, %d m away. %s"
+game.job.none,No job. E for another.
+game.job.offer,"Job: %s, %d m, about EGP %d. E to accept."
+game.refused.slots,%s needs %d slots and this vehicle has %d
+game.repair.done,Repaired: -EGP %d
+game.repair.short,"Paid what you had: -EGP %d, body %d%%"
+game.rest.none,There is no day behind you yet: you have just woken up.
+game.rest.too_early,You have only been out %d minutes. A shift is %d hours: come back when you have driven one.
+game.status,%s    %s    fuel %.0f%%    body %.0f%%%s%s
+game.status.cargo,    cargo %.0f%%
+game.status.repair,    repair about EGP %d
+game.tank_full,Tank full
+game.time_left,%d:%02d left
+game.tow,Towed to %s: -EGP %d
+game.tow.station,the petrol station
+game.tow.workshop,the workshop
+guide.done,"That is a delivery: the fee, the time bonus and any damage are on the summary at the end of the shift."
+guide.hand_over,You are at the drop. Press E to hand it over.
+guide.load,You are at the shop. Press E to load the cargo.
+guide.take,A shop has an order. Drive to the shop with the marker and press E to take it.
+guide.to_drop,The drop is marked. Take the cargo there.
+guide.to_pickup,The pickup is marked. Drive to it.
+hud.delivery_many,deliveries
+hud.delivery_one,delivery
+hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
+hud.info,%s    %d km/h    EGP %s    %d %s
+menu.continue,Continue
+menu.new_game,New game
+menu.premise,"Deliveries across Cairo, one shift at a time."
+menu.quit,Quit
+menu.settings,Settings
+menu.title,Mashwar
+pause.board,Job board
+pause.map,Map
+pause.note,The game saves on every pickup and delivery.
+pause.quit,Save and quit
+pause.resume,Resume
+pause.settings,Settings
+pause.title,Paused
+settings.back,Back to the street
+settings.clock.button,Clock: %s
+settings.clock.game,game time
+settings.clock.note_device,The city keeps the hour your phone keeps.
+settings.clock.note_game,"One day is one real hour, from the hour you last left off."
+settings.clock.now,"day %d, %s"
+settings.clock.phone,phone time
+settings.controls.button,Controls: %s
+settings.controls.reach,A pad reaches %d of %d actions.
+settings.language.ar,Arabic
+settings.language.button,Language: %s
+settings.language.en,English
+settings.quality.auto,Auto
+settings.quality.button,Quality: %s
+settings.quality.high,High
+settings.quality.low,Low
+settings.quality.medium,Medium
+settings.row.clock.body,"The day is a real hour long. In phone time the city keeps the hour your device keeps, so a night drive is a night drive."
+settings.row.clock.title,The clock
+settings.row.controls.body,"Touch, gamepad, or auto. On auto the on-screen pad appears unless a gamepad is connected. A pad reaches every action the game plays with."
+settings.row.controls.title,Controls
+settings.row.language.body,English or Arabic. Arabic is laid out right to left.
+settings.row.language.title,Language
+settings.row.light.body,"The light on the street at night, from 60 percent to 160. It moves the sun, the moon and the ambient light together."
+settings.row.light.title,Night brightness
+settings.row.quality.body,"Low, medium, high, or auto. Auto asks the device on the first run and stays where it landed; a player who sets it here keeps it."
+settings.row.quality.title,Quality
+settings.row.sound.body,"The street's own bed, the shopfronts you pass while they are open, and the five calls. Turned off, the city is quiet apart from your own vehicle."
+settings.row.sound.title,City sound
+settings.row.steering.body,"How far a full turn of the wheel takes you, whether it turns the other way, and whether the phone answers with a buzz."
+settings.row.steering.title,Steering
+settings.sound.button,City sound: %s
+settings.sound.off,off
+settings.sound.on,on
+settings.steering.button,Steering: %s
+settings.steering.inverted,inverted
+settings.steering.normal,normal
+settings.subtitle,"The hour the city keeps, and how bright its night is."
+settings.title,Settings
+settings.vibration.button,Vibration: %s
+settings.vibration.off,off
+settings.vibration.on,on
