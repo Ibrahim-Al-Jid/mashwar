@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_check_interleave()
 	_check_hour("peak", PEAK_FROM, PEAK_TO, false)
 	_check_hour("off-peak", OFF_FROM, OFF_TO, true)
+	_check_platforms()
 	_check_depot()
 
 	print("== train test: %d failures" % _failures)
@@ -199,6 +200,95 @@ func _check_hour(label: String, from_minutes: float, to_minutes: float, off_peak
 				if float(t) >= PEAK_FROM and float(t) < PEAK_TO:
 					peak_expected += 2
 		check(int(report["departures"]) < peak_expected, "%s: fewer sets run than at peak (%d against %d)" % [label, int(report["departures"]), peak_expected])
+
+
+## The platforms: a set stops at them rather than running through. Measured over the two peak hours
+## on every route, so every station of every line is reached at least once: each stop is at a
+## platform, it holds for the published dwell, and the next stop is the next station along rather
+## than one it skipped.
+func _check_platforms() -> void:
+	service.reset(PEAK_FROM)
+	var dwells := 0
+	var off_platform := 0
+	var skipped := 0
+	var short_holds := 0
+	var was_dwelling := {}
+	var was_turning := {}
+	var previous_index := {}
+	var previous_dir := {}
+	var served := {}
+	# A set already standing at a platform when the hour starts is not a stop that happened during
+	# it, so the states are seeded before the first step rather than read as new stops.
+	for train in service.trains:
+		was_dwelling[String(train["id"])] = int(train["state"]) == TrainService.State.DWELLING
+		was_turning[String(train["id"])] = int(train["state"]) == TrainService.State.TURNING
+	var steps := int((PEAK_TO + 60.0 - PEAK_FROM) * 60.0 / STEP_S)
+	for i in steps:
+		service.step(STEP_S)
+		for train in service.trains:
+			var id := String(train["id"])
+			var state := int(train["state"])
+			var dir := int(train["dir"])
+			var dwelling := state == TrainService.State.DWELLING
+			if dwelling and not bool(was_dwelling.get(id, false)):
+				dwells += 1
+				var route: Dictionary = service.routes[int(train["route"])]
+				var index := _platform_at(route, float(train["d"]))
+				if index < 0:
+					off_platform += 1
+				else:
+					served[String((route["stations"] as Array)[index]["name"])] = true
+					# A set that turned has started the other way, so the stop before it belongs
+					# to the trip that ended.
+					if previous_index.has(id) and int(previous_dir.get(id, dir)) == dir:
+						if index - int(previous_index[id]) != dir:
+							skipped += 1
+					previous_index[id] = index
+					previous_dir[id] = dir
+				if float(train["timer"]) < float(route["dwell_s"]) - STEP_S - 0.001:
+					short_holds += 1
+			# A terminus is not a platform a set dwells at: it is where the set turns, and the
+			# turnaround is its stop there. Both count as serving the station.
+			var turning := state == TrainService.State.TURNING
+			if turning and not bool(was_turning.get(id, false)):
+				var route: Dictionary = service.routes[int(train["route"])]
+				var stops: Array = route["stations"]
+				var index := 0 if int(train["dir"]) < 0 else stops.size() - 1
+				served[String((stops[index] as Dictionary)["name"])] = true
+			was_turning[id] = turning
+			was_dwelling[id] = dwelling
+	print("      %d platform stops, %d stations served" % [dwells, served.size()])
+	check(dwells > 0, "sets stop at platforms (%d stops over the two peak hours)" % dwells)
+	check(off_platform == 0, "every stop is at a platform (%d off a platform)" % off_platform)
+	check(skipped == 0, "and the next stop is the next station along, never one skipped (%d skipped)" % skipped)
+	check(short_holds == 0, "every stop holds for the published dwell (%d held short)" % short_holds)
+	var roster := _roster_size()
+	check(served.size() == roster, "and every one of the %d stations is served, at a platform or at a terminus (%d)" % [roster, served.size()])
+
+
+## Which platform of the route the set is standing at, or -1 when it is between stations.
+func _platform_at(route: Dictionary, d: float) -> int:
+	var best := -1
+	var best_gap := 0.6
+	var stops: Array = route["stations"]
+	for i in stops.size():
+		var gap := absf(float((stops[i] as Dictionary)["m"]) - d)
+		if gap < best_gap:
+			best_gap = gap
+			best = i
+	return best
+
+
+## How many stations the network has, from the published list rather than from the routes.
+func _roster_size() -> int:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/metro/station_positions.json"))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return 0
+	var names := {}
+	for line_id in (parsed as Dictionary).get("lines", {}):
+		for station in (parsed as Dictionary)["lines"][line_id].get("stations", []):
+			names[String(station["name"])] = true
+	return names.size()
 
 
 func _check_depot() -> void:
