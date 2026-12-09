@@ -84,10 +84,10 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 11, of which 8 done, 0 open and 3 not started (3.8, 3.10, 3.11).** Counted from the boxes below, not typed beside them.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
+**Boxes: 11, of which 9 done, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 - [x] **3.1 District data and seven districts.** Deliverable: seven district files, each with
   its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
@@ -199,12 +199,38 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Depots, yards and the fleet are asserted in `tests/depot_test.gd` and `tests/train_test.gd`: five
   depots with stabling roads, the published sets and spares per line, one track per direction, no set
   passing the one ahead, a stop at every platform, and the whole fleet standing in the yard at 03:00.
-- [ ] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
+- [x] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored, with the minimap and the route line from PLAN 5.8.
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
   streets the player drives and lists all 89 stations in line order.
 
+- [ ] **3.11 The plinth's top edge reads as a line, not a staircase.** Done when, in the pavement
+  frame (camera at 1.7 m eye height on the pavement beside the return, looking along the band, the
+  frame rendered at 4x), no run of the plinth's top edge more than two pixels wide shows a tonal
+  step of more than two levels between neighbouring columns, measured on the rendered frame; and the
+  same measurement taken square on to the band, from the widest corridor that fits a camera, shows no
+  such run either. The band is `facade.gd`'s `elif not shopfront` and `corner_band` branch: 1.2 m at
+  `plinth_proud`, 0.002 m, with the hairline on its top edge. The frame and the numbers that come off
+  it are printed by `scripts/dev/plinth_edge.gd`.
+
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
+
+**State, 9 December 2026.** Read off the code and the suite at `92eb31a`, not off the markers above. A box is done when a green test asserts the done-when the box states; a box whose done-when has a half nothing measures is named as that half.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 3.1 | done | `district_test`: no two of the 55 profiles share a look signature; `blocks_test`: four or more landmark kinds per district; `district_frames_test`: one rendered frame of each of the seven districts from the same camera height, the closest pair a colour distance of 0.0237 apart and the closest edge structure 0.0766 of the busier frame's; the red square in a frame is the station canopy, which city_view draws as a Line 1 red placeholder, and a green one is a smallholding plot | nothing |
+| 3.2 | done | `graph_test`: 100 percent of junctions and of shops and homes reachable from the garage, 92 one-way streets and 0 routes up one; `strong_connectivity_test` catches the pocket a reachability test passes | nothing |
+| 3.3 | done | `blocks_test`: four or more landmark kinds, every lot inside its block, no overlap, no two touching lots the same kind or the same height and colour (0 of 397 pairs in Fair Zone, 0 of 490 in el_marg) | nothing |
+| 3.4 | done | `budget_test`, `chunk_test`, `hole_test`: the seven districts driven corner to corner at 23.6 m a second for 275 s, the full ring never missing a chunk for more than 4 frames, nothing built beyond the outer ring | the device rebuild number is still a phone measurement nobody has taken |
+| 3.5 | done | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them; `metro_frames_test` renders the street beside the deck on the stretch where no station stands, at 1.7 m eye height, with the deck's own six boxes tinted a colour of their own for the shot: 6,755 deck pixels in the upper half of the frame, unbroken across 581 of 1,280 columns, and the same camera again with the tint taken off (`MASHWAR_SHOTS=1` keeps both frames). The geometry in `metro_levels_test` still carries the height and the piers | nothing |
+| 3.6 | done | `crossing_test`: 1,982 crossings, 384 alley mouths, 36 level crossings; `street_geometry_test` | nothing |
+| 3.7 | done | `station_test` walks every district: 84 stations across 55 districts, every entrance reaching the road graph, none in a carriageway, no two footprints overlapping; `station_kit_test`, `station_files_test` | nothing |
+| 3.8 | in progress | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`; `shop_sign_test`; `signs_test` holds the pool at 12 of 40; `shop_hours_test`; `arabic_shaping_test` | lane B's dressing work |
+| 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
+| 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
+| 3.11 | not started | the box now names the pavement frame and the square-on measurement, and `scripts/dev/plinth_edge.gd` prints them; that script is not in this tree yet | the box itself, lane A's measurement |
+
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
@@ -229,11 +255,6 @@ loop.
 | 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
 | 4.11 | not started | measured on 9 December: the sun's directional shadow takes Godot's default 4096 map over a 120 m max distance, which is 29.3 mm per shadow texel on the ground, and at 10 m a screen pixel covers 10.9 mm, so one texel is 2.7 pixels of stair step and it deepens with distance | the box itself: cascades or a larger map or a blend, its measured cost, and the before and after frame at the same camera and hour |
 
-- [ ] **3.11 A top edge that reads as a line, not a staircase.** Deliverable: the top edge of a
-  plinth in the still frame stops breaking into single-pixel steps where it runs at a shallow angle
-  to the pixel grid. Owns: `scripts/world/facade.gd`, the plinth's top course. Done when: in the 6 m
-  frame at 4x, no run of the edge more than two pixels wide shows a tonal step of more than two
-  levels between one column and the next, measured on the rendered frame and not on the geometry.
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
   lit windows, with a setting that locks the clock to the phone's local time. Owns:

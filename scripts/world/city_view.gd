@@ -45,6 +45,7 @@ var metro: MetroAlignment = null
 const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
+var metro_boxes: Array = []  # the metro boxes this view committed, for the tests to read
 var station_reports: Array = []
 ## What each depot station's yard placed, so a test can check the yard rather than trust it.
 var depot_reports: Array = []
@@ -610,6 +611,7 @@ func _build_metro() -> void:
 			depot_reports.append(yard)
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
+	metro_boxes = boxes
 	_flush_boxes(boxes, "Metro")
 
 
