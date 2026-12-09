@@ -60,8 +60,8 @@ const TUK_TUK_LOWER := [
 	# The passenger side is open above the sill, and the sill rises over the rear wheel: a closed
 	# panel from the floor to the roof is a van, and a tuk-tuk's character is people sitting in the
 	# open with the wheel arch beside their feet.
-	Vector2(1.38, 0.62), Vector2(1.22, 0.62), Vector2(1.06, 0.82), Vector2(0.54, 0.82),
-	Vector2(0.42, 0.44), Vector2(-0.30, 0.44), Vector2(-0.30, 0.86),
+	Vector2(1.38, 0.60), Vector2(1.18, 0.60), Vector2(1.00, 0.78), Vector2(0.60, 0.78),
+	Vector2(0.48, 0.44), Vector2(-0.30, 0.44), Vector2(-0.30, 0.86),
 ]
 
 ## The back: solid across the width, closing the passenger box behind the bench.
@@ -83,8 +83,12 @@ func _tuk_tuk() -> Node3D:
 	root.add_child(body)
 
 	_extrude(body, PackedVector2Array(TUK_TUK_LOWER), 1.30, body_colour, "lower_body")
-	_extrude(body, PackedVector2Array(TUK_TUK_BACK), 1.30, body_colour, "back")
-	_box(body, Vector3(1.30, 0.06, 2.02), Vector3(0, 1.68, 0.09), body_colour, "roof")
+	# The back is a panel, not a roll: a flat face with a lip over it, so the rear reads as the
+	# end of the cabin rather than a bolster lying across it.
+	_box(body, Vector3(1.30, 0.42, 0.05), Vector3(0, 0.72, 1.355), body_colour, "back")
+	_box(body, Vector3(1.22, 0.10, 0.07), Vector3(0, 0.96, 1.35), body_colour.darkened(0.18), "back_lip")
+	_box(body, Vector3(1.30, 0.03, 2.02), Vector3(0, 1.695, 0.09), body_colour, "roof")
+	_box(body, Vector3(1.24, 0.05, 1.96), Vector3(0, 1.655, 0.09), body_colour.darkened(0.18), "roof_lip")
 	_box(body, Vector3(1.22, 0.10, 2.00), Vector3(0, 0.38, 0.10), TRIM, "floor")
 	_box(body, Vector3(1.16, 0.10, 0.26), Vector3(0, 0.90, -0.86), TRIM, "cowl_top")
 	# The screen sits inside its frame: two pillars, a header bar that meets the roof, and the glass
@@ -105,12 +109,15 @@ func _tuk_tuk() -> Node3D:
 			"post_%s" % ("r" if side > 0.0 else "l"))
 		_box(body, Vector3(0.05, 0.10, 1.80), Vector3(0.64 * side, 0.90, 0.06), TRIM,
 			"rail_%s" % ("r" if side > 0.0 else "l"))
-	_box(body, Vector3(1.04, 0.12, 0.50), Vector3(0, 0.56, 0.62), TRIM, "bench")
-	_box(body, Vector3(1.04, 0.36, 0.10), Vector3(0, 0.76, 0.90), TRIM, "bench_back")
+	_box(body, Vector3(1.04, 0.10, 0.44), Vector3(0, 0.52, 0.34), TRIM, "bench")
+	_box(body, Vector3(1.00, 0.06, 0.40), Vector3(0, 0.60, 0.34), body_colour.darkened(0.35), "bench_cushion")
+	_box(body, Vector3(1.04, 0.34, 0.09), Vector3(0, 0.76, 0.58), TRIM, "bench_back")
+	_box(body, Vector3(1.00, 0.28, 0.05), Vector3(0, 0.76, 0.53), body_colour.darkened(0.35), "bench_back_cushion")
 	_box(body, Vector3(0.54, 0.10, 0.40), Vector3(0, 0.58, -0.52), TRIM, "driver_seat")
 	_box(body, Vector3(0.54, 0.38, 0.10), Vector3(0, 0.78, -0.32), TRIM, "driver_back")
 	_box(body, Vector3(1.00, 0.12, 0.22), Vector3(0, 0.86, -0.84), TRIM, "dash")
-	_cylinder(body, 0.10, 0.05, Vector3(0, 0.62, -1.375), 16, METAL, "headlight", Vector3(90, 0, 0))
+	_cylinder(body, 0.11, 0.06, Vector3(0, 0.62, -1.355), 16, GLASS, "headlight", Vector3(90, 0, 0))
+	_cylinder(body, 0.13, 0.03, Vector3(0, 0.62, -1.335), 16, METAL, "headlight_ring", Vector3(90, 0, 0))
 	for side in [-1.0, 1.0]:
 		_box(body, Vector3(0.04, 0.12, 0.08), Vector3(0.66 * side, 1.22, -0.94), METAL,
 			"mirror_%s" % ("r" if side > 0.0 else "l"))
