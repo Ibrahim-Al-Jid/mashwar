@@ -161,6 +161,54 @@ func _initialize() -> void:
 	check(PropLibrary.instance_for("no_such_kind") == null,
 		"a kind with no model returns null, so the caller draws its boxes")
 
+	# The batch: a street of one kind is one MultiMeshInstance3D per surface, not one node per piece.
+	var batch := PropBatch.new()
+	var lamps := 0
+	for i in 40:
+		if batch.add_at("lamp", Vector3(float(i) * 20.0, 0.0, 0.0), 0.0):
+			lamps += 1
+	var bins := 0
+	for i in 40:
+		if batch.add_at("bin", Vector3(float(i) * 20.0, 0.0, 4.0), 0.0):
+			bins += 1
+	check(lamps == 40 and bins == 40, "the batch takes every piece it is given (%d, %d)" % [lamps, bins])
+	check(not batch.add_at("sign", Vector3.ZERO, 0.0),
+		"a kind with no model is refused, so the caller keeps its boxes")
+	check(batch.count() == 80 and batch.count("lamp") == 40,
+		"the batch counts what it holds (%d, %d lamps)" % [batch.count(), batch.count("lamp")])
+	var nodes := batch.build()
+	var lamp_nodes := 0
+	var bin_nodes := 0
+	var lamp_instances := 0
+	var bin_instances := 0
+	for node in nodes:
+		var multi_node: MultiMeshInstance3D = node
+		check(multi_node.multimesh != null and multi_node.multimesh.mesh != null,
+			"%s carries a mesh" % multi_node.name)
+		check(multi_node.multimesh.mesh.get_surface_count() == 1,
+			"%s is one surface, which is what a MultiMesh draws" % multi_node.name)
+		if multi_node.name.begins_with("Prop_lamp"):
+			lamp_nodes += 1
+			lamp_instances = multi_node.multimesh.instance_count
+		if multi_node.name.begins_with("Prop_bin"):
+			bin_nodes += 1
+			bin_instances = multi_node.multimesh.instance_count
+	check(lamp_nodes == 3 and lamp_instances == 40,
+		"40 lamps are 3 nodes of 40 instances (%d nodes, %d instances)" % [lamp_nodes, lamp_instances])
+	check(bin_nodes == 3 and bin_instances == 40,
+		"40 bins are 3 nodes of 40 instances, one per piece of geometry (%d nodes, %d instances)" % [
+			bin_nodes, bin_instances])
+	check(nodes.size() == 6, "80 pieces cost 6 nodes, not 80 (%d)" % nodes.size())
+	check(batch.count() == 0, "the batch is empty after it builds")
+	for node in nodes:
+		(node as Node).free()
+
+	# The lamp is placed at the height the box piece had, and the gate measures it there.
+	check(absf(PropLibrary.scaled_size("lamp").y - 5.30) < 0.02,
+		"the lamp is placed 5.30 m tall (%s)" % str(PropLibrary.scaled_size("lamp")))
+	check(absf(PropLibrary.scale_for("bin") - 1.0) < 0.001,
+		"a piece with no scale in the table is placed at its own size")
+
 	# The credits check: the file itself, the folder it sits in, and neither.
 	var credits := "| `assets/models/props/` | Kenney | CC0 | no |\n"
 	check(AssetRules.credits_has(credits, "assets/models/props/crate.glb"),

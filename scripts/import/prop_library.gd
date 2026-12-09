@@ -14,6 +14,8 @@ extends RefCounted
 
 const MODELS := {
 	"lamp": "res://assets/models/props/street_lamp_01.glb",
+	"bin": "res://assets/models/props/street_bin_01.glb",
+	"hydrant": "res://assets/models/props/fire_hydrant_01.glb",
 	"barrier": "res://assets/models/props/concrete_road_barrier.glb",
 	"planter": "res://assets/models/props/planter_pot_clay.glb",
 	"manhole": "res://assets/models/props/water_manhole_cover.glb",
@@ -23,12 +25,38 @@ const MODELS := {
 ## caller reads instead of loading the scene to find out.
 const SIZES := {
 	"lamp": Vector3(0.69, 3.86, 0.39),
+	"bin": Vector3(0.52, 0.97, 0.52),
+	"hydrant": Vector3(0.39, 0.95, 0.32),
 	"barrier": Vector3(1.54, 0.83, 0.63),
 	"planter": Vector3(0.27, 0.22, 0.26),
 	"manhole": Vector3(0.69, 0.07, 0.69),
 }
 
+## A uniform scale applied when the piece is placed, never a stretch. The lamp is the one piece that
+## needs it: the source is 3.86 m tall and the street's box piece put its head at 5.3 m, which is the
+## height the night lighting will hang its light on. 5.3 over 3.86, and the factor is recorded in
+## CREDITS.md beside the triangle count. Everything else ships at its own size.
+const SCALES := {"lamp": 1.3731}
+
 static var _loaded := {}
+
+
+## The uniform scale this kind is placed at. 1.0 is the file's own size.
+static func scale_for(kind: String) -> float:
+	return float(SCALES.get(kind, 1.0))
+
+
+## The scale for a model path, so a gate can measure what the player sees rather than the file.
+static func scale_for_path(path: String) -> float:
+	for kind in MODELS.keys():
+		if String(MODELS[kind]) == path:
+			return scale_for(String(kind))
+	return 1.0
+
+
+## The size a piece takes once it is placed: the file's size times the scale.
+static func scaled_size(kind: String) -> Vector3:
+	return Vector3(SIZES.get(kind, Vector3.ZERO)) * scale_for(kind)
 
 
 ## The model for a kind, or null when the kind still has to be a box.
@@ -56,6 +84,7 @@ static func instance_for(kind: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Prop_%s" % kind
 	var model := scene.instantiate()
+	root.scale = Vector3.ONE * scale_for(kind)
 	root.add_child(model)
 	return root
 

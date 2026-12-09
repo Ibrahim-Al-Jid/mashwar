@@ -1,7 +1,8 @@
 extends SceneTree
 ## Walks `assets/models` and measures every .glb against the conventions in AssetRules: the scale its
 ## category allows, the pivot on the ground, the level of detail ladder, the texture and file limits,
-## and whether CREDITS.md names it. 6.1, plus the triangle ceilings of 6.2.
+## and whether CREDITS.md names it. 6.1, plus the triangle ceilings of 6.2. A model the prop library
+## places at a scale is measured at that scale, so the gate judges the size the player sees.
 ##
 ##   godot --headless --path . --script res://scripts/import/asset_import.gd            # report
 ##   godot --headless --path . --script res://scripts/import/asset_import.gd -- --strict # build gate
@@ -40,7 +41,7 @@ func _initialize() -> void:
 		var category := _category(path)
 		var lod := _lod(path)
 		var name := path.get_file().get_basename()
-		var m := AssetRules.measure(path)
+		var m := AssetRules.measure(path, PropLibrary.scale_for_path(path))
 		var found: Array = AssetRules.check(m, category, lod, previous if lod > 0 and
 			name.begins_with(previous_name) else {})
 		# A file with no level of detail is the one the game draws up close, so it is judged
