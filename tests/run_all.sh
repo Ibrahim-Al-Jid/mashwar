@@ -57,6 +57,8 @@ echo "== furniture test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/furniture_test.gd
 echo "== signs test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/signs_test.gd
+echo "== station names test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_names_test.gd
 echo "== station positions test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_positions_test.gd
 echo "== metro driver test"
