@@ -142,6 +142,25 @@ func _initialize() -> void:
 								str((station as Dictionary)["name"]), graph.node_pos(int(node)).x, graph.node_pos(int(node)).y])
 							break
 					walked += 1
+	# The sign face is sized from the longest name in the roster, so no station's name can clip.
+	var band_h := float(((kit.get("parts", {}) as Dictionary).get("name_band", {}) as Dictionary).get("height_m", 1.15))
+	var advance := float(((kit.get("parts", {}) as Dictionary).get("name_band", {}) as Dictionary).get("advance_em", 0.52))
+	var need := float(MetroAlignment.longest_arabic_name().length()) * band_h * advance
+	var tight: Array = []
+	for id in ["downtown", "ain_shams"]:
+		var spec2 := DistrictSpec.load_id(id)
+		if spec2.is_empty():
+			continue
+		var city2 := CityGenerator.generate(spec2, 555000111)
+		var view2 := CityView.new()
+		root.add_child(view2)
+		view2.build(city2)
+		for r in view2.station_reports:
+			if float((r as Dictionary).get("face_width", 0.0)) < need:
+				tight.append("%s face %.1f m for a %.1f m name" % [str((r as Dictionary).get("name", "")),
+					float((r as Dictionary).get("face_width", 0.0)), need])
+	check(tight.is_empty(), "every name band fits the longest name in the roster, %.1f m (%s)" % [need, str(tight.slice(0, 3))])
+
 	check(built > 0, "an interchange is built in the world (%d)" % built)
 	check(problems.is_empty(), "and it is built as its layout says (%s)" % str(problems))
 	check(walked > 0, "an interchange can be walked between its platforms (%d)" % walked)

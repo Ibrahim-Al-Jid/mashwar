@@ -184,13 +184,18 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var line_colour := _line_colour(lines)
 	var band_h := float(band_kit.get("height_m", SIGN_BAND_M))
 	var band_deep := float(band_kit.get("depth_m", 0.35))
-	var band_wide := float(band_kit.get("width_fraction", 0.62))
 	var band_face := float(band_kit.get("face_m", 0.1))
+	# The face is sized from the longest station name in the roster, not from the building: a sign
+	# that fits Al-Shohadaa and clips جامعة الدول العربية is a sign that will clip.
+	var longest_chars := MetroAlignment.longest_arabic_name().length()
+	var advance := float(band_kit.get("advance_em", 0.52))
+	var face_w := clampf(float(longest_chars) * band_h * advance, long_m * 0.4, long_m * 0.92)
+	var band_wide := minf(0.96, face_w * 1.08 / long_m)
 	_add(out, Vector3(long_m * band_wide, band_h, band_deep),
 		_place(centre, direction, across, 0.0, front + to_street * 0.25, roof_y - 1.1), yaw, line_colour)
 	report["sign_pos"] = _place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1)
-	report["face_width"] = long_m * band_wide * 0.9
-	_add(out, Vector3(long_m * band_wide * 0.9, band_h * 0.72, band_face),
+	report["face_width"] = face_w
+	_add(out, Vector3(face_w, band_h * 0.72, band_face),
 		_place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1), yaw, SIGN_FACE)
 	report["parts"].append("name_band")
 

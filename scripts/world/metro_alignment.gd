@@ -41,6 +41,18 @@ static func arabic_name(station_name: String) -> String:
 	return str((_station_files.get(station_name, {}) as Dictionary).get("name_ar", ""))
 
 
+## The longest Arabic station name in the roster. Signage is sized from it, so a sign that fits the
+## shortest name cannot clip the longest one.
+static func longest_arabic_name() -> String:
+	_load_station_files()
+	var longest := ""
+	for station_name in _station_files:
+		var arabic := str((_station_files[station_name] as Dictionary).get("name_ar", ""))
+		if arabic.length() > longest.length():
+			longest = arabic
+	return longest
+
+
 ## The station files are the roster: one file per station, derived from the line data and the geo
 ## data and checked against both by tests/station_files_test.gd. Read once.
 static func _load_station_files() -> void:

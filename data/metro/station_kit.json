@@ -30,7 +30,8 @@
    "height_m": 1.15,
    "depth_m": 0.35,
    "width_fraction": 0.62,
-   "face_m": 0.1
+   "face_m": 0.1,
+   "advance_em": 0.52
   },
   "canopy": {
    "width_m": 6.0,
