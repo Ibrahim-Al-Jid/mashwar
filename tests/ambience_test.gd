@@ -196,13 +196,18 @@ func _run() -> void:
 	for district in _ambience.table.get("districts", {}):
 		var row := _ambience.district_row(str(district))
 		authored_kept = authored_kept and row == _ambience.table["districts"][district]
+	# The directory also holds its own README, which is not a district.
+	var profiles: Array = []
 	for file_path in DirAccess.get_files_at("res://data/districts"):
+		if str(file_path).get_extension().to_lower() == "json":
+			profiles.append(file_path)
+	for file_path in profiles:
 		var id := str(file_path.get_basename())
 		var row: Dictionary = _ambience._derived_row(id)
 		check(not row.is_empty(), "the profile for %s derives a row" % id)
 		derived_hz[float(row.get("bed_hz", 0.0))] = true
 	check(authored_kept, "an authored district keeps the row the mix gives it")
-	check(derived_hz.size() >= 4, "and the profiles derive different beds rather than one (%d distinct across %d files)" % [derived_hz.size(), DirAccess.get_files_at("res://data/districts").size()])
+	check(derived_hz.size() >= 4, "and the profiles derive different beds rather than one (%d distinct across %d files)" % [derived_hz.size(), profiles.size()])
 	for file_name in ["helwan.json", "edge.json"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://districts/" + file_name))
 	probe.queue_free()
