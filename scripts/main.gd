@@ -749,6 +749,14 @@ func _on_job_offered(job: Job) -> void:
 
 func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 	state.add_delivery(quote)
+	# The drop-off district is the one whose customer it was, so the standing moves there, and the
+	# shift remembers which district it moved in.
+	if reputation != null and shift != null and vehicle != null:
+		var drop_pos := Vector2(vehicle.position.x, vehicle.position.z)
+		var district := WorldLayout.shared().district_of(drop_pos)
+		var rep_change := reputation.delivered(district, float(quote.get("condition", 1.0)), bool(quote.get("on_time", false)))
+		shift.record_delivery(quote, float(quote.get("driven_distance_m", 0.0)), rep_change)
+		print("[mashwar] %s rep %d, now %d" % [district, int(rep_change["delta"]), int(rep_change["after"])])
 	vehicle.load_fraction = 0.0
 	hud.toast("Delivered: +EGP %d" % int(round(float(quote["net"]))))
 	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
@@ -758,6 +766,12 @@ func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 
 
 func _on_job_expired(job: Job) -> void:
+	# The shop that was waiting is in the pickup district, so the cost lands there.
+	if reputation != null and shift != null and jobs.graph != null:
+		var district := WorldLayout.shared().district_of(jobs.graph.node_pos(job.pickup))
+		var rep_change := reputation.expired(district)
+		shift.record_expiry(rep_change)
+		print("[mashwar] %s rep %d, now %d" % [district, int(rep_change["delta"]), int(rep_change["after"])])
 	print("[mashwar] job expired: %s" % job.cargo_name())
 	_save_now()
 	jobs.offer()
