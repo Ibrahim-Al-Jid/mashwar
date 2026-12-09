@@ -574,6 +574,21 @@ the player can see, and the openings above already carry the wall. A wide flank 
 its door. The treatment is part of the piece cache key, so a wall dressed for a passage is never
 served to a party wall.
 
+The band carries a hairline course along its top edge, and it is a line rather than a plinth. Tone
+alone does not close the defect: five per cent of a return's luminance is a few levels, and a return
+inside a 1.28 m slot with storeys either side never sees sun, so the band that reads on a lit
+frontage vanishes exactly where the bare wall was found. The course is three centimetres of near
+black, flush with the face, its own strip adjacent to the band rather than drawn over it, so there is
+no overlap and no second surface for the shadow map to fight over. It is not a moulding and it must
+not be read as one: nothing is proud of the wall, and on the return it reads as a near-black line at
+1.2 m with a break where an opening interrupts the face.
+
+The measurement that settles it is two frames that differ only in the course's tone, rendered in two
+processes, and compared pixel by pixel: on the shaded return of the 1.28 m passage at ten metres the
+course produces 45.9 to 48.3 luminance levels at one height across the whole of the return's visible
+width, against a criterion of ten levels across eighty per cent. A shadow on a return can never be
+lit, so a criterion that asked a shaded wall to show a lit edge was measuring the wrong quantity.
+
 `tests/return_test.gd` walks the built world and asserts all three states: 399 passages, every one
-carrying its band; 346 party walls, none carrying one; 168 true flanks, none carrying one. The same test
+carrying its band and its hairline; 346 party walls, neither; 168 true flanks, neither. The same test
 asserts the coplanar count on the same build, so a piece added here cannot bring the shimmer back.
