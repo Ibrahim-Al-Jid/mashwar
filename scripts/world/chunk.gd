@@ -15,6 +15,7 @@ var level := LEVEL_EMPTY
 var body: StaticBody3D = null
 
 var _boxes: Array = []
+var _details: Array = []
 
 static var _material: StandardMaterial3D = null
 
@@ -43,6 +44,7 @@ func clear() -> void:
 		child.queue_free()
 	body = null
 	_boxes.clear()
+	_details.clear()
 	level = LEVEL_EMPTY
 
 
@@ -50,6 +52,17 @@ func clear() -> void:
 ## chunk shares one material and one draw call.
 func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_boxes.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+
+
+## A piece of facade detail: a shopfront band, an awning, a window, a parapet. Same shape as a
+## box, drawn from its own MultiMesh so the chunk costs one more draw call and no more, and so
+## detail can be dropped without touching the mass of the building.
+func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_details.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+
+
+func detail_count() -> int:
+	return _details.size()
 
 
 func build_blockout(view: CityView) -> void:
@@ -101,7 +114,14 @@ func stats() -> Dictionary:
 
 
 func _commit() -> void:
-	if _boxes.is_empty():
+	_commit_layer(_boxes, "Geometry")
+	_commit_layer(_details, "Detail")
+	_boxes.clear()
+	_details.clear()
+
+
+func _commit_layer(list: Array, node_name: String) -> void:
+	if list.is_empty():
 		return
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
@@ -109,18 +129,17 @@ func _commit() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = box
-	multimesh.instance_count = _boxes.size()
-	for i in _boxes.size():
-		var b: Dictionary = _boxes[i]
+	multimesh.instance_count = list.size()
+	for i in list.size():
+		var b: Dictionary = list[i]
 		var basis := Basis.from_euler(Vector3(0, float(b.get("yaw", 0.0)), 0)).scaled(b["size"])
 		multimesh.set_instance_transform(i, Transform3D(basis, b["pos"]))
 		multimesh.set_instance_color(i, b["colour"])
 	var instance := MultiMeshInstance3D.new()
-	instance.name = "Geometry"
+	instance.name = node_name
 	instance.multimesh = multimesh
 	instance.material_override = shared_material()
 	add_child(instance)
-	_boxes.clear()
 
 
 func _ensure_body() -> void:
