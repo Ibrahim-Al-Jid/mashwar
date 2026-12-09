@@ -20,3 +20,7 @@ A peak, not a loudness unit: nothing leaves `Master` above -1 dBFS, which is wha
 ## Compression
 
 Nothing is compressed yet because there are no source files. When 6.1's pack lands, long loops are imported as Ogg Vorbis and short effects as ADPCM WAV, and that convention belongs in the import pipeline (6.1) rather than here.
+
+## The pack
+
+The city's sound comes from a pack when one is dropped in, and from generated beds when one is not. A pack lives in the pack directory and supplies bed_<district>.ogg for each district, crowd.ogg, traffic.ogg, shop_<family>.ogg for the five shopfront families (food, talk, retail, quiet, service), and call.ogg for the five calls. Every kind of shop the street paints maps to a family in data/audio/ambience.json, so a pack records five shopfronts rather than twenty-six, and a kind nobody has authored plays the unlisted row and is named in Ambience.unlisted_shopfronts. A file that arrives replaces the one stream it names and leaves the rest generated, which the audio fixtures check. Ambience.pack_missing lists every file a full pack would supply and this build does not have.
