@@ -36,6 +36,7 @@ var junctions: Array[int] = []
 var crossings := 0
 var violations := 0
 var held := 0
+var box_expired := 0
 
 var _arms: Dictionary = {}        # node -> Array[int] of approach edge ids
 var _groups: Dictionary = {}      # node -> Array of Arrays of edge ids, one group per phase
@@ -244,8 +245,9 @@ func blocks(car: TrafficAgent) -> bool:
 	return true
 
 
-## True when a car already inside this junction is driving over this one's crossing and is still
-## going somewhere. An occupant that has stood still for the patience does not hold the entrant:
+## True when a car already inside this junction came in on a different arm and is still going
+## somewhere. A car that came in on this one's own arm is the queue ahead of it, which the queue
+## floor already holds, so that is the one case the box leaves alone. An occupant that has stood still for the patience does not hold the entrant:
 ## the hold expires rather than locking the junction.
 func _box_blocked(node: int, edge_id: int, self_id: int) -> bool:
 	for other_id in _in_box:
@@ -254,10 +256,11 @@ func _box_blocked(node: int, edge_id: int, self_id: int) -> bool:
 		var where: Array = _in_box[other_id]
 		if int(where[0]) != node:
 			continue
-		if shares_axis(node, edge_id, int(where[1])):
+		if int(where[1]) == edge_id:
 			continue
 		if int(_box_still.get(other_id, 0)) < BOX_PATIENCE_STEPS:
 			return true
+		box_expired += 1
 	return false
 
 
@@ -292,4 +295,5 @@ func snapshot() -> Dictionary:
 		"crossings": crossings,
 		"violations": violations,
 		"held": held,
+		"box_expired": box_expired,
 	}
