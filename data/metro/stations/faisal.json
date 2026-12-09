@@ -4,7 +4,7 @@
   {
    "id": "line2",
    "index": 16,
-   "district": null,
+   "district": "faisal",
    "depth": "at_grade",
    "at": [
     0.5,

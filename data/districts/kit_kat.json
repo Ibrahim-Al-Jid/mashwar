@@ -1,0 +1,79 @@
+{
+ "id": "kit_kat",
+ "name": "Kit-Kat",
+ "name_ar": "",
+ "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 12,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  41,
+  67
+ ],
+ "street_width_m": [
+  7.0,
+  10.3
+ ],
+ "main_street_width_m": 14.7,
+ "building_height_m": [
+  11.0,
+  24.7
+ ],
+ "lot_depth_m": [
+  11,
+  21
+ ],
+ "density": 0.85,
+ "palette": [
+  "#cdbfa8",
+  "#b6a288",
+  "#e0d4c0",
+  "#a3907a",
+  "#d6cab6"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "satellite",
+  "crate",
+  "laundry"
+ ],
+ "shop_mix": {
+  "food": 3,
+  "talk": 3,
+  "retail": 3,
+  "service": 4,
+  "quiet": 3
+ },
+ "signage": "projecting signs over the pavement and gold lettering on the glass",
+ "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "stations": [
+  {
+   "name": "Kit-Kat",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Kit-Kat",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 3,
+  "tiled_facade": 1,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "office"
+ ],
+ "_derivation": "Station district, line3 index 12 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 12 that gives density 0.85, 11.0-24.7 m and a 14.7 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

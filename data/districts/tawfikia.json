@@ -1,0 +1,79 @@
+{
+ "id": "tawfikia",
+ "name": "Tawfikia",
+ "name_ar": "",
+ "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 11,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  40,
+  66
+ ],
+ "street_width_m": [
+  6.9,
+  10.2
+ ],
+ "main_street_width_m": 14.4,
+ "building_height_m": [
+  10.8,
+  24.1
+ ],
+ "lot_depth_m": [
+  11,
+  20
+ ],
+ "density": 0.84,
+ "palette": [
+  "#cbb6a0",
+  "#b59a80",
+  "#ded0bc",
+  "#a08a72",
+  "#d2c4ae"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 2,
+  "retail": 4,
+  "service": 2,
+  "quiet": 4
+ },
+ "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+ "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "stations": [
+  {
+   "name": "Tawfikia",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Tawfikia",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 3,
+  "tiled_facade": 2,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "mall"
+ ],
+ "_derivation": "Station district, line3 index 11 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 11 that gives density 0.84, 10.8-24.1 m and a 14.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

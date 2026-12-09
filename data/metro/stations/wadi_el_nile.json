@@ -4,7 +4,7 @@
   {
    "id": "line3",
    "index": 10,
-   "district": null,
+   "district": "wadi_el_nile",
    "depth": "underground",
    "at": [
     0.5,

@@ -33,9 +33,26 @@ const MAP_SHARE := 0.72
 ## drawn below this size at 1280 wide, and it grows with the screen. A name that will not fit at
 ## that size is left out rather than shrunk: the map's hierarchy is the route, the streets, then
 ## the names, and an unreadable name is worse than no name.
+## A district name is a heading on the page, not a street name: larger than a station name, in the
+## muted ink a map prints districts in, and never confused with the streets the player drives.
+const DISTRICT_LABEL_PX := 18
+const DISTRICT_INK := Color(0.35, 0.33, 0.30)
+## How far inside the page a neighbour's name is pulled when its own centre is past the edge.
+const DISTRICT_EDGE_PAD := 8.0
+## The station finder is rebuilt after this much movement, so a walk does not re-plan every frame.
+const FINDER_STEP_M := 10.0
+
 const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
 const LABEL_GAP := 4.0
+
+## How far the page scales. 1 is the whole district fitted to the map area, which is what the
+## screen opens at, and 8 is close enough to read a junction and the names on it. A wheel step or
+## a pinch moves the scale by a ratio rather than an amount, so zooming in and back out returns
+## the page to where it started.
+const MIN_ZOOM := 1.0
+const MAX_ZOOM := 8.0
+const WHEEL_STEP := 1.12
 
 var city: Dictionary = {}
 var graph: CityGraph
@@ -48,6 +65,9 @@ var _lines: Array = []
 var _stations: Array = []
 var _station_labels: Array = []
 var _network: Array = []
+## Every district the world places, so the page can name the ones whose ground reaches it instead
+## of pretending the district it is fitted to is the whole city.
+var _districts: Array = []
 var _world := Rect2()
 var _player := Vector2.ZERO
 var _heading := 0.0
@@ -58,6 +78,14 @@ var _route_m := 0.0
 var _zoom := 1.0
 var _pan := Vector2.ZERO
 var _font: Font
+var _dragging := false
+var _touches := {}
+## The clock the station finder reads, in game minutes, and the rows it last produced. The rows are
+## rebuilt when the player has moved FINDER_STEP_M or the clock has moved a minute, not every frame.
+var _at_minutes := 480.0
+var _finder_rows: Array = []
+var _finder_checked_at := Vector2.INF
+var _finder_checked_minute := -1.0
 
 
 # --- what the drawing is made of --------------------------------------------------------
@@ -148,6 +176,15 @@ static func open(parent: Node, the_city: Dictionary) -> MapScreen:
 	return node
 
 
+## The map takes the pointer itself, and clips its streets to the page. Set here rather than in
+## _ready so a screen built outside the tree behaves like one in it: without this the Control
+## passes every drag and wheel up the tree, and the zoom and pan below are fields the transform
+## reads and nothing in the build ever writes.
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
+
+
 func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	if _network.is_empty() and not city.is_empty():
@@ -170,6 +207,14 @@ func build(the_city: Dictionary) -> void:
 	for block in city.get("blocks", []):
 		_blocks.append(block["rect"])
 	_network = network()
+	_districts.clear()
+	for entry in WorldLayout.shared().districts:
+		_districts.append({
+			"id": str(entry["id"]),
+			"name": str(entry["name"]),
+			"centre": entry["centre"],
+			"size": entry["size"],
+		})
 	_stations.clear()
 	_lines.clear()
 	alignment = MetroAlignment.new()
@@ -213,7 +258,32 @@ func set_player(pos: Vector2, heading: float) -> void:
 	_player = pos
 	_heading = heading
 	_has_player = true
+	if _finder_checked_at == Vector2.INF or _finder_checked_at.distance_to(pos) > FINDER_STEP_M \
+			or absf(_finder_checked_minute - _at_minutes) >= 1.0:
+		_refresh_finder()
 	queue_redraw()
+
+
+## The game clock, in minutes of the day: the next train is read at the hour the player is playing.
+func set_clock(at_minutes: float) -> void:
+	_at_minutes = at_minutes
+	if absf(_finder_checked_minute - _at_minutes) >= 1.0:
+		_refresh_finder()
+
+
+func _refresh_finder() -> void:
+	_finder_checked_at = _player
+	_finder_checked_minute = _at_minutes
+	if not _has_player or city.is_empty():
+		_finder_rows = []
+		return
+	_finder_rows = StationFinder.rows(city, _player, _at_minutes)
+
+
+## The station finder as the page lettered it: the nearest entrance, how far it is, and the next
+## train on each line it serves.
+func finder_rows() -> Array:
+	return _finder_rows
 
 
 func set_markers(list: Array) -> void:
@@ -257,11 +327,122 @@ func drawn_station_count() -> int:
 	return _stations.size()
 
 
+## The stations the page draws, by name, in line order: the ones that stand in this district.
+func drawn_station_names() -> Array:
+	var out: Array = []
+	for station in _stations:
+		out.append(str(station["name"]))
+	return out
+
+
 func line_colours() -> Array:
 	var out: Array = []
 	for line in _lines:
 		out.append(line["colour"])
 	return out
+
+
+# --- panning and zooming ----------------------------------------------------------------
+
+## The scale the page is drawn at, 1 being the whole district fitted to the map area.
+func zoom_level() -> float:
+	return _zoom
+
+
+## How far the page has been dragged from the district's centre, in world metres.
+func pan_offset() -> Vector2:
+	return _pan
+
+
+## Move the drawing by a screen distance, the way a drag does: the paper stays put and the
+## streets travel under the finger.
+func pan_by(screen_delta: Vector2) -> void:
+	var scale := _scale()
+	if scale <= 0.0:
+		return
+	_pan -= screen_delta / scale
+	_clamp_pan()
+	queue_redraw()
+
+
+## Scale about a point on the page: the street under that point stays under it, so a wheel or a
+## pinch zooms the map instead of sliding it away from the finger.
+func zoom_at(screen_point: Vector2, factor: float) -> void:
+	if factor <= 0.0:
+		return
+	var before := _scale()
+	if before <= 0.0:
+		return
+	var area := map_area()
+	var world_at := (screen_point - area.get_center()) / before + _world.get_center() + _pan
+	_zoom = clampf(_zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	var after := _scale()
+	if is_equal_approx(after, before):
+		return
+	_pan = world_at - _world.get_center() - (screen_point - area.get_center()) / after
+	_clamp_pan()
+	queue_redraw()
+
+
+## The district's centre is never dragged out of the map area: the streets can be moved to the
+## edge of the page and no further, so a pan can never leave an empty frame behind.
+func _clamp_pan() -> void:
+	var limit := _world.size * 0.5
+	_pan.x = clampf(_pan.x, -limit.x, limit.x)
+	_pan.y = clampf(_pan.y, -limit.y, limit.y)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
+			zoom_at(button.position, WHEEL_STEP)
+			accept_event()
+		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
+			zoom_at(button.position, 1.0 / WHEEL_STEP)
+			accept_event()
+		elif button.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = button.pressed
+			accept_event()
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _dragging:
+			pan_by(motion.relative)
+			accept_event()
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_touches[touch.index] = touch.position
+		else:
+			_touches.erase(touch.index)
+		_dragging = _touches.size() == 1
+		accept_event()
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		var span_before := _touch_span()
+		_touches[drag.index] = drag.position
+		if _touches.size() >= 2:
+			var span_now := _touch_span()
+			if span_before > 0.0 and span_now > 0.0:
+				zoom_at(_touch_centre(), span_now / span_before)
+		else:
+			pan_by(drag.relative)
+		accept_event()
+
+
+## How far apart the two fingers on the page are, or 0 with fewer than two down.
+func _touch_span() -> float:
+	if _touches.size() < 2:
+		return 0.0
+	var keys := _touches.keys()
+	keys.sort()
+	return (_touches[keys[0]] as Vector2).distance_to(_touches[keys[1]] as Vector2)
+
+
+func _touch_centre() -> Vector2:
+	var keys := _touches.keys()
+	keys.sort()
+	return ((_touches[keys[0]] as Vector2) + (_touches[keys[1]] as Vector2)) * 0.5
 
 
 # --- the drawing ------------------------------------------------------------------------
@@ -291,6 +472,10 @@ func _draw() -> void:
 		draw_polyline(_screen_points(_route), ROUTE_COLOUR, 4.0)
 	for station in _stations:
 		draw_circle(to_screen(station["pos"]), 3.5, INK)
+	for label in district_labels():
+		var district_box: Rect2 = label["box"]
+		draw_rect(district_box.grow(4.0), PAPER)
+		draw_string(_font, district_box.position, Locale.shared().district(str(label["id"]), str(label["name"])), HORIZONTAL_ALIGNMENT_CENTER, district_box.size.x, DISTRICT_LABEL_PX, DISTRICT_INK)
 	for label in place_station_labels():
 		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), Locale.shared().station(String(label["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
 	for marker in _markers:
@@ -299,12 +484,79 @@ func _draw() -> void:
 		draw_arc(at, 9.0, 0.0, TAU, 16, INK, 1.5)
 	if _has_player:
 		_draw_player()
-	var name := str((city.get("spec", {}) as Dictionary).get("name", ""))
+	var spec: Dictionary = city.get("spec", {})
+	var name := Locale.shared().district(str(spec.get("id", "")), str(spec.get("name", "")))
 	if not name.is_empty():
-		draw_string(_font, area.position + Vector2(14, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+		var title_at := area.position + Vector2(14, 30)
+		draw_rect(_text_patch(title_at, name, 22), PAPER)
+		draw_string(_font, title_at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+	var finder_at := area.position + Vector2(14, 76)
+	for row in _finder_rows:
+		var text := str(row)
+		draw_rect(_text_patch(finder_at, text, 14), PAPER)
+		draw_string(_font, finder_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+		finder_at.y += 20.0
 	if _route.size() > 1:
-		draw_string(_font, area.position + Vector2(14, 52), Locale.shared().tf("map.route", [_route_m]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
+		var route_text := Locale.shared().tf("map.route", [_route_m])
+		var route_at := area.position + Vector2(14, 52)
+		draw_rect(_text_patch(route_at, route_text, 14), PAPER)
+		draw_string(_font, route_at, route_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
 	_draw_network_panel()
+
+
+## A patch of paper behind a line of text, so a street or the route line does not run through the
+## district's name and the route's distance when the page is panned under them.
+func _text_patch(baseline: Vector2, text: String, px: int) -> Rect2:
+	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return Rect2(baseline + Vector2(-6.0, -float(px) - 2.0), Vector2(width + 12.0, float(px) * 1.5 + 4.0))
+
+
+## The world the page is showing, which moves with the pan and shrinks with the zoom: the district
+## names are chosen from this, so a name appears when its ground reaches the page and leaves when
+## it does not.
+func visible_world() -> Rect2:
+	var area := map_area()
+	var scale := _scale()
+	if scale <= 0.0:
+		return _world
+	return Rect2(_world.get_center() + _pan - area.size / (2.0 * scale), area.size / scale)
+
+
+## The district names on the page: every district whose ground reaches it, except the one the page
+## is fitted to, which is the heading at the top of the map. A neighbour whose centre is past the
+## edge is named at the edge it lies past rather than left out.
+func district_labels() -> Array:
+	var out: Array = []
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	var own := str((city.get("spec", {}) as Dictionary).get("id", ""))
+	var area := map_area()
+	var visible := visible_world()
+	for district in _districts:
+		if str(district["id"]) == own:
+			continue
+		var size: Vector2 = district["size"]
+		var centre: Vector2 = district["centre"]
+		if not Rect2(centre - size * 0.5, size).intersects(visible):
+			continue
+		var at := to_screen(Vector2(
+			clampf(centre.x, visible.position.x, visible.end.x),
+			clampf(centre.y, visible.position.y, visible.end.y)))
+		var text := Locale.shared().district(str(district["id"]), str(district["name"]))
+		var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, DISTRICT_LABEL_PX).x
+		# The name is centred on the point, so it is the name's own half width that has to clear
+		# the edge, not the point: a label clamped by its centre hangs off the page by half of it.
+		if width > area.size.x - DISTRICT_EDGE_PAD * 2.0:
+			continue
+		at.x = clampf(at.x, area.position.x + DISTRICT_EDGE_PAD + width * 0.5, area.end.x - DISTRICT_EDGE_PAD - width * 0.5)
+		at.y = clampf(at.y, area.position.y + DISTRICT_EDGE_PAD + float(DISTRICT_LABEL_PX), area.end.y - DISTRICT_EDGE_PAD)
+		out.append({
+			"id": str(district["id"]),
+			"name": str(district["name"]),
+			"at": at,
+			"box": Rect2(Vector2(at.x - width * 0.5, at.y - float(DISTRICT_LABEL_PX)), Vector2(width, float(DISTRICT_LABEL_PX) * 1.3)),
+		})
+	return out
 
 
 ## The size a station name is drawn at: never below MIN_LABEL_PX at 1280 wide, and it grows with
@@ -368,6 +620,11 @@ func map_area() -> Rect2:
 	return Rect2(Vector2(8, 8), Vector2(maxf(width - 16.0, 1.0), maxf(size.y - 16.0, 1.0)))
 
 
+## The district's own extent, in world metres: the rectangle the page is fitted to.
+func world_rect() -> Rect2:
+	return _world
+
+
 func _scale() -> float:
 	var area := map_area()
 	if _world.size.x <= 0.0 or _world.size.y <= 0.0:
@@ -388,14 +645,26 @@ func _screen_points(points: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-func _draw_player() -> void:
+## The player's arrow on the page, as three points: the nose and the two tails. Kept out of _draw
+## so a check can ask where the arrow points instead of trusting that it points anywhere.
+func player_shape() -> PackedVector2Array:
 	var at := to_screen(_player)
 	var forward := Vector2.RIGHT.rotated(-_heading)
 	var side := forward.orthogonal()
-	var tip := at + forward * 11.0
-	var left := at - forward * 6.0 + side * 6.0
-	var right := at - forward * 6.0 - side * 6.0
-	draw_colored_polygon(PackedVector2Array([tip, left, right]), PLAYER_COLOUR)
+	return PackedVector2Array([
+		at + forward * 11.0,
+		at - forward * 6.0 + side * 6.0,
+		at - forward * 6.0 - side * 6.0,
+	])
+
+
+func player_point() -> Vector2:
+	return to_screen(_player)
+
+
+func _draw_player() -> void:
+	var at := to_screen(_player)
+	draw_colored_polygon(player_shape(), PLAYER_COLOUR)
 	draw_arc(at, 13.0, 0.0, TAU, 20, INK, 1.2)
 
 

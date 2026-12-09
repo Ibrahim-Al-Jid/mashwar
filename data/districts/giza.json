@@ -1,0 +1,79 @@
+{
+ "id": "giza",
+ "name": "Giza",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line2",
+ "line": "2",
+ "station_index": 17,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  37,
+  62
+ ],
+ "street_width_m": [
+  6.5,
+  9.6
+ ],
+ "main_street_width_m": 13.3,
+ "building_height_m": [
+  9.9,
+  21.2
+ ],
+ "lot_depth_m": [
+  11,
+  19
+ ],
+ "density": 0.78,
+ "palette": [
+  "#cbb6a0",
+  "#b59a80",
+  "#ded0bc",
+  "#a08a72",
+  "#d2c4ae"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 2,
+  "retail": 4,
+  "service": 3,
+  "quiet": 4
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "stations": [
+  {
+   "name": "Giza",
+   "line": "2"
+  }
+ ],
+ "station": {
+  "name": "Giza",
+  "line": "2"
+ },
+ "archetypes": {
+  "unfinished_brick": 5,
+  "painted_concrete": 5,
+  "tiled_facade": 2,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "mall"
+ ],
+ "_derivation": "Station district, line2 index 17 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 17 that gives density 0.78, 9.9-21.2 m and a 13.3 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

@@ -1,0 +1,79 @@
+{
+ "id": "abbassiya",
+ "name": "Abbassiya",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 20,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  42,
+  70
+ ],
+ "street_width_m": [
+  7.3,
+  10.7
+ ],
+ "main_street_width_m": 15.4,
+ "building_height_m": [
+  11.5,
+  26.5
+ ],
+ "lot_depth_m": [
+  12,
+  21
+ ],
+ "density": 0.89,
+ "palette": [
+  "#c4b295",
+  "#b09274",
+  "#d3c3ab",
+  "#9d8468",
+  "#c9bda6"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate"
+ ],
+ "shop_mix": {
+  "food": 3,
+  "talk": 3,
+  "retail": 3,
+  "service": 3,
+  "quiet": 4
+ },
+ "signage": "projecting signs over the pavement and gold lettering on the glass",
+ "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "stations": [
+  {
+   "name": "Abbassiya",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Abbassiya",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 3,
+  "painted_concrete": 4,
+  "tiled_facade": 1,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "office"
+ ],
+ "_derivation": "Station district, line3 index 20 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.89, 11.5-26.5 m and a 15.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

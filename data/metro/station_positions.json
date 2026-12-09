@@ -426,9 +426,12 @@
     {
      "name": "Masarra",
      "index": 7,
-     "district": null,
+     "district": "masarra",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      369.674407958984,
+      300.0
+     ]
     },
     {
      "name": "Al-Shohadaa",
@@ -483,58 +486,82 @@
     {
      "name": "Dokki",
      "index": 13,
-     "district": null,
+     "district": "dokki",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      377.074401855469,
+      300.0
+     ]
     },
     {
      "name": "El Bohoth",
      "index": 14,
-     "district": null,
+     "district": "el_bohoth",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      369.674407958984,
+      300.0
+     ]
     },
     {
      "name": "Cairo University",
      "index": 15,
-     "district": null,
+     "district": "cairo_university",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      348.782165527344,
+      300.0
+     ]
     },
     {
      "name": "Faisal",
      "index": 16,
-     "district": null,
+     "district": "faisal",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      352.266998291016,
+      300.0
+     ]
     },
     {
      "name": "Giza",
      "index": 17,
-     "district": null,
+     "district": "giza",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      301.9384765625
+     ]
     },
     {
      "name": "Omm El-Masryeen",
      "index": 18,
-     "district": null,
+     "district": "omm_el_masryeen",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      295.638458251953
+     ]
     },
     {
      "name": "Sakiat Mekky",
      "index": 19,
-     "district": null,
+     "district": "sakiat_mekky",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      286.765167236328
+     ]
     },
     {
      "name": "El Monib",
      "index": 20,
-     "district": null,
+     "district": "el_monib",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      375.944061279297,
+      300.0
+     ]
     }
    ]
   },
@@ -545,93 +572,132 @@
     {
      "name": "Rod El Farag Corridor",
      "index": 1,
-     "district": null,
+     "district": "rod_el_farag_corridor",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      375.944061279297,
+      300.0
+     ]
     },
     {
      "name": "Ring Road",
      "index": 2,
-     "district": null,
+     "district": "ring_road",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      286.165161132812
+     ]
     },
     {
      "name": "El-Qawmia",
      "index": 3,
-     "district": null,
+     "district": "el_qawmia",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      289.80419921875
+     ]
     },
     {
      "name": "El-Bohy",
      "index": 4,
-     "district": null,
+     "district": "el_bohy",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      295.538482666016
+     ]
     },
     {
      "name": "Imbaba",
      "index": 5,
-     "district": null,
+     "district": "imbaba",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      296.238464355469
+     ]
     },
     {
      "name": "Sudan",
      "index": 6,
-     "district": null,
+     "district": "sudan",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      301.838470458984
+     ]
     },
     {
      "name": "Cairo University",
      "index": 7,
-     "district": null,
+     "district": "cairo_university",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      348.782165527344,
+      300.0
+     ]
     },
     {
      "name": "Boulak El Dakrour",
      "index": 8,
-     "district": null,
+     "district": "boulak_el_dakrour",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      352.266998291016,
+      300.0
+     ]
     },
     {
      "name": "Gamat El Dowal",
      "index": 9,
-     "district": null,
+     "district": "gamat_el_dowal",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      359.128295898438,
+      300.0
+     ]
     },
     {
      "name": "Wadi El Nile",
      "index": 10,
-     "district": null,
+     "district": "wadi_el_nile",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      362.713104248047,
+      300.0
+     ]
     },
     {
      "name": "Tawfikia",
      "index": 11,
-     "district": null,
+     "district": "tawfikia",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      366.628295898438,
+      300.0
+     ]
     },
     {
      "name": "Kit-Kat",
      "index": 12,
-     "district": null,
+     "district": "kit_kat",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      373.428283691406,
+      300.0
+     ]
     },
     {
      "name": "Safaa Hegazy",
      "index": 13,
-     "district": null,
+     "district": "safaa_hegazy",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      377.074401855469,
+      300.0
+     ]
     },
     {
      "name": "Maspero",
@@ -686,23 +752,32 @@
     {
      "name": "Abdou Pasha",
      "index": 19,
-     "district": null,
+     "district": "abdou_pasha",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      278.571472167969
+     ]
     },
     {
      "name": "Abbassiya",
      "index": 20,
-     "district": null,
+     "district": "abbassiya",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      274.071472167969
+     ]
     },
     {
      "name": "Fair Zone",
      "index": 21,
-     "district": null,
+     "district": "fair_zone",
      "depth": "elevated",
-     "pos": null
+     "pos": [
+      383.874389648438,
+      300.0
+     ]
     },
     {
      "name": "Stadium EM",

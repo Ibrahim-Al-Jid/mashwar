@@ -4,7 +4,7 @@
   {
    "id": "line2",
    "index": 18,
-   "district": null,
+   "district": "omm_el_masryeen",
    "depth": "at_grade",
    "at": [
     0.5,

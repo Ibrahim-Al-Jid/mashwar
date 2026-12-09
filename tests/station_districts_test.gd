@@ -44,6 +44,20 @@ func _profiles() -> Dictionary:
 	return out
 
 
+## Every station of all three lines, with the line it stands on: the note at the end of this test
+## used to cover Line 1 only, which is how 25 stations stood in no district without anything failing.
+func _all_stations() -> Array:
+	var out: Array = []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STATIONS))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return out
+	var lines: Dictionary = (parsed as Dictionary).get("lines", {})
+	for line_id in lines.keys():
+		for station in (lines[line_id] as Dictionary).get("stations", []):
+			out.append({"name": String(station["name"]), "line": String(line_id), "index": int(station.get("index", 0))})
+	return out
+
+
 func _line1() -> Array:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(STATIONS))
 	if typeof(parsed) != TYPE_DICTIONARY:
@@ -86,7 +100,58 @@ func _initialize() -> void:
 		check(elapsed < GENERATE_BUDGET_MS, "%s: the district generates from its profile in %d ms" % [name, elapsed])
 	check(placed > 0, "at least one Line 1 station has ground (%d of 35)" % placed)
 	check(slowest < GENERATE_BUDGET_MS, "the slowest district generated in %d ms, inside %d" % [slowest, GENERATE_BUDGET_MS])
-	if not missing.is_empty():
-		print("note  %d Line 1 stations still have no district: %s" % [missing.size(), ", ".join(missing)])
+	check(missing.is_empty(), "every station of Line 1 has a district (%s)" % str(missing))
+	# The same question for the whole network, and it is a failure rather than a note: a station
+	# standing in no district is a hole in the world, and a note line is how 25 of them stayed
+	# invisible while every run went green.
+	var unplaced: Array = []
+	for station_value in _all_stations():
+		var station: Dictionary = station_value
+		if not profiles.has(String(station["name"])):
+			unplaced.append("%s %s" % [String(station["line"]), String(station["name"])])
+	check(unplaced.is_empty(), "every station on the three lines has a district (%s)" % str(unplaced))
+	# And the profiles written from the rule in data/districts/README.md generate a city of their
+	# own rather than only sitting on disk: the ones carrying a _derivation are the generated set.
+	var generated := 0
+	var broken: Array = []
+	for station_value in _all_stations():
+		var station: Dictionary = station_value
+		var spec: Dictionary = profiles.get(String(station["name"]), {})
+		if spec.is_empty() or not spec.has("_derivation"):
+			continue
+		var city := CityGenerator.generate(spec, 555000111)
+		generated += 1
+		var blocks: Array = city.get("blocks", [])
+		var graph: CityGraph = city.get("graph", null)
+		if blocks.size() <= 20 or graph == null or graph.nodes.size() <= 20:
+			broken.append(String(station["name"]))
+	check(broken.is_empty(), "the generated profiles build a city of their own (%d generated, broken %s)" % [generated, str(broken)])
+	check(generated >= 24, "which covers the 24 districts the three lines were missing (%d)" % generated)
+	# The cross-check, standing: a station whose position falls inside a district that is already
+	# on the map has to name that district in its own file. 24 stations stood inside written
+	# ground with nothing in their file and every run went green, so this is measured here rather
+	# than looked at once: the count of stations inside someone's ground is printed with the
+	# result, and an unnamed one is a failure.
+	var layout := WorldLayout.shared()
+	var named := {}
+	for line_id in MetroAlignment.LINE_IDS:
+		for station_value in MetroAlignment.line(line_id).get("stations", []):
+			var station: Dictionary = station_value
+			named[String(station["name"])] = String(station.get("district", ""))
+	var inside := {}
+	var unnamed: Array = []
+	for district_value in layout.districts:
+		var district: Dictionary = district_value
+		var rect := Rect2((district["centre"] as Vector2) - (district["size"] as Vector2) * 0.5, district["size"])
+		for station_value in layout.stations:
+			var station: Dictionary = station_value
+			if not rect.has_point(station["pos"]):
+				continue
+			var name := String(station["name"])
+			inside[name] = true
+			if String(named.get(name, "")) == "":
+				unnamed.append(name)
+	check(inside.size() > 0, "the cross-check finds stations standing in written ground (%d of %d)" % [inside.size(), layout.stations.size()])
+	check(unnamed.is_empty(), "and every one of them names a district in its own file (%s)" % str(unnamed))
 	print("== station districts test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

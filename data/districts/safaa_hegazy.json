@@ -1,0 +1,79 @@
+{
+ "id": "safaa_hegazy",
+ "name": "Safaa Hegazy",
+ "name_ar": "",
+ "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 13,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  41,
+  68
+ ],
+ "street_width_m": [
+  7.1,
+  10.5
+ ],
+ "main_street_width_m": 14.9,
+ "building_height_m": [
+  11.2,
+  25.3
+ ],
+ "lot_depth_m": [
+  11,
+  21
+ ],
+ "density": 0.87,
+ "palette": [
+  "#c4b295",
+  "#b09274",
+  "#d3c3ab",
+  "#9d8468",
+  "#c9bda6"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 2,
+  "talk": 2,
+  "retail": 4,
+  "service": 3,
+  "quiet": 4
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "stations": [
+  {
+   "name": "Safaa Hegazy",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Safaa Hegazy",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 5,
+  "painted_concrete": 5,
+  "tiled_facade": 2,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "office"
+ ],
+ "_derivation": "Station district, line3 index 13 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 13 that gives density 0.87, 11.2-25.3 m and a 14.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

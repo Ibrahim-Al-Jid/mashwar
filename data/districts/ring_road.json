@@ -1,0 +1,79 @@
+{
+ "id": "ring_road",
+ "name": "Ring Road",
+ "name_ar": "",
+ "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 2,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  35,
+  59
+ ],
+ "street_width_m": [
+  6.1,
+  9.1
+ ],
+ "main_street_width_m": 12.2,
+ "building_height_m": [
+  9.2,
+  18.6
+ ],
+ "lot_depth_m": [
+  10,
+  18
+ ],
+ "density": 0.73,
+ "palette": [
+  "#c4b295",
+  "#b09274",
+  "#d3c3ab",
+  "#9d8468",
+  "#c9bda6"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate"
+ ],
+ "shop_mix": {
+  "food": 3,
+  "talk": 3,
+  "retail": 3,
+  "service": 3,
+  "quiet": 3
+ },
+ "signage": "small painted boards, a koshary shop's lit front and workshop plates",
+ "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "stations": [
+  {
+   "name": "Ring Road",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Ring Road",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 5,
+  "painted_concrete": 5,
+  "tiled_facade": 2,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "villa_compound"
+ ],
+ "_derivation": "Station district, line3 index 2 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 2 that gives density 0.73, 9.2-18.6 m and a 12.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

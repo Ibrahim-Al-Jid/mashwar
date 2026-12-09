@@ -21,16 +21,29 @@ board.value.minutes,%d minutes
 board.value.slot_many,%d slots
 board.value.slot_one,%d slot
 board.value.slot_two,%d slots
+district.abbassiya,Abbassiya
+district.abdou_pasha,Abdou Pasha
 district.ain_helwan,Ain Helwan
 district.ain_shams,Ain Shams
+district.boulak_el_dakrour,Boulak El Dakrour
+district.cairo_university,Cairo University
 district.dar_el_salam,Dar El-Salam
+district.dokki,Dokki
 district.downtown,Downtown
+district.el_bohoth,El Bohoth
+district.el_bohy,El-Bohy
 district.el_demerdash,El-Demerdash
 district.el_malek_el_saleh,El-Malek El-Saleh
 district.el_marg,El Marg and New El Marg
+district.el_monib,El Monib
+district.el_qawmia,El-Qawmia
 district.el_zahraa,El-Zahraa
 district.elmasraa,Elmasraa
+district.fair_zone,Fair Zone
+district.faisal,Faisal
+district.gamat_el_dowal,Gamat El Dowal
 district.ghamra,Ghamra
+district.giza,Giza
 district.hadayek_el_maadi,Hadayek El-Maadi
 district.hadayek_helwan,Hadayek Helwan
 district.hadayeq_el_zaitoun,Hadayeq El-Zaitoun
@@ -39,18 +52,29 @@ district.heliopolis,Heliopolis
 district.helmeyet_el_zaitoun,Helmeyet El-Zaitoun
 district.helwan,Helwan
 district.helwan_university,Helwan University
+district.imbaba,Imbaba
+district.kit_kat,Kit-Kat
 district.kobri_el_qobba,Kobri El-Qobba
 district.kozzika,Kozzika
 district.maadi,Maadi
 district.manshiet_el_sadr,Manshiet El-Sadr
 district.mar_girgis,Mar Girgis
+district.masarra,Masarra
 district.matariya,Matariya
 district.nasr_city,Nasr City
+district.omm_el_masryeen,Omm El-Masryeen
+district.ring_road,Ring Road
+district.rod_el_farag_corridor,Rod El Farag Corridor
+district.safaa_hegazy,Safaa Hegazy
 district.sakanat_el_maadi,Sakanat El-Maadi
+district.sakiat_mekky,Sakiat Mekky
 district.saray_el_qobba,Saray El-Qobba
 district.shubra,Shubra
+district.sudan,Sudan
+district.tawfikia,Tawfikia
 district.tora_el_balad,Tora El-Balad
 district.tura_el_esmant,Tura El-Esmant
+district.wadi_el_nile,Wadi El Nile
 district.wadi_hof,Wadi Hof
 game.delivered,Delivered: +EGP %d
 game.job.collect,"Collect %s at the orange marker, %d m away. %s"
@@ -108,6 +132,7 @@ hud.delivery_many,deliveries
 hud.delivery_one,delivery
 hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
 hud.info,%s    %d km/h    EGP %s    %d %s
+hud.map,Map
 journey.changes.many,%d changes
 journey.changes.one,%d change
 journey.changes.two,%d changes
@@ -135,6 +160,13 @@ journey.subtitle,"%s to %s, via %s"
 journey.title,Two legs
 map.count,%d stations on %d lines
 map.route,route %.0f m
+map.station.nearest,"%s, %d m away"
+map.station.next,%s in %d min
+map.station.none,No station within reach
+map.station.shut,%s is shut
+map.turn,%s in %d m
+map.turn.left,Turn left
+map.turn.right,Turn right
 menu.continue,Continue
 menu.new_game,New game
 menu.premise,"Deliveries across Cairo, one shift at a time."

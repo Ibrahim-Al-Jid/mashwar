@@ -26,7 +26,10 @@ and street widths come from where its station stands on its line: the ends of a 
 low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, building heights
 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's
 own index. Palette, shop mix and props vary by a stable hash of the station name, so two
-neighbouring districts do not look alike and the same station always looks the same.
+neighbouring districts do not look alike and the same station always looks the same. Where a
+palette the hash picks would make a district look like one already written, the derivation
+steps to the next palette, so no two districts share a look; `tests/district_test.gd` holds
+that.
 
 Each profile records its own derivation in `_derivation`, so a number in it can be traced to the
 rule that produced it. `tests/station_districts_test.gd` holds the rule: every station of Line 1

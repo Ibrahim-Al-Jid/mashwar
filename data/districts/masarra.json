@@ -1,0 +1,79 @@
+{
+ "id": "masarra",
+ "name": "Masarra",
+ "name_ar": "",
+ "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "unlock": "line2",
+ "line": "2",
+ "station_index": 7,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  40,
+  67
+ ],
+ "street_width_m": [
+  6.9,
+  10.3
+ ],
+ "main_street_width_m": 14.5,
+ "building_height_m": [
+  10.9,
+  24.3
+ ],
+ "lot_depth_m": [
+  11,
+  21
+ ],
+ "density": 0.85,
+ "palette": [
+  "#bfae96",
+  "#a99077",
+  "#cfc0a8",
+  "#96806a",
+  "#c6b7a1"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "satellite",
+  "crate",
+  "laundry"
+ ],
+ "shop_mix": {
+  "food": 5,
+  "talk": 3,
+  "retail": 2,
+  "service": 4,
+  "quiet": 2
+ },
+ "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+ "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "stations": [
+  {
+   "name": "Masarra",
+   "line": "2"
+  }
+ ],
+ "station": {
+  "name": "Masarra",
+  "line": "2"
+ },
+ "archetypes": {
+  "unfinished_brick": 5,
+  "painted_concrete": 5,
+  "tiled_facade": 1,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "mall"
+ ],
+ "_derivation": "Station district, line2 index 7 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.85, 10.9-24.3 m and a 14.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

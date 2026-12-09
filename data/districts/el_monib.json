@@ -1,0 +1,79 @@
+{
+ "id": "el_monib",
+ "name": "El Monib",
+ "name_ar": "",
+ "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+ "unlock": "line2",
+ "line": "2",
+ "station_index": 20,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  34,
+  58
+ ],
+ "street_width_m": [
+  6.0,
+  9.0
+ ],
+ "main_street_width_m": 12.0,
+ "building_height_m": [
+  9.0,
+  18.0
+ ],
+ "lot_depth_m": [
+  10,
+  18
+ ],
+ "density": 0.72,
+ "palette": [
+  "#cdbfa8",
+  "#b6a288",
+  "#e0d4c0",
+  "#a3907a",
+  "#d6cab6"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate"
+ ],
+ "shop_mix": {
+  "food": 3,
+  "talk": 3,
+  "retail": 3,
+  "service": 3,
+  "quiet": 4
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "a residential street with a shop every few doors and children in the road",
+ "stations": [
+  {
+   "name": "El Monib",
+   "line": "2"
+  }
+ ],
+ "station": {
+  "name": "El Monib",
+  "line": "2"
+ },
+ "archetypes": {
+  "unfinished_brick": 5,
+  "painted_concrete": 3,
+  "tiled_facade": 2,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "villa_compound"
+ ],
+ "_derivation": "Station district, line2 index 20 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.72, 9.0-18.0 m and a 12.0 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

@@ -4,7 +4,7 @@
   {
    "id": "line3",
    "index": 1,
-   "district": null,
+   "district": "rod_el_farag_corridor",
    "depth": "at_grade",
    "at": [
     0.5,

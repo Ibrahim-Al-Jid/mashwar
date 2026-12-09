@@ -1,0 +1,79 @@
+{
+ "id": "cairo_university",
+ "name": "Cairo University",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 7,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  38,
+  63
+ ],
+ "street_width_m": [
+  6.5,
+  9.7
+ ],
+ "main_street_width_m": 13.5,
+ "building_height_m": [
+  10.1,
+  21.6
+ ],
+ "lot_depth_m": [
+  11,
+  19
+ ],
+ "density": 0.79,
+ "palette": [
+  "#cdbfa8",
+  "#b6a288",
+  "#e0d4c0",
+  "#a3907a",
+  "#d6cab6"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 3,
+  "retail": 4,
+  "service": 4,
+  "quiet": 2
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "stations": [
+  {
+   "name": "Cairo University",
+   "line": "3"
+  }
+ ],
+ "station": {
+  "name": "Cairo University",
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 4,
+  "tiled_facade": 2,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "mall"
+ ],
+ "_derivation": "Station district, line3 index 7 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.79, 10.1-21.6 m and a 13.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+}

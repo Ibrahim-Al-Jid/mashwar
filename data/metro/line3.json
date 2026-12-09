@@ -13,7 +13,7 @@
   {
    "name": "Rod El Farag Corridor",
    "index": 1,
-   "district": null,
+   "district": "rod_el_farag_corridor",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -24,7 +24,7 @@
   {
    "name": "Ring Road",
    "index": 2,
-   "district": null,
+   "district": "ring_road",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -35,7 +35,7 @@
   {
    "name": "El-Qawmia",
    "index": 3,
-   "district": null,
+   "district": "el_qawmia",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -46,7 +46,7 @@
   {
    "name": "El-Bohy",
    "index": 4,
-   "district": null,
+   "district": "el_bohy",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -57,7 +57,7 @@
   {
    "name": "Imbaba",
    "index": 5,
-   "district": null,
+   "district": "imbaba",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -68,7 +68,7 @@
   {
    "name": "Sudan",
    "index": 6,
-   "district": null,
+   "district": "sudan",
    "depth": "at_grade",
    "leg": "west_a",
    "at": [
@@ -79,7 +79,7 @@
   {
    "name": "Cairo University",
    "index": 7,
-   "district": null,
+   "district": "cairo_university",
    "depth": "underground",
    "leg": "west_b",
    "at": [
@@ -90,7 +90,7 @@
   {
    "name": "Boulak El Dakrour",
    "index": 8,
-   "district": null,
+   "district": "boulak_el_dakrour",
    "depth": "underground",
    "leg": "west_b",
    "at": [
@@ -101,7 +101,7 @@
   {
    "name": "Gamat El Dowal",
    "index": 9,
-   "district": null,
+   "district": "gamat_el_dowal",
    "depth": "underground",
    "leg": "west_b",
    "at": [
@@ -112,7 +112,7 @@
   {
    "name": "Wadi El Nile",
    "index": 10,
-   "district": null,
+   "district": "wadi_el_nile",
    "depth": "underground",
    "leg": "west_b",
    "at": [
@@ -123,7 +123,7 @@
   {
    "name": "Tawfikia",
    "index": 11,
-   "district": null,
+   "district": "tawfikia",
    "depth": "underground",
    "leg": "west_b",
    "at": [
@@ -134,7 +134,7 @@
   {
    "name": "Kit-Kat",
    "index": 12,
-   "district": null,
+   "district": "kit_kat",
    "depth": "underground",
    "at": [
     0.5,
@@ -144,7 +144,7 @@
   {
    "name": "Safaa Hegazy",
    "index": 13,
-   "district": null,
+   "district": "safaa_hegazy",
    "depth": "underground",
    "at": [
     0.5,
@@ -204,7 +204,7 @@
   {
    "name": "Abdou Pasha",
    "index": 19,
-   "district": null,
+   "district": "abdou_pasha",
    "depth": "at_grade",
    "at": [
     0.5,
@@ -214,7 +214,7 @@
   {
    "name": "Abbassiya",
    "index": 20,
-   "district": null,
+   "district": "abbassiya",
    "depth": "at_grade",
    "at": [
     0.5,
@@ -224,7 +224,7 @@
   {
    "name": "Fair Zone",
    "index": 21,
-   "district": null,
+   "district": "fair_zone",
    "depth": "elevated",
    "at": [
     0.5,
