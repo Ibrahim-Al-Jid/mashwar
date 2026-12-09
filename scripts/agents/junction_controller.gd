@@ -21,6 +21,12 @@ const CLEAR_BEARING_RAD := 1.75
 ## Two arms this close to the same axis carry traffic over each other's crossings: the arm
 ## itself, and the arm opposite it. A right angle is a crossing a person walks with.
 const WALK_AXIS_RAD := 0.6
+## A car in the box closes the crossing it is driving over to cars that are not yet in it. The
+## hold is conditional on that car still going somewhere: an unconditional box rule over a lit
+## junction deadlocks it, and the only thing that makes this one safe is that it lets go when the
+## occupant has stood still for a few steps.
+const BOX_MOVING_MPS := 0.2
+const BOX_PATIENCE_STEPS := 3
 
 enum Light { RED, GREEN, AMBER }
 
@@ -38,6 +44,7 @@ var _phase: Dictionary = {}       # node -> index into _arms
 var _elapsed: Dictionary = {}     # node -> seconds into the current phase
 var _committed: Dictionary = {}   # car id -> the junction it is committed through
 var _in_box: Dictionary = {}      # car id -> [node, edge_id] while it is inside a junction
+var _box_still: Dictionary = {}   # car id -> steps it has been in the box without moving
 var _previous: Dictionary = {}    # car id -> [edge_id, b_node] from the last step
 var _stop_line := DEFAULT_STOP_LINE_M
 
@@ -220,14 +227,38 @@ func blocks(car: TrafficAgent) -> bool:
 		return false
 	var commit_m := maxf(BOX_M, car.speed * car.speed / (2.0 * BRAKE_MPS2) + 1.0)
 	if to_node <= commit_m:
-		# Close enough that it cannot stop cleanly: it clears the box instead of standing in it.
+		# Close enough that it cannot stop cleanly: it clears the box instead of standing in it,
+		# unless a car already in there is crossing its path and still moving.
+		if not _committed.has(car.id) and _box_blocked(node, car.edge_id, car.id):
+			held += 1
+			return true
 		_committed[car.id] = node
 		_in_box[car.id] = [node, car.edge_id]
 		return false
 	if green_edge(node, car.edge_id):
+		if _box_blocked(node, car.edge_id, car.id):
+			held += 1
+			return true
 		return false
 	held += 1
 	return true
+
+
+## True when a car already inside this junction is driving over this one's crossing and is still
+## going somewhere. An occupant that has stood still for the patience does not hold the entrant:
+## the hold expires rather than locking the junction.
+func _box_blocked(node: int, edge_id: int, self_id: int) -> bool:
+	for other_id in _in_box:
+		if int(other_id) == self_id:
+			continue
+		var where: Array = _in_box[other_id]
+		if int(where[0]) != node:
+			continue
+		if shares_axis(node, edge_id, int(where[1])):
+			continue
+		if int(_box_still.get(other_id, 0)) < BOX_PATIENCE_STEPS:
+			return true
+	return false
 
 
 ## Counts the crossings, and the ones that were not on green and not committed. Kept here so
@@ -242,11 +273,17 @@ func _observe(car: TrafficAgent) -> void:
 			if not green_edge(prev_b, prev_edge) and not is_committed(car.id):
 				violations += 1
 	_previous[car.id] = [car.edge_id, car.b_node]
+	if _in_box.has(car.id):
+		if absf(car.speed) < BOX_MOVING_MPS:
+			_box_still[car.id] = int(_box_still.get(car.id, 0)) + 1
+		else:
+			_box_still[car.id] = 0
 	if _committed.has(car.id):
 		var committed_node: int = _committed[car.id]
 		if int(car.a_node) != committed_node and int(car.b_node) != committed_node:
 			_committed.erase(car.id)
 			_in_box.erase(car.id)
+			_box_still.erase(car.id)
 
 
 func snapshot() -> Dictionary:

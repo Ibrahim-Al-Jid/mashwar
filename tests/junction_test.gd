@@ -196,3 +196,46 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 		worst_stop = maxf(worst_stop, car.worst_stop_s)
 	check(slowest > 100.0, "every car still got somewhere (worst %.0f m in ten minutes)" % slowest)
 	check(worst_stop < 45.0, "and no car sat at a light for more than 45 s (worst %.1f s)" % worst_stop)
+
+	# The box rule on its own, with two cars placed by hand: an entrant holds at the line only
+	# while the car in the box is still going somewhere, and the hold expires when it stops.
+	var g: CityGraph = street.graph
+	var node := -1
+	var arm_in := -1
+	var arm_cross := -1
+	for candidate in lights.junctions:
+		var arms := lights.approaches(candidate)
+		for i in arms.size():
+			for j in range(i + 1, arms.size()):
+				if node < 0 and not lights.shares_axis(candidate, int(arms[i]), int(arms[j])):
+					node = candidate
+					arm_in = int(arms[i])
+					arm_cross = int(arms[j])
+	check(node >= 0, "a lit junction has two arms that cross each other")
+	var turned := 0
+	while not lights.green_edge(node, arm_cross) and turned < 400:
+		lights.step(0.2)
+		turned += 1
+	check(lights.green_edge(node, arm_cross), "the crossing arm can be given a green")
+	var at: Vector2 = g.node_pos(node)
+	var occupant := TrafficAgent.new()
+	occupant.id = 9001
+	occupant.b_node = node
+	occupant.edge_id = arm_in
+	occupant.pos = at
+	occupant.speed = 6.0
+	var entrant := TrafficAgent.new()
+	entrant.id = 9002
+	entrant.b_node = node
+	entrant.edge_id = arm_cross
+	entrant.pos = at + Vector2(6.0, 0.0)
+	entrant.speed = 0.0
+	check(not lights.blocks(entrant), "a car on a green arm goes while the box is empty")
+	lights.blocks(occupant)
+	check(lights.is_committed(9001), "a car that close commits through the box instead of stopping in it")
+	check(lights.blocks(entrant), "and a car that would cross its path waits at the line")
+	check(not lights.blocks(occupant), "while the car in the box is never held by the rule")
+	occupant.speed = 0.0
+	for k in JunctionController.BOX_PATIENCE_STEPS:
+		lights.blocks(occupant)
+	check(not lights.blocks(entrant), "the hold expires once the occupant has stood still, so it cannot deadlock")
