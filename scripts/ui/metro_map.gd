@@ -335,11 +335,12 @@ func leg_lines() -> Array:
 	for index in counts.size():
 		var leg: Dictionary = _route["legs"][index]
 		var count := int(counts[index])
-		var noun := "station" if count == 1 else "stations"
 		# The first leg counts the station he boards at; a later leg counts only what it adds, so
 		# what a player adds up is the number in the header, not one fewer.
-		var more := "" if index == 0 else "more "
-		out.append("%s, %d %s%s" % [String(leg["line_name"]), count, more, noun])
+		var locale := Locale.shared()
+		var noun := locale.t(locale.count_key("metro.noun.", float(count)))
+		var line := locale.station_line(str(leg["line_id"]))
+		out.append(locale.tf("metro.leg_more" if index > 0 else "metro.leg", [line, count, noun]))
 	return out
 
 
@@ -467,10 +468,14 @@ func _refresh() -> void:
 	var stops := journey_stations()
 	_route_box.add_child(_line_label("%d stations" % stops.size(), 18, INK))
 	var change := int(_route["interchanges"])
-	var change_text := "no change of train" if change == 0 else "%d change%s at %s" % [change, "" if change == 1 else "s", ", ".join(_route["interchange_stations"])]
+	var locale := Locale.shared()
+	var at: Array = []
+	for station_name in _route["interchange_stations"]:
+		at.append(locale.station(String(station_name)))
+	var change_text := locale.t("metro.no_change") if change == 0 else locale.tf(locale.count_key("metro.changes.", float(change)), [change, locale.t("board.list_sep").join(at)])
 	_route_box.add_child(_line_label(change_text, 16, MUTED))
-	_route_box.add_child(_line_label("fare %.0f EGP" % float(_route["fare"]), 22, GOOD))
-	var minutes := _line_label("%d min: %.1f riding, %.1f waiting, %.1f walking" % [int(round(float(_route["total_game_min"]))), float(_route["ride_game_min"]), float(_route["wait_game_min"]), float(_route["walk_game_min"])], 14, MUTED)
+	_route_box.add_child(_line_label(Locale.shared().tf("metro.fare", [float(_route["fare"])]), 22, GOOD))
+	var minutes := _line_label(Locale.shared().tf("metro.minutes", [int(round(float(_route["total_game_min"]))), float(_route["ride_game_min"]), float(_route["wait_game_min"]), float(_route["walk_game_min"])]), 14, MUTED)
 	minutes.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_route_box.add_child(minutes)
 	for index in leg_lines().size():

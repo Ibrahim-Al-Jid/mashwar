@@ -142,10 +142,21 @@ menu.quit,خروج
 menu.settings,الإعدادات
 menu.title,مشوار
 metro.boarding,من هنا، ثم كل محطة
+metro.changes.many,%d تغييرات في %s
+metro.changes.one,تغيير واحد في %s
+metro.changes.two,تغييران في %s
 metro.close,إغلاق
+metro.fare,التذكرة %.0f ج.م
+metro.leg,%s، %d %s
+metro.leg_more,%s، %d %s إضافية
 metro.line.1,خط 1
 metro.line.2,خط 2
 metro.line.3,خط 3
+metro.minutes,%d دقيقة: %.1f في المترو، %.1f انتظار، %.1f مشي
+metro.no_change,بدون تغيير قطار
+metro.noun.many,محطات
+metro.noun.one,محطة
+metro.noun.two,محطتان
 metro.reason.no_way,لا يوجد طريق بينهما بالمترو.
 metro.reason.none,لا توجد محطة بهذا الاسم.
 metro.reason.same,هذه هي المحطة التي يقف فيها بالفعل.

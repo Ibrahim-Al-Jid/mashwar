@@ -142,10 +142,21 @@ menu.quit,Quit
 menu.settings,Settings
 menu.title,Mashwar
 metro.boarding,"boarding, then every stop"
+metro.changes.many,%d changes at %s
+metro.changes.one,%d change at %s
+metro.changes.two,%d changes at %s
 metro.close,Close
+metro.fare,fare %.0f EGP
+metro.leg,"%s, %d %s"
+metro.leg_more,"%s, %d more %s"
 metro.line.1,Line 1
 metro.line.2,Line 2
 metro.line.3,Line 3
+metro.minutes,"%d min: %.1f riding, %.1f waiting, %.1f walking"
+metro.no_change,no change of train
+metro.noun.many,stations
+metro.noun.one,station
+metro.noun.two,stations
 metro.reason.no_way,There is no way between those two on the metro.
 metro.reason.none,There is no such station.
 metro.reason.same,That is the station he is already standing in.

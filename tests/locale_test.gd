@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["summary.row.", "summary.hours.", "metro.line.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language."]
 
 var _checks := 0
 var _failures := 0
@@ -116,7 +116,7 @@ func test_asks(locale: Locale) -> void:
 		generated.append("board.row." + String(row))
 	for key in JourneyPlanner.ROW_ORDER:
 		generated.append("journey.row." + String(key))
-	for family in ["journey.changes.", "journey.stations."]:
+	for family in ["journey.changes.", "journey.stations.", "metro.changes.", "metro.noun."]:
 		for form in ["one", "two", "many"]:
 			generated.append(family + form)
 	for line_id in ["1", "2", "3"]:
