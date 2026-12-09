@@ -54,8 +54,8 @@ const CEILINGS := {
 		"why": "the three vehicles the player drives never leave the camera's few metres"},
 	"vehicles/fleet": {"near": 2000, "far": 400,
 		"why": "background traffic nobody looks at; the fleet is what gets cut if the frame budget goes"},
-	"trains": {"near": 2000, "far": 400,
-		"why": "a train is seen from the platform, ten metres or more; revisit when 6.5 measures one"},
+	"trains": {"near": 4000, "far": 400,
+		"why": "a train car is the biggest single object in the game and fills the frame when the player passes an elevated line, so its windows and livery have to read at that distance; still a guess until 6.5 measures one"},
 }
 const TRIANGLE_CEILING_NEAR := 2000
 const TRIANGLE_CEILING_FAR := 400
