@@ -4,7 +4,7 @@ extends SceneTree
 ## sidewalk instead of standing in the carriageway.
 ##   godot --headless --path . --script res://tests/station_test.gd
 
-const MIN_PARTS := ["plaza", "structure", "name_band", "canopy", "door", "gates", "stairs", "escalator", "platform", "sign", "light"]
+const MIN_PARTS := ["plaza", "structure", "name_band", "canopy", "door", "interior", "gates", "stairs", "escalator", "platform", "sign", "light"]
 
 var _failures := 0
 

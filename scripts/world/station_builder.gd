@@ -110,6 +110,17 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	if layout.is_empty():
 		layout = layout_for(station)
 	var kit_parts: Dictionary = kit().get("parts", {})
+	var part := func(id: String) -> Dictionary: return kit_parts.get(id, {})
+	var plaza_kit: Dictionary = part.call("plaza")
+	var frame_kit: Dictionary = part.call("structure")
+	var band_kit: Dictionary = part.call("name_band")
+	var canopy_kit: Dictionary = part.call("canopy")
+	var door_kit: Dictionary = part.call("door")
+	var stair_kit: Dictionary = part.call("stairs")
+	var shaft_kit: Dictionary = part.call("escalator")
+	var platform_kit: Dictionary = part.call("platform")
+	var sign_kit: Dictionary = part.call("sign")
+	var light_kit: Dictionary = part.call("light")
 	var name := str(station.get("name", ""))
 	var depth := str(station.get("depth", MetroAlignment.DEPTH_AT_GRADE))
 	var lines: Array = station.get("lines", [])
@@ -134,7 +145,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var front := (-half_deep + 0.1) * side
 
 	# Ground: a plaza in front of the door, one step up from the sidewalk.
-	_add(out, Vector3(long_m + 2.0, kerb * 0.5, deep_m + 0.6),
+	var plaza_margin := float(plaza_kit.get("margin_m", 2.0))
+	var plaza_edge := float(plaza_kit.get("edge_m", 0.6))
+	_add(out, Vector3(long_m + plaza_margin, kerb * 0.5, deep_m + plaza_edge),
 		_place(centre, direction, across, 0.0, to_street * 0.3, kerb * 0.25), yaw, FLOOR)
 	report["parts"].append("plaza")
 
@@ -142,49 +155,84 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# the concourse and the gate line read from the street.
 	var height := _height_for(depth, float(layout.get("height_storeys", 1.4)))
 	var roof_y := height + kerb
+	var column := float(frame_kit.get("column_m", 0.55))
+	var wall_m := float(frame_kit.get("wall_m", 0.35))
+	var roof_m := float(frame_kit.get("roof_m", 0.35))
+	var parapet := float(frame_kit.get("parapet_m", 0.5))
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_add(out, Vector3(0.55, height, 0.55),
+		_add(out, Vector3(column, height, column),
 			_place(centre, direction, across, corner.x * (half_long - 0.4), corner.y * (half_deep - 0.4), height * 0.5 + kerb),
 			yaw, WALL)
 	# Back wall and the two side walls, with the front left open.
-	_add(out, Vector3(long_m, height, 0.35),
+	_add(out, Vector3(long_m, height, wall_m),
 		_place(centre, direction, across, 0.0, (half_deep - 0.2) * side, height * 0.5 + kerb), yaw, WALL)
 	for s in [-1.0, 1.0]:
-		_add(out, Vector3(0.35, height, deep_m),
+		_add(out, Vector3(wall_m, height, deep_m),
 			_place(centre, direction, across, s * (half_long - 0.2), 0.0, height * 0.5 + kerb), yaw, WALL)
 	# Roof slab and a parapet that keeps it from reading as a floating lid.
-	_add(out, Vector3(long_m + 1.2, 0.35, deep_m + 1.2),
+	_add(out, Vector3(long_m + 1.2, roof_m, deep_m + 1.2),
 		_place(centre, direction, across, 0.0, 0.0, roof_y + 0.17), yaw, ROOF)
-	for edge in [[Vector3(long_m + 1.2, 0.5, 0.2), 0.0, half_deep + 0.5],
-			[Vector3(long_m + 1.2, 0.5, 0.2), 0.0, -half_deep - 0.5],
-			[Vector3(0.2, 0.5, deep_m + 1.2), half_long + 0.5, 0.0],
-			[Vector3(0.2, 0.5, deep_m + 1.2), -half_long - 0.5, 0.0]]:
+	for edge in [[Vector3(long_m + 1.2, parapet, 0.2), 0.0, half_deep + 0.5],
+			[Vector3(long_m + 1.2, parapet, 0.2), 0.0, -half_deep - 0.5],
+			[Vector3(0.2, parapet, deep_m + 1.2), half_long + 0.5, 0.0],
+			[Vector3(0.2, parapet, deep_m + 1.2), -half_long - 0.5, 0.0]]:
 		_add(out, edge[0] as Vector3,
 			_place(centre, direction, across, float(edge[1]), float(edge[2]), roof_y + 0.55), yaw, ROOF)
 	report["parts"].append("structure")
 
 	# The name, over the door, in the line colour with a white face for the lettering.
 	var line_colour := _line_colour(lines)
-	_add(out, Vector3(long_m * 0.62, SIGN_BAND_M, 0.35),
+	var band_h := float(band_kit.get("height_m", SIGN_BAND_M))
+	var band_deep := float(band_kit.get("depth_m", 0.35))
+	var band_wide := float(band_kit.get("width_fraction", 0.62))
+	var band_face := float(band_kit.get("face_m", 0.1))
+	_add(out, Vector3(long_m * band_wide, band_h, band_deep),
 		_place(centre, direction, across, 0.0, front + to_street * 0.25, roof_y - 1.1), yaw, line_colour)
 	report["sign_pos"] = _place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1)
-	_add(out, Vector3(long_m * 0.56, SIGN_BAND_M * 0.72, 0.1),
+	report["face_width"] = long_m * band_wide * 0.9
+	_add(out, Vector3(long_m * band_wide * 0.9, band_h * 0.72, band_face),
 		_place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1), yaw, SIGN_FACE)
 	report["parts"].append("name_band")
 
 	# The door and the canopy over it.
-	var door_pos := _place(centre, direction, across, 0.0, front + to_street * 0.1, 1.3 + kerb)
-	_add(out, Vector3(3.4, 2.6, 0.2), door_pos, yaw, DARK)
-	_add(out, Vector3(6.0, 0.28, 2.6),
-		_place(centre, direction, across, 0.0, front + to_street * 1.4, CANOPY_Y), yaw, STEEL)
+	var door_w := float(door_kit.get("width_m", 3.4))
+	var door_h := float(door_kit.get("height_m", 2.6))
+	var canopy_w := float(canopy_kit.get("width_m", 6.0))
+	var canopy_d := float(canopy_kit.get("depth_m", 2.6))
+	var canopy_t := float(canopy_kit.get("thickness_m", 0.28))
+	var canopy_y := float(canopy_kit.get("y_m", CANOPY_Y))
+	var door_pos := _place(centre, direction, across, 0.0, front + to_street * 0.1, door_h * 0.5 + kerb)
+	# The opening shows a room behind it: a lit floor, a ceiling and a back wall with a lamp over it,
+	# so a station door reads as a way in rather than a hole cut in the building.
+	var inside_kit: Dictionary = part.call("interior")
+	var vestibule := float(inside_kit.get("vestibule_m", 2.4))
+	var jamb := float(inside_kit.get("jamb_m", 0.35))
+	var inward := -to_street
+	for side_of_door in [-1.0, 1.0]:
+		_add(out, Vector3(jamb, door_h + 0.25, 0.5),
+			_place(centre, direction, across, side_of_door * (door_w * 0.5 + jamb * 0.5), front,
+				(door_h + 0.25) * 0.5 + kerb), yaw, WALL)
+	_add(out, Vector3(door_w + jamb * 2.0, 0.3, 0.5),
+		_place(centre, direction, across, 0.0, front, door_h + 0.4 + kerb), yaw, WALL)
+	_add(out, Vector3(door_w, 0.08, vestibule),
+		_place(centre, direction, across, 0.0, front + inward * (vestibule * 0.5), kerb + 0.08), yaw, FLOOR)
+	_add(out, Vector3(door_w, 0.1, vestibule),
+		_place(centre, direction, across, 0.0, front + inward * (vestibule * 0.5), door_h + kerb - 0.05), yaw, WALL_DARK)
+	_add(out, Vector3(door_w + 0.5, door_h, float(inside_kit.get("back_wall_m", 0.2))),
+		_place(centre, direction, across, 0.0, front + inward * vestibule, door_h * 0.5 + kerb), yaw, WALL)
+	_add(out, Vector3(door_w * 0.66, float(inside_kit.get("lamp_m", 0.14)), 0.3),
+		_place(centre, direction, across, 0.0, front + inward * (vestibule - 0.15), door_h - 0.3 + kerb), yaw, LAMP)
+	_add(out, Vector3(canopy_w, canopy_t, canopy_d),
+		_place(centre, direction, across, 0.0, front + to_street * 1.4, canopy_y), yaw, STEEL)
 	for corner in [-1.0, 1.0]:
-		_add(out, Vector3(0.22, CANOPY_Y, 0.22),
-			_place(centre, direction, across, corner * 2.7, front + to_street * 2.4, CANOPY_Y * 0.5), yaw, STEEL)
+		_add(out, Vector3(0.22, canopy_y, 0.22),
+			_place(centre, direction, across, corner * canopy_w * 0.45, front + to_street * 2.4, canopy_y * 0.5), yaw, STEEL)
 	for i in 3:
 		_add(out, Vector3(1.4, 0.14, 0.5),
-			_place(centre, direction, across, -2.0 + float(i) * 2.0, front + to_street * 1.4, CANOPY_Y - 0.2), yaw, LAMP)
+			_place(centre, direction, across, -2.0 + float(i) * 2.0, front + to_street * 1.4, canopy_y - 0.2), yaw, LAMP)
 	report["parts"].append("canopy")
 	report["parts"].append("door")
+	report["parts"].append("interior")
 
 	# The concourse floor and the gate line across it: gates with a gap a passenger walks
 	# through, which is what makes it a station and not a shed.
@@ -224,7 +272,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var drop := CONCOURSE_Y - platform_y
 	if depth == MetroAlignment.DEPTH_UNDERGROUND:
 		# The way down is a dark well with steps in it, and a lit handrail either side.
-		_add(out, Vector3(4.6, 0.3, 5.0),
+		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, float(shaft_kit.get("depth_m", 5.0))),
 			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
 		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, -4.2, yaw)
 		report["steps"] += descent
@@ -250,10 +298,10 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(platform_len, 0.4, 0.12),
 			_place(centre, direction, across, along, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, platform_y + 0.5),
 			yaw, line_colour)
-		for i in 4:
+		for i in int(platform_kit.get("lamps", 4)):
 			_add(out, Vector3(0.9, 0.16, 0.5),
 				_place(centre, direction, across, along - platform_len * 0.3 + float(i) * platform_len * 0.2,
-					platform_offset * side, platform_y + kerb + 1.6), yaw, LAMP)
+					platform_offset * side, platform_y + kerb + float(platform_kit.get("lamp_m", 1.6))), yaw, LAMP)
 		platform_centres.append(platform_centre)
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
@@ -275,15 +323,17 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# The sign at the kerb: a pole and the operator's roundel, so the entrance is findable
 	# from the street before the building is.
 	var kerb_point := centre + direction * (long_m * 0.55) + across * (-(deep_m * 0.5 + FRONTAGE_GAP_M + sidewalk * 0.5) * side)
-	_add(out, Vector3(0.16, 3.4, 0.16), Vector3(kerb_point.x, 1.7, kerb_point.y), 0.0, STEEL)
-	report["kerb_pos"] = Vector3(kerb_point.x, 3.5, kerb_point.y)
-	_add(out, Vector3(0.9, 0.9, 0.12), Vector3(kerb_point.x, 3.5, kerb_point.y), 0.0, line_colour)
-	_add(out, Vector3(0.5, 0.5, 0.06), Vector3(kerb_point.x, 3.5, kerb_point.y - 0.1), 0.0, SIGN_FACE)
+	var pole_h := float(sign_kit.get("pole_m", 3.4))
+	var roundel := float(sign_kit.get("roundel_m", 0.9))
+	_add(out, Vector3(0.16, pole_h, 0.16), Vector3(kerb_point.x, pole_h * 0.5, kerb_point.y), 0.0, STEEL)
+	report["kerb_pos"] = Vector3(kerb_point.x, pole_h + 0.1, kerb_point.y)
+	_add(out, Vector3(roundel, roundel, 0.12), Vector3(kerb_point.x, pole_h + 0.1, kerb_point.y), 0.0, line_colour)
+	_add(out, Vector3(roundel * 0.55, roundel * 0.55, 0.06), Vector3(kerb_point.x, pole_h + 0.1, kerb_point.y - 0.1), 0.0, SIGN_FACE)
 	report["parts"].append("sign")
 
 	# Two lights under the concourse roof, so a station is a lit thing at night.
 	for s in [-1.0, 1.0]:
-		_add(out, Vector3(1.6, 0.16, 0.6),
+		_add(out, Vector3(float(light_kit.get("width_m", 1.6)), 0.16, float(light_kit.get("depth_m", 0.6))),
 			_place(centre, direction, across, s * half_long * 0.4, -1.0, roof_y - 0.5), yaw, LAMP)
 	report["parts"].append("light")
 
@@ -356,21 +406,25 @@ static func _line_colour(lines: Array) -> Color:
 ## A run of steps from `from_y` to `to_y`. Returns how many steps it placed.
 static func _stairs(out: Array, centre: Vector2, direction: Vector2, across: Vector2,
 		x: float, z: float, from_y: float, to_y: float, yaw: float) -> int:
+	var stair_kit: Dictionary = kit().get("parts", {}).get("stairs", {})
+	var rise_step := float(stair_kit.get("rise_m", STEP_RISE_M))
+	var run_step := float(stair_kit.get("run_m", STEP_RUN_M))
 	var rise := to_y - from_y
-	var count := int(clampf(round(absf(rise) / STEP_RISE_M), 3.0, 16.0))
+	var count := int(clampf(round(absf(rise) / rise_step),
+		float(stair_kit.get("min_steps", 3)), float(stair_kit.get("max_steps", 16))))
 	var step_rise := rise / float(count)
-	var width := 3.0
+	var width := float(stair_kit.get("width_m", 3.0))
 	for i in count:
 		var y := from_y + step_rise * (float(i) + 0.5)
-		var run := float(i) * STEP_RUN_M
-		_add(out, Vector3(width, absf(step_rise), STEP_RUN_M),
-			_place(centre, direction, across, x, z + run + STEP_RUN_M * 0.5, y), yaw, FLOOR)
+		var run := float(i) * run_step
+		_add(out, Vector3(width, absf(step_rise), run_step),
+			_place(centre, direction, across, x, z + run + run_step * 0.5, y), yaw, FLOOR)
 	# Handrails either side of the flight, which is what makes it read as an escalator.
 	var length := float(count) * STEP_RUN_M
 	for s in [-1.0, 1.0]:
-		_add(out, Vector3(0.12, 0.9, length),
+		_add(out, Vector3(0.12, float(stair_kit.get("rail_m", 0.9)), length),
 			_place(centre, direction, across, x + s * (width * 0.5), z + length * 0.5,
-				(from_y + to_y) * 0.5 + 0.45), yaw, STEEL)
+				(from_y + to_y) * 0.5 + float(stair_kit.get("rail_m", 0.9)) * 0.5), yaw, STEEL)
 	return count
 
 

@@ -1,19 +1,94 @@
 {
  "_note": "The parts of a station, in metres, and the layouts a station can be built in. A station is built from this table, so a new kind of station is a data change: a layout names its own size, its own platform count and the parts it places, and the builder places what the layout asks for. An interchange is not a bigger ordinary station; it is its own layout, because the thing a passenger does there is change lines inside one building.",
- "part_order": ["plaza", "structure", "name_band", "canopy", "door", "gates", "stairs", "escalator", "platform", "change_hall", "sign", "light"],
+ "part_order": [
+  "plaza",
+  "structure",
+  "name_band",
+  "canopy",
+  "door",
+  "interior",
+  "gates",
+  "stairs",
+  "escalator",
+  "platform",
+  "change_hall",
+  "sign",
+  "light"
+ ],
  "parts": {
-  "plaza": {"margin_m": 2.0, "edge_m": 0.6},
-  "structure": {"column_m": 0.55, "wall_m": 0.35, "roof_m": 0.35, "parapet_m": 0.5},
-  "name_band": {"height_m": 1.15, "depth_m": 0.35, "width_fraction": 0.62, "face_m": 0.1},
-  "canopy": {"width_m": 6.0, "depth_m": 2.6, "thickness_m": 0.28, "y_m": 3.2},
-  "door": {"width_m": 3.4, "height_m": 2.6},
-  "gates": {"width_m": 0.6, "height_m": 1.0, "gap_m": 0.95, "min_gates": 2, "line_offset_m": -1.0},
-  "stairs": {"rise_m": 0.3, "run_m": 0.34, "width_m": 3.0, "min_steps": 3, "max_steps": 16, "rail_m": 0.9},
-  "escalator": {"width_m": 4.6, "depth_m": 5.0},
-  "platform": {"width_m": 3.4, "y_m": 0.95, "edge_m": 0.5, "lamp_m": 1.6, "lamps": 4},
-  "change_hall": {"width_fraction": 0.8, "depth_m": 6.0, "ceiling_m": 4.2, "benches": 4},
-  "sign": {"pole_m": 3.4, "roundel_m": 0.9},
-  "light": {"count": 2, "width_m": 1.6, "depth_m": 0.6}
+  "plaza": {
+   "margin_m": 2.0,
+   "edge_m": 0.6
+  },
+  "structure": {
+   "column_m": 0.55,
+   "wall_m": 0.35,
+   "roof_m": 0.35,
+   "parapet_m": 0.5
+  },
+  "name_band": {
+   "height_m": 1.15,
+   "depth_m": 0.35,
+   "width_fraction": 0.62,
+   "face_m": 0.1
+  },
+  "canopy": {
+   "width_m": 6.0,
+   "depth_m": 2.6,
+   "thickness_m": 0.28,
+   "y_m": 3.2
+  },
+  "door": {
+   "width_m": 3.4,
+   "height_m": 2.6
+  },
+  "gates": {
+   "width_m": 0.6,
+   "height_m": 1.0,
+   "gap_m": 0.95,
+   "min_gates": 2,
+   "line_offset_m": -1.0
+  },
+  "stairs": {
+   "rise_m": 0.3,
+   "run_m": 0.34,
+   "width_m": 3.0,
+   "min_steps": 3,
+   "max_steps": 16,
+   "rail_m": 0.9
+  },
+  "escalator": {
+   "width_m": 4.6,
+   "depth_m": 5.0
+  },
+  "platform": {
+   "width_m": 3.4,
+   "y_m": 0.95,
+   "edge_m": 0.5,
+   "lamp_m": 1.6,
+   "lamps": 4
+  },
+  "change_hall": {
+   "width_fraction": 0.8,
+   "depth_m": 6.0,
+   "ceiling_m": 4.2,
+   "benches": 4
+  },
+  "sign": {
+   "pole_m": 3.4,
+   "roundel_m": 0.9
+  },
+  "light": {
+   "count": 2,
+   "width_m": 1.6,
+   "depth_m": 0.6
+  },
+  "interior": {
+   "vestibule_m": 2.4,
+   "jamb_m": 0.35,
+   "back_wall_m": 0.2,
+   "lamp_m": 0.14
+  }
  },
  "layouts": {
   "ordinary": {
@@ -24,7 +99,20 @@
    "platforms": 1,
    "gate_lines": 1,
    "change_hall": false,
-   "parts": ["plaza", "structure", "name_band", "canopy", "door", "gates", "stairs", "escalator", "platform", "sign", "light"]
+   "parts": [
+    "plaza",
+    "structure",
+    "name_band",
+    "canopy",
+    "door",
+    "interior",
+    "gates",
+    "stairs",
+    "escalator",
+    "platform",
+    "sign",
+    "light"
+   ]
   },
   "interchange": {
    "_note": "Two lines meeting: a platform on each side of one building, a change hall between them, and two gate lines, so a passenger changes platforms without leaving the building and without crossing a road.",
@@ -34,7 +122,21 @@
    "platforms": 2,
    "gate_lines": 2,
    "change_hall": true,
-   "parts": ["plaza", "structure", "name_band", "canopy", "door", "gates", "stairs", "escalator", "platform", "change_hall", "sign", "light"]
+   "parts": [
+    "plaza",
+    "structure",
+    "name_band",
+    "canopy",
+    "door",
+    "interior",
+    "gates",
+    "stairs",
+    "escalator",
+    "platform",
+    "change_hall",
+    "sign",
+    "light"
+   ]
   }
  }
 }

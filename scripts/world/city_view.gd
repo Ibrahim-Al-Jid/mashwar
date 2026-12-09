@@ -454,14 +454,15 @@ func _station_signs(reports: Array) -> void:
 		var across := Vector3(sin(face), 0.0, cos(face))
 		var band: Vector3 = (r.get("sign_pos", Vector3.ZERO) as Vector3) + across * 0.25
 		var kerb: Vector3 = (r.get("kerb_pos", Vector3.ZERO) as Vector3) + across * 0.2
-		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, 1.15)
-		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55)
+		var face_width := float(r.get("face_width", 8.0))
+		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, 1.15, face_width)
+		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55, 3.0)
 		station_signs.append({"name": String(r.get("name", "")), "name_ar": String(r.get("name_ar", "")),
 			"pos": band, "kerb": kerb})
 
 
 func _add_station_label(label_name: String, text: String, pos: Vector3, face: float,
-		font: FontFile, height_m: float) -> void:
+		font: FontFile, height_m: float, max_width_m: float) -> void:
 	if text.is_empty():
 		return
 	var label := Label3D.new()
@@ -470,9 +471,15 @@ func _add_station_label(label_name: String, text: String, pos: Vector3, face: fl
 		label.font = font
 	label.text = text
 	label.font_size = 48
-	# A 48 point glyph at this pixel size stands about `height_m` tall, which is what the band
-	# over the door has room for and what reads from the far side of the street.
+	# A 48 point glyph at this pixel size stands about `height_m` tall, which is what the band over
+	# the door has room for and what reads from the far side of the street. The width is the
+	# constraint that matters: the longest name in the roster is 19 Arabic characters, so the size
+	# is fitted to the face box and a long name shrinks instead of running off the sign.
 	label.pixel_size = height_m * 0.013
+	if font != null and max_width_m > 0.0:
+		var width_px := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+		if width_px > 0.0:
+			label.pixel_size = minf(label.pixel_size, max_width_m / width_px)
 	label.modulate = Color(0.98, 0.97, 0.94)
 	label.outline_size = 0
 	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
