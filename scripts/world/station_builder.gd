@@ -122,6 +122,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		"gates": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
 		"centre": centre, "long_m": long_m, "deep_m": deep_m,
 		"layout": String(layout.get("id", "ordinary")), "platforms": [],
+		"name_ar": str(station.get("name_ar", "")), "sign_pos": Vector3.ZERO,
+		"kerb_pos": Vector3.ZERO, "face_yaw": atan2(-side * across.x, -side * across.y),
 	}
 
 	# `side` says which side of the street the plot is on, so the front of the building, the
@@ -165,6 +167,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var line_colour := _line_colour(lines)
 	_add(out, Vector3(long_m * 0.62, SIGN_BAND_M, 0.35),
 		_place(centre, direction, across, 0.0, front + to_street * 0.25, roof_y - 1.1), yaw, line_colour)
+	report["sign_pos"] = _place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1)
 	_add(out, Vector3(long_m * 0.56, SIGN_BAND_M * 0.72, 0.1),
 		_place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1), yaw, SIGN_FACE)
 	report["parts"].append("name_band")
@@ -273,6 +276,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# from the street before the building is.
 	var kerb_point := centre + direction * (long_m * 0.55) + across * (-(deep_m * 0.5 + FRONTAGE_GAP_M + sidewalk * 0.5) * side)
 	_add(out, Vector3(0.16, 3.4, 0.16), Vector3(kerb_point.x, 1.7, kerb_point.y), 0.0, STEEL)
+	report["kerb_pos"] = Vector3(kerb_point.x, 3.5, kerb_point.y)
 	_add(out, Vector3(0.9, 0.9, 0.12), Vector3(kerb_point.x, 3.5, kerb_point.y), 0.0, line_colour)
 	_add(out, Vector3(0.5, 0.5, 0.06), Vector3(kerb_point.x, 3.5, kerb_point.y - 0.1), 0.0, SIGN_FACE)
 	report["parts"].append("sign")

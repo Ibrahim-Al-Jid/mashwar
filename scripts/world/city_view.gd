@@ -40,9 +40,13 @@ var _built := false
 var streamer: ChunkManager = null
 var signs: ShopSigns = null
 var metro: MetroAlignment = null
+const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
 var station_reports: Array = []
+## The name board of every station in the district, with the name it reads. The name comes from the
+## geo data, so a station sign never carries a generated label.
+var station_signs: Array = []
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
 var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
@@ -429,7 +433,53 @@ func _build_metro() -> void:
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
 		station_reports.append(report)
+	_station_signs(station_reports)
 	_flush_boxes(boxes, "Metro")
+
+
+## The station's name, in Arabic on the band over the door and in Latin on the kerb sign. A
+## district has one or two stations, so each carries its own label instead of sharing the shop
+## pool, and the text is the station's real name from the geo data.
+func _station_signs(reports: Array) -> void:
+	station_signs.clear()
+	for child in get_children():
+		if child is Label3D and String(child.name).begins_with("StationSign_"):
+			child.queue_free()
+	var font: FontFile = null
+	if ResourceLoader.exists(STATION_FONT):
+		font = load(STATION_FONT) as FontFile
+	for report in reports:
+		var r: Dictionary = report
+		var face := float(r.get("face_yaw", 0.0))
+		var across := Vector3(sin(face), 0.0, cos(face))
+		var band: Vector3 = (r.get("sign_pos", Vector3.ZERO) as Vector3) + across * 0.25
+		var kerb: Vector3 = (r.get("kerb_pos", Vector3.ZERO) as Vector3) + across * 0.2
+		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, 1.15)
+		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55)
+		station_signs.append({"name": String(r.get("name", "")), "name_ar": String(r.get("name_ar", "")),
+			"pos": band, "kerb": kerb})
+
+
+func _add_station_label(label_name: String, text: String, pos: Vector3, face: float,
+		font: FontFile, height_m: float) -> void:
+	if text.is_empty():
+		return
+	var label := Label3D.new()
+	label.name = label_name
+	if font != null:
+		label.font = font
+	label.text = text
+	label.font_size = 48
+	# A 48 point glyph at this pixel size stands about `height_m` tall, which is what the band
+	# over the door has room for and what reads from the far side of the street.
+	label.pixel_size = height_m * 0.013
+	label.modulate = Color(0.98, 0.97, 0.94)
+	label.outline_size = 0
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	label.double_sided = false
+	label.position = pos
+	label.rotation.y = face
+	add_child(label)
 
 
 ## Where an at grade track crosses a street it needs a level crossing: the boards either side

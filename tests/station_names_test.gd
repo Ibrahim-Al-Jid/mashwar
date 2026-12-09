@@ -91,6 +91,30 @@ func _initialize() -> void:
 	var expected := ["Al-Shohadaa", "Attaba", "Cairo University", "Nasser", "Sadat"]
 	check(interchanges == expected, "the five interchanges are the five the network has (%s)" % str(interchanges))
 
+	# The sign reads the station: the band over the door carries the geo data's own Arabic name,
+	# and the scene carries a label with it, so no station ever shows a generated label.
+	var city := CityGenerator.generate(DistrictSpec.load_id("downtown"), 555000111)
+	var view := CityView.new()
+	root.add_child(view)
+	view.build(city)
+	check(not view.station_signs.is_empty(), "the district's stations carry name boards (%d)" % view.station_signs.size())
+	var in_scene := {}
+	for child in view.get_children():
+		if child is Label3D:
+			in_scene[String((child as Label3D).text)] = true
+	var missing: Array = []
+	for sign in view.station_signs:
+		var s: Dictionary = sign
+		var station_name := String(s.get("name", ""))
+		var expected_ar := MetroAlignment.arabic_name(station_name)
+		if String(s.get("name_ar", "")).is_empty():
+			missing.append("%s has no Arabic name" % station_name)
+		elif expected_ar.is_empty() or String(s.get("name_ar", "")) != expected_ar:
+			missing.append("%s does not read the geo data's Arabic name" % station_name)
+		elif not in_scene.has(String(s.get("name_ar", ""))):
+			missing.append("%s has no Arabic label in the scene" % station_name)
+	check(missing.is_empty(), "and every board reads its real Arabic name (%s)" % str(missing))
+
 	for id in per_line:
 		print("      %-6s %2d stations" % [String(id), int(per_line[id])])
 	print("== station names test: %d failures" % _failures)

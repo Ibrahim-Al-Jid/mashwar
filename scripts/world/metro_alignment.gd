@@ -28,6 +28,24 @@ var segments: Array = []   # {line, from, to, depth, length, points: PackedVecto
 var lines: Array = []      # {id, name, colour, stations: Array[String], length}
 
 static var _cache := {}
+static var _arabic := {}
+
+
+## A station's Arabic name, read from the geo data by its Latin name. The names are the real ones
+## the network uses, so signage reads the station and nothing generates a name.
+static func arabic_name(station_name: String) -> String:
+	if _arabic.is_empty():
+		var file := FileAccess.open("res://data/metro/stations-geo.json", FileAccess.READ)
+		if file == null:
+			push_error("metro: cannot open the station geo data")
+			return ""
+		var parsed: Variant = JSON.parse_string(file.get_as_text())
+		file.close()
+		if parsed is Dictionary:
+			for line_id in (parsed as Dictionary).get("lines", {}):
+				for station in ((parsed as Dictionary)["lines"][line_id] as Dictionary).get("stations", []):
+					_arabic[str((station as Dictionary).get("name", ""))] = str((station as Dictionary).get("name_ar", ""))
+	return str(_arabic.get(station_name, ""))
 
 
 static func reload() -> void:
@@ -157,7 +175,7 @@ func _add_station(graph: CityGraph, name: String, pos: Vector2, depth: String) -
 	var junction := graph.nearest_node(pos, [CityGraph.NodeKind.JUNCTION])
 	if junction >= 0:
 		graph.add_edge(entrance, junction, CityGraph.EdgeKind.FOOTPATH, 3.0)
-	return {"name": name, "pos": pos, "depth": depth, "lines": [],
+	return {"name": name, "name_ar": arabic_name(name), "pos": pos, "depth": depth, "lines": [],
 		"entrance": entrance, "platform": platform, "platforms": [platform]}
 
 
