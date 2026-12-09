@@ -4,9 +4,14 @@ extends Node
 ## vehicle is standing in, a crowd under it, the shopfront you are near when it is open, traffic that
 ## follows the hour, and the five calls.
 ##
-## It reads CityLife's clock, graph and shop hours and changes nothing on them. Everything it plays is
-## a generated bed until 6.1's pack lands; the levels and the hour curve in data/audio/ambience.json
-## are what the mix is built on either way.
+## It reads CityLife's clock, graph and shop hours and changes nothing on them. The levels and the
+## hour curve in data/audio/ambience.json are what the mix is built on, and every stream has a
+## generated bed under it, so the city is audible with no pack at all. A recording dropped into
+## assets/audio/ambience/ replaces the one stream it names and nothing else: bed_<district>.ogg,
+## crowd.ogg, traffic.ogg, shop_<type>.ogg and call_<name>.ogg. One recording can stand for every
+## call as call.ogg, which is what a single source for the adhan gives you; a named file wins over
+## it, so a fajr that carries its own dawn line drops in beside the shared one. pack_missing lists
+## what a full pack would still need, so the asset work is a list rather than a sentence about it.
 ##
 ## The calls are the one thing here that is not synthesized. A recording of the adhan is a recording
 ## of a person, and an approximation of it made by an oscillator would be neither respectful nor
@@ -16,7 +21,8 @@ extends Node
 
 const TABLE_PATH := "res://data/audio/ambience.json"
 const CALLS_PATH := "res://data/time/calls.json"
-const CALL_DIR := "res://assets/audio/ambience/"
+const PACK_DIR := "res://assets/audio/ambience/"
+const CALL_DIR := PACK_DIR
 const MIX_BUS := "Ambience"
 const RATE := 22050
 ## The shops near the player are rescanned after this much movement, or when the half hour turns:
@@ -33,8 +39,18 @@ var calls: Array = []
 var enabled := true
 var calls_fired := 0
 var passes := 0
+## calls_silent is the sum of the two reasons a call can come to nothing, kept apart because they
+## are different defects: a pack with no recording in it, and a city with no mosque to call from.
 var calls_silent := 0
+var calls_no_recording := 0
+var calls_no_mosque := 0
 var last_call := ""
+## How many of the streams playing came from the pack rather than from the generator, and what a
+## full pack would still have to supply.
+var recorded_streams := 0
+var pack_missing: Array[String] = []
+## Where the pack is read from. A test points this at a directory it can fill; the game leaves it.
+var pack_dir := PACK_DIR
 
 var _bed: AudioStreamPlayer
 var _crowd: AudioStreamPlayer
@@ -131,13 +147,14 @@ func _build_voices() -> void:
 		_crowd = _player("Crowd", bus)
 		_traffic = _player("Traffic", bus)
 		_shop = _player("Shopfront", bus)
+		var traffic_bed := _traffic_bed()
 		for i in 3:
 			var pass_player := AudioStreamPlayer3D.new()
 			pass_player.name = "Pass%d" % i
 			pass_player.bus = bus
 			pass_player.unit_size = 6.0
 			pass_player.max_distance = 60.0
-			pass_player.stream = _noise(0.8, 0.3)
+			pass_player.stream = traffic_bed
 			add_child(pass_player)
 			_passes.append(pass_player)
 		_call = AudioStreamPlayer3D.new()
@@ -146,11 +163,12 @@ func _build_voices() -> void:
 		_call.unit_size = 40.0
 		_call.max_distance = float(table.get("calls", {}).get("max_m", 220.0))
 		add_child(_call)
-		_crowd.stream = _noise(1.2, 0.55)
+		_crowd.stream = _crowd_bed()
 		for district in table.get("districts", {}):
-			_bed_streams[district] = _district_bed(district)
+			_bed_streams[district] = _district_bed_for(district)
 		for shop_type in table.get("shopfronts", {}):
-			_shop_streams[shop_type] = _shopfront(shop_type)
+			_shop_streams[shop_type] = _shopfront_bed(shop_type)
+		_scan_pack()
 
 
 func _player(node_name: String, bus: String) -> AudioStreamPlayer:
@@ -307,16 +325,18 @@ func _fire_calls(minutes: float, flat: Vector2) -> void:
 			continue
 		_fired[key] = true
 		last_call = name
-		var path := CALL_DIR + "call_%s.ogg" % name
-		if not ResourceLoader.exists(path):
+		var stream := _call_stream(name)
+		if stream == null:
+			calls_no_recording += 1
 			calls_silent += 1
 			continue
 		var mosque := _nearest_mosque(flat, day)
 		if mosque == Vector2(INF, INF):
+			calls_no_mosque += 1
 			calls_silent += 1
 			continue
 		_call.global_position = Vector3(mosque.x, 12.0, mosque.y)
-		_call.stream = load(path) as AudioStream
+		_call.stream = stream
 		_call.volume_db = float(table.get("calls", {}).get("db", -12.0))
 		_call.play()
 		calls_fired += 1
@@ -350,6 +370,86 @@ func _clock_minutes(text: String) -> float:
 
 func _approach(player: AudioStreamPlayer, target_db: float, delta: float) -> void:
 	player.volume_db = move_toward(player.volume_db, target_db, FADE_DB_PER_S * delta)
+
+
+## A file from the pack, or null when it has not been dropped in. The import pipeline is the usual
+## route, and an .ogg that has not been imported yet is read straight off disk, so a pack works in a
+## dev build without an editor pass over it.
+func _packed(file_name: String) -> AudioStream:
+	var path := pack_dir + file_name
+	if not FileAccess.file_exists(path):
+		return null
+	var stream: AudioStream = null
+	if ResourceLoader.exists(path):
+		stream = load(path) as AudioStream
+	if stream == null and file_name.ends_with(".ogg"):
+		stream = AudioStreamOggVorbis.load_from_file(path)
+	if stream == null:
+		push_warning("Ambience: %s is not an audio stream, the generated bed plays instead" % path)
+	return stream
+
+
+func _district_bed_for(district: String) -> AudioStream:
+	var packed := _packed("bed_%s.ogg" % district)
+	if packed != null:
+		recorded_streams += 1
+		return packed
+	return _district_bed(district)
+
+
+func _crowd_bed() -> AudioStream:
+	var packed := _packed("crowd.ogg")
+	if packed != null:
+		recorded_streams += 1
+		return packed
+	return _noise(1.2, 0.55)
+
+
+func _traffic_bed() -> AudioStream:
+	var packed := _packed("traffic.ogg")
+	if packed != null:
+		recorded_streams += 1
+		return packed
+	return _noise(0.8, 0.3)
+
+
+## The recording for one call: its own file if the pack has one, the shared call.ogg otherwise.
+func _call_stream(name: String) -> AudioStream:
+	var specific := _packed("call_%s.ogg" % name)
+	if specific != null:
+		return specific
+	return _packed("call.ogg")
+
+
+func _shopfront_bed(shop_type: String) -> AudioStream:
+	var packed := _packed("shop_%s.ogg" % shop_type)
+	if packed != null:
+		recorded_streams += 1
+		return packed
+	return _shopfront(shop_type)
+
+
+## Every file a full pack would supply and this build does not have. Read once, at setup.
+func _scan_pack() -> void:
+	pack_missing.clear()
+	for district in table.get("districts", {}):
+		_need("bed_%s.ogg" % district)
+	_need("crowd.ogg")
+	_need("traffic.ogg")
+	for shop_type in table.get("shopfronts", {}):
+		_need("shop_%s.ogg" % shop_type)
+	var named_calls := 0
+	for entry in calls:
+		var name := String((entry as Dictionary).get("name", ""))
+		if FileAccess.file_exists(pack_dir + "call_%s.ogg" % name):
+			named_calls += 1
+	if named_calls < calls.size():
+		_need("call.ogg")
+
+
+func _need(file_name: String) -> void:
+	if not FileAccess.file_exists(pack_dir + file_name):
+		pack_missing.append(file_name)
 
 
 ## A bed for the district: filtered noise with a slow tone under it, so each district has a colour
