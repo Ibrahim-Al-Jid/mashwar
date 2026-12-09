@@ -89,6 +89,10 @@ run_step "character_rig_test" "character_rig_test: " \
 # every gate: the text server, the font's coverage, and that a joined letter is not the isolated one.
 run_step "arabic_shaping_test" "arabic_shaping_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/arabic_shaping_test.gd
+# The dressing the districts name has to be a model the player sees rather than a block-out box:
+# this measures the six shipped kinds on the files themselves.
+run_step "dressing_test" "dressing_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/dressing_test.gd
 run_step "asset_import" "== assets: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict
