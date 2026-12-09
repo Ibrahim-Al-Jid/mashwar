@@ -128,6 +128,66 @@ func _initialize() -> void:
 			if road_names.has(String(text_value)):
 				overlap += 1
 		check(overlap == 0, "%s: no street name leaks into the shop boards (%d)" % [id, overlap])
+		# The lettering has to sit on the enamel: measure the text from the font and the board from
+		# its own mesh, in world metres, for every street class in this district. This is the check
+		# that would have caught a board and a label in two different planes.
+		var classes_seen := {}
+		for value in plates:
+			var plate: Dictionary = value
+			var klass := String(StreetNames.road_class(float(plate["width"])))
+			if classes_seen.has(klass):
+				continue
+			classes_seen[klass] = true
+			var anchor: Transform3D = plate["anchor"]
+			view.plates.update_from(anchor.origin + anchor.basis.z * 6.0, view.streamer.chunks)
+			var label: Label3D = null
+			for child in view.plates.get_children():
+				var candidate := child as Label3D
+				if candidate != null and candidate.visible and candidate.text == String(plate["text"]):
+					label = candidate
+					break
+			check(label != null, "%s/%s: the pool draws the plate's name (%s)" % [id, klass, String(plate["text"])])
+			if label == null:
+				continue
+			var board := label.get_node_or_null("Board_0") as MeshInstance3D
+			var found_board := false
+			for child in label.get_children():
+				if child is MeshInstance3D:
+					board = child as MeshInstance3D
+					found_board = true
+					break
+			check(found_board and board != null and board.visible,
+				"%s/%s: the enamel is drawn with the lettering" % [id, klass])
+			if board == null:
+				continue
+			# Read the label's own transform, not its global one: a node's global transform is only
+			# meaningful inside the tree, and the pool's labels are read here without a frame.
+			var label_scale := label.transform.basis.get_scale().x
+			var board_scale := board.transform.basis.get_scale()
+			var quad := board.mesh as QuadMesh
+			var board_w := quad.size.x * board_scale.x * label_scale
+			var board_h := quad.size.y * board_scale.y * label_scale
+			var font := label.font as FontFile
+			var widest := 0.0
+			for line in label.text.split("\n"):
+				widest = maxf(widest, font.get_string_size(String(line), HORIZONTAL_ALIGNMENT_CENTER, -1,
+					label.font_size).x)
+			var text_w := widest * label.pixel_size * label_scale
+			var text_h := float(label.font_size) * ShopSigns.LINE_HEIGHT_EM * label.pixel_size * label_scale
+			check(text_w <= board_w, "%s/%s: the name is narrower than the enamel (%.2f m of %.2f m)" % [
+				id, klass, text_w, board_w])
+			check(text_h <= board_h, "%s/%s: the name is shorter than the enamel (%.2f m of %.2f m)" % [
+				id, klass, text_h, board_h])
+			check(is_equal_approx(board_w, float(plate["width"])),
+				"%s/%s: the enamel is the plate's own size (%.2f m of %.2f m)" % [
+					id, klass, board_w, float(plate["width"])])
+			check(is_equal_approx(board_h, float(plate["board_h"])),
+				"%s/%s: the enamel is the plate's own height (%.2f m of %.2f m)" % [
+					id, klass, board_h, float(plate["board_h"])])
+			var label_z := label.transform.basis.z.normalized()
+			var anchor_z := anchor.basis.z.normalized()
+			check(label_z.dot(anchor_z) > 0.999,
+				"%s/%s: the lettering lies in the plate's own plane (%.3f)" % [id, klass, label_z.dot(anchor_z)])
 		view.queue_free()
 	print("plate_test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

@@ -88,6 +88,69 @@ func _initialize() -> void:
 	view.signs.update_from(camera.global_position, streamer.chunks)
 	for frame in 12:
 		await process_frame
+	# The corner check main asked for: the four corners of the lettering and the four of the enamel,
+	# projected into this frame, with every label corner required inside the board's.
+	var label: Label3D = null
+	for child in view.plates.get_children():
+		var candidate := child as Label3D
+		if candidate != null and candidate.visible and candidate.text == String(chosen["text"]):
+			label = candidate
+			break
+	var board: MeshInstance3D = null
+	if label != null:
+		for child in label.get_children():
+			if child is MeshInstance3D:
+				board = child as MeshInstance3D
+				break
+	var inside := false
+	if label != null and board != null:
+		var label_basis := label.global_transform.basis
+		var font := label.font as FontFile
+		var widest := 0.0
+		for line in label.text.split("\n"):
+			widest = maxf(widest, font.get_string_size(String(line), HORIZONTAL_ALIGNMENT_CENTER, -1,
+				label.font_size).x)
+		var half_w := widest * label.pixel_size * label.global_transform.basis.get_scale().x * 0.5
+		var half_h := float(label.font_size) * ShopSigns.LINE_HEIGHT_EM * label.pixel_size \
+			* label.global_transform.basis.get_scale().x * 0.5
+		var label_centre := label.global_position
+		var x_axis := label_basis.x.normalized()
+		var y_axis := label_basis.y.normalized()
+		var text_corners := [
+			camera.unproject_position(label_centre - x_axis * half_w - y_axis * half_h),
+			camera.unproject_position(label_centre + x_axis * half_w - y_axis * half_h),
+			camera.unproject_position(label_centre + x_axis * half_w + y_axis * half_h),
+			camera.unproject_position(label_centre - x_axis * half_w + y_axis * half_h),
+		]
+		var board_basis := board.global_transform.basis
+		var board_scale := board_basis.get_scale()
+		var quad := board.mesh as QuadMesh
+		var board_centre := board.global_position
+		var bx := board_basis.x.normalized() * quad.size.x * board_scale.x * 0.5
+		var by := board_basis.y.normalized() * quad.size.y * board_scale.y * 0.5
+		var board_corners := [
+			camera.unproject_position(board_centre - bx - by),
+			camera.unproject_position(board_centre + bx - by),
+			camera.unproject_position(board_centre + bx + by),
+			camera.unproject_position(board_centre - bx + by),
+		]
+		var min_x := 1e9
+		var max_x := -1e9
+		var min_y := 1e9
+		var max_y := -1e9
+		for corner in board_corners:
+			min_x = minf(min_x, (corner as Vector2).x)
+			max_x = maxf(max_x, (corner as Vector2).x)
+			min_y = minf(min_y, (corner as Vector2).y)
+			max_y = maxf(max_y, (corner as Vector2).y)
+		inside = true
+		for corner in text_corners:
+			var point: Vector2 = corner
+			if point.x < min_x or point.x > max_x or point.y < min_y or point.y > max_y:
+				inside = false
+		print("[plate] board corners %s" % str(board_corners))
+		print("[plate] label corners %s" % str(text_corners))
+		print("[plate] every label corner inside the enamel: %s" % str(inside))
 	var image := root.get_texture().get_image()
 	image.save_png(out)
 	print("[plate] %d plates in %s; showing %s %.2f m wide at %s, eye %.1f m back, plates visible %d -> %s (%dx%d)" % [

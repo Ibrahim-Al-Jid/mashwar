@@ -23,6 +23,7 @@ const PIXEL_SIZE := 0.0055
 const INK := Color(0.96, 0.94, 0.89)
 ## A street plate is white lettering on blue enamel, and the enamel is the board behind it.
 const PLATE_INK := Color(0.97, 0.97, 0.96)
+const PLATE_BLUE := Color(0.09, 0.21, 0.50)
 const FILL := 0.8
 ## A line of type takes about this much of its point size, and the font's own height metric is
 ## not what a two-line board has to fit: this is the number the board is sized against.
@@ -41,6 +42,9 @@ var visible_count := 0
 var refreshes := 0
 
 var _labels: Array[Label3D] = []
+## The enamel behind a plate's lettering. It is a child of the label, so the board and the text on
+## it cannot end up in two different planes: one transform carries both.
+var _boards: Array[MeshInstance3D] = []
 var _font: FontFile = null
 var _signature := ""
 
@@ -68,6 +72,19 @@ func setup() -> void:
 		label.visible = false
 		add_child(label)
 		_labels.append(label)
+		var board := MeshInstance3D.new()
+		board.name = "Board_%d" % i
+		var quad := QuadMesh.new()
+		quad.size = Vector2(1.0, 1.0)
+		board.mesh = quad
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = PLATE_BLUE
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.roughness = 0.45
+		board.material_override = paint
+		board.visible = false
+		label.add_child(board)
+		_boards.append(board)
 
 
 ## Fill the pool from the boards around `pos`. Returns how many names are showing.
@@ -115,6 +132,7 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 		if i >= candidates.size():
 			label.visible = false
 			label.text = ""
+			_boards[i].visible = false
 			continue
 		var candidate: Dictionary = candidates[i]
 		var index := int(candidate["index"])
@@ -130,9 +148,22 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 			label.text = own
 			label.modulate = PLATE_INK
 		var basis: Basis = candidate["basis"]
-		label.transform = Transform3D(basis.scaled(Vector3.ONE * _fit(label.text, float(candidate["width"]),
-			float(candidate["board_h"]))), candidate["pos"])
+		var fit := _fit(label.text, float(candidate["width"]), float(candidate["board_h"]))
+		label.transform = Transform3D(basis.scaled(Vector3.ONE * fit), candidate["pos"])
 		label.visible = true
+		# The board rides on the label's own transform, so the enamel and the lettering are one
+		# plane by construction. Its size is divided back out of the text fit, because the plate is
+		# a fixed size on the street and only the type shrinks.
+		var board := _boards[i]
+		if own.is_empty():
+			board.visible = false
+		else:
+			var board_w := float(candidate["width"])
+			var board_h := float(candidate["board_h"])
+			board.transform = Transform3D(
+				Basis.IDENTITY.scaled(Vector3(board_w / fit, board_h / fit, 1.0)),
+				Vector3(0.0, 0.0, -0.001 / fit))
+			board.visible = true
 	visible_count = candidates.size()
 	return visible_count
 
@@ -141,8 +172,18 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 ## directions: a name that is wider than the board and a name whose two lines are taller than it
 ## both run off the paint, and the board is 0.75 m tall whichever name is on it.
 func _fit(text: String, board_width: float, board_h: float = Facade.BOARD_H) -> float:
-	if _font == null or text == "":
+	if text == "":
 		return 1.0
+	if _font == null:
+		# Without the font there is nothing to measure, and a name drawn at full size runs off its
+		# board. Estimate the advance from the character count instead of trusting the type to fit.
+		var widest_line := 0
+		for line in text.split("\n"):
+			widest_line = maxi(widest_line, String(line).length())
+		var estimate := float(widest_line) * float(FONT_SIZE) * 0.55 * PIXEL_SIZE
+		var fit_w := 1.0 if estimate < 0.001 else board_width * FILL / estimate
+		var fit_h := 1.0 if board_h < 0.001 else board_h * FILL / (FONT_SIZE * LINE_HEIGHT_EM * PIXEL_SIZE)
+		return clampf(minf(fit_w, fit_h), 0.2, 1.8)
 	var widest := 0.0
 	var lines := 0
 	for line in text.split("\n"):
@@ -174,5 +215,7 @@ func hide_all() -> void:
 	for label in _labels:
 		label.visible = false
 		label.text = ""
+	for board in _boards:
+		board.visible = false
 	visible_count = 0
 	_signature = ""

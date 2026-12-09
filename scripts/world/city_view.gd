@@ -187,7 +187,6 @@ const PLATE_SIZES := {
 	"street": {"width": 1.1, "board_h": 0.30, "post_h": 2.4},
 	"lane": {"width": 0.8, "board_h": 0.26, "post_h": 2.1},
 }
-const PLATE_BLUE := Color(0.09, 0.21, 0.50)
 const PLATE_POST := Color(0.28, 0.29, 0.30)
 ## The plate pool: a driver sees a few corners at once, not a parade of them.
 const PLATE_POOL := 10
@@ -300,8 +299,8 @@ func _plate_at(node_pos: Vector2, inward: Vector2, width: float, edge: Dictionar
 	var board_h := float(size["board_h"])
 	var board_w := float(size["width"])
 	host.add_box(Vector3(0.07, post_h, 0.07), Vector3(at.x, post_h * 0.5, at.y), PLATE_POST)
-	host.add_box(Vector3(board_w, board_h, 0.05),
-		Vector3(at.x, post_h + board_h * 0.5, at.y), PLATE_BLUE, yaw)
+	# The enamel is drawn by the plate pool as a child of the lettering, so the board and the text
+	# cannot part company; only the post is chunk geometry here.
 	(host as Chunk).add_plate(
 		Transform3D(Basis(Vector3.UP, yaw),
 			Vector3(at.x, post_h + board_h * 0.5, at.y) + Vector3(outward.x, 0.0, outward.y) * 0.035),
