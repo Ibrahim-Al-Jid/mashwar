@@ -311,16 +311,19 @@ func step(delta: float) -> void:
 		(cells[key] as Array).append(car)
 	# The gap in front of a car is measured in its own lane, in metres of the edge: that is the
 	# number that makes a pile-up impossible rather than unlikely.
+	# Keyed by the edge and the end it is measured from: two cars on one street going opposite ways
+	# are not in each other's lane, and treating them as a queue brakes one for the other and
+	# compares progress values taken from opposite ends.
 	var lanes := {}
 	for car in cars:
-		var key := car.edge_id
+		var key := Vector2i(car.edge_id, car.a_node)
 		if not lanes.has(key):
 			lanes[key] = []
 		(lanes[key] as Array).append(car)
 	for car in cars:
 		var gap := INF
 		var leader_speed := 0.0
-		for other in lanes.get(car.edge_id, []):
+		for other in lanes.get(Vector2i(car.edge_id, car.a_node), []):
 			if other == car:
 				continue
 			var ahead: float = other.progress - car.progress
@@ -364,7 +367,7 @@ func step(delta: float) -> void:
 	# shared, whatever the step size.
 	var queued := {}
 	for car in cars:
-		var key := car.edge_id
+		var key := Vector2i(car.edge_id, car.a_node)
 		if not queued.has(key):
 			queued[key] = []
 		(queued[key] as Array).append(car)
