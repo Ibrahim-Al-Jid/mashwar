@@ -1,0 +1,118 @@
+extends SceneTree
+## Baseline numbers for the performance track: the real main scene, autoplay, sampled over a fixed
+## number of frames, with the same numbers again with the sun's shadow off. Nothing here changes the
+## game; it only reads what the renderer and the frame loop already report.
+##
+##   MASHWAR_AUTOPLAY=1 xvfb-run -a godot --path . --rendering-driver opengl3 \
+##       --script res://scripts/dev/perf_probe.gd
+
+const WARMUP := 60
+const SAMPLES := 150
+const SHADOW_SAMPLES := 90
+
+
+func _initialize() -> void:
+	await process_frame
+	var packed: PackedScene = load("res://scenes/main.tscn")
+	if packed == null:
+		print("[perf] the main scene did not load")
+		quit(1)
+		return
+	var game: Node = packed.instantiate()
+	root.add_child(game)
+	for i in WARMUP:
+		await process_frame
+
+	var with_shadow := await _sample(SAMPLES)
+	var sun := _sun(game)
+	var without_shadow := {}
+	if sun != null:
+		sun.shadow_enabled = false
+		for i in 30:
+			await process_frame
+		without_shadow = await _sample(SHADOW_SAMPLES)
+
+	var meshes := 0
+	var materials := {}
+	var nodes := 0
+	var stack: Array[Node] = [game]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		nodes += 1
+		if node is MeshInstance3D:
+			meshes += 1
+			var mesh: MeshInstance3D = node
+			if mesh.material_override != null:
+				materials[mesh.material_override] = true
+			elif mesh.mesh != null:
+				for s in mesh.mesh.get_surface_count():
+					var material: Material = mesh.mesh.surface_get_material(s)
+					if material != null:
+						materials[material] = true
+		for child in node.get_children():
+			stack.append(child)
+
+	print("[perf] frame %.2f ms median, %.2f ms p95, %.2f ms worst over %d frames" % [
+		with_shadow["median_ms"], with_shadow["p95_ms"], with_shadow["worst_ms"], SAMPLES])
+	print("[perf] script %.2f ms process, %.2f ms physics per frame" % [
+		with_shadow["process_ms"], with_shadow["physics_ms"]])
+	print("[perf] %d draw calls, %d objects in frame, %d triangles, %.0f MB video" % [
+		with_shadow["draw_calls"], with_shadow["objects"], with_shadow["primitives"], with_shadow["video_mb"]])
+	print("[perf] scene: %d nodes, %d mesh instances, %d distinct materials, %d nodes in the tree total" % [
+		nodes, meshes, materials.size(), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+	print("[perf] physics: %d active 3D bodies, %d collision pairs, %d active 2D" % [
+		int(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS)),
+		int(Performance.get_monitor(Performance.PHYSICS_3D_COLLISION_PAIRS)),
+		int(Performance.get_monitor(Performance.PHYSICS_2D_ACTIVE_OBJECTS))])
+	if not without_shadow.is_empty():
+		print("[perf] with the sun's shadow off: frame %.2f ms median, %.2f ms p95, %d draw calls, %d triangles" % [
+			without_shadow["median_ms"], without_shadow["p95_ms"], without_shadow["draw_calls"],
+			without_shadow["primitives"]])
+		print("[perf] so the shadow costs %.2f ms of frame time, %d draw calls and %d triangles" % [
+			with_shadow["median_ms"] - without_shadow["median_ms"],
+			with_shadow["draw_calls"] - without_shadow["draw_calls"],
+			with_shadow["primitives"] - without_shadow["primitives"]])
+	quit(0)
+
+
+func _sun(node: Node) -> DirectionalLight3D:
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var here: Node = stack.pop_back()
+		if here is DirectionalLight3D:
+			return here
+		for child in here.get_children():
+			stack.append(child)
+	return null
+
+
+func _sample(count: int) -> Dictionary:
+	var times: Array[float] = []
+	var draw_calls := 0
+	var objects := 0
+	var primitives := 0
+	var process_ms := 0.0
+	var physics_ms := 0.0
+	var video_mb := 0.0
+	for i in count:
+		var started := Time.get_ticks_usec()
+		await process_frame
+		times.append(float(Time.get_ticks_usec() - started) / 1000.0)
+		draw_calls += int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		objects += int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+		primitives += int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		process_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+		physics_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		video_mb += Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+	times.sort()
+	return {
+		"median_ms": times[times.size() / 2],
+		"p95_ms": times[int(times.size() * 0.95)],
+		"worst_ms": times[times.size() - 1],
+		"draw_calls": draw_calls / count,
+		"objects": objects / count,
+		"primitives": primitives / count,
+		"process_ms": process_ms / count,
+		"physics_ms": physics_ms / count,
+		"video_mb": video_mb / count,
+	}
