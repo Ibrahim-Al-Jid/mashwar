@@ -160,6 +160,7 @@ metro.noun.two,stations
 metro.reason.no_way,There is no way between those two on the metro.
 metro.reason.none,There is no such station.
 metro.reason.same,That is the station he is already standing in.
+metro.stations_count,%d %s
 metro.title,Metro
 metro.to,%s to %s
 pause.board,Job board

@@ -466,7 +466,7 @@ func _refresh() -> void:
 		queue_redraw()
 		return
 	var stops := journey_stations()
-	_route_box.add_child(_line_label("%d stations" % stops.size(), 18, INK))
+	_route_box.add_child(_line_label(Locale.shared().tf("metro.stations_count", [stops.size(), Locale.shared().t(Locale.shared().count_key("metro.noun.", float(stops.size())))]), 18, INK))
 	var change := int(_route["interchanges"])
 	var locale := Locale.shared()
 	var at: Array = []

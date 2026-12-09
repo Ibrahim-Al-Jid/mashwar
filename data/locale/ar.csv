@@ -160,6 +160,7 @@ metro.noun.two,محطتان
 metro.reason.no_way,لا يوجد طريق بينهما بالمترو.
 metro.reason.none,لا توجد محطة بهذا الاسم.
 metro.reason.same,هذه هي المحطة التي يقف فيها بالفعل.
+metro.stations_count,%d %s
 metro.title,المترو
 metro.to,%s إلى %s
 pause.board,لوحة الطلبات
