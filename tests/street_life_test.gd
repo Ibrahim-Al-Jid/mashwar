@@ -31,10 +31,17 @@ func _initialize() -> void:
 	check(life.setup(city, target, "ain_shams"), "the street life builds against a generated city")
 	var street := life.street
 
-	# The morning rush asks for thirty cars and sixty people.
+	# The morning rush asks for thirty cars and sixty people. A car refused a node that already
+	# holds one waits for the next tick, so the street fills over a second rather than in the same
+	# instant - and it does fill.
 	life.clock.set_minutes(480.0)
 	street.tick(0.0, life.clock.minutes)
-	check(street.car_count() == 30, "the morning rush puts 30 cars in the street (%d)" % street.car_count())
+	var first_tick := street.car_count()
+	for i in 10:
+		street.step(street.step_seconds)
+	street.tick(0.0, life.clock.minutes)
+	check(street.car_count() == 30, "the morning rush puts 30 cars in the street (%d after one tick, %d a second later)" % [first_tick, street.car_count()])
+	check(first_tick >= 27, "and the first tick already has almost all of them (%d)" % first_tick)
 	check(street.people_count() == 60, "the morning rush puts 60 people on the pavement (%d)" % street.people_count())
 
 	var started := Time.get_ticks_msec()
@@ -72,6 +79,10 @@ func _initialize() -> void:
 			off_pavement += 1
 	check(off_pavement == 0, "no pedestrian is in the carriageway unless they are crossing it (%d were)" % off_pavement)
 	check(slowest_walker > 40.0, "every pedestrian covered at least 40 m in ten minutes (worst %.0f m)" % slowest_walker)
+	# A car is never put where a body already stands: the node is refused and the car waits, and
+	# no car ever appears touching another one.
+	check(street.spawn_refusals > 0, "a car was refused a node that already held one (%d refusals)" % street.spawn_refusals)
+	check(street.spawn_overlaps == 0, "and no car appeared touching another car (%d did)" % street.spawn_overlaps)
 	check(street.crossings_made() > 0, "people cross the street at the junctions (%d crossings in ten minutes)" % street.crossings_made())
 	check(street.crossings_unmarked() == 0, "and never anywhere but a junction (%d did)" % street.crossings_unmarked())
 

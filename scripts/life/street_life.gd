@@ -32,6 +32,11 @@ var target: Node3D
 var cars: Array[TrafficAgent] = []
 var people: Array[PedestrianAgent] = []
 var spawns := 0
+## How often a car found no clear node to appear on, and how many cars ever appeared touching
+## another car. The first is the ring being full for a moment and the car waiting for the next
+## tick; the second is a defect and belongs at zero.
+var spawn_refusals := 0
+var spawn_overlaps := 0
 var despawns := 0
 var stalls := 0
 var steps := 0
@@ -417,19 +422,47 @@ func _reconcile(counts: Dictionary, at_minutes: float) -> void:
 
 
 func _spawn_car() -> bool:
+	# A car appearing inside another car is the one overlap a player reads as the game glitching,
+	# so the node it appears on has to be clear of other bodies first. The body is the test, not
+	# the centre: two cars three metres apart at a long junction overlap if they are long enough.
+	var kind := _pick_kind()
+	var half := maxf(float(kind.get("length_m", 4.4)) * 0.5, 0.5)
 	var node := _spawn_node(float(_traffic.get("spawn_radius_m", 120.0)))
 	if node < 0:
+		return false
+	if not _node_clear(node, half):
+		# The node already holds a body. The car waits for the next tick rather than being moved
+		# to another node, so nothing about routing changes because a spawn was refused.
+		spawn_refusals += 1
 		return false
 	var destination := _random_destination(_centre)
 	if destination < 0 or destination == node:
 		return false
 	var agent := TrafficAgent.new() if pool == null else pool.take_car()
-	agent.setup(graph, _pick_kind(), node, destination, _next_id)
+	agent.setup(graph, kind, node, destination, _next_id)
 	if agent.route.size() < 2:
+		# The car never existed, so it goes back in the store rather than being dropped.
+		if pool != null:
+			pool.recycle_car(agent)
 		return false
 	_next_id += 1
 	cars.append(agent)
 	spawns += 1
+	if not _node_clear(node, half, agent):
+		spawn_overlaps += 1
+	return true
+
+
+## A node is clear when the body about to appear there would not touch a body already standing
+## there. The test is the body, not the centre: two cars three metres apart at a long junction
+## overlap if they are long enough.
+func _node_clear(node: int, half_length: float, skip: TrafficAgent = null) -> bool:
+	var at: Vector2 = graph.node_pos(node)
+	for car in cars:
+		if car == skip:
+			continue
+		if car.pos.distance_to(at) < half_length + car.half_length() + QUEUE_GAP_M:
+			return false
 	return true
 
 
