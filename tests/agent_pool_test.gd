@@ -29,15 +29,24 @@ func _initialize() -> void:
 	var pool := AgentPool.new()
 	check(pool.setup(RING_DRAW_CALLS, RING_TRIANGLES, METRO_TRIANGLES),
 		"the pool takes the ring's measured cost")
-	check(pool.instances_cap == (AgentPool.FRAME_TRIANGLES - RING_TRIANGLES) / AgentPool.TRIANGLES_PER_INSTANCE,
+	check(pool.instances_cap == (AgentPool.FRAME_TRIANGLES - RING_TRIANGLES) / pool.heaviest_instance(),
 		"the instance cap is what the frame budget leaves after the ring (%d)" % pool.instances_cap)
-	check(pool.instances_cap * AgentPool.TRIANGLES_PER_INSTANCE + RING_TRIANGLES <= AgentPool.FRAME_TRIANGLES,
+	check(pool.instances_cap * pool.heaviest_instance() + RING_TRIANGLES <= AgentPool.FRAME_TRIANGLES,
 		"and the cap fits inside the frame triangle budget (%d of %d)"
-		% [pool.instances_cap * AgentPool.TRIANGLES_PER_INSTANCE + RING_TRIANGLES, AgentPool.FRAME_TRIANGLES])
-	check((pool.instances_cap + 1) * AgentPool.TRIANGLES_PER_INSTANCE + RING_TRIANGLES > AgentPool.FRAME_TRIANGLES,
+		% [pool.instances_cap * pool.heaviest_instance() + RING_TRIANGLES, AgentPool.FRAME_TRIANGLES])
+	check((pool.instances_cap + 1) * pool.heaviest_instance() + RING_TRIANGLES > AgentPool.FRAME_TRIANGLES,
 		"and one more would not")
+	check(pool.person_triangles == 3 * AgentPool.BOX_TRIANGLES,
+		"a person is three boxes, not one (%d triangles)" % pool.person_triangles)
+	check(pool.car_triangles >= pool.person_triangles,
+		"and a car is at least as heavy as a person (%d triangles)" % pool.car_triangles)
+	var measured := AgentPool.new()
+	measured.setup(RING_DRAW_CALLS, RING_TRIANGLES, METRO_TRIANGLES)
+	measured.set_instance_cost(2 * AgentPool.BOX_TRIANGLES, 3 * AgentPool.BOX_TRIANGLES)
+	check(measured.instances_cap == (AgentPool.FRAME_TRIANGLES - RING_TRIANGLES) / measured.heaviest_instance(),
+		"the cap follows the bodies the street measured (%d at %d triangles)" % [measured.instances_cap, measured.heaviest_instance()])
 	check(pool.draw_room >= 0, "the agent layers fit in the frame draw calls (%d left)" % pool.draw_room)
-	check(pool.trains_cap == (AgentPool.METRO_TRIANGLES - METRO_TRIANGLES) / AgentPool.TRIANGLES_PER_INSTANCE,
+	check(pool.trains_cap == (AgentPool.METRO_TRIANGLES - METRO_TRIANGLES) / pool.heaviest_instance(),
 		"the train cap is what the metro layer's own budget leaves (%d)" % pool.trains_cap)
 	check(is_equal_approx(pool.car_radius, 280.0) and is_equal_approx(pool.person_radius, 260.0),
 		"the ring radii come from the city's own file (%.0f m cars, %.0f m people)" % [pool.car_radius, pool.person_radius])
@@ -64,7 +73,7 @@ func _initialize() -> void:
 
 	# The cap binds when the budget is tight, and it takes the farthest first.
 	var tight := AgentPool.new()
-	check(tight.setup(0, AgentPool.FRAME_TRIANGLES - 10 * AgentPool.TRIANGLES_PER_INSTANCE, 0),
+	check(tight.setup(0, AgentPool.FRAME_TRIANGLES - 10 * (AgentPool.HEAVIEST_CAR_BOXES * AgentPool.BOX_TRIANGLES), 0),
 		"a ring that leaves room for ten agents")
 	check(tight.instances_cap == 10, "the cap is ten (%d)" % tight.instances_cap)
 	var crowded := StreetLife.new()

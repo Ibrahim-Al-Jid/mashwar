@@ -17,13 +17,23 @@ extends RefCounted
 const FRAME_DRAW_CALLS := 220
 const FRAME_TRIANGLES := 800000
 const METRO_TRIANGLES := 160000      # the metro layer's own budget, per the budget test
-const TRIANGLES_PER_INSTANCE := 12   # a BoxMesh, which is what the agent layers draw
+const BOX_TRIANGLES := 12            # a box, which is what every body in this game is made of
+const PERSON_BOXES := 3              # a body, a shoulder line and a head
+const HEAVIEST_CAR_BOXES := 5        # the longest body in data/time/city_life.json, the pickup
 const LAYERS := 3                    # cars, people, and the train layer when there is one
 const LIFE_PATH := "res://data/time/city_life.json"
 
 var ring_draw_calls := 0
 var ring_triangles := 0
 var metro_triangles := 0
+
+## What one instance costs to draw. A person is three boxes and a car is however many boxes its
+## kind's body is, so there is no single per-instance number to cap on: the street measures both
+## from the meshes it actually builds and calls set_instance_cost, and until it does the pool
+## assumes the heavier of the two rather than the lighter. An optimistic constant in a budget
+## check stops being harmless quietly.
+var car_triangles := HEAVIEST_CAR_BOXES * BOX_TRIANGLES
+var person_triangles := PERSON_BOXES * BOX_TRIANGLES
 
 var instances_cap := 0
 var trains_cap := 0
@@ -50,10 +60,22 @@ func setup(ring_draws: int, ring_tris: int, metro_tris: int) -> bool:
 	ring_triangles = ring_tris
 	metro_triangles = metro_tris
 	draw_room = FRAME_DRAW_CALLS - ring_draw_calls - LAYERS
-	instances_cap = maxi(0, (FRAME_TRIANGLES - ring_triangles) / TRIANGLES_PER_INSTANCE)
-	trains_cap = maxi(0, (METRO_TRIANGLES - metro_triangles) / TRIANGLES_PER_INSTANCE)
+	instances_cap = maxi(0, (FRAME_TRIANGLES - ring_triangles) / heaviest_instance())
+	trains_cap = maxi(0, (METRO_TRIANGLES - metro_triangles) / heaviest_instance())
 	load_radii()
 	return draw_room >= 0 and instances_cap > 0
+
+
+## What the street measured for the bodies it draws: one kind's car mesh, and a person.
+func set_instance_cost(car_tris: int, person_tris: int) -> void:
+	car_triangles = maxi(car_tris, 1)
+	person_triangles = maxi(person_tris, 1)
+	instances_cap = maxi(0, (FRAME_TRIANGLES - ring_triangles) / heaviest_instance())
+	trains_cap = maxi(0, (METRO_TRIANGLES - metro_triangles) / heaviest_instance())
+
+
+func heaviest_instance() -> int:
+	return maxi(maxi(car_triangles, person_triangles), 1)
 
 
 ## How far from the player an agent may be before it is taken back, from the same file the street
@@ -128,7 +150,9 @@ func live(street: StreetLife) -> int:
 ## draw calls the two layers take however full they are.
 func account(street: StreetLife) -> Dictionary:
 	var instances := live(street)
-	var triangles := instances * TRIANGLES_PER_INSTANCE
+	var triangles := 0
+	if street != null:
+		triangles = street.cars.size() * car_triangles + street.people.size() * person_triangles
 	var draws := LAYERS - 1
 	return {
 		"instances": instances,
@@ -137,6 +161,8 @@ func account(street: StreetLife) -> Dictionary:
 		"frame_draw_calls": ring_draw_calls + draws,
 		"frame_triangles": ring_triangles + triangles,
 		"cap": instances_cap,
+		"car_triangles": car_triangles,
+		"person_triangles": person_triangles,
 		"inside": triangles + ring_triangles <= FRAME_TRIANGLES \
 			and ring_draw_calls + draws <= FRAME_DRAW_CALLS \
 			and instances <= instances_cap,
@@ -150,7 +176,7 @@ func inside_budget(street: StreetLife) -> bool:
 ## Trains are capped by the metro layer's own budget, the same way: whatever the layer does not
 ## use in triangles is how many box instances of train may be on it.
 func trains_inside(count: int) -> bool:
-	return count * TRIANGLES_PER_INSTANCE + metro_triangles <= METRO_TRIANGLES
+	return count * heaviest_instance() + metro_triangles <= METRO_TRIANGLES
 
 
 func take_car() -> TrafficAgent:
