@@ -14,6 +14,10 @@ GODOT="${GODOT:?set GODOT to the Godot binary}"
 BATCH="${1:-1}"
 TOTAL="${2:-4}"
 LIMIT="${3:-240}"
+# How many tests run at once. Defaults to the core count, because a box with one core that runs
+# four Godot instances makes the heavy tests miss their own limits and the gate reports failures
+# that do not exist: chunk_test's calibration reads twenty times its anchor under that contention.
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 1)}"
 
 mapfile -t ALL < <(cd "$ROOT" && ls tests/*_test.gd | sort)
 PICK=()
@@ -26,9 +30,7 @@ done
 echo "== suite batch $BATCH of $TOTAL: ${#PICK[@]} tests of ${#ALL[@]}"
 WORK="$(mktemp -d)"
 export GODOT ROOT WORK LIMIT
-# Four at a time: the suite is CPU-bound and a batch of twenty-five tests run one after another
-# does not fit the window a lane gets to gate a push.
-printf '%s\n' "${PICK[@]}" | xargs -P 4 -I{} bash -c '
+printf '%s\n' "${PICK[@]}" | xargs -P "$JOBS" -I{} bash -c '
 	test="{}"
 	name="$(basename "$test" .gd)"
 	out="$WORK/$name.log"
