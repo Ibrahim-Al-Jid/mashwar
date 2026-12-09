@@ -14,6 +14,15 @@ const MAX_STEPS_PER_TICK := 8
 const CAR_CAPACITY := 64
 const PEOPLE_CAPACITY := 96
 const CELL_M := 32.0
+## The bumper to bumper space a stopped queue keeps. This is the number that decides how tight a
+## queue reads on screen: smaller and the cars look welded together, larger and a red light leaves
+## gaps a player reads as broken traffic.
+const QUEUE_GAP_M := 0.4
+## What the world costs before an agent is drawn: the worst ring tests/budget_test.gd measured,
+## and the heaviest district's metro layer. The pool turns what is left into an instance cap.
+const RING_DRAW_CALLS := 22
+const RING_TRIANGLES := 42888
+const METRO_TRIANGLES := 11520
 
 var graph: CityGraph
 var density: DensityCurve
@@ -29,6 +38,12 @@ var steps := 0
 var step_seconds := STEP_SECONDS
 var last_counts := Vector2i(-1, -1)
 var junctions: JunctionController = null
+## What may exist at once. The street keeps the one list of what exists; the pool decides how
+## many may, takes back the ones that leave the ring, and hands the same objects out again.
+var pool: AgentPool = null
+## Asked with a junction's node id, true when the walk signal is with the people crossing there.
+## Empty means the street has no lights to ask, and people cross when they reach the kerb.
+var walk_allowed := Callable()
 
 var _accum := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -41,6 +56,7 @@ var _people_layer: MultiMeshInstance3D
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
+var _person_triangles := 12
 var _next_id := 1
 var _centre := Vector2.ZERO
 
@@ -58,13 +74,18 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 	junctions = JunctionController.new()
 	if not junctions.setup(graph, _traffic):
 		junctions = null
+	pool = AgentPool.new()
+	if not pool.setup(RING_DRAW_CALLS, RING_TRIANGLES, METRO_TRIANGLES):
+		pool = null
 	_rng.seed = seed_value + 4241
 	for kind in _traffic.get("kinds", []):
 		_kinds.append(kind)
 		_kind_weights.append(int(kind.get("share", 1)))
 		_kind_total += int(kind.get("share", 1))
 	_build_kind_layers()
-	_people_layer = _make_layer("People", Vector3(1.0, 1.0, 1.0), PEOPLE_CAPACITY)
+	var person_mesh := _person_mesh()
+	_person_triangles = (person_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	_people_layer = _make_mesh_layer("People", person_mesh, PEOPLE_CAPACITY)
 	_centre = _centre_pos()
 
 
@@ -149,6 +170,17 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
 			]
 	return _merge_boxes(parts)
+
+
+## A person in three boxes: a body, a shoulder line and a head. One box reads as a bollard at
+## eight metres, and people are the thing a player looks at most after the road itself, so the
+## silhouette has to say person before it says anything else.
+func _person_mesh() -> ArrayMesh:
+	return _merge_boxes([
+		{"size": Vector3(0.36, 1.22, 0.24), "centre": Vector3(0.0, 0.61, 0.0)},
+		{"size": Vector3(0.46, 0.20, 0.26), "centre": Vector3(0.0, 1.30, 0.0)},
+		{"size": Vector3(0.20, 0.22, 0.21), "centre": Vector3(0.0, 1.53, 0.0)},
+	])
 
 
 ## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
@@ -289,6 +321,25 @@ func step(delta: float) -> void:
 		car.advance(delta, gap, leader_speed, blocked or red)
 		if car.needs_destination:
 			_reroute(car)
+	# The brake is not a promise: a car that stops dead at a light can be closed on faster than
+	# the car behind can stop. This pass is the floor under it, so the metres of a lane are never
+	# shared, whatever the step size.
+	var queued := {}
+	for car in cars:
+		var key := car.edge_id
+		if not queued.has(key):
+			queued[key] = []
+		(queued[key] as Array).append(car)
+	for lane_cars in queued.values():
+		var queue: Array = lane_cars
+		queue.sort_custom(func(first: TrafficAgent, second: TrafficAgent) -> bool:
+			return first.progress > second.progress)
+		for k in range(1, queue.size()):
+			var leader: TrafficAgent = queue[k - 1]
+			var follower: TrafficAgent = queue[k]
+			var floor_gap := leader.half_length() + follower.half_length() + QUEUE_GAP_M
+			if follower.progress > leader.progress - floor_gap:
+				follower.hold_behind(leader.progress - floor_gap)
 	for person in people:
 		person.advance(delta)
 		if person.needs_destination:
@@ -297,6 +348,7 @@ func step(delta: float) -> void:
 	# hold up everything behind it, so it is taken off the road and the director replaces it.
 	for i in range(cars.size() - 1, -1, -1):
 		if cars[i].stalled:
+			_release_car(cars[i])
 			cars.remove_at(i)
 			stalls += 1
 
@@ -323,25 +375,18 @@ func _reroute_person(person: PedestrianAgent) -> void:
 
 
 func _reconcile(counts: Dictionary, at_minutes: float) -> void:
+	# The pool drops first, so the frame never carries an agent it has already taken back: the
+	# ones outside the ring go, and if the world is heavier than the budget allows, the farthest
+	# go with them. Then the street reconciles what is left against the hour.
+	if pool != null:
+		pool.enforce(self, _centre)
 	var want_cars := int(counts.get("cars", 0))
 	var want_people := int(counts.get("people", 0))
 	last_counts = Vector2i(want_cars, want_people)
-	var radius := float(_traffic.get("despawn_radius_m", 220.0))
-	var person_radius := float(_pedestrian_cfg.get("despawn_radius_m", 200.0))
-	for i in range(cars.size() - 1, -1, -1):
-		if cars[i].pos.distance_to(_centre) > radius:
-			cars.remove_at(i)
-			despawns += 1
-	for i in range(people.size() - 1, -1, -1):
-		if people[i].pos.distance_to(_centre) > person_radius:
-			people.remove_at(i)
-			despawns += 1
 	while cars.size() > want_cars:
-		cars.pop_back()
-		despawns += 1
+		_release_car(cars.pop_back())
 	while people.size() > want_people:
-		people.pop_back()
-		despawns += 1
+		_release_person(people.pop_back())
 	# A spawn can fail (no junction in the ring, or no route from it), so the fill retries
 	# rather than giving up on the first miss. The cap is what stops a pathological ring from
 	# spinning: the count is a target, not a promise the world cannot keep.
@@ -362,7 +407,7 @@ func _spawn_car() -> bool:
 	var destination := _random_destination(_centre)
 	if destination < 0 or destination == node:
 		return false
-	var agent := TrafficAgent.new()
+	var agent := TrafficAgent.new() if pool == null else pool.take_car()
 	agent.setup(graph, _pick_kind(), node, destination, _next_id)
 	if agent.route.size() < 2:
 		return false
@@ -380,11 +425,13 @@ func _spawn_person() -> bool:
 	if destination < 0 or destination == node:
 		return false
 	var colours: Array = _pedestrian_cfg.get("colours", ["#3d4a3a"])
-	var person := PedestrianAgent.new()
+	var person := PedestrianAgent.new() if pool == null else pool.take_person()
+	var side := 1 if _rng.randi() % 2 == 0 else -1
 	person.setup(graph, node, destination, _next_id, float(_pedestrian_cfg.get("pavement_offset_m", 0.9)),
-		float(_pedestrian_cfg.get("speed_mps", 1.3)))
+		float(_pedestrian_cfg.get("speed_mps", 1.3)), side, float(_pedestrian_cfg.get("cross_share", 0.35)))
 	if person.route.size() < 2:
 		return false
+	person.light_query = walk_allowed
 	person.colour = Color(String(colours[_rng.randi() % colours.size()]))
 	_next_id += 1
 	people.append(person)
@@ -459,8 +506,9 @@ func _refresh_meshes() -> void:
 		var person := people[i]
 		var forward := Vector3(person.heading.x, 0.0, person.heading.y)
 		var right := Vector3(-forward.z, 0.0, forward.x)
-		var basis := Basis(right * 0.5, Vector3.UP * 1.7, -forward * 0.35)
-		_people_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(person.pos.x, 0.85, person.pos.y)))
+		# The body is built in metres now, so the instance is turned and placed, not scaled.
+		var basis := Basis(right, Vector3.UP, -forward)
+		_people_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(person.pos.x, 0.0, person.pos.y)))
 		_people_layer.multimesh.set_instance_color(i, person.colour)
 	_people_layer.multimesh.visible_instance_count = walking
 
@@ -473,6 +521,45 @@ func _centre_pos() -> Vector2:
 
 func car_count() -> int:
 	return cars.size()
+
+
+## A car or a person leaving the street goes back into the store, not into the allocator: that is
+## the whole of what the pool is for.
+func _release_car(car: TrafficAgent) -> void:
+	despawns += 1
+	if pool != null:
+		pool.recycle_car(car)
+
+
+func _release_person(person: PedestrianAgent) -> void:
+	despawns += 1
+	if pool != null:
+		pool.recycle_person(person)
+
+
+## How many crossings the people in the street have walked, and how many of those happened
+## somewhere that is not a junction. The second number is a defect count and belongs at zero.
+func crossings_made() -> int:
+	var total := 0
+	for person in people:
+		total += person.crossings_made
+	return total
+
+
+func crossings_unmarked() -> int:
+	var total := 0
+	for person in people:
+		total += person.crossings_unmarked
+	return total
+
+
+## How many people are standing at a kerb with the light against them.
+func waiting_at_kerb() -> int:
+	var total := 0
+	for person in people:
+		if person.waiting():
+			total += 1
+	return total
 
 
 func people_count() -> int:
@@ -488,7 +575,7 @@ func triangles() -> int:
 	for index in _kind_layers.size():
 		var layer: MultiMeshInstance3D = _kind_layers[index]
 		total += int(layer.multimesh.visible_instance_count) * int(_kind_triangles[index])
-	return total + mini(people.size(), PEOPLE_CAPACITY) * 12
+	return total + mini(people.size(), PEOPLE_CAPACITY) * _person_triangles
 
 
 ## The mesh one kind of vehicle is drawn with, for the test that asks whether two kinds read as

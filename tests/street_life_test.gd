@@ -61,7 +61,7 @@ func _initialize() -> void:
 	check(worst_stop < 40.0, "no car was stopped for more than 40 s (worst %.1f s)" % worst_stop)
 	check(street.stalls <= 5, "at most a handful of cars could not find a route out (%d)" % street.stalls)
 
-	# People walk on the pavement and only leave it to cross.
+	# People walk on the pavement and leave it only to cross, at a junction.
 	var off_pavement := 0
 	var slowest_walker := INF
 	for person in street.people:
@@ -70,8 +70,11 @@ func _initialize() -> void:
 			continue
 		if person.distance_from_centreline() < 2.9:
 			off_pavement += 1
-	check(off_pavement == 0, "no pedestrian walks in the carriageway away from a junction (%d did)" % off_pavement)
+	check(off_pavement == 0, "no pedestrian is in the carriageway unless they are crossing it (%d were)" % off_pavement)
 	check(slowest_walker > 40.0, "every pedestrian covered at least 40 m in ten minutes (worst %.0f m)" % slowest_walker)
+	check(street.crossings_made() > 0, "people cross the street at the junctions (%d crossings in ten minutes)" % street.crossings_made())
+	check(street.crossings_unmarked() == 0, "and never anywhere but a junction (%d did)" % street.crossings_unmarked())
+
 
 	# The quiet hours: a tenth of the traffic, and the director follows it down.
 	life.clock.set_minutes(180.0)
@@ -91,6 +94,20 @@ func _initialize() -> void:
 	target.position = Vector3(spawn.x + 900.0, 0.0, spawn.y + 900.0)
 	street.tick(0.0, life.clock.minutes)
 	check(street.despawns > 0, "agents outside the ring are despawned (%d)" % street.despawns)
+
+	# The store: the street takes its agents from the pool and gives them back, rather than
+	# building one every time one appears. The count of objects built is what proves it: the
+	# street has spawned hundreds of agents by now and has never needed more objects than the
+	# most that stood in it at once.
+	var pool := street.pool
+	check(pool != null, "the street draws its agents from a pool")
+	if pool != null:
+		check(pool.allocated <= 90, "the store built no more than the street holds at peak (%d built, peak %d)" % [pool.allocated, pool.peak])
+		check(pool.allocated < street.spawns, "the street took agents from the store rather than building one per spawn (%d built, %d spawns)" % [pool.allocated, street.spawns])
+		check(pool.reused > 0, "and the store handed the same objects out again (%d reused)" % pool.reused)
+		check(pool.released > 0, "and took them back when they left the ring (%d taken back)" % pool.released)
+		check(pool.over_budget == 0, "every frame was inside the agent budget (%d over)" % pool.over_budget)
+		print("      %d objects built, %d reused, %d taken back, %d spawns" % [pool.allocated, pool.reused, pool.released, street.spawns])
 
 	# Every kind carries its own body. Two kinds share a silhouette only when they are the same
 	# vehicle (a taxi is a saloon); every other pair has to read differently at the distance the
@@ -123,5 +140,58 @@ func _initialize() -> void:
 	check(alike.is_empty(), "no two kinds of vehicle read as the same box (%s)" % str(alike))
 	check(twins.size() <= 2, "and the only shared bodies are the ones that are the same vehicle (%s)" % str(twins))
 
+	# A crossing with a light: the person stands at the kerb while it is against them, on the
+	# pavement, and walks across when it turns.
+	var walker := _crossing_walker(city["graph"])
+	check(walker != null, "a person can be put on a route that passes a junction")
+	if walker != null:
+		walker.light_query = func(_node: int) -> bool: return false
+		var at_kerb := false
+		for i in 4000:
+			walker.advance(0.2)
+			if walker.waiting():
+				at_kerb = true
+				break
+		check(at_kerb, "with the light against them a person stops at the kerb")
+		check(walker.distance_from_centreline() >= 2.9, "and waits on the pavement, not in the road (%.1f m off the centreline)" % walker.distance_from_centreline())
+		check(walker.crossings_made == 0, "and does not cross on a red (%d crossings)" % walker.crossings_made)
+		var waited_before := walker.waited_s
+		walker.advance(0.2)
+		walker.advance(0.2)
+		check(walker.waited_s > waited_before, "the wait is counted while it lasts (%.1f s)" % walker.waited_s)
+		check(walker.side == 1, "and the person has not changed pavement yet")
+		walker.light_query = func(_node: int) -> bool: return true
+		var guard := 0
+		while walker.crossings_made == 0 and guard < 400:
+			walker.advance(0.1)
+			guard += 1
+		check(walker.crossings_made == 1, "when the light turns for them they cross (%d crossings)" % walker.crossings_made)
+		check(walker.side == -1, "and end on the other pavement (side %d)" % walker.side)
+		check(not walker.crossing() and not walker.waiting(), "and are walking on again")
+
 	print("== street life test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## A person on a route whose first junction is a crossing: start at a junction, walk one street to
+## a junction of three arms or more, and plan on past it.
+func _crossing_walker(graph: CityGraph) -> PedestrianAgent:
+	var junctions := graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION)
+	for start in junctions:
+		if graph.neighbours(start).size() < 2:
+			continue
+		for mid in graph.neighbours(start):
+			if graph.neighbours(mid).size() < 3:
+				continue
+			var far := -1
+			for candidate in graph.neighbours(mid):
+				if candidate != start:
+					far = candidate
+					break
+			if far < 0:
+				continue
+			var walker := PedestrianAgent.new()
+			walker.setup(graph, start, far, 9001, 0.9, 1.3, 1, 1.0)
+			if walker.route.size() >= 3 and not walker.needs_destination:
+				return walker
+	return null

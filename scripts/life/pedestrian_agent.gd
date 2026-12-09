@@ -2,8 +2,18 @@ class_name PedestrianAgent
 extends RefCounted
 ## One person walking the pavement: the same rails as the traffic, offset off the carriageway by
 ## half the street plus a step, so they are never in a lane.
+##
+## A person keeps to one side of the street and only leaves the pavement to cross, at a junction
+## and nowhere else. The crossing is a walk across the carriageway from one pavement to the other,
+## and where there is a light it is walked on the light's say so: the person stands at the kerb
+## until `light_query` allows it.
 
 const ARRIVE_M := 1.5
+## A person will not stand at a kerb for ever on a query that never says yes: a broken light must
+## not turn the pavement into a queue of statues.
+const CROSS_WAIT_MAX_S := 45.0
+
+enum Cross { NONE, WAITING, WALKING }
 
 var id := 0
 var graph: CityGraph
@@ -25,12 +35,38 @@ var travelled := 0.0
 var needs_destination := false
 var colour := Color(0.3, 0.3, 0.35)
 
+## Which pavement of the street this person walks: +1 or -1 against the edge's own direction, so
+## it is a physical side of the road and not a side of the direction they happen to be going.
+var side := 1
+## How often a person crosses when they reach a junction, 0 to 1. Most people walk on past.
+var cross_share := 0.35
+## Asked with a junction's node id; true means the walk signal is with them. Empty means there is
+## no light at this crossing and the person crosses when they reach it.
+var light_query := Callable()
 
-func setup(graph_data: CityGraph, start_node: int, destination: int, agent_id: int, pavement: float, walk: float) -> void:
+var cross_state := Cross.NONE
+var cross_node := -1
+var cross_from := Vector2.ZERO
+var cross_to := Vector2.ZERO
+var cross_t := 0.0
+var cross_seconds := 1.0
+var waited_s := 0.0
+var waiting_for_light := false
+var crossings_made := 0
+var crossings_unmarked := 0
+
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(graph_data: CityGraph, start_node: int, destination: int, agent_id: int, pavement: float,
+		walk: float, side_value: int = 1, cross_every: float = 0.35) -> void:
 	graph = graph_data
 	id = agent_id
 	walk_speed = walk
 	pavement_step = pavement
+	side = 1 if side_value >= 0 else -1
+	cross_share = clampf(cross_every, 0.0, 1.0)
+	_rng.seed = agent_id * 7919 + 104729
 	route = PackedInt64Array([start_node])
 	route_index = 0
 	plan(destination)
@@ -59,16 +95,41 @@ func _begin_leg() -> void:
 		return
 	edge_id = int(edge["id"])
 	length = maxf(float(edge["length"]), 0.1)
-	var a_pos: Vector2 = graph.node_pos(a_node)
-	var b_pos: Vector2 = graph.node_pos(b_node)
-	var direction := (b_pos - a_pos) / length
+	var travel: Vector2 = graph.node_pos(b_node) - graph.node_pos(a_node)
+	var direction := travel / maxf(length, 0.001)
+	# The pavement is a side of the street, measured off the edge's own direction, so the same
+	# person stays on the same pavement whichever way along the street they are walking.
+	var canonical: Vector2 = graph.node_pos(int(edge["b"])) - graph.node_pos(int(edge["a"]))
+	if canonical.length_squared() < 0.0001:
+		canonical = travel
+	canonical = canonical.normalized()
 	offset = float(edge["width"]) * 0.5 + pavement_step
 	progress = 0.0
 	heading = direction
-	pos = a_pos + Vector2(-direction.y, direction.x) * offset
+	pos = graph.node_pos(a_node) + Vector2(-canonical.y, canonical.x) * float(side) * offset
 
 
 func advance(delta: float) -> void:
+	if cross_state == Cross.WAITING:
+		waited_s += delta
+		var allowed := true
+		if light_query.is_valid():
+			allowed = bool(light_query.call(cross_node))
+		if allowed or waited_s >= CROSS_WAIT_MAX_S:
+			_start_across()
+		return
+	if cross_state == Cross.WALKING:
+		cross_t += delta
+		var t := clampf(cross_t / maxf(cross_seconds, 0.001), 0.0, 1.0)
+		pos = cross_from.lerp(cross_to, t)
+		speed = walk_speed
+		if cross_t >= cross_seconds:
+			cross_state = Cross.NONE
+			side = -side
+			crossings_made += 1
+			waited_s = 0.0
+			_begin_leg()
+		return
 	if needs_destination or length <= 0.0:
 		return
 	speed = walk_speed
@@ -77,15 +138,66 @@ func advance(delta: float) -> void:
 	travelled += step_distance
 	while progress >= length:
 		var leftover := progress - length
-		route_index += 1
-		if route_index >= route.size():
-			needs_destination = true
+		if not _finish_leg():
 			progress = length
-			break
-		_begin_leg()
+			return
 		progress = minf(leftover, length)
+	if cross_state != Cross.NONE:
+		return
 	var a_pos: Vector2 = graph.node_pos(a_node)
-	pos = a_pos + Vector2(-heading.y, heading.x) * offset + heading * progress
+	var edge := graph.edges[edge_id]
+	var canonical: Vector2 = graph.node_pos(int(edge["b"])) - graph.node_pos(int(edge["a"]))
+	if canonical.length_squared() < 0.0001:
+		canonical = heading
+	canonical = canonical.normalized()
+	pos = a_pos + Vector2(-canonical.y, canonical.x) * float(side) * offset + heading * progress
+
+
+## Arriving at the end of a leg: cross here if this is a junction and the person chose to, else
+## walk on along the next leg. Returns false when the route has run out.
+func _finish_leg() -> bool:
+	route_index += 1
+	if route_index >= route.size():
+		needs_destination = true
+		return false
+	if _should_cross(b_node):
+		_begin_crossing(b_node)
+		return true
+	_begin_leg()
+	return true
+
+
+## A crossing point is a junction: the street's own crossings are drawn at junctions, and a person
+## who stepped off the kerb mid-block would be crossing where there is nothing to cross on.
+func _should_cross(node: int) -> bool:
+	if graph.neighbours(node).size() < 3:
+		return false
+	return _rng.randf() < cross_share
+
+
+func _begin_crossing(node: int) -> void:
+	if graph.neighbours(node).size() < 3:
+		crossings_unmarked += 1
+		_begin_leg()
+		return
+	var here: Vector2 = graph.node_pos(node)
+	cross_from = pos
+	# Straight across the street: the point opposite, mirrored through the junction's centre.
+	cross_to = here + (here - pos)
+	cross_node = node
+	var span := cross_from.distance_to(cross_to)
+	cross_seconds = maxf(span / maxf(walk_speed, 0.2), 0.4)
+	cross_t = 0.0
+	waited_s = 0.0
+	heading = (cross_to - cross_from).normalized()
+	cross_state = Cross.WAITING
+	waiting_for_light = light_query.is_valid()
+
+
+func _start_across() -> void:
+	cross_state = Cross.WALKING
+	cross_t = 0.0
+	waiting_for_light = false
 
 
 func target_node() -> int:
@@ -93,12 +205,18 @@ func target_node() -> int:
 
 
 ## How far off the carriageway centreline this person is: the pavement offset, which is what a
-## test reads to check nobody is walking in a lane.
+## test reads to check nobody is walking in a lane. Inside a crossing it is the distance left to
+## the far kerb, because that is where the person actually is.
 func distance_from_centreline() -> float:
 	return offset
 
 
+## In the carriageway, walking from one kerb to the other. This is the only time a person is off
+## the pavement.
 func crossing() -> bool:
-	if b_node < 0:
-		return false
-	return pos.distance_to(graph.node_pos(b_node)) < 8.0
+	return cross_state == Cross.WALKING
+
+
+## Standing at the kerb with the light against them.
+func waiting() -> bool:
+	return cross_state == Cross.WAITING
