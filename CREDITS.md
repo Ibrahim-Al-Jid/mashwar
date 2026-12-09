@@ -21,8 +21,21 @@ vehicles, characters or trains, and it is measured against the conventions in
   prop, rather than dropping the prop.
 - The shipped model library as a whole stays under 60 MB. A cap per file still lets thirty heavy
   props ship, so the gate adds the library up and fails over the total.
-- Triangles, counted on the shipped file: at most 2,000 for anything within 20 m of the player and
-  400 beyond it. Decimation is `gltfpack` 1.3 (meshoptimizer), run as
+- Triangles, counted on the shipped file, one ceiling per band. A band is a folder under
+  `assets/models`, and a model that cannot name its band fails the gate rather than passing
+  unmeasured:
+
+  | Band | Near, within 20 m | Far | Why that number |
+  |---|---|---|---|
+  | `props` | 2,000 | 400 | street furniture the player walks past; 2,000 is generous at that size |
+  | `buildings` | 2,000 | 400 | a facade is drawn in the detail ring and dropped to a block-out beyond it |
+  | `characters` | 4,000 | 400 | faces and hands are what give a person away at close range |
+  | `vehicles/hero` | 8,000 | 8,000 | the three vehicles the player drives never leave the camera's few metres |
+  | `vehicles/fleet` | 2,000 | 400 | background traffic nobody looks at; the fleet is what gets cut if the frame budget goes |
+  | `trains` | 4,000 | 400 | a train car is the biggest single object in the game and fills the frame when the player passes an elevated line, so its windows and livery have to read at that distance; still a guess until 6.5 measures one |
+
+  The ceiling counts the whole scene, not one mesh: a hero vehicle is a body plus separate wheel
+  nodes, and the gate sums every mesh in the file. Decimation is `gltfpack` 1.3 (meshoptimizer), run as
   `gltfpack -i in.glb -o out.glb -si <ratio> -noq`, where the ratio is the ceiling over the source
   count. `-noq` is not optional: without it gltfpack writes KHR_mesh_quantization, and Godot's
   loader refuses the file outright, so a build that skipped it would ship models nothing can open.
@@ -63,6 +76,7 @@ pipeline will draw from, not a claim that these files are already in the repo.
 | `assets/models/props/street_lamp_01.glb` | https://polyhaven.com/a/street_lamp_01 | Poly Haven | CC0 | the 1k texture set, packed as one binary .glb, pivot moved to the footprint centre on the ground, then decimated with gltfpack (`-si 0.062`, then `-si 0.969`, `-noq`); 0.70 x 3.87 x 0.39 m at 3.86 m tall, 30,610 triangles at source and 1,907 shipped, 3 materials. Placed at a uniform scale of 1.3731 so its head sits at the 5.3 m the block-out piece had, which is where the night lighting hangs its light; the gate measures it at that scale, 0.95 x 5.30 x 0.53 m |
 | `assets/models/props/concrete_road_barrier.glb` | https://polyhaven.com/a/concrete_road_barrier | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.033`, `-noq`); 1.55 x 0.83 x 0.64 m, 60,928 triangles at source and 1,998 shipped, 1 material |
 | `assets/models/props/planter_pot_clay.glb` | https://polyhaven.com/a/planter_pot_clay | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.649`, `-noq`); 0.27 x 0.22 x 0.26 m, 3,080 triangles at source and 2,000 shipped, 1 material |
+| `assets/models/vehicles/hero/tuk_tuk.glb` | built in this repo from primitives, `scripts/dev/build_vehicles.gd` | Ibrahim Hamdy | MIT | no textures, four flat colours, 840 triangles; 1.38 x 1.75 x 2.68 m at the proportions in `data/vehicle_specs.json`. Body and wheels are separate nodes so the wheels stay on the ground while the body leans |
 | `assets/models/props/street_bin_01.glb` | built in this repo from primitives, `scripts/dev/build_props.gd` | Ibrahim Hamdy | MIT | no textures, two flat colours, 216 triangles; 0.52 x 0.97 x 0.52 m. Poly Haven's only bin is 13,960 triangles and stalls at 3,382 under gltfpack, so this is our own geometry rather than a decimated source |
 | `assets/models/props/fire_hydrant_01.glb` | built in this repo from primitives, `scripts/dev/build_props.gd` | Ibrahim Hamdy | MIT | no textures, two flat colours, 468 triangles; 0.39 x 0.95 x 0.32 m. Poly Haven's only hydrant is 86,316 triangles and stalls at 7,112, so this is our own geometry |
 | `assets/models/props/water_manhole_cover.glb` | https://polyhaven.com/a/water_manhole_cover | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.317`, `-noq`); 0.69 x 0.07 x 0.69 m, 6,301 triangles at source and 1,999 shipped, 1 material |
@@ -105,6 +119,7 @@ photographs, and the photographs themselves stay in the repo as evidence.
 | El Marg | https://en.wikipedia.org/wiki/El_Marg | population 798,646 at the 2017 census |
 | المرج, Arabic Wikipedia | https://arz.wikipedia.org/wiki/المرج_(حى) | the district is known for growing palms |
 | El Marg local page | https://el-marg.blogspot.com/p/blog-page_5.html | palms and smallholdings, in Arabic |
+| Wikimedia Commons, tok-tok in Cairo | https://commons.wikimedia.org/wiki/File:Toktok-1.jpg | the proportions of the hero tuk-tuk: the nose, the rake of the windscreen, the roof line and where the wheels sit under the body. Photograph by Wael.kenawey, CC BY-SA 4.0, used as reference for shape only, not redistributed and not sampled for texture |
 | Wikimedia Commons, Cairo Metro stations | https://commons.wikimedia.org/wiki/Category:Cairo_Metro_stations | reference photographs for station geometry, licence checked file by file |
 
 ## Station reference photographs

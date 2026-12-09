@@ -38,11 +38,37 @@ if [ "$missing" -gt 0 ]; then
 	exit 1
 fi
 
+# A Godot script that fails to parse prints no summary and exits quietly, which reads as a passing
+# gate. So each step has to show its own summary line, and the gate fails when one is missing.
+run_step() {
+	local label="$1" pattern="$2"
+	shift 2
+	local log status
+	log="$(mktemp)"
+	set +e
+	"$@" >"$log" 2>&1
+	status=$?
+	set -e
+	grep -vE "^\[|^$" "$log" | tail -60
+	if ! grep -q "$pattern" "$log"; then
+		echo "check_assets: $label printed no summary line, so it did not run" >&2
+		rm -f "$log"
+		exit 1
+	fi
+	if [ "$status" -ne 0 ]; then
+		echo "check_assets: $label failed (exit $status)" >&2
+		rm -f "$log"
+		exit 1
+	fi
+	rm -f "$log"
+}
+
 # A model is only shippable if the loader can open it, so the import cache is built here and the
 # import test opens every shipped .glb the way the game does. Measuring the geometry is not that
 # check: a file with KHR_mesh_quantization measures fine and loads nowhere.
 timeout 300 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
-timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/asset_import_test.gd
-
-timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
+run_step "asset_import_test" "asset_import_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/asset_import_test.gd
+run_step "asset_import" "== assets: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict

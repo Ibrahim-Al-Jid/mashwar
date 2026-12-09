@@ -38,9 +38,25 @@ const TEXTURE_MAX_PX := {"props": 1024, "buildings": 1024, "vehicles": 2048, "ch
 const LIBRARY_MAX_BYTES := 60 * 1024 * 1024
 const MAX_FILE_BYTES := 8 * 1024 * 1024
 const MAX_MATERIALS := 4
-## Triangle ceilings, counted on the shipped file: 2,000 for anything within 20 m of the player and
-## 400 beyond it. A prop that ships without a level of detail is the near one, so the near ceiling
-## is the one a single-file prop has to meet.
+## Triangle ceilings, counted on the shipped file: one number for what the player is close to and one
+## for what is far away, per band. A band is a folder under `assets/models`: a model that cannot name
+## its band is a fault, because a ceiling only means something if the file knows which one it is in.
+## Every row carries the reason for its number, so the next asset knows which band it belongs to
+## without having to ask.
+const CEILINGS := {
+	"props": {"near": 2000, "far": 400,
+		"why": "street furniture the player walks past; 2,000 is generous at that size"},
+	"buildings": {"near": 2000, "far": 400,
+		"why": "a facade is drawn in the detail ring and dropped to a block-out beyond it"},
+	"characters": {"near": 4000, "far": 400,
+		"why": "faces and hands are what give a person away at close range"},
+	"vehicles/hero": {"near": 8000, "far": 8000,
+		"why": "the three vehicles the player drives never leave the camera's few metres"},
+	"vehicles/fleet": {"near": 2000, "far": 400,
+		"why": "background traffic nobody looks at; the fleet is what gets cut if the frame budget goes"},
+	"trains": {"near": 4000, "far": 400,
+		"why": "a train car is the biggest single object in the game and fills the frame when the player passes an elevated line, so its windows and livery have to read at that distance; still a guess until 6.5 measures one"},
+}
 const TRIANGLE_CEILING_NEAR := 2000
 const TRIANGLE_CEILING_FAR := 400
 const NEAR_DISTANCE_M := 20.0
@@ -122,7 +138,7 @@ static func has_draco(bytes: PackedByteArray) -> bool:
 
 ## Everything the conventions demand of one measured model. An empty list is a pass.
 static func check(m: Dictionary, category: String, lod := 0, previous: Dictionary = {},
-		distance_m := 0.0) -> Array:
+		distance_m := 0.0, band := "") -> Array:
 	var faults: Array = []
 	if not bool(m.get("ok", false)):
 		faults.append("%s: %s" % [String(m.get("path", "?")), String(m.get("error", "unreadable"))])
@@ -144,32 +160,38 @@ static func check(m: Dictionary, category: String, lod := 0, previous: Dictionar
 		faults.append("the root carries a scale of %s; bake it into the mesh" % str(root_scale))
 	faults.append_array(check_pivot(m))
 	faults.append_array(check_band(m, category))
-	faults.append_array(check_ceiling(m, category, distance_m))
+	faults.append_array(check_ceiling(m, band if not band.is_empty() else category, distance_m))
 	if lod > 0:
 		faults.append_array(check_lod(m, previous))
 	return faults
 
 
-## The triangle ceiling for a category at a distance from the player. 0 means no ceiling: the
-## category has no row in BANDS and is not one the game places in the world.
-static func ceiling_for(category: String, distance_m := 0.0) -> int:
-	if not BANDS.has(category):
-		return 0
-	return TRIANGLE_CEILING_NEAR if distance_m <= NEAR_DISTANCE_M else TRIANGLE_CEILING_FAR
+## The ceiling for a band at a distance from the player, or -1 when the band has no ceiling, which
+## is a fault rather than a pass: an unbanded model is one nobody has decided a number for.
+static func ceiling_for(band: String, distance_m := 0.0) -> int:
+	if not CEILINGS.has(band):
+		return -1
+	var row: Dictionary = CEILINGS[band]
+	return int(row["near"]) if distance_m <= NEAR_DISTANCE_M else int(row["far"])
+
+
+## Why that band has that number, for the conventions and for a fault message.
+static func ceiling_reason(band: String) -> String:
+	return String(CEILINGS.get(band, {}).get("why", ""))
 
 
 ## The measured triangle count against the ceiling. This is the rule that keeps the pipeline
 ## decimating to a number instead of shipping whatever the source happened to be.
-static func check_ceiling(m: Dictionary, category: String, distance_m := 0.0) -> Array:
-	var faults: Array = []
-	var ceiling := ceiling_for(category, distance_m)
-	if ceiling <= 0:
-		return faults
+static func check_ceiling(m: Dictionary, band: String, distance_m := 0.0) -> Array:
+	var ceiling := ceiling_for(band, distance_m)
+	if ceiling < 0:
+		return ["%s names no band this project has a ceiling for (%s)" % [
+			String(m.get("path", "?")), band]]
 	var tris := int(m.get("triangles", 0))
 	if tris > ceiling:
-		faults.append("%d triangles is over the %d ceiling for %s within %.0f m of the player" % [
-			tris, ceiling, category, distance_m])
-	return faults
+		return ["%d triangles is over the %d ceiling for %s within %.0f m of the player" % [
+			tris, ceiling, band, distance_m]]
+	return []
 
 
 ## The lowest point on y = 0 and the footprint centred, so a model stands where it is put.
