@@ -541,9 +541,14 @@ The levers that remain, in the order they are taken if a later piece of dressing
 A side of a lot that faces a gap is not a street side, so the return between two buildings that both
 front the same street was dressed as a narrow flank: openings, a sill band, a parapet, and nothing at
 ground level. From the pavement that is four metres of bare wall at the corner. A player walks past
-it at a metre and a quarter, which is the slot width measured in Downtown between a fourteen-metre
-building and a twenty-six-metre one, and a wall seen across a metre and a quarter is a wall you look
-at rather than past.
+it at a metre or less: the four-storey to seven-storey pairs in Downtown measure 0.94, 1.21, 2.63
+and 2.75 m across, read with each building's own footprint. A wall seen across a metre is a wall you
+look at rather than past.
+
+The first figure quoted for this was 1.27 m, and it was wrong: it came from an analysis that gave
+every building the default 0.92 footprint instead of its own, which moves the wall plane by up to
+half a metre on a long side. The gap is a gap between walls, so the footprints are part of the
+measurement, and every number in this document that describes a slot is read with them.
 
 The rule reads the side that faces the gap and asks whether the slot runs out to a street both
 buildings front, which is what makes the return visible from the pavement. It is read off the rows
