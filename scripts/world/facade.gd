@@ -131,9 +131,9 @@ static func sides_of(lot: Rect2, block_rect: Rect2) -> int:
 ## Dress one lot into a chunk. `host` is the chunk, which owns the detail layer, so the pieces
 ## cost the chunk one draw call and stream out with it.
 static func dress_lot(host: Chunk, lot: Rect2, block_rect: Rect2, lots: Array, height: float,
-		colour: Color, shop_index: int = -1, footprint: float = 0.92) -> int:
+		colour: Color, shop_index: int = -1, footprint: float = 0.92, sides_in: Array = []) -> int:
 	var shop_name := shop_name(shop_index)
-	var street := street_sides(lot, lots)
+	var street := sides_in if not sides_in.is_empty() else street_sides(lot, lots)
 	var sides := street.size()
 	if sides == 0:
 		return 0
@@ -178,11 +178,18 @@ static func street_sides(lot: Rect2, lots: Array) -> Array:
 			across_x += 1
 		else:
 			across_y += 1
-	if lot.size.x < float(across_x) * SHOP_DEPTH + MIN_ROOM:
-		out = out.filter(func(side_value): return int(side_value) > 1)
-	if lot.size.y < float(across_y) * SHOP_DEPTH + MIN_ROOM:
-		out = out.filter(func(side_value): return int(side_value) <= 1)
-	return out
+	var thin_x := lot.size.x < float(across_x) * SHOP_DEPTH + MIN_ROOM
+	var thin_y := lot.size.y < float(across_y) * SHOP_DEPTH + MIN_ROOM
+	if not thin_x and not thin_y:
+		return out
+	var kept: Array = []
+	for side_value in out:
+		if int(side_value) <= 1 and thin_x:
+			continue
+		if int(side_value) >= 2 and thin_y:
+			continue
+		kept.append(side_value)
+	return kept
 
 
 ## How many storeys the window grid runs to.

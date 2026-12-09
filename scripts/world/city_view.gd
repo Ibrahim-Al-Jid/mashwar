@@ -120,9 +120,13 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# How far the building stands back from the lot line is the same number the shopfront needs:
 		# the room behind an opening has to fit in that gap.
 		var footprint := float(BuildingArchetypes.get_archetype(kind).get("footprint", 0.92))
-		_build_lot(lot, kind, height, colour, host, body, lots)
+		# The street sides are decided once per lot and handed to both the mass and the dressing,
+		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
+		# of every lot twice otherwise.
+		var sides := Facade.street_sides(lot, lots)
+		_build_lot(lot, kind, height, colour, host, body, lots, sides)
 		if host is Chunk:
-			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i, footprint)
+			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i, footprint, sides)
 	_box(Vector3(rect.size.x, 0.18, rect.size.y),
 		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
 
@@ -184,7 +188,7 @@ func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 
 ## One lot: the building box, then whatever makes that archetype read from the street.
 func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
-		host: Node3D = null, body: StaticBody3D = null, lots: Array = []) -> void:
+		host: Node3D = null, body: StaticBody3D = null, lots: Array = [], sides: Array = []) -> void:
 	var archetype := BuildingArchetypes.get_archetype(kind)
 	var footprint := float(archetype.get("footprint", 0.92))
 	var size := Vector3(lot.size.x * footprint, height, lot.size.y * footprint)
@@ -198,7 +202,7 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 	var cut_right := 0.0
 	var cut_bottom := 0.0
 	if not lots.is_empty():
-		for side_value in Facade.street_sides(lot, lots):
+		for side_value in (sides if not sides.is_empty() else Facade.street_sides(lot, lots)):
 			match int(side_value):
 				0: cut_left = Facade.SHOP_DEPTH
 				1: cut_right = Facade.SHOP_DEPTH

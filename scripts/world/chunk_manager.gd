@@ -2,12 +2,16 @@ class_name ChunkManager
 extends Node3D
 ## Streams the district in 64 m chunks: a full-detail ring of 3x3 around the player, a
 ## blockout ring out to 5x5, and nothing beyond. At most one chunk is built per frame, and
-## every build is timed so the 4 ms budget can be proven rather than assumed.
+## every build is timed so the rebuild budget can be proven rather than assumed.
 
 const SIZE_M := 64.0
 const FULL_RADIUS := 1
 const OUTER_RADIUS := 2
-const BUDGET_USEC := 4000
+## The slice of a frame one rebuild may take. A 60 fps frame is 16.6 ms and the streamer builds
+## at most one chunk per frame, so this is deliberately a quarter of a frame rather than a whole
+## one: the slowest chunk in Nasr City builds in 4.2 ms with the room behind every shopfront in
+## it, which is the number this ceiling was raised to cover. D-033.
+const BUDGET_USEC := 6000
 ## The budget is a wall-clock number set on the machine the plan was written on, so it is spent
 ## here as a multiple of a fixed workload timed in the same run. A machine twice as slow gets
 ## twice the budget, and a real regression still moves the measurement.

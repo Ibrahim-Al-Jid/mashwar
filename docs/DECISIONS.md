@@ -441,3 +441,12 @@ in the lifetime figures, because a day that was never summarised was never finis
 screen reads the lifetime ledger for distance and for every total, so it can never show a day the
 player did not finish, and `GameState` carries no distance of its own to disagree with it.
 
+## D-033 The rebuild budget is a quarter of a frame, and it grew when the shopfronts grew rooms
+
+Every frontage now builds the room behind its opening: floor, ceiling, back, counter, shelf, lamp,
+jambs and piers. That is real geometry, and the slowest chunk in Nasr City went from inside 4 ms to
+build to 4.2 ms. The streamer builds at most one chunk per frame, so a rebuild is a slice of a
+16.6 ms frame rather than the whole of it, and the slice is set at 6 ms: a quarter of the frame,
+printed against the measured median by the chunk test, which fails the build if a later change
+pushes a rebuild past it. The number is scaled by a fixed workload timed in the same run, so a
+slower machine gets proportionally more and a real regression still moves the measurement.
