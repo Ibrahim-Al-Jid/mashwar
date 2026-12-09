@@ -60,58 +60,82 @@
     {
      "name": "Helmeyet El-Zaitoun",
      "index": 6,
-     "district": null,
+     "district": "helmeyet_el_zaitoun",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      348.244384765625,
+      300.0
+     ]
     },
     {
      "name": "Hadayeq El-Zaitoun",
      "index": 7,
-     "district": null,
+     "district": "hadayeq_el_zaitoun",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      348.682159423828,
+      300.0
+     ]
     },
     {
      "name": "Saray El-Qobba",
      "index": 8,
-     "district": null,
+     "district": "saray_el_qobba",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      352.1669921875,
+      300.0
+     ]
     },
     {
      "name": "Hammamat El-Qobba",
      "index": 9,
-     "district": null,
+     "district": "hammamat_el_qobba",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      358.966979980469,
+      300.0
+     ]
     },
     {
      "name": "Kobri El-Qobba",
      "index": 10,
-     "district": null,
+     "district": "kobri_el_qobba",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      359.828277587891,
+      300.0
+     ]
     },
     {
      "name": "Manshiet El-Sadr",
      "index": 11,
-     "district": null,
+     "district": "manshiet_el_sadr",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      366.628295898438,
+      300.0
+     ]
     },
     {
      "name": "El-Demerdash",
      "index": 12,
-     "district": null,
+     "district": "el_demerdash",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      370.113098144531,
+      300.0
+     ]
     },
     {
      "name": "Ghamra",
      "index": 13,
-     "district": null,
+     "district": "ghamra",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      376.813110351562,
+      300.0
+     ]
     },
     {
      "name": "Al-Shohadaa",
@@ -176,114 +200,162 @@
     {
      "name": "El-Malek El-Saleh",
      "index": 20,
-     "district": null,
+     "district": "el_malek_el_saleh",
      "depth": "underground",
-     "pos": null
+     "pos": [
+      360.0,
+      276.169616699219
+     ]
     },
     {
      "name": "Mar Girgis",
      "index": 21,
-     "district": null,
+     "district": "mar_girgis",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      273.671478271484
+     ]
     },
     {
      "name": "El-Zahraa",
      "index": 22,
-     "district": null,
+     "district": "el_zahraa",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      383.2744140625,
+      300.0
+     ]
     },
     {
      "name": "Dar El-Salam",
      "index": 23,
-     "district": null,
+     "district": "dar_el_salam",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      376.813110351562,
+      300.0
+     ]
     },
     {
      "name": "Hadayek El-Maadi",
      "index": 24,
-     "district": null,
+     "district": "hadayek_el_maadi",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      370.113098144531,
+      300.0
+     ]
     },
     {
      "name": "Maadi",
      "index": 25,
-     "district": null,
+     "district": "maadi",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      366.628295898438,
+      300.0
+     ]
     },
     {
      "name": "Sakanat El-Maadi",
      "index": 26,
-     "district": null,
+     "district": "sakanat_el_maadi",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      359.828277587891,
+      300.0
+     ]
     },
     {
      "name": "Tora El-Balad",
      "index": 27,
-     "district": null,
+     "district": "tora_el_balad",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      358.966979980469,
+      300.0
+     ]
     },
     {
      "name": "Kozzika",
      "index": 28,
-     "district": null,
+     "district": "kozzika",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      352.1669921875,
+      300.0
+     ]
     },
     {
      "name": "Tura El-Esmant",
      "index": 29,
-     "district": null,
+     "district": "tura_el_esmant",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      348.682159423828,
+      300.0
+     ]
     },
     {
      "name": "Elmasraa",
      "index": 30,
-     "district": null,
+     "district": "elmasraa",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      301.572723388672
+     ]
     },
     {
      "name": "Hadayek Helwan",
      "index": 31,
-     "district": null,
+     "district": "hadayek_helwan",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      296.138458251953
+     ]
     },
     {
      "name": "Wadi Hof",
      "index": 32,
-     "district": null,
+     "district": "wadi_hof",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      292.599395751953
+     ]
     },
     {
      "name": "Helwan University",
      "index": 33,
-     "district": null,
+     "district": "helwan_university",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      289.80419921875
+     ]
     },
     {
      "name": "Ain Helwan",
      "index": 34,
-     "district": null,
+     "district": "ain_helwan",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      360.0,
+      286.165161132812
+     ]
     },
     {
      "name": "Helwan",
      "index": 35,
-     "district": null,
+     "district": "helwan",
      "depth": "at_grade",
-     "pos": null
+     "pos": [
+      375.944061279297,
+      300.0
+     ]
     }
    ]
   },

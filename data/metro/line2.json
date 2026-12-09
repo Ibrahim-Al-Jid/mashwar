@@ -74,7 +74,11 @@
    "name": "Masarra",
    "index": 7,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Al-Shohadaa",
@@ -130,49 +134,82 @@
    "name": "Dokki",
    "index": 13,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "El Bohoth",
    "index": 14,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Cairo University",
    "index": 15,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Faisal",
    "index": 16,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Giza",
    "index": 17,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Omm El-Masryeen",
    "index": 18,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Sakiat Mekky",
    "index": 19,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "El Monib",
    "index": 20,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   }
- ]
+ ],
+ "_at_note": "A station with no authored position stands at the centre of its district, [0.5, 0.5], and the alignment snaps it to the nearest road: the exact spot belongs to the district generator, not to this file. Authored positions are kept where they were given."
 }
