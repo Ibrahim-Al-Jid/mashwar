@@ -327,6 +327,14 @@ func drawn_station_count() -> int:
 	return _stations.size()
 
 
+## The stations the page draws, by name, in line order: the ones that stand in this district.
+func drawn_station_names() -> Array:
+	var out: Array = []
+	for station in _stations:
+		out.append(str(station["name"]))
+	return out
+
+
 func line_colours() -> Array:
 	var out: Array = []
 	for line in _lines:
@@ -637,14 +645,26 @@ func _screen_points(points: PackedVector2Array) -> PackedVector2Array:
 	return out
 
 
-func _draw_player() -> void:
+## The player's arrow on the page, as three points: the nose and the two tails. Kept out of _draw
+## so a check can ask where the arrow points instead of trusting that it points anywhere.
+func player_shape() -> PackedVector2Array:
 	var at := to_screen(_player)
 	var forward := Vector2.RIGHT.rotated(-_heading)
 	var side := forward.orthogonal()
-	var tip := at + forward * 11.0
-	var left := at - forward * 6.0 + side * 6.0
-	var right := at - forward * 6.0 - side * 6.0
-	draw_colored_polygon(PackedVector2Array([tip, left, right]), PLAYER_COLOUR)
+	return PackedVector2Array([
+		at + forward * 11.0,
+		at - forward * 6.0 + side * 6.0,
+		at - forward * 6.0 - side * 6.0,
+	])
+
+
+func player_point() -> Vector2:
+	return to_screen(_player)
+
+
+func _draw_player() -> void:
+	var at := to_screen(_player)
+	draw_colored_polygon(player_shape(), PLAYER_COLOUR)
 	draw_arc(at, 13.0, 0.0, TAU, 20, INK, 1.2)
 
 
