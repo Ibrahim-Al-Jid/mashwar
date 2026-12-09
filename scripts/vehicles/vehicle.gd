@@ -20,6 +20,10 @@ var load_fraction := 0.0  # 0 empty, 1 full, from the cargo in the back
 ## Height every vehicle sits at: the city is one flat plane.
 const ROAD_Y := 0.05
 
+## The hero models, one per spec id. Built by scripts/dev/build_vehicles.gd from primitives at the
+## proportions in the spec table, so the model is the spec box made visible.
+const HERO_DIR := "res://assets/models/vehicles/hero"
+
 var _top_speed := 0.0
 var _acceleration := 0.0
 var _braking := 7.0
@@ -52,6 +56,19 @@ func _build_body() -> void:
 	shape.position = Vector3(0, height * 0.5, 0)
 	add_child(shape)
 
+	# The hero model carries the shape; the box above stays exactly the size the spec says,
+	# because that box is what the vehicle collides with and what the camera is placed from.
+	# Nothing here touches the box, the mass or the motion: a model that does not fit is a
+	# broken asset, not a reason to move the physics.
+	var model := _hero_model()
+	if model != null:
+		add_child(model)
+		# The rig puts the wheels on the root and everything that leans under Body, so the feel
+		# code leans the model's own Body and the tyres stay on the road.
+		var lean := model.get_node_or_null("Body") as Node3D
+		_body_root = lean if lean != null else model
+		return
+
 	_body_root = Node3D.new()
 	_body_root.name = "Body"
 	add_child(_body_root)
@@ -62,6 +79,28 @@ func _build_body() -> void:
 	_box(Vector3(0.18, 0.55, 0.55), Vector3(width * 0.5, 0.28, -length * 0.32), Color(0.08, 0.08, 0.08))
 	_box(Vector3(0.18, 0.55, 0.55), Vector3(-width * 0.5, 0.28, -length * 0.32), Color(0.08, 0.08, 0.08))
 	_box(Vector3(0.2, 0.55, 0.55), Vector3(0, 0.28, length * 0.36), Color(0.08, 0.08, 0.08))
+
+
+## The hero model for this spec id, or null when the table names a machine no model was built
+## for. A model that is named but will not load is an error, and the boxes still stand in so the
+## game runs while the asset is fixed.
+func _hero_model() -> Node3D:
+	var id := String(spec.get("id", ""))
+	if id.is_empty():
+		return null
+	var path := "%s/%s.glb" % [HERO_DIR, id]
+	if not ResourceLoader.exists(path):
+		return null
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_error("Vehicle: %s has no loadable model at %s" % [id, path])
+		return null
+	var node := packed.instantiate() as Node3D
+	if node == null:
+		push_error("Vehicle: the model at %s is not a 3D node" % path)
+		return null
+	node.name = "Model"
+	return node
 
 
 func _box(size: Vector3, pos: Vector3, colour: Color) -> void:
