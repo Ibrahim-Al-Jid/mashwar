@@ -165,6 +165,48 @@ func _run() -> void:
 	check(painted.size() == 23, "the street paints twenty-three trades (%d)" % painted.size())
 	check(no_row.is_empty(), "and every one has a shopfront row: %s" % ("none missing" if no_row.is_empty() else str(no_row)))
 	check(no_family.is_empty(), "and names a family a pack can record: %s" % ("all five" if no_family.is_empty() else str(no_family)))
+	# A district with no authored row gets one from its own profile, so the station districts lane A
+	# is publishing sound like themselves instead of all sharing one row. A synthetic profile is
+	# written where a district file would go, because every district in the tree today is authored.
+	var probe := Ambience.new()
+	root.add_child(probe)
+	probe.load_table()
+	probe.district_dir = "user://districts/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://districts"))
+	var made := FileAccess.open("user://districts/helwan.json", FileAccess.WRITE)
+	if made != null:
+		made.store_string(JSON.stringify({"id": "helwan", "density": 0.95, "building_height_m": [12, 30]}))
+		made.close()
+	var derived := probe.district_row("helwan")
+	check(not derived.is_empty(), "a district with a profile and no authored row gets a row of its own")
+	check(float(derived.get("bed_hz", 0.0)) >= 52.0 and float(derived.get("bed_hz", 0.0)) <= 108.0, "with a bed in the table's own range (%.1f Hz)" % float(derived.get("bed_hz", 0.0)))
+	check(float(derived.get("bed_db", 0.0)) >= -24.0 and float(derived.get("bed_db", 0.0)) <= -17.0, "and a level in range (%.1f dB)" % float(derived.get("bed_db", 0.0)))
+	check("helwan" in probe.derived_districts, "and it is named in derived_districts (%s)" % str(probe.derived_districts))
+	var quiet_profile := FileAccess.open("user://districts/edge.json", FileAccess.WRITE)
+	if quiet_profile != null:
+		quiet_profile.store_string(JSON.stringify({"id": "edge", "density": 0.1, "building_height_m": [4, 8]}))
+		quiet_profile.close()
+	var edge := probe.district_row("edge")
+	check(float(edge.get("bed_hz", 0.0)) > float(derived.get("bed_hz", 0.0)), "a sparse low district sits higher than a dense tall one (%.1f against %.1f Hz)" % [float(edge.get("bed_hz", 0.0)), float(derived.get("bed_hz", 0.0))])
+	check(float(edge.get("bed_db", 0.0)) < float(derived.get("bed_db", 0.0)), "and quieter (%.1f against %.1f dB)" % [float(edge.get("bed_db", 0.0)), float(derived.get("bed_db", 0.0))])
+	check(probe.district_row("nowhere_at_all").get("bed_hz", null) == probe.table["unlisted"]["bed_hz"], "a district with nothing at all still plays the unlisted row")
+	# Every profile in the tree derives a row, and the authored rows still win where they exist.
+	var derived_hz := {}
+	var authored_kept := true
+	for district in _ambience.table.get("districts", {}):
+		var row := _ambience.district_row(str(district))
+		authored_kept = authored_kept and row == _ambience.table["districts"][district]
+	for file_path in DirAccess.get_files_at("res://data/districts"):
+		var id := str(file_path.get_basename())
+		var row: Dictionary = _ambience._derived_row(id)
+		check(not row.is_empty(), "the profile for %s derives a row" % id)
+		derived_hz[float(row.get("bed_hz", 0.0))] = true
+	check(authored_kept, "an authored district keeps the row the mix gives it")
+	check(derived_hz.size() >= 4, "and the profiles derive different beds rather than one (%d distinct across %d files)" % [derived_hz.size(), DirAccess.get_files_at("res://data/districts").size()])
+	for file_name in ["helwan.json", "edge.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://districts/" + file_name))
+	probe.queue_free()
+
 	# Back to the cafe and the bakery for the pack checks below.
 	_life.graph["nodes"] = [
 		{"id": 0, "kind": 0, "pos": here + Vector2(5.0, 0.0)},

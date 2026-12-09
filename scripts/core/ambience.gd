@@ -54,6 +54,11 @@ var unlisted_districts: Array[String] = []
 ## The shopfronts the table does not name, which play the unlisted row. Named the way the
 ## unlisted districts are, so a trade the world adds later is visible rather than silent.
 var unlisted_shopfronts: Array[String] = []
+## The districts that had no authored row and got one derived from their own profile, so a district
+## the world builds sounds like itself rather than like every other unauthored district.
+var derived_districts: Array[String] = []
+## Where the district profiles are read from, so a test can point it at a synthetic one.
+var district_dir := "res://data/districts/"
 var pack_missing: Array[String] = []
 ## Where the pack is read from. A test points this at a directory it can fill; the game leaves it.
 var pack_dir := PACK_DIR
@@ -221,7 +226,43 @@ func district_row(district: String) -> Dictionary:
 	var rows: Dictionary = table.get("districts", {})
 	if rows.has(district):
 		return rows[district]
+	var derived := _derived_row(district)
+	if not derived.is_empty():
+		if not derived_districts.has(district):
+			derived_districts.append(district)
+		return derived
 	return table.get("unlisted", {})
+
+
+## A district row read off the district's own profile: how tightly it is built and how tall it
+## stands decide how low and how loud its bed sits. The authored rows win where they exist; this is
+## what a district the table has not been authored for sounds like, and with a district per station
+## that is most of the city. A district with no profile file at all still plays the unlisted row.
+func _derived_row(district: String) -> Dictionary:
+	var path := district_dir + "%s.json" % district
+	if not FileAccess.file_exists(path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var profile: Dictionary = parsed
+	var density := clampf(float(profile.get("density", 0.5)), 0.0, 1.0)
+	var height := 15.0
+	var heights: Variant = profile.get("building_height_m", [8, 22])
+	if typeof(heights) == TYPE_ARRAY and (heights as Array).size() >= 2:
+		height = 0.5 * (float((heights as Array)[0]) + float((heights as Array)[1]))
+	# A dense, tall street hums lower and louder than a low suburb: a canyon of six-storey blocks
+	# traps the low end, and the empty edge of the city sits high and thin. Both terms pull the same
+	# way, so a tight district is the low one and a sparse one is the high one.
+	var bed_hz := clampf(96.0 - 28.0 * density - 0.9 * (height - 15.0), 52.0, 108.0)
+	var bed_db := clampf(-24.0 + 6.0 * density, -24.0, -17.0)
+	var crowd_scale := clampf(0.6 + 0.6 * density, 0.5, 1.2)
+	return {
+		"bed_hz": snappedf(bed_hz, 0.1),
+		"bed_db": snappedf(bed_db, 0.1),
+		"crowd_scale": snappedf(crowd_scale, 0.01),
+		"derived_from": path,
+	}
 
 
 ## The row a shopfront plays: its own, or the unlisted row when the table does not name that kind
@@ -242,8 +283,11 @@ func shopfront_family(shop_type: String) -> String:
 
 func _switch_district(district: String) -> void:
 	_district = district
-	if not table.get("districts", {}).has(district) and not unlisted_districts.has(district):
-		unlisted_districts.append(district)
+	if not table.get("districts", {}).has(district):
+		# A district with a profile of its own is derived from it; one with nothing at all is named
+		# in unlisted_districts, which is the list that says the mix is missing a district.
+		if _derived_row(district).is_empty() and not unlisted_districts.has(district):
+			unlisted_districts.append(district)
 	if not _bed_streams.has(district):
 		_bed_streams[district] = _district_bed_for(district)
 	_bed.stream = _bed_streams[district]
