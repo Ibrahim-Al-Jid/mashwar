@@ -18,6 +18,8 @@ const CELL_M := 32.0
 ## queue reads on screen: smaller and the cars look welded together, larger and a red light leaves
 ## gaps a player reads as broken traffic.
 const QUEUE_GAP_M := 0.4
+## Half a person's shoulder, which is the body a car has to miss when someone is placed.
+const PERSON_RADIUS_M := 0.35
 ## What the world costs before an agent is drawn: the worst ring tests/budget_test.gd measured,
 ## and the heaviest district's metro layer. The pool turns what is left into an instance cap.
 const RING_DRAW_CALLS := 22
@@ -36,6 +38,8 @@ var spawns := 0
 ## another car. The first is the ring being full for a moment and the car waiting for the next
 ## tick; the second is a defect and belongs at zero.
 var spawn_refusals := 0
+## People refused a spot because a car was standing in it. The next tick tries again.
+var person_refusals := 0
 var spawn_overlaps := 0
 var despawns := 0
 var stalls := 0
@@ -466,6 +470,16 @@ func _node_clear(node: int, half_length: float, skip: TrafficAgent = null) -> bo
 	return true
 
 
+## A person is not placed where a car already stands: the rule the car spawn has, with a shoulder
+## instead of a body length. A body appearing inside a car is the one kind of overlap the spawn
+## itself can prevent, and it is the cheapest of the crowd's three causes.
+func _person_clear(at: Vector2, radius: float) -> bool:
+	for car in cars:
+		if car.pos.distance_to(at) < radius + car.half_length() + QUEUE_GAP_M:
+			return false
+	return true
+
+
 func _spawn_person() -> bool:
 	var node := _spawn_node(float(_pedestrian_cfg.get("spawn_radius_m", 110.0)))
 	if node < 0:
@@ -482,6 +496,12 @@ func _spawn_person() -> bool:
 		return false
 	person.light_query = walk_allowed
 	person.colour = Color(String(colours[_rng.randi() % colours.size()]))
+	if not _person_clear(person.pos, PERSON_RADIUS_M):
+		# Refused, not moved: the next tick tries again somewhere else, exactly as a refused car does.
+		person_refusals += 1
+		if pool != null:
+			pool.recycle_person(person)
+		return false
 	_next_id += 1
 	people.append(person)
 	spawns += 1
