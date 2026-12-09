@@ -69,6 +69,42 @@ func pad_offset(from_left: Vector2, screen_x: float) -> Vector2:
 	return mirrored
 
 
+## Every font size under `root` with the player's step applied. A screen sets its sizes once, in
+## the numbers it wants at normal text, and this multiplies them; the size it asked for is kept on
+## the control so a second call with a different step does not multiply the first one again.
+func restyle(root: Node) -> void:
+	if root == null:
+		return
+	var scale := text_scale()
+	for child in root.get_children():
+		restyle(child)
+	var control := root as Control
+	if control == null:
+		return
+	if not control.has_meta("a11y_base_font_size"):
+		var current := control.get_theme_font_size("font_size")
+		if current <= 0:
+			return
+		control.set_meta("a11y_base_font_size", current)
+	var base := int(control.get_meta("a11y_base_font_size"))
+	control.add_theme_font_size_override("font_size", maxi(1, int(round(float(base) * scale))))
+
+
+## The dim the night slider draws, as a layer a screen can put over itself. It takes no presses, so
+## a dimmed screen still plays.
+func dim_overlay() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "NightDim"
+	layer.layer = 120
+	var dim := ColorRect.new()
+	dim.name = "Dim"
+	dim.color = Color(0.0, 0.0, 0.0, night_alpha())
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	return layer
+
+
 ## The next step, so one button can walk the three of them and say where it is.
 func cycle_text() -> void:
 	text_step = (text_step + 1) % TEXT_STEPS.size()

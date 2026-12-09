@@ -21,6 +21,8 @@ func _initialize() -> void:
 	test_text(a)
 	test_night(a)
 	test_pad(a)
+	test_dim(a)
+	test_restyle(a)
 	test_round_trip(a)
 	test_defaults()
 	print("== a11y test: %d checks, %d failures" % [_checks, _failures])
@@ -68,6 +70,43 @@ func test_pad(a: A11y) -> void:
 	var corner := a.pad_offset(Vector2.ZERO, 1280.0)
 	check(is_zero_approx(corner.x), "a button with no offset stays where it is")
 	a.left_handed = false
+
+
+func test_restyle(a: A11y) -> void:
+	var screen := Control.new()
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", 20)
+	screen.add_child(label)
+	var nested := VBoxContainer.new()
+	screen.add_child(nested)
+	var deep := Label.new()
+	deep.add_theme_font_size_override("font_size", 10)
+	nested.add_child(deep)
+	a.text_step = 0
+	a.restyle(screen)
+	check(label.get_theme_font_size("font_size") == 20, "the normal step leaves a screen's sizes alone (%d)" % label.get_theme_font_size("font_size"))
+	a.text_step = 2
+	a.restyle(screen)
+	check(label.get_theme_font_size("font_size") == 30, "the largest step grows every label, near or deep (%d)" % label.get_theme_font_size("font_size"))
+	check(deep.get_theme_font_size("font_size") == 15, "and the one nested inside a container too (%d)" % deep.get_theme_font_size("font_size"))
+	a.restyle(screen)
+	check(label.get_theme_font_size("font_size") == 30, "a second pass at the same step does not grow it again (%d)" % label.get_theme_font_size("font_size"))
+	a.text_step = 0
+	a.restyle(screen)
+	check(label.get_theme_font_size("font_size") == 20, "and going back restores the size it asked for (%d)" % label.get_theme_font_size("font_size"))
+	screen.queue_free()
+
+
+func test_dim(a: A11y) -> void:
+	a.night = 0.5
+	var layer := a.dim_overlay()
+	var dim := layer.get_child(0) as ColorRect
+	check(is_equal_approx(dim.color.a, a.night_alpha()), "the dim layer carries the night alpha (%.2f)" % dim.color.a)
+	check(dim.mouse_filter == Control.MOUSE_FILTER_IGNORE, "and it does not eat the player's presses")
+	a.night = 1.0
+	var bright := a.dim_overlay().get_child(0) as ColorRect
+	check(is_zero_approx(bright.color.a), "a bright screen's layer is invisible (%.2f)" % bright.color.a)
+	layer.queue_free()
 
 
 func test_round_trip(a: A11y) -> void:
