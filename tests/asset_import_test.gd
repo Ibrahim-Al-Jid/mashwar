@@ -158,7 +158,7 @@ func _initialize() -> void:
 					meshes += 1
 		check(meshes > 0, "%s opens through the resource loader (%d meshes)" % [path, meshes])
 		var measured := Rules.measure(path)
-		var ceiling_faults := Rules.check_ceiling(measured, _category_of(path))
+		var ceiling_faults := Rules.check_ceiling(measured, _band_of(path))
 		check(ceiling_faults.is_empty(), "%s is under the near triangle ceiling: %d (%s)" % [
 			path, int(measured["triangles"]), str(ceiling_faults)])
 		if root != null:
@@ -271,6 +271,18 @@ func _glb_paths(root: String) -> Array:
 		out.append_array(_glb_paths("%s/%s" % [root, sub]))
 	out.sort()
 	return out
+
+
+## The band a shipped model belongs to: its category folder, or category/subfolder for the two
+## vehicle bands. The same rule asset_import.gd applies, so the test cannot pass a file the gate
+## would fail.
+func _band_of(path: String) -> String:
+	var parts := path.trim_prefix("res://assets/models/").split("/")
+	if parts.size() < 2:
+		return ""
+	if parts.size() > 2:
+		return "%s/%s" % [parts[0], parts[1]]
+	return parts[0]
 
 
 ## `res://assets/models/props/crate.glb` is a prop.
