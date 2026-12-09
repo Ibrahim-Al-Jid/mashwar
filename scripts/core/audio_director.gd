@@ -118,6 +118,30 @@ static func ducked_db(name: String) -> float:
 	return float(_duck_db.get(name, 0.0))
 
 
+## A file the pack supplies, or null when it has not been dropped in yet. The import pipeline is the
+## usual route and the one a built game uses; a file that has not been imported yet is read straight
+## off disk, so a pack dropped into a dev build plays without an editor pass over it. One function,
+## because three loaders asking the same question three ways is how one of them ends up quietly
+## ignoring a file the other two play.
+static func pack_stream(path: String) -> AudioStream:
+	if path == "":
+		return null
+	var stream: AudioStream = null
+	if ResourceLoader.exists(path):
+		stream = load(path) as AudioStream
+	if stream != null:
+		return stream
+	if not FileAccess.file_exists(path):
+		return null
+	if path.ends_with(".ogg"):
+		return AudioStreamOggVorbis.load_from_file(path)
+	if path.ends_with(".wav"):
+		return AudioStreamWAV.load_from_file(path)
+	if path.ends_with(".mp3"):
+		return AudioStreamMP3.load_from_file(path)
+	return null
+
+
 ## What the mix is, for a test or a report to read rather than guess.
 static func describe() -> Dictionary:
 	var parts := {}

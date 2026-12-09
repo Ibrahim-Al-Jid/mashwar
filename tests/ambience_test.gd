@@ -127,10 +127,58 @@ func _run() -> void:
 	_settle(6.0)
 	check(_ambience.shop_db() > -30.0, "and it comes up to %.1f dB" % _ambience.shop_db())
 
+	# The pack: nothing has been recorded yet, so every stream is generated, and the list of what a
+	# full pack would need is the asset work made concrete rather than a sentence about it. A file
+	# that does arrive replaces the one stream it names and leaves the rest generated, which is
+	# checked with a fixture Ogg written where a pack file would go.
+	check(_ambience.recorded_streams == 0, "no recording is in the tree, so every stream is generated (%d from the pack)" % _ambience.recorded_streams)
+	check(_ambience.pack_missing.size() == 15, "a full pack is fifteen files: seven district beds, a crowd, traffic, five shopfronts and one call (%d missing)" % _ambience.pack_missing.size())
+	check("bed_downtown.ogg" in _ambience.pack_missing, "each named for the thing it replaces: bed_downtown.ogg")
+	check("call.ogg" in _ambience.pack_missing, "and call.ogg, one recording standing for all five calls until a call gets its own")
+	for district in _ambience.table.get("districts", {}):
+		check(_ambience._bed_streams.has(district) and _ambience._bed_streams[district] != null, "every district has a bed to fall back on: %s" % district)
+	var bytes := FileAccess.get_file_as_bytes("res://tests/fixtures/audio/silence_ogg.fixture")
+	var wrote := 0
+	for file_name in ["bed_downtown.ogg", "call.ogg"]:
+		var out := FileAccess.open("user://" + file_name, FileAccess.WRITE)
+		if out != null:
+			out.store_buffer(bytes)
+			out.close()
+			wrote += 1
+	check(wrote == 2 and bytes.size() > 0, "a fixture Ogg can be written where pack files would go (%d bytes each)" % bytes.size())
+	var packed := Ambience.new()
+	root.add_child(packed)
+	packed.pack_dir = "user://"
+	packed.setup(_life, _target)
+	check(packed.recorded_streams == 1, "one file in the pack replaces one stream (%d from the pack)" % packed.recorded_streams)
+	check(packed._bed_streams.get("downtown") is AudioStreamOggVorbis, "downtown plays the recording")
+	check(packed._bed_streams.get("shubra") is AudioStreamWAV, "and shubra, with no file of its own, still plays the generated bed")
+	check(packed.pack_missing.size() == 13 and "bed_downtown.ogg" not in packed.pack_missing and "call.ogg" not in packed.pack_missing, "and the list of what is still needed drops to %d" % packed.pack_missing.size())
+
+	# With a recording in the pack the call is no longer silent, which is the whole point of it: the
+	# same clock and the same mosque, and the sound that was missing plays.
+	var mosque_life := FakeLife.new()
+	mosque_life.clock = _life.clock
+	mosque_life.graph = {"nodes": [{"id": 0, "kind": 0, "pos": Vector2(_target.position.x, _target.position.z) + Vector2(30.0, 0.0)}]}
+	mosque_life.types = {0: "mosque"}
+	packed.life = mosque_life
+	packed._fired.clear()
+	_life.clock.day = 9
+	_life.clock.minutes = 315.0
+	packed._process(0.25)
+	check(packed.calls_fired == 1, "with the recording in the pack the dawn call plays (%d played, %d silent)" % [packed.calls_fired, packed.calls_silent])
+	check(packed.calls_silent == 0 and packed.calls_no_recording == 0, "and nothing is counted silent: %d for want of a recording, %d for want of a mosque" % [packed.calls_no_recording, packed.calls_no_mosque])
+	check(packed.last_call == "fajr", "the call that plays is the one the clock reached: %s" % packed.last_call)
+	packed.queue_free()
+	for file_name in ["bed_downtown.ogg", "call.ogg"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + file_name))
+
 	# The calls: once a day each, counted, and silent until the pack brings a recording. The day is
 	# started clean, because the settles above already walked the clock past three of them.
 	_ambience._fired.clear()
 	_ambience.calls_silent = 0
+	_ambience.calls_no_recording = 0
+	_ambience.calls_no_mosque = 0
 	_ambience.last_call = ""
 	_life.clock.day = 0
 	_life.clock.minutes = 300.0
@@ -140,6 +188,7 @@ func _run() -> void:
 	_settle(1.0)
 	check(_ambience.last_call == "fajr", "the dawn call is the first: %s" % _ambience.last_call)
 	check(_ambience.calls_silent == 1, "and it is counted silent, because there is no recording: %d" % _ambience.calls_silent)
+	check(_ambience.calls_no_recording == 1 and _ambience.calls_no_mosque == 0, "silent for want of a recording, not for want of a mosque: %d and %d" % [_ambience.calls_no_recording, _ambience.calls_no_mosque])
 	_settle(1.0)
 	check(_ambience.calls_silent == 1, "a call does not fire twice in one day")
 	_life.clock.minutes = 1140.0

@@ -133,6 +133,20 @@ func _run() -> void:
 	check(per_call < 200.0, "a duck or a release costs %.1f us" % per_call)
 	print("      mix cost: %.1f us per duck/release over 2000 calls" % per_call)
 
+	# A pack file is read one way wherever it is read: through the import pipeline when the project has
+	# imported it, straight off disk when it has not, and null when there is no file, so every caller
+	# keeps its generated sound instead of going quiet.
+	var wav := FileAccess.get_file_as_bytes("res://tests/fixtures/audio/tone_wav.fixture")
+	var out := FileAccess.open("user://tone.wav", FileAccess.WRITE)
+	check(out != null and wav.size() > 0, "a fixture WAV can be written where a pack file would go (%d bytes)" % wav.size())
+	if out != null:
+		out.store_buffer(wav)
+		out.close()
+	check(AudioDirector.pack_stream("user://tone.wav") is AudioStreamWAV, "a WAV that has not been imported is read off disk")
+	check(AudioDirector.pack_stream("user://not_there.wav") == null, "a path with no file behind it is null, so the caller keeps its generated sound")
+	check(AudioDirector.pack_stream("") == null, "and an empty path is null rather than an error")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://tone.wav"))
+
 	var summary: Dictionary = AudioDirector.describe()
 	print("      mix: %d buses, Master effects %s" % [summary["bus_count"], str(summary["master_effects"])])
 	print("== audio director test: %d checks, %d failures" % [_checks, _failures])

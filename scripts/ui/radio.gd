@@ -48,10 +48,8 @@ func load_stations(path: String = TABLE_PATH) -> bool:
 	for entry in table.get("stations", []):
 		var station: Dictionary = entry
 		var path_in_pack := String(station.get("file", ""))
-		var stream: AudioStream = null
-		var from_pack := path_in_pack != "" and ResourceLoader.exists(path_in_pack)
-		if from_pack:
-			stream = load(path_in_pack) as AudioStream
+		var stream := AudioDirector.pack_stream(path_in_pack)
+		var from_pack := stream != null
 		if stream == null:
 			stream = _loop(station.get("notes", []), float(station.get("note_seconds", 0.4)))
 		stations.append({
