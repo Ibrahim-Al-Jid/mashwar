@@ -21,6 +21,37 @@ board.value.minutes,%d minutes
 board.value.slot_many,%d slots
 board.value.slot_one,%d slot
 board.value.slot_two,%d slots
+district.ain_helwan,Ain Helwan
+district.ain_shams,Ain Shams
+district.dar_el_salam,Dar El-Salam
+district.downtown,Downtown
+district.el_demerdash,El-Demerdash
+district.el_malek_el_saleh,El-Malek El-Saleh
+district.el_marg,El Marg and New El Marg
+district.el_zahraa,El-Zahraa
+district.elmasraa,Elmasraa
+district.ghamra,Ghamra
+district.hadayek_el_maadi,Hadayek El-Maadi
+district.hadayek_helwan,Hadayek Helwan
+district.hadayeq_el_zaitoun,Hadayeq El-Zaitoun
+district.hammamat_el_qobba,Hammamat El-Qobba
+district.heliopolis,Heliopolis
+district.helmeyet_el_zaitoun,Helmeyet El-Zaitoun
+district.helwan,Helwan
+district.helwan_university,Helwan University
+district.kobri_el_qobba,Kobri El-Qobba
+district.kozzika,Kozzika
+district.maadi,Maadi
+district.manshiet_el_sadr,Manshiet El-Sadr
+district.mar_girgis,Mar Girgis
+district.matariya,Matariya
+district.nasr_city,Nasr City
+district.sakanat_el_maadi,Sakanat El-Maadi
+district.saray_el_qobba,Saray El-Qobba
+district.shubra,Shubra
+district.tora_el_balad,Tora El-Balad
+district.tura_el_esmant,Tura El-Esmant
+district.wadi_hof,Wadi Hof
 game.delivered,Delivered: +EGP %d
 game.job.collect,"Collect %s at the orange marker, %d m away. %s"
 game.job.deliver,"Deliver to the teal marker, %d m away. %s"
@@ -39,6 +70,34 @@ game.time_left,%d:%02d left
 game.tow,Towed to %s: -EGP %d
 game.tow.station,the petrol station
 game.tow.workshop,the workshop
+garage.bought,Bought
+garage.buy,Buy
+garage.buy_first,Buy the vehicle first.
+garage.change.accel,0-40 %.2f to %.2f s
+garage.change.body,body %.0f to %.0f
+garage.change.brakes,brakes %.2f to %.2f m/s2
+garage.change.grip,grip %.2f to %.2f
+garage.change.none,no change on this vehicle
+garage.change.slots,slots %d to %d
+garage.change.speed,top %.0f to %.0f km/h
+garage.change.top,as far as it goes
+garage.close,Close
+garage.drive,Drive
+garage.level,level %d of %d
+garage.money,%.2f EGP
+garage.next,"next: %s, %s, %.0f EGP"
+garage.next_none,nothing he can pay for next
+garage.price,%.0f EGP
+garage.price_lock,buy the vehicle first
+garage.price_next,next level: %.0f EGP
+garage.price_short,"%.0f EGP, you need %.0f more"
+garage.price_top,top level
+garage.spent,spent on upgrades: %.2f EGP
+garage.stats,top %.0f km/h    0-40 %.2f s    %s
+garage.title,Garage
+garage.unbought,not bought yet
+garage.yours,yours
+garage.yours_driving,"yours, and it is what you drive"
 guide.done,"That is a delivery: the fee, the time bonus and any damage are on the summary at the end of the shift."
 guide.hand_over,You are at the drop. Press E to hand it over.
 guide.load,You are at the shop. Press E to load the cargo.
@@ -104,3 +163,34 @@ settings.title,Settings
 settings.vibration.button,Vibration: %s
 settings.vibration.off,off
 settings.vibration.on,on
+shop.reason.nobody,There is nobody to pay for it.
+shop.reason.not_sold,That is not a vehicle this garage sells.
+shop.reason.owned,That one is already yours.
+shop.reason.short,You need %.2f more for that.
+summary.continue,Continue
+summary.header,"Shift %d, %s to %s, %s"
+summary.hours_many,%s game hours
+summary.hours_one,%s game hour
+summary.km,%.1f km
+summary.money,EGP %s%d.%02d
+summary.next.open,The whole city is open.
+summary.next.remaining,"%s, %d point%s to go"
+summary.next.unknown,Not known for this shift.
+summary.row.deliveries,Deliveries
+summary.row.distance,Distance
+summary.row.earned,Earned
+summary.row.kept,Kept
+summary.row.next,Next district
+summary.row.reputation,Reputation
+summary.row.spent,Spent
+summary.title,Day done
+upgrade.engine,Engine tune
+upgrade.rack,Cargo rack
+upgrade.reason.not_sold,That is not an upgrade this garage sells.
+upgrade.reason.owned,That level is already on the vehicle.
+upgrade.reason.top,That is as far as this upgrade goes.
+upgrade.suspension,Suspension
+upgrade.tyres,Tyres
+vehicle.microbus,Microbus
+vehicle.motorcycle,Motorcycle
+vehicle.tuk_tuk,Tuk-tuk

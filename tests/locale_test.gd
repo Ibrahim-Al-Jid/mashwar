@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["summary.row.", "board.row.", "guide.", "settings.quality.", "settings.language."]
 
 var _checks := 0
 var _failures := 0
@@ -98,6 +98,7 @@ func test_table(locale: Locale) -> void:
 
 ## The code asks for keys the table has, and the table holds no row nothing asks for.
 func test_asks(locale: Locale) -> void:
+	var bad_names: Array[String] = []
 	var code := _all_scripts()
 	var asked := _asked_keys(code)
 	check(asked.size() >= 40, "the scripts ask for their words by key (%d of them)" % asked.size())
@@ -113,6 +114,8 @@ func test_asks(locale: Locale) -> void:
 	var generated: Array[String] = []
 	for row in JobBoard.ROW_ORDER:
 		generated.append("board.row." + String(row))
+	for row in DaySummary.ROW_ORDER:
+		generated.append("summary.row." + String(row))
 	for step in Onboarding.STEPS:
 		generated.append("guide." + String(step))
 	for name in Settings.QUALITY_NAMES:
@@ -125,6 +128,22 @@ func test_asks(locale: Locale) -> void:
 			gaps.append(key)
 	check(gaps.is_empty(), "and the rows it builds at run time all exist (%d checked, %s)" % [generated.size(), "none missing" if gaps.is_empty() else str(gaps)])
 
+	# Every district the game has a data file for has a name in both languages.
+	for vehicle_id in ["motorcycle", "tuk_tuk", "microbus"]:
+		if locale.languages_for("vehicle." + vehicle_id).size() != Locale.LANGUAGES.size():
+			bad_names.append("vehicle." + vehicle_id)
+	for upgrade_id in Upgrades.ids():
+		if locale.languages_for("upgrade." + String(upgrade_id)).size() != Locale.LANGUAGES.size():
+			bad_names.append("upgrade." + String(upgrade_id))
+	check(bad_names.is_empty(), "every vehicle and every upgrade has a name in both languages (%s)" % ("all of them" if bad_names.is_empty() else str(bad_names)))
+	var nameless: Array[String] = []
+	var dir := DirAccess.open("res://data/districts")
+	for file in dir.get_files():
+		if file.ends_with(".json"):
+			var id := file.trim_suffix(".json")
+			if locale.languages_for("district." + id).size() != Locale.LANGUAGES.size():
+				nameless.append(id)
+	check(nameless.is_empty(), "every district has a name in both languages (%s)" % ("all of them" if nameless.is_empty() else str(nameless)))
 	var unused: Array[String] = []
 	var waiting := 0
 	for key in locale.keys():
@@ -132,6 +151,8 @@ func test_asks(locale: Locale) -> void:
 			continue
 		# The in-game lines are asked for by scripts/main.gd, which lane A owns and has not yet
 		# switched over; they are counted, not hidden, and the format check below still runs them.
+		if key.begins_with("district.") or key.begins_with("vehicle.") or key.begins_with("upgrade."):
+			continue
 		if key.begins_with("game."):
 			waiting += 1
 			continue
@@ -276,6 +297,38 @@ func test_screens(locale: Locale) -> void:
 	check(board.row_text("fee") == "85 ج.م", "and its money reads in Arabic (%s)" % board.row_text("fee"))
 	check(board.row_text("cargo_hold") == "مكانين، قابل للكسر", "and the cargo line too (%s)" % board.row_text("cargo_hold"))
 	board.close()
+	await process_frame
+
+	locale.set_language("ar")
+	var day := DaySummary.new()
+	root.add_child(day)
+	day.show_summary({"day": 2, "started_at": "07:00", "ended_at": "00:00", "game_hours": 17.0,
+		"deliveries": 6, "distance_km": 21.4, "earned": 930.04, "spent": 168.72, "net": 761.32,
+		"reputation_change": 3, "reputation_by_district": {"matariya": 3}},
+		{"next": "el_marg", "remaining": 4})
+	await process_frame
+	await process_frame
+	var day_clipped := _clipped(day)
+	check(day_clipped.is_empty(), "the day summary clips nothing in Arabic (%s)" % ("nothing" if day_clipped.is_empty() else str(day_clipped.slice(0, 6))))
+	check(day.row_text("earned") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
+	check(day.row_text("next") == "المرج والمرج الجديدة، النقاط المتبقية: 4", "and the next district line is in Arabic (%s)" % day.row_text("next"))
+	day.queue_free()
+	await process_frame
+
+	locale.set_language("ar")
+	var shop_state := GameState.new()
+	shop_state.money = 5000.0
+	var garage := GarageScreen.open(root, shop_state, UpgradeLevels.new(), ["motorcycle", "tuk_tuk", "microbus"])
+	await process_frame
+	await process_frame
+	var garage_clipped := _clipped(garage)
+	check(garage_clipped.is_empty(), "the garage clips nothing in Arabic (%s)" % ("nothing" if garage_clipped.is_empty() else str(garage_clipped.slice(0, 6))))
+	var names: Array[String] = []
+	for card in garage.cards():
+		names.append(String(card["name"]))
+	check(names == ["موتوسيكل", "توك توك", "ميكروباص"], "and its vehicles are named in Arabic (%s)" % str(names))
+	check(garage.rows()["engine"]["name"] == "ضبط المحرك", "and its upgrades too (%s)" % str(garage.rows()["engine"]["name"]))
+	garage.queue_free()
 	await process_frame
 
 

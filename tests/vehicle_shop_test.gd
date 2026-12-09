@@ -18,6 +18,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	print("== vehicle shop test")
 	_prices()
 	_refusals()

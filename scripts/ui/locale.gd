@@ -86,6 +86,36 @@ func t(key: String) -> String:
 	return key
 
 
+## A named thing from the data files (a vehicle, an upgrade) in the language in force, falling back
+## to the name the file carries so a new entry with no row yet reads as itself.
+func named(prefix: String, id: String, fallback: String = "") -> String:
+	var key := "%s.%s" % [prefix, id]
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return fallback if fallback != "" else id
+
+
+## "one place", "two places", "5 places": the count words the cargo lines share.
+func slots(count: int) -> String:
+	if count == 1:
+		return t("board.value.slot_one").replace("%d", str(count))
+	if count == 2:
+		return t("board.value.slot_two").replace("%d", str(count))
+	return t("board.value.slot_many").replace("%d", str(count))
+
+
+## A district's name in the language in force. The id is the data file's; `fallback` is the name
+## the file carries, so a district added to data/districts before it has a row here reads as its
+## English name rather than as a key.
+func district(id: String, fallback: String = "") -> String:
+	var key := "district." + id
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return fallback if fallback != "" else id.capitalize()
+
+
 ## A key's words in a named language, which is how a test walks both columns of the table rather
 ## than only the one the game happens to be in.
 func t_language(key: String, code: String) -> String:
