@@ -74,5 +74,17 @@ func _initialize() -> void:
 	print("[wall] camera at %s, player at %s, %.2f m apart, camera yaw %.2f, player %.2f m in front of the camera (dot %.2f)" % [
 		cam, head, cam.distance_to(head), game.camera.global_rotation.y,
 		to_player.length(), forward.normalized().dot(to_player.normalized())])
+	# What the rig's clearance ray actually hits, so a camera that will not sit behind him has a
+	# named cause rather than a guess.
+	var boom_head: Vector3 = game.walker.head_anchor.global_position + Vector3(0, ChaseCamera.LOOK_HEIGHT + 0.7, 0)
+	var wanted: Vector3 = game.walker.head_anchor.global_position + game.walker.head_anchor.global_transform.basis.z * ChaseCamera.DISTANCE + Vector3(0, ChaseCamera.HEIGHT, 0)
+	var q := PhysicsRayQueryParameters3D.create(boom_head, wanted, 0xFFFFFFFF, [game.walker.get_rid()])
+	var clear_hit: Dictionary = game.walker.get_world_3d().direct_space_state.intersect_ray(q)
+	if clear_hit.is_empty():
+		print("[wall] clearance ray: nothing between the head and %s" % wanted)
+	else:
+		print("[wall] clearance ray hit %s at %s, %.2f m from the head (wanted %s)" % [
+			clear_hit["collider"].get_path(), clear_hit["position"],
+			boom_head.distance_to(clear_hit["position"]), wanted])
 	print("[wall] frame -> %s" % out)
 	quit(0 if to.z < wall_z - 0.2 else 1)

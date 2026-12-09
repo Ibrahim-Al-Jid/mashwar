@@ -298,6 +298,10 @@ func _on_left_vehicle() -> void:
 	if camera != null and walker != null:
 		# The head anchor is inside his own capsule, so the rig has to know whose body to ignore.
 		camera.exclude_target = walker
+		# A person's boom starts at his chest and sits lower than a vehicle's: at 3.5 m it starts
+		# inside the top of any building he stands next to, and the rig climbs over it every time.
+		camera.boom_lift = 1.1
+		camera.boom_height = 2.0
 		camera.follow(walker.head_anchor)
 
 
@@ -305,6 +309,8 @@ func _on_entered_vehicle() -> void:
 	_on_foot = false
 	if camera != null and vehicle != null:
 		camera.exclude_target = null
+		camera.boom_lift = ChaseCamera.LOOK_HEIGHT + 0.7
+		camera.boom_height = ChaseCamera.HEIGHT
 		camera.follow(vehicle)
 
 

@@ -20,6 +20,11 @@ var target: Node3D
 ## walker's head anchor, which sits inside the walker's own capsule; without this the clearance ray
 ## starts inside that capsule, hits the player, and lifts the camera over him.
 var exclude_target: CollisionObject3D
+## How high the boom starts above the target and how high it sits at its far end. The defaults are
+## the vehicle's: a person is 1.7 m tall, so the same numbers put the boom origin above his head and
+## inside the top of a low building the moment he stands next to one.
+var boom_lift := LOOK_HEIGHT + 0.7
+var boom_height := HEIGHT
 var _look_at_point := Vector3.ZERO
 
 
@@ -43,9 +48,9 @@ func follow(node: Node3D) -> void:
 
 
 func _desired_position() -> Vector3:
-	var head: Vector3 = target.global_position + Vector3(0, LOOK_HEIGHT + 0.7, 0)
+	var head: Vector3 = target.global_position + Vector3(0, boom_lift, 0)
 	var back: Vector3 = target.global_transform.basis.z
-	var wanted: Vector3 = target.global_position + back * _distance + Vector3(0, _height, 0)
+	var wanted: Vector3 = target.global_position + back * _distance + Vector3(0, boom_height, 0)
 	# Reversing into a wall used to put the camera inside it. Cast from the vehicle's head
 	# to where the camera wants to sit, and stop short of whatever is in the way.
 	var space: PhysicsDirectSpaceState3D = null
@@ -71,7 +76,9 @@ func _desired_position() -> Vector3:
 			# squeezing into it. Sitting inside a wall is what turned the view into a flat
 			# sheet of building colour in the narrow districts.
 			var clear := maxf(head.distance_to(safe), 0.4)
-			var lift := MIN_DISTANCE + 1.0 - clear
+			# A little height, not a crane: enough to see over the obstruction, little enough that
+			# the player stays in the frame instead of being looked down on from above his head.
+			var lift := clampf(MIN_DISTANCE - clear, 0.0, 1.4)
 			return head + direction * (clear * 0.5) + Vector3(0, lift, 0)
 	return wanted
 
@@ -81,5 +88,9 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position = global_position.lerp(_desired_position(), 1.0 - exp(-9.0 * delta))
 	var look_target: Vector3 = target.global_position + Vector3(0, LOOK_HEIGHT, 0) - target.global_transform.basis.z * 4.0
+	# Against a wall that look-ahead point is inside the building, which is how the view ended up
+	# filled by a wall with the player out of frame. Close in, look at him.
+	if global_position.distance_to(target.global_position) < MIN_DISTANCE + 0.6:
+		look_target = target.global_position + Vector3(0, LOOK_HEIGHT, 0)
 	_look_at_point = _look_at_point.lerp(look_target, 1.0 - exp(-7.0 * delta))
 	look_at(_look_at_point, Vector3.UP)
