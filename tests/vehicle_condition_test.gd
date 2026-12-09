@@ -73,7 +73,7 @@ func _initialize() -> void:
 	var tuned := Payout.repair_cost(0.2, spec)
 	var phase_one := Balance.repair_cost(0.2, spec)
 	check(absf(float(quote["cost"]) - tuned) < 0.01, "a body at 20 percent is quoted %.0f EGP, the tuned curve" % float(quote["cost"]))
-	check(absf(float(quote["cost"]) - phase_one) > 1.0, "which is not the phase 1 copy's %.0f EGP" % phase_one)
+	check(absf(phase_one - float(quote["cost"])) < 0.01, "and the HUD's quote is the same number: %.0f EGP" % phase_one)
 	check(float(quote["cost"]) > full * 0.8, "and climbs below forty percent: %.0f against the %.0f of a rebuild" % [float(quote["cost"]), full])
 
 	state.money = float(quote["cost"]) + 50.0
