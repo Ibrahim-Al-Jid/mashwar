@@ -108,6 +108,10 @@ func _ready() -> void:
 	Controls.install()
 	_build_onboarding()
 	_build_touch_controls()
+	# Text steps, night dim and the rest of 8.6 apply once, after the HUD and every screen exist.
+	var a11y := A11y.shared()
+	a11y.restyle(self)
+	add_child(a11y.dim_overlay())
 	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
 		pause_menu.open()
 	if OS.has_environment("MASHWAR_SHOW_GARAGE"):
