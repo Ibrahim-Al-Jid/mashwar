@@ -1,0 +1,118 @@
+extends SceneTree
+## Metro signage in the line colours, with the colour read from one place. 3.8.
+##
+##   godot --headless --path . --script res://tests/metro_signage_test.gd
+##
+## The map screen, the trains and the station signage have to name a line with the same colour, or
+## a rider planning a trip on the map walks to a platform painted a different blue. So the colour is
+## held in data/metro/lineN.json and read through MetroAlignment.line(), and this test fails if any
+## script carries a copy of it, or if a station's signage disagrees with its own line file.
+
+const LINES := ["line1", "line2", "line3"]
+
+var _checks := 0
+var _failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	_checks += 1
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	print("== metro signage test")
+
+	# One reader: what MetroAlignment hands out is what the line file says, for every line.
+	var colours := {}
+	for id in LINES:
+		var path := "res://data/metro/%s.json" % id
+		var file := FileAccess.open(path, FileAccess.READ)
+		check(file != null, "%s: the line file opens" % id)
+		if file == null:
+			continue
+		var parsed: Variant = JSON.parse_string(file.get_as_text())
+		check(parsed is Dictionary, "%s: the line file parses" % id)
+		if not (parsed is Dictionary):
+			continue
+		var written := String((parsed as Dictionary).get("colour", ""))
+		var read := String(MetroAlignment.line(id).get("colour", ""))
+		check(written != "", "%s: the line file names a colour (%s)" % [id, written])
+		check(written == read, "%s: MetroAlignment hands out the file's colour (%s of %s)" % [id, read, written])
+		colours[id] = written
+	check(colours.size() == LINES.size(), "all three lines carry a colour (%d)" % colours.size())
+
+	# And no script keeps its own copy of one. A hardcoded hex is how the two drift apart.
+	var scripts := _gd_files("res://scripts")
+	var copies: Array = []
+	for path in scripts:
+		var text := FileAccess.get_file_as_string(path)
+		for id in colours:
+			var hex := String(colours[id]).to_lower()
+			if text.to_lower().contains(hex):
+				copies.append("%s carries %s" % [path, id])
+	check(copies.is_empty(), "no script copies a line colour (%s)" % str(copies))
+
+	# The two surfaces that draw the map both ask the alignment for the lines rather than the files.
+	for path in ["res://scripts/ui/map_screen.gd", "res://scripts/ui/metro_map.gd"]:
+		var text := FileAccess.get_file_as_string(path)
+		check(text.contains("MetroAlignment.all_lines()"),
+			"%s takes its lines from MetroAlignment" % path.get_file())
+
+	# The station signage agrees with its own line, in the world that gets built.
+	for id in ["downtown", "helwan"]:
+		var spec := DistrictSpec.load_id(id)
+		var city := CityGenerator.generate(spec, 555000111)
+		var view := CityView.new()
+		root.add_child(view)
+		view.build(city)
+		check(view.station_reports.size() > 0, "%s: the district has stations (%d)" % [id, view.station_reports.size()])
+		var wrong := 0
+		var seen := 0
+		for value in view.station_reports:
+			var report: Dictionary = value
+			var station: Dictionary = view.metro.station_named(String(report.get("name", "")))
+			if station.is_empty():
+				continue
+			var lines: Array = station.get("lines", [])
+			if lines.is_empty():
+				continue
+			seen += 1
+			var want := Color(String(MetroAlignment.line(String(lines[0])).get("colour", "#888888")))
+			var got: Color = report.get("line_colour", Color.BLACK)
+			if not got.is_equal_approx(want):
+				wrong += 1
+		check(seen > 0, "%s: the stations name their lines (%d)" % [id, seen])
+		check(wrong == 0, "%s: every station's band is its line's colour (%d wrong)" % [id, wrong])
+		# And the band, the face and the kerb roundel are all on the station.
+		var parts := 0
+		for value in view.station_reports:
+			parts += (value as Dictionary).get("parts", []).size()
+		check(parts > 0, "%s: the stations build their parts (%d)" % [id, parts])
+		view.queue_free()
+	print("metro_signage_test: %d checks, %d failed" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _gd_files(root: String) -> Array:
+	var out: Array = []
+	var dir := DirAccess.open(root)
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		if name.begins_with("."):
+			name = dir.get_next()
+			continue
+		var path := root.path_join(name)
+		if dir.current_is_dir():
+			out.append_array(_gd_files(path))
+		elif name.ends_with(".gd"):
+			out.append(path)
+		name = dir.get_next()
+	dir.list_dir_end()
+	return out

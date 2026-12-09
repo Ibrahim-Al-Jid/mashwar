@@ -107,6 +107,9 @@ run_step "street_name_test" "street_name_test: " \
 
 run_step "plate_test" "plate_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/plate_test.gd
+
+run_step "metro_signage_test" "metro_signage_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/metro_signage_test.gd
 run_step "budget_test" "budget test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/budget_test.gd
 run_step "facade_dressing_test" "facade_dressing_test: " \
