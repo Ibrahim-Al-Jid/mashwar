@@ -135,7 +135,7 @@ func neighbours_out(node_id: int) -> Array[int]:
 
 
 ## Every node reachable from here without breaking a one-way, over road and footpath.
-func reachable_nodes(from_id: int, kinds: Array = []) -> Array[int]:
+func reachable_nodes(from_id: int, kinds: Array = [], respect_one_way: bool = true) -> Array[int]:
 	var seen := {from_id: true}
 	var queue: Array[int] = [from_id]
 	var out: Array[int] = []
@@ -143,7 +143,8 @@ func reachable_nodes(from_id: int, kinds: Array = []) -> Array[int]:
 		var current: int = queue.pop_back()
 		if kinds.is_empty() or kinds.has(int(nodes[current]["kind"])):
 			out.append(current)
-		for next in neighbours_out(current):
+		var next_nodes: Array[int] = neighbours_out(current) if respect_one_way else neighbours(current)
+		for next in next_nodes:
 			if seen.has(next):
 				continue
 			seen[next] = true
