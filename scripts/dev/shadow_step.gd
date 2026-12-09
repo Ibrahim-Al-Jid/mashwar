@@ -11,21 +11,42 @@ extends SceneTree
 ## Two renders of the same world in one process are identical even when the light changed between
 ## them (docs/DEV-NOTES.md), so a before and after pair is two processes.
 ##
-## Measured with it and scripts/dev/measure_shadow_step.py on 9 December, a 9 m wall, the camera ten
-## metres straight above the edge, the shipped 4096 map over 120 m: 06:30 no visible edge at all, the
-## frame flat to a level; 07:00 0.13 px; 08:00 0.33 px; 09:00 0.30 px with the wall yawed and 0.66 px
-## with it square to the sun. Every hour with an edge in it is under one screen pixel. The map over
-## 27 m instead reads 1.49 px at 09:00, which is why the reach was left alone: a shorter ring is a
-## sharper edge, and a sharper edge is a worse staircase.
+## Measured with it and scripts/dev/measure_shadow_step.py on 9 December, a 9 m wall square to the
+## sun, the camera ten metres straight above the edge, the shipped 4096 map over 120 m, median / p90 /
+## max / edge residual in screen pixels over 398 stations: 06:30 no edge at all, the fit finds rows and
+## no station reads, every pixel 155; 07:00 0.13 / 0.63 / 0.88 / 0.97; 08:00 0.49 / 0.85 / 1.13 /
+## 1.37; 09:00 0.15 / 0.39 / 0.58 / 0.67; 10:00 0.14 / 0.23 / 0.33 / 0.60; 11:00 0.13 / 0.21 / 0.36 /
+## 0.51; 12:00 0.13 / 0.64 / 0.88 / 0.98; 13:00 0.14 / 0.22 / 0.30 / 0.53; 14:00 0.13 / 0.22 / 0.32 /
+## 0.54; 15:00 0.16 / 0.38 / 0.65 / 0.68; 16:00 0.48 / 0.84 / 1.11 / 1.48; 17:00 0.13 / 0.62 / 0.88 /
+## 0.96. The worst is the pair 08:00 and 16:00, the same sun height of 25.65 degrees at opposite ends of
+## the day, and they agree to 0.02 px on the max, which is the consistency check on the rig.
+##
+## Two known limits, both closed by the roll. 12:00 and 17:00 read a perfect 0.00 with every station
+## still until CAMERA_ROLL_DEG existed, because the edge landed parallel to the pixel grid and a
+## parallel edge cannot step; they are measured now and read 0.88 px max each. 06:30 is not a gap but a
+## fact: at 6.49 degrees of sun the wall casts no shadow into this frame and every pixel is 155.
+##
+## Controls, all at 09:00. The shipped config reads 0.15 / 0.39 / 0.58 / 0.67, and with the roll removed
+## it reads 0.16 / 0.39 / 0.61 / 0.66, so the roll changes the frame without changing the answer. A 512
+## atlas over the same 120 m, eight times coarser per texel, reads 0.13 / 0.65 / 0.88 / 0.97. A 27 m
+## reach reads 0.17 / 0.40 / 0.67 / 0.82. A 400 m reach leaves no readable profile at all once the roll
+## exists, 0 of 398 stations, and on the unrolled rig it read a residual of 1.67 px against the shipped
+## 0.66, the strongest degradation any lever gave.
 ##
 ## Two findings worth keeping. A four-cascade rig renders the identical frame, so the Compatibility
-## renderer ignores the cascade modes and the atlas size and the max distance are the only two levers
-## there are. And the texel grid does not reach the screen as steps at all: at 07:00 the sun's slant
-## puts a texel 131 mm across on the ground, seven pixels' worth, and the rendered edge still moves in
-## 0.13 px steps, because the sampler interpolates between texels. The texel-to-pixel arithmetic the
-## box was measured with is an upper bound on the defect, not the defect.
+## renderer ignores the cascade modes. And the texel grid does not reach the screen as a staircase at
+## all: at 07:00 the sun's slant puts a texel 131 mm across on the ground, seven pixels' worth, and the
+## rendered edge still moves in 0.13 px steps, because the sampler interpolates between texels. No rig
+## we can build produces a two-pixel step, which is why 29.3 mm per texel bounds the texel and not the
+## rendered edge.
 
 const PAVEMENT_Y := 0.0
+## The camera looks straight down, so its roll is the only thing that can set the edge's angle in
+## the frame. A wall square to the sun throws an edge parallel to the wall, and a frame whose up axis
+## is the wall's direction then puts that edge exactly on a column boundary: it cannot step, and the
+## measurement reads a perfect 0.00 for a reason that has nothing to do with the shadow. Four
+## degrees off the wall is enough to make every edge oblique to the pixel grid.
+const CAMERA_ROLL_DEG := 4.0
 var wall_height := 9.0
 var hour := 540.0
 var yaw := 0.0
@@ -50,6 +71,12 @@ func _initialize() -> void:
 	sky.setup(_sky_data(), clock)
 	if config == "old":
 		RenderingServer.directional_shadow_atlas_set_size(4096, false)
+		sky.sun.directional_shadow_max_distance = 120.0
+		sky.sun.shadow_blur = 1.0
+	elif config == "atlas512":
+		# The reach is a weak lever: 400 m and 800 m render a frame that differs from the shipped one
+		# on about one pixel in a hundred, so the atlas is the lever that can actually show a staircase.
+		RenderingServer.directional_shadow_atlas_set_size(512, false)
 		sky.sun.directional_shadow_max_distance = 120.0
 		sky.sun.shadow_blur = 1.0
 	elif config == "cascade":
@@ -97,7 +124,8 @@ func _initialize() -> void:
 		-wall_height * sun_v.z / sun_v.y)
 	var edge_x := edge.x
 	var eye := Vector3(edge.x, PAVEMENT_Y + 10.0, edge.z)
-	camera.look_at_from_position(eye, eye + Vector3.DOWN, along)
+	var frame_up := along.rotated(Vector3.UP, deg_to_rad(CAMERA_ROLL_DEG))
+	camera.look_at_from_position(eye, eye + Vector3.DOWN, frame_up)
 	camera.current = true
 	for frame in 12:
 		await process_frame

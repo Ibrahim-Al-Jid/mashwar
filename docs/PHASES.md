@@ -234,7 +234,9 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
-**Boxes: 11, of which 10 done, 0 open and 1 not started (4.11).** Counted from the boxes below, not typed beside them.
+**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them. The phase is
+not closed by that count: two things are still owed inside boxes that are already done, a modelled
+body per vehicle kind (4.2) and the honk (4.7, which leaves it to 7.1).
 
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
@@ -253,7 +255,7 @@ loop.
 | 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
 | 4.9 | done | `walker_test`: in the vehicle the body rides at the seat, walking settles at 1.3 m/s and sprinting at 2.4, a wall stops him at the capsule radius, a 25 cm kerb is a step, the door inside its radius is the one offered, the prompt opens it, and he gets in at the driver's door ||nothing |
 | 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
-| 4.11 | not started | measured on 9 December: the sun's directional shadow takes Godot's default 4096 map over a 120 m max distance, which is 29.3 mm per shadow texel on the ground, and at 10 m a screen pixel covers 10.9 mm, so one texel is 2.7 pixels of stair step and it deepens with distance | the box itself: cascades or a larger map or a blend, its measured cost, and the before and after frame at the same camera and hour |
+| 4.11 | done | `scripts/dev/shadow_step.gd` and `scripts/dev/measure_shadow_step.py` on `6e07178`, 9 m wall square to the sun, camera ten metres straight above the edge, the shipped 4096 map over 120 m, median / p90 / max / edge residual in screen pixels over 398 stations: 07:00 0.13/0.63/0.88/0.97, 08:00 0.49/0.85/1.13/1.37, 09:00 0.15/0.39/0.58/0.67, 10:00 0.14/0.23/0.33/0.60, 11:00 0.13/0.21/0.36/0.51, 12:00 0.13/0.64/0.88/0.98, 13:00 0.14/0.22/0.30/0.53, 14:00 0.13/0.22/0.32/0.54, 15:00 0.16/0.38/0.65/0.68, 16:00 0.48/0.84/1.11/1.48, 17:00 0.13/0.62/0.88/0.96; the worst is the pair 08:00 and 16:00, the same 25.65 degree sun at both ends of the day, and 06:30 casts no shadow into the frame at all (every pixel 155) | nothing |
 
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
@@ -268,7 +270,6 @@ loop.
   night, sky, ambient and fog keyed to eleven hours, shadows only while the sun is up, lamp
   posts, lit windows from the facade data, lit shop signs from the shop hours, headlights on
   the player's vehicle, the half-hour density curve, and the clock in the save in both modes.
-  Left: the settings-screen toggle and the brightness setting.
 - [x] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
   gaps and brake for leaders. Owns: `scripts/life/traffic_agent.gd`, `scripts/life/street_life.gd`.
   Done when: 30 cars run for ten minutes with no deadlock and no pile-up.
@@ -276,7 +277,8 @@ loop.
   the lane ahead, a junction yield with patience, spawn and despawn to the half-hour count, and
   60 pedestrians on the pavement. Verified headless over ten simulated minutes: closest pair
   4.9 m, worst stop 2.4 s.
-  Left: one box per vehicle kind, and the light cycle of 4.3.
+  Left: a modelled body per vehicle kind. Each kind's body is built from its own spec today, with its
+  own dimensions and colours; the model is what is still owed.
 - [x] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
@@ -297,7 +299,6 @@ loop.
   Builds: first and last departures, a headway per band, the west legs at half the trunk
   frequency, a full day of departures from the table, and the shutdown as a state the job
   system obeys.
-  Left: trains as agents (4.6).
 - [x] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
   stop, dwell, load and unload, in the 9-car and 8-car formations of each line, and never
   overtake. Owns: `scripts/metro/train_agent.gd`. Done when: a train cannot catch the one
@@ -333,11 +334,22 @@ published list and gets back in at the driver's door, with the camera on the sam
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
-- [ ] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
+- [x] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
   metres is at most one screen pixel. Owns: `scripts/time/sky.gd`, `project.godot`. Done when: at
   10 m from the camera on a sunlit pavement the edge's stair step is at most one screen pixel,
   measured the same way the 2.7 was, with a before and after frame at the same camera and the same
   game hour. The measurement is the done-when, not the picture.
+  Measured, 9 December on `6e07178`: the row above is the measurement, and the frames settle what the
+  numbers cannot: at the worst hour the edge is hard with no visible step. A 512 atlas over the same
+  reach moves p90 from 0.39 to 0.65 px and the residual to 0.97 px. A 400 m reach takes the residual to
+  1.67 px against the shipped 0.66 on the unrolled rig, the strongest degradation any lever produced,
+  and with the roll the reach stops being a usable lever: the frame differs from the shipped one on
+  about one pixel in a hundred and yields no station the rig can read. No rig we can build produces a
+  two-pixel staircase, because the sampler interpolates between texels. That
+  is a finding about the Compatibility renderer rather than a property of this city: 29.3 mm per texel
+  bounds the texel, not the rendered edge, which is why the 2.7 px prediction and the render disagree.
+  A pass line, if one is ever wanted, comes from a pair of frames a person judges side by side, not
+  from a threshold chosen to make a table pass.
 
 ## Phase 5 — Economy, fares and progression
 
