@@ -6,16 +6,23 @@ extends RefCounted
 ##   1. A side is street-facing when no other lot in the block stands between it and the
 ##      pavement: it is the outermost lot on that side. A lot in the middle of a block faces
 ##      other buildings and gets nothing, so a courtyard wall is not dressed as a shopfront.
-##   2. Every street-facing side carries a shopfront band at ground level, in a darker tone than
-##      the wall, because a Cairo street reads as a run of openings rather than a run of walls.
+##   2. Every street-facing side carries a shopfront at ground level: a recessed opening between
+##      two piers under a lintel, because a Cairo street reads as a run of openings rather than a
+##      run of walls, and a flat panel of a darker tone reads as a plinth you cannot walk into.
 ##   3. A shopfront carries an awning or a shutter, one per side, never both: two competing
 ##      coverings is what makes a hand-dressed street look wrong.
 ##   4. The upper floors carry a window grid, and the grid is capped in both directions. A grid
 ##      that follows the building's real size would put hundreds of instances on a single tall
 ##      frontage and blow the chunk's build time; six columns by twelve floors is what a person
 ##      reads at street level and it is the same cost on a tower as on a four-storey block.
+##   4b. Above the shops the elevation is a stack of balconies: the second floor and every third
+##      floor after it, with a slab, a rail and three posts, and a laundry line on every other one.
+##      A window grid on its own passes a count and still reads as an office block.
+##   4c. Every side carries one wall-mounted air-conditioning unit, because it is the single thing
+##      that stops an elevation reading as a model of a building.
 ##   5. The roof carries a parapet and one water tank or one air-conditioning unit per side,
-##      because every roof in the city has one and the skyline is where that shows.
+##      because every roof in the city has one and the skyline is where that shows, and every
+##      third building stands its exposed rebar out of the parapet because it is still growing.
 ##   6. A street-facing side with a name board records where the board is and which name belongs
 ##      on it. The name itself is drawn by the sign pool, because text is the one thing that
 ##      cannot ride in a MultiMesh: a label is a draw call each, so the pool follows the player
@@ -38,6 +45,8 @@ const METAL := Color(0.55, 0.56, 0.58)
 const TANK := Color(0.13, 0.13, 0.14)
 const BOARD := Color(0.12, 0.13, 0.15)
 const OPENING := Color(0.07, 0.07, 0.08)
+const REBAR := Color(0.42, 0.30, 0.24)
+const LAUNDRY := [Color(0.90, 0.90, 0.86), Color(0.72, 0.24, 0.26), Color(0.28, 0.42, 0.62)]
 ## The name board is this tall, and it is tall enough for the Arabic line and the Latin line under
 ## it. The sign pool reads this same number, so the board and the name on it cannot drift apart.
 const BOARD_H := 1.35
@@ -194,11 +203,66 @@ static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colou
 			var size := Vector3(0.08, window_size * 1.3, window_size) if along_x else Vector3(window_size, window_size * 1.3, 0.08)
 			host.add_detail(size, pos, WINDOW)
 			added += 1
+			var sill := Vector3(0.16, 0.07, window_size * 1.25) if along_x else Vector3(window_size * 1.25, 0.07, 0.16)
+			host.add_detail(sill, pos - Vector3(0, window_size * 0.75, 0) + outward * 0.02, dark)
+			added += 1
+
+	# 4b. the balconies: the second floor and every third floor after it, on every street-facing
+	# side, because a Cairo elevation above the shops is a stack of balconies and not a sheet of
+	# glass. A slab, a rail and three posts each, which is the cheapest way to read as a railing.
+	var balcony_width := face_len * 0.4
+	var rail_y := 0.0
+	for floor in floors:
+		if floor == 0 or (floor % 3) != 1:
+			continue
+		var level_y := SHOPFRONT_H + float(floor) * FLOOR_H + 0.15
+		if level_y + 1.1 > height:
+			break
+		var slab := Vector3(1.0, 0.16, balcony_width) if along_x else Vector3(balcony_width, 0.16, 1.0)
+		host.add_detail(slab, face + outward * 0.5 + Vector3(0, level_y, 0), dark)
+		added += 1
+		var rail := Vector3(0.07, 0.06, balcony_width) if along_x else Vector3(balcony_width, 0.06, 0.07)
+		host.add_detail(rail, face + outward * 0.97 + Vector3(0, level_y + 0.95, 0), METAL)
+		added += 1
+		rail_y = level_y
+		for post in 3:
+			var offset := -balcony_width * 0.45 + balcony_width * 0.45 * float(post)
+			var post_size := Vector3(0.05, 0.95, 0.05)
+			host.add_detail(post_size, face + outward * 0.97 + along * offset + Vector3(0, rail_y + 0.5, 0), METAL)
+			added += 1
+
+		# a laundry line across the balcony, on every other balcony, because the washing on the
+		# rail is what a Cairo street looks up at
+		if (floor % 2) == 1:
+			var line_y := rail_y + 0.85
+			var cloths := 3
+			for cloth in cloths:
+				var offset := -balcony_width * 0.3 + balcony_width * 0.3 * float(cloth)
+				var cloth_size := Vector3(0.03, 0.45, 0.3) if along_x else Vector3(0.3, 0.45, 0.03)
+				host.add_detail(cloth_size, face + outward * 0.8 + along * offset + Vector3(0, line_y, 0),
+					LAUNDRY[(floor + cloth + side) % LAUNDRY.size()])
+				added += 1
+
+	# 4c. the wall-mounted air-conditioning unit: every side has one somewhere, and it is the
+	# single thing that stops an elevation reading as a model of a building.
+	var ac_floor := 1 + (side % 3)
+	var ac_y := SHOPFRONT_H + float(ac_floor) * FLOOR_H + 0.4
+	if ac_y + 0.5 < height:
+		var ac := Vector3(0.35, 0.5, 0.7) if along_x else Vector3(0.7, 0.5, 0.35)
+		host.add_detail(ac, face + outward * 0.2 + along * (face_len * 0.3) + Vector3(0, ac_y, 0), METAL)
+		added += 1
 
 	# 5. the parapet and the roof's one piece of furniture
 	var parapet := Vector3(0.16, 0.7, face_len) if along_x else Vector3(face_len, 0.7, 0.16)
 	host.add_detail(parapet, face + outward * 0.02 + Vector3(0, height - 0.35, 0), dark)
 	added += 1
+	# exposed rebar on the roofs of the buildings that are still growing, which in Cairo is a
+	# third of them: four rods standing out of the parapet
+	if (shop_index % 3) == 0:
+		for rod in 4:
+			var offset := -face_len * 0.4 + face_len * 0.27 * float(rod)
+			host.add_detail(Vector3(0.05, 0.7, 0.05), face + along * offset + Vector3(0, height + 0.35, 0), REBAR)
+			added += 1
 	var roof := Vector3(0.9, 1.1, 0.9) if (side % 2) == 0 else Vector3(0.6, 0.6, 0.6)
 	host.add_detail(roof, face + outward * 0.6 + along * (face_len * 0.25) + Vector3(0, height + 0.55, 0),
 		TANK if (side % 2) == 0 else METAL)

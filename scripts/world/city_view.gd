@@ -10,6 +10,9 @@ const ASPHALT := Color(0.21, 0.20, 0.19)
 const METRO_CONCRETE := Color(0.55, 0.53, 0.50)
 const PAVEMENT := Color(0.44, 0.41, 0.37)
 const STATION_COLOUR := Color(0.72, 0.18, 0.16)  # Line 1 red, as a placeholder marker
+## A rail is steel wherever it is, and a line's map colour belongs on the map and on the station
+## marker, not painted along the street where it reads as a stripe of water on the road.
+const RAIL_STEEL := Color(0.38, 0.37, 0.36)
 const SHOP_COLOUR := Color(0.93, 0.60, 0.16)
 const HOME_COLOUR := Color(0.22, 0.52, 0.58)
 const GARAGE_COLOUR := Color(0.24, 0.55, 0.28)
@@ -252,8 +255,6 @@ func _build_metro() -> void:
 		var depth := str(seg["depth"])
 		if depth == MetroAlignment.DEPTH_UNDERGROUND:
 			continue
-		var line: Dictionary = metro.line_named(str(seg["line"]))
-		var line_colour := Color(str(line.get("colour", "#888888")))
 		var deck_y := 0.14 if depth == MetroAlignment.DEPTH_AT_GRADE else MetroAlignment.DECK_HEIGHT_M
 		var points: PackedVector2Array = seg["points"]
 		for i in range(1, points.size()):
@@ -267,7 +268,7 @@ func _build_metro() -> void:
 			boxes.append({"size": Vector3(MetroAlignment.TRACK_WIDTH_M, 0.3, run),
 				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": METRO_CONCRETE})
 			boxes.append({"size": Vector3(0.9, 0.14, run),
-				"pos": Vector3(mid.x, deck_y + 0.2, mid.y), "yaw": yaw, "colour": line_colour})
+				"pos": Vector3(mid.x, deck_y + 0.2, mid.y), "yaw": yaw, "colour": RAIL_STEEL})
 			if depth == MetroAlignment.DEPTH_ELEVATED:
 				var piers := int(maxf(1.0, floor(run / 24.0)))
 				for k in piers:
