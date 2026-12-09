@@ -21,8 +21,21 @@ vehicles, characters or trains, and it is measured against the conventions in
   prop, rather than dropping the prop.
 - The shipped model library as a whole stays under 60 MB. A cap per file still lets thirty heavy
   props ship, so the gate adds the library up and fails over the total.
-- Triangles, counted on the shipped file: at most 2,000 for anything within 20 m of the player and
-  400 beyond it. Decimation is `gltfpack` 1.3 (meshoptimizer), run as
+- Triangles, counted on the shipped file, one ceiling per band. A band is a folder under
+  `assets/models`, and a model that cannot name its band fails the gate rather than passing
+  unmeasured:
+
+  | Band | Near, within 20 m | Far | Why that number |
+  |---|---|---|---|
+  | `props` | 2,000 | 400 | street furniture the player walks past; 2,000 is generous at that size |
+  | `buildings` | 2,000 | 400 | a facade is drawn in the detail ring and dropped to a block-out beyond it |
+  | `characters` | 4,000 | 400 | faces and hands are what give a person away at close range |
+  | `vehicles/hero` | 8,000 | 8,000 | the three vehicles the player drives never leave the camera's few metres |
+  | `vehicles/fleet` | 2,000 | 400 | background traffic nobody looks at; the fleet is what gets cut if the frame budget goes |
+  | `trains` | 2,000 | 400 | a train is seen from the platform, ten metres or more; revisit when 6.5 measures one |
+
+  The ceiling counts the whole scene, not one mesh: a hero vehicle is a body plus separate wheel
+  nodes, and the gate sums every mesh in the file. Decimation is `gltfpack` 1.3 (meshoptimizer), run as
   `gltfpack -i in.glb -o out.glb -si <ratio> -noq`, where the ratio is the ceiling over the source
   count. `-noq` is not optional: without it gltfpack writes KHR_mesh_quantization, and Godot's
   loader refuses the file outright, so a build that skipped it would ship models nothing can open.

@@ -45,15 +45,16 @@ func _initialize() -> void:
 		var lod := _lod(path)
 		var name := path.get_file().get_basename()
 		var m := Rules.measure(path, Library.scale_for_path(path))
+		var band := _band(path)
 		var found: Array = Rules.check(m, category, lod, previous if lod > 0 and
-			name.begins_with(previous_name) else {})
+			name.begins_with(previous_name) else {}, 0.0, band)
 		# A file with no level of detail is the one the game draws up close, so it is judged
 		# against the near ceiling; the ladder itself is judged against the same ceiling.
-		found.append_array(Rules.check_ceiling(m, category, 0.0))
+		found.append_array(Rules.check_ceiling(m, band, 0.0))
 		checked += 1
-		print("  %-52s %-11s %5.2f x %5.2f x %5.2f m  %6d/%d tris  %2d mats  %s" % [path, category,
+		print("  %-52s %-14s %5.2f x %5.2f x %5.2f m  %6d/%d tris  %2d mats  %s" % [path, band,
 			m["size"].x, m["size"].y, m["size"].z, int(m["triangles"]),
-			Rules.ceiling_for(category), int(m["materials"]),
+			Rules.ceiling_for(band), int(m["materials"]),
 			"ok" if found.is_empty() else "FAULT"])
 		for fault in found:
 			faults.append("%s: %s" % [path, fault])
@@ -102,6 +103,17 @@ func _files_under(root: String, extension := "") -> Array:
 	for sub in dir.get_directories():
 		out.append_array(_files_under("%s/%s" % [root, sub], extension))
 	return out
+
+
+## `props` and `characters` are bands; `vehicles/hero` and `vehicles/fleet` are the two vehicle bands,
+## which is why the subfolder has to be there: a file loose in `vehicles/` names no band and fails.
+func _band(path: String) -> String:
+	var parts := path.trim_prefix(MODELS + "/").split("/")
+	if parts.size() < 2:
+		return ""
+	if parts.size() > 2:
+		return "%s/%s" % [parts[0], parts[1]]
+	return parts[0]
 
 
 ## `res://assets/models/props/crate.glb` is a prop.

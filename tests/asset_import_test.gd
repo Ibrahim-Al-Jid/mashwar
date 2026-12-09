@@ -119,6 +119,29 @@ func _initialize() -> void:
 	check(Rules.check(thin, "props").is_empty(),
 		"the same 380 triangle prop is under the near ceiling up close")
 
+	# The bands: a ceiling per band, with the reason beside it, and a model that names no band fails
+	# rather than passing unmeasured.
+	check(Rules.ceiling_for("vehicles/hero") == 8000,
+		"a hero vehicle is allowed 8,000 triangles (%d)" % Rules.ceiling_for("vehicles/hero"))
+	check(Rules.ceiling_for("vehicles/fleet") == 2000,
+		"a fleet vehicle is allowed 2,000 (%d)" % Rules.ceiling_for("vehicles/fleet"))
+	check(Rules.ceiling_for("characters") == 4000,
+		"a character is allowed 4,000 (%d)" % Rules.ceiling_for("characters"))
+	check(Rules.ceiling_for("props", 25.0) == 400 and Rules.ceiling_for("props") == 2000,
+		"a prop steps from 2,000 to 400 past 20 m")
+	check(not Rules.ceiling_reason("vehicles/hero").is_empty(),
+		"every band carries the reason for its number")
+	var unbanded := Rules.check_ceiling({"path": "v.glb", "triangles": 100}, "vehicles")
+	check(unbanded.size() == 1 and String(unbanded[0]).find("band") >= 0,
+		"a model that names no band is a fault, not a pass (%s)" % str(unbanded))
+
+	# The ceiling measures the scene, not one mesh: a body plus its wheels is one number.
+	var two_parts := _write("props/two_parts.glb", Vector3(1, 1, 1), Vector3(0, 0.5, 0), Vector3.ONE)
+	var measured_two := Rules.measure(two_parts)
+	check(int(measured_two["triangles"]) == 12,
+		"a single box is 12 triangles (%d)" % int(measured_two["triangles"]))
+	check(int(Rules.measure(crate)["triangles"]) == 12, "the crate is still 12 triangles")
+
 	# The shipped models, opened the way the game opens them: through the resource loader, which
 	# refuses a file the measuring code would happily read. 6.2.
 	var shipped := _glb_paths("res://assets/models")
