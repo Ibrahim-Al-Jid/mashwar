@@ -66,7 +66,7 @@ const SIZES := {
 	"tree": Vector3(2.19, 4.25, 1.90),
 	"brick_pile": Vector3(1.28, 0.48, 0.11),
 	"hand_cart": Vector3(1.70, 0.52, 0.74),
-	"workshop": Vector3(1.81, 1.29, 0.71),
+	"workshop": Vector3(1.90, 2.27, 1.39),
 	"shop_sign": Vector3(2.48, 0.75, 0.42),
 	"laundry": Vector3(2.55, 0.57, 0.36),
 	"donkey_cart": Vector3(1.94, 1.20, 3.05),
