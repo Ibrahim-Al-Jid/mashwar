@@ -8,6 +8,13 @@ const LOOK_HEIGHT := 1.2
 const MIN_DISTANCE := 2.4
 const WALL_CLEARANCE := 0.35
 
+## The boom and the field of view belong to the vehicle: a motorcycle is 0.70 m wide, and a boom
+## short enough to make it read puts the road out of frame unless the field narrows with it. The
+## constants above, and whatever fov the game set, stay the fallback for a vehicle with no spec.
+var _distance := DISTANCE
+var _height := HEIGHT
+var _game_fov := -1.0
+
 var target: Node3D
 var _look_at_point := Vector3.ZERO
 
@@ -15,6 +22,17 @@ var _look_at_point := Vector3.ZERO
 func follow(node: Node3D) -> void:
 	target = node
 	if target != null:
+		if _game_fov < 0.0:
+			_game_fov = fov
+		_distance = DISTANCE
+		_height = HEIGHT
+		fov = _game_fov
+		var own: Variant = target.get("spec")
+		if own is Dictionary:
+			var row := own as Dictionary
+			_distance = float(row.get("camera_distance_m", DISTANCE))
+			_height = float(row.get("camera_height_m", HEIGHT))
+			fov = float(row.get("camera_fov_deg", _game_fov))
 		_look_at_point = target.global_position + Vector3(0, LOOK_HEIGHT, 0)
 		global_position = _desired_position()
 		look_at(_look_at_point, Vector3.UP)
@@ -23,7 +41,7 @@ func follow(node: Node3D) -> void:
 func _desired_position() -> Vector3:
 	var head: Vector3 = target.global_position + Vector3(0, LOOK_HEIGHT + 0.7, 0)
 	var back: Vector3 = target.global_transform.basis.z
-	var wanted: Vector3 = target.global_position + back * DISTANCE + Vector3(0, HEIGHT, 0)
+	var wanted: Vector3 = target.global_position + back * _distance + Vector3(0, _height, 0)
 	# Reversing into a wall used to put the camera inside it. Cast from the vehicle's head
 	# to where the camera wants to sit, and stop short of whatever is in the way.
 	var space: PhysicsDirectSpaceState3D = null
