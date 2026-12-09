@@ -8,6 +8,14 @@ GODOT="${GODOT:-$HOME/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
 [ -x "$GODOT" ] || GODOT="$HOME/tools/Godot_v4.7.2-stable_linux.x86_64"
 cd "$ROOT"
 
+# The tables are extracted once, into a file, and every probe reads that file. Piping CREDITS.md
+# into `grep -q` made this gate flaky: `grep -q` exits at the first match, the grep feeding it takes
+# SIGPIPE, and `set -o pipefail` then reports the whole pipeline as a failure, so a file that is
+# credited came back uncredited depending on timing. No pipeline, no SIGPIPE, no flake.
+tables="$(mktemp)"
+grep '^|' CREDITS.md >"$tables" || true
+trap 'rm -f "$tables"' EXIT
+
 missing=0
 while IFS= read -r -d '' file; do
 	rel="${file#./}"
@@ -18,7 +26,7 @@ while IFS= read -r -d '' file; do
 	hit=0
 	probe="$rel"
 	while :; do
-		if grep '^|' CREDITS.md | grep -Fq "\`$probe\`"; then hit=1; break; fi
+		if grep -Fq -- "\`$probe\`" "$tables"; then hit=1; break; fi
 		case "$probe" in
 			*/) probe="${probe%/}" ;;
 		esac
