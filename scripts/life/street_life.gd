@@ -20,6 +20,13 @@ const CELL_M := 32.0
 const QUEUE_GAP_M := 0.4
 ## Half a person's shoulder, which is the body a car has to miss when someone is placed.
 const PERSON_RADIUS_M := 0.35
+## The baked walk the street draws people with: eight phases of the cycle in three shirt colours,
+## one surface each, built by scripts/dev/bake_walk_poses.gd. The stride is the clip's own, so the
+## pose a person wears is the distance they have walked and the feet do not skate.
+const WALK_STRIDE_M := 1.30
+const WALK_POSES := 8
+const WALK_SHIRTS := 3
+const WALK_POSE_DIR := "res://assets/models/characters"
 ## How far back from a junction a held car waits: its nose stops this far short of the box, which
 ## is what keeps the box empty.
 const ARM_CLEARANCE_M := 1.0
@@ -85,7 +92,7 @@ var _kind_weights: Array[int] = []
 var _kind_total := 0
 var _traffic: Dictionary = {}
 var _pedestrian_cfg: Dictionary = {}
-var _people_layer: MultiMeshInstance3D
+var _people_layers: Array = []
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
@@ -118,9 +125,7 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 		_kind_weights.append(int(kind.get("share", 1)))
 		_kind_total += int(kind.get("share", 1))
 	_build_kind_layers()
-	var person_mesh := _person_mesh()
-	_person_triangles = _mesh_triangles(person_mesh)
-	_people_layer = _make_mesh_layer("People", person_mesh, PEOPLE_CAPACITY)
+	_build_people_layers()
 	# The pool caps on what an instance costs to draw, and only the street knows that: the
 	# heaviest kind of vehicle and the person it has just built. Until this call the pool assumes
 	# the heavier of the two, which is conservative on purpose, because an optimistic constant in
@@ -221,17 +226,6 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 ## report a third of what the frame pays.
 func _mesh_triangles(mesh: Mesh) -> int:
 	return mesh.get_faces().size() / 3
-
-
-## A person in three boxes: a body, a shoulder line and a head. One box reads as a bollard at
-## eight metres, and people are the thing a player looks at most after the road itself, so the
-## silhouette has to say person before it says anything else.
-func _person_mesh() -> ArrayMesh:
-	return _merge_boxes([
-		{"size": Vector3(0.36, 1.22, 0.24), "centre": Vector3(0.0, 0.61, 0.0)},
-		{"size": Vector3(0.46, 0.20, 0.26), "centre": Vector3(0.0, 1.30, 0.0)},
-		{"size": Vector3(0.20, 0.22, 0.21), "centre": Vector3(0.0, 1.53, 0.0)},
-	])
 
 
 ## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
@@ -785,17 +779,66 @@ func _refresh_meshes() -> void:
 		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
 		layer.multimesh.visible_instance_count = int(used[index])
 
-	_people_layer.multimesh.instance_count = maxi(_people_layer.multimesh.instance_count, 1)
 	var walking := mini(people.size(), PEOPLE_CAPACITY)
+	var used_pose := PackedInt32Array()
+	used_pose.resize(_people_layers.size())
 	for i in walking:
 		var person := people[i]
 		var forward := Vector3(person.heading.x, 0.0, person.heading.y)
 		var right := Vector3(-forward.z, 0.0, forward.x)
-		# The body is built in metres now, so the instance is turned and placed, not scaled.
+		# The body is built in metres, so the instance is turned and placed, not scaled.
 		var basis := Basis(right, Vector3.UP, -forward)
-		_people_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(person.pos.x, 0.0, person.pos.y)))
-		_people_layer.multimesh.set_instance_color(i, person.colour)
-	_people_layer.multimesh.visible_instance_count = walking
+		var shirt: int = person.id % WALK_SHIRTS
+		var phase := fmod(person.travelled / WALK_STRIDE_M, 1.0)
+		var pose: int = int(floor(phase * float(WALK_POSES))) % WALK_POSES
+		var bucket: int = shirt * WALK_POSES + pose
+		if bucket >= _people_layers.size():
+			continue
+		var layer: MultiMeshInstance3D = _people_layers[bucket]
+		var slot := used_pose[bucket]
+		if slot >= PEOPLE_CAPACITY:
+			continue
+		layer.multimesh.set_instance_transform(slot, Transform3D(basis, Vector3(person.pos.x, 0.0, person.pos.y)))
+		used_pose[bucket] = slot + 1
+	for b in _people_layers.size():
+		var layer: MultiMeshInstance3D = _people_layers[b]
+		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
+		layer.multimesh.visible_instance_count = used_pose[b]
+
+
+## The pavement is drawn from the baked walk poses: a person is a whole dressed body with its legs
+## mid-stride rather than three boxes sliding along. Eight phases in three shirts is twenty-four
+## meshes, so a full pavement is twenty-four draw calls whatever the crowd, and the pose a person
+## wears comes from the distance they have walked.
+func _build_people_layers() -> void:
+	_people_layers.clear()
+	for shirt in WALK_SHIRTS:
+		for pose in WALK_POSES:
+			var path := "%s/walk_pose_%d_%02d.res" % [WALK_POSE_DIR, shirt, pose]
+			var mesh: Mesh = load(path) if ResourceLoader.exists(path) else null
+			if mesh == null:
+				push_error("street_life: no baked walk pose at %s" % path)
+				continue
+			if _people_layers.is_empty():
+				_person_triangles = _mesh_triangles(mesh)
+			_people_layers.append(_make_pose_layer("People_%d_%02d" % [shirt, pose], mesh))
+
+
+func _make_pose_layer(layer_name: String, mesh: Mesh) -> MultiMeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = PEOPLE_CAPACITY
+	var instance := MultiMeshInstance3D.new()
+	instance.name = layer_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	return instance
 
 
 func _centre_pos() -> Vector2:
@@ -852,7 +895,21 @@ func people_count() -> int:
 
 
 func draw_calls() -> int:
-	return _kind_layers.size() + 1
+	# Every kind of vehicle is its own layer, and the pavement is one layer per baked walk pose:
+	# the crowd is not one draw call any more, it is twenty-four, and a counter that said otherwise
+	# would under-report the street by the size of its people.
+	return _kind_layers.size() + _people_layers.size()
+
+
+## How many draw calls the pavement alone takes, so the test can name the number rather than
+## compare against a one it used to be.
+func person_layers() -> int:
+	return _people_layers.size()
+
+
+## What one person costs to draw, measured from the baked mesh rather than assumed.
+func person_triangles() -> int:
+	return _person_triangles
 
 
 func triangles() -> int:

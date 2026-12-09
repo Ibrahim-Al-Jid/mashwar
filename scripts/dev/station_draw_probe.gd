@@ -3,7 +3,7 @@ extends SceneTree
 ## entrance at the morning rush, the street full of cars and people, the player's vehicle in it.
 ##
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --script res://scripts/dev/station_draw_probe.gd \
-##       -- [tuk_tuk|microbus|motorcycle] [district]
+##       -- [tuk_tuk|microbus|motorcycle] [district] [out.png]
 ##
 ## Run it on a tree with the hero models wired and on one without: same district, same street, same
 ## camera, and the difference is what the models cost where the budget is tightest. The car and
@@ -137,6 +137,11 @@ func _initialize() -> void:
 		shown += int(crowd_view.visible_people())
 		crowd_calls += int(crowd_view.draw_calls())
 	var with_crowd := await _measure(12)
+	# Optional third argument: save the frame the numbers came from, so a cost figure and a picture
+	# of the street it was measured in travel together.
+	if args.size() > 2:
+		var image := root.get_texture().get_image()
+		image.save_png(args[2])
 	print("[station-draws] %s, %d crowd views at %d stations drawing %d people in %d calls: frame %d draw calls, %d objects, %d triangles" % [
 		tag, views.size(), stations.size(), shown, crowd_calls,
 		with_crowd["calls"], with_crowd["objects"], with_crowd["primitives"]])

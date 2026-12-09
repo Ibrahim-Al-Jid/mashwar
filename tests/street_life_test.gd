@@ -255,8 +255,15 @@ func _initialize() -> void:
 	street.tick(0.0, life.clock.minutes)
 	check(street.car_count() == 30, "18:00 fills the street again (%d)" % street.car_count())
 
-	check(street.draw_calls() == street.kind_ids().size() + 1, "one draw call per kind of vehicle and one for the crowd (%d)" % street.draw_calls())
-	check(street.triangles() > 0 and street.triangles() <= 8000, "and the traffic on the road is inside its triangle budget (%d)" % street.triangles())
+	check(street.draw_calls() == street.kind_ids().size() + StreetLife.WALK_POSES * StreetLife.WALK_SHIRTS,
+		"one draw call per kind of vehicle and one per baked walk pose for the crowd (%d)" % street.draw_calls())
+	# The pavement is walking bodies now, not three boxes: 96 people at 252 triangles is 24,192,
+	# and the traffic at the evening rush adds about five thousand. The budget is that cost plus a
+	# little headroom, so a regression in either still shows up; against the frame's 800k it is
+	# under four percent. It was 8,000 when a person was three boxes and a crowd cost nothing.
+	var street_budget := StreetLife.PEOPLE_CAPACITY * street.person_triangles() + 8000
+	check(street.triangles() > 0 and street.triangles() <= street_budget,
+		"and the street is inside its triangle budget (%d of %d)" % [street.triangles(), street_budget])
 
 	# The ring: an agent far from the player is recycled rather than kept alive.
 	target.position = Vector3(spawn.x + 900.0, 0.0, spawn.y + 900.0)
@@ -282,7 +289,8 @@ func _initialize() -> void:
 			var mesh: Mesh = street.kind_mesh(String(id))
 			heaviest = maxi(heaviest, mesh.get_faces().size() / 3)
 		check(pool.car_triangles == heaviest, "the pool caps on the heaviest body the street built (%d of %d)" % [pool.car_triangles, heaviest])
-		check(pool.person_triangles == 36, "and on the person's three boxes (%d triangles)" % pool.person_triangles)
+		check(pool.person_triangles == street.person_triangles(),
+			"and on the person the street actually draws (%d triangles)" % pool.person_triangles)
 		print("      %d objects built, %d reused, %d taken back, %d spawns" % [pool.allocated, pool.reused, pool.released, street.spawns])
 
 	# Every kind carries its own body. Two kinds share a silhouette only when they are the same
