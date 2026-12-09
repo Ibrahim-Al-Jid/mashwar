@@ -11,13 +11,19 @@ extends SceneTree
 ## Two renders of the same world in one process are identical even when the light changed between
 ## them (docs/DEV-NOTES.md), so a before and after pair is two processes.
 ##
-## Measured with it on 9 December, at the 09:00 sun (37.7 degrees up) with a 9 m wall and the camera
-## ten metres straight above the edge: the edge moves in steps of 0.37 px on average and 0.66 px at
-## worst with the 4096 map over 120 m, and 0.34 px on average and 1.49 px at worst with the same map
-## over 27 m. Neither frame shows a staircase at six times zoom: the sampler interpolates between
-## texels, so the texel grid does not reach the screen as steps at this distance. A four-cascade rig
-## renders the identical frame, so the Compatibility renderer ignores the cascade modes and the
-## atlas size and the max distance are the only two levers there are.
+## Measured with it and scripts/dev/measure_shadow_step.py on 9 December, a 9 m wall, the camera ten
+## metres straight above the edge, the shipped 4096 map over 120 m: 06:30 no visible edge at all, the
+## frame flat to a level; 07:00 0.13 px; 08:00 0.33 px; 09:00 0.30 px with the wall yawed and 0.66 px
+## with it square to the sun. Every hour with an edge in it is under one screen pixel. The map over
+## 27 m instead reads 1.49 px at 09:00, which is why the reach was left alone: a shorter ring is a
+## sharper edge, and a sharper edge is a worse staircase.
+##
+## Two findings worth keeping. A four-cascade rig renders the identical frame, so the Compatibility
+## renderer ignores the cascade modes and the atlas size and the max distance are the only two levers
+## there are. And the texel grid does not reach the screen as steps at all: at 07:00 the sun's slant
+## puts a texel 131 mm across on the ground, seven pixels' worth, and the rendered edge still moves in
+## 0.13 px steps, because the sampler interpolates between texels. The texel-to-pixel arithmetic the
+## box was measured with is an upper bound on the defect, not the defect.
 
 const PAVEMENT_Y := 0.0
 var wall_height := 9.0
