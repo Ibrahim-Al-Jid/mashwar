@@ -184,6 +184,9 @@ summary.row.next,الحي التالي
 summary.row.reputation,السمعة
 summary.row.spent,المصروف
 summary.title,انتهى اليوم
+touch.act,E
+touch.go,انطلق
+touch.stop,قف
 upgrade.engine,ضبط المحرك
 upgrade.rack,حامل الحمولة
 upgrade.reason.not_sold,هذا تحسين لا يبيعه الجراج.
@@ -194,3 +197,13 @@ upgrade.tyres,الإطارات
 vehicle.microbus,ميكروباص
 vehicle.motorcycle,موتوسيكل
 vehicle.tuk_tuk,توك توك
+yard.back,عودة إلى الشارع
+yard.bought,تم الشراء بـ %.0f ج.م. اضغط عليها مرة أخرى لتقودها.
+yard.driving,   (تقودها)
+yard.included,مشمولة
+yard.note,التنقل بين المركبات التي تملكها مجاني.
+yard.price,%d ج.م
+yard.row,%s%s    %d كم/س    %s    الهيكل %d    %s
+yard.title,الجراج
+yard.yours,ملكك
+yard.yours_tag,   (ملكك)

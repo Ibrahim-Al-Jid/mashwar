@@ -184,6 +184,9 @@ summary.row.next,Next district
 summary.row.reputation,Reputation
 summary.row.spent,Spent
 summary.title,Day done
+touch.act,E
+touch.go,GO
+touch.stop,STOP
 upgrade.engine,Engine tune
 upgrade.rack,Cargo rack
 upgrade.reason.not_sold,That is not an upgrade this garage sells.
@@ -194,3 +197,13 @@ upgrade.tyres,Tyres
 vehicle.microbus,Microbus
 vehicle.motorcycle,Motorcycle
 vehicle.tuk_tuk,Tuk-tuk
+yard.back,Back to the street
+yard.bought,Bought for %.0f EGP. Press it again to drive it.
+yard.driving,   (driving)
+yard.included,included
+yard.note,Switching between vehicles you own is free.
+yard.price,EGP %d
+yard.row,%s%s    %d km/h    %s    body %d    %s
+yard.title,Garage
+yard.yours,yours
+yard.yours_tag,   (yours)

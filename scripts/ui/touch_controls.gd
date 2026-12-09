@@ -27,14 +27,15 @@ func _ready() -> void:
 		return
 	_root = Control.new()
 	_root.name = "Root"
+	Locale.shared().themed(_root)
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_add_button("SteerLeft", "<", Vector2(28, 0), Vector2(0, -150), Color(0.24, 0.26, 0.30), _on_left)
 	_add_button("SteerRight", ">", Vector2(28, 0), Vector2(0, -270), Color(0.24, 0.26, 0.30), _on_right)
-	_add_button("Accelerate", "GO", Vector2(-260, 0), Vector2(0, -150), Color(0.20, 0.62, 0.32), _on_accelerate)
-	_add_button("Brake", "STOP", Vector2(-260, 0), Vector2(0, -270), Color(0.72, 0.30, 0.24), _on_brake)
-	_add_button("Action", "E", Vector2(-150, 0), Vector2(0, -270), Color(0.80, 0.62, 0.16), _on_interact)
+	_add_button("Accelerate", Locale.shared().t("touch.go"), Vector2(-260, 0), Vector2(0, -150), Color(0.20, 0.62, 0.32), _on_accelerate)
+	_add_button("Brake", Locale.shared().t("touch.stop"), Vector2(-260, 0), Vector2(0, -270), Color(0.72, 0.30, 0.24), _on_brake)
+	_add_button("Action", Locale.shared().t("touch.act"), Vector2(-150, 0), Vector2(0, -270), Color(0.80, 0.62, 0.16), _on_interact)
 	get_viewport().size_changed.connect(_place_all)
 
 
