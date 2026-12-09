@@ -1,0 +1,213 @@
+extends SceneTree
+## Builds the street characters from primitives on a jointed rig, so a pedestrian walks instead of
+## sliding. 6.3, character half.
+##
+##   godot --headless --path . --script res://scripts/dev/build_characters.gd
+##
+## The rig is joints, not a skinned mesh: every limb is a Node3D at its joint with the limb's box
+## hanging off it, so an animation is a set of rotations and the export is a plain node hierarchy
+## with an AnimationPlayer. That is what makes a walk cheap enough to ship on a phone and what makes
+## a foot's position measurable: the ankle joint's world position is a real number the test can read.
+##
+##   Pedestrian (root, pivot on the ground between the feet)
+##     Body
+##       Hips
+##         Torso, Head, Neck
+##         Shoulder_L/R -> UpperArm -> Elbow -> Forearm -> Hand
+##         Hip_L/R -> Thigh -> Knee -> Shin -> Ankle -> Foot
+##
+## Heights are a 1.70 m adult: hip joint 0.95, knee 0.52, ankle 0.09, shoulder 1.42, crown 1.70.
+
+const OUT := "res://assets/models/characters"
+const SKIN := Color(0.62, 0.45, 0.33)
+const SHIRT := Color(0.28, 0.40, 0.52)
+const TROUSERS := Color(0.22, 0.22, 0.26)
+const SHOES := Color(0.12, 0.11, 0.10)
+
+const HIP_Y := 0.95
+const KNEE_Y := 0.52
+const ANKLE_Y := 0.09
+const SHOULDER_Y := 1.42
+const CROWN_Y := 1.70
+
+## One walk cycle at 1.0 s, and the stride it covers. The test measures the feet against these.
+const WALK_SECONDS := 1.0
+const STRIDE_M := 1.30
+
+var _materials := {}
+
+
+func _initialize() -> void:
+	_save("pedestrian_01", _pedestrian())
+	quit(0)
+
+
+func _pedestrian() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Pedestrian"
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+
+	var hips := Node3D.new()
+	hips.name = "Hips"
+	hips.position = Vector3(0, HIP_Y, 0)
+	body.add_child(hips)
+
+	# Torso: from the hips up to the shoulders, and a smaller chest block so the silhouette is not a
+	# single slab from the side.
+	_box(hips, Vector3(0.30, 0.34, 0.19), Vector3(0, 0.16, 0), TROUSERS, "pelvis")
+	_box(hips, Vector3(0.34, 0.30, 0.20), Vector3(0, 0.42, 0), SHIRT, "chest")
+	_box(hips, Vector3(0.30, 0.14, 0.17), Vector3(0, 0.26, 0), SHIRT, "waist")
+	_box(hips, Vector3(0.09, 0.07, 0.09), Vector3(0, 0.545, 0), SKIN, "neck")
+	_box(hips, Vector3(0.18, 0.23, 0.19), Vector3(0, 0.605, 0), SKIN, "head")
+	_box(hips, Vector3(0.19, 0.05, 0.20), Vector3(0, 0.725, 0.005), SHOES, "hair")
+
+	for side in [-1.0, 1.0]:
+		var tag: String = "l" if side < 0.0 else "r"
+		# Arm: shoulder joint at the top, upper arm hanging, elbow at 0.30 m, forearm, hand.
+		var shoulder := Node3D.new()
+		shoulder.name = "Shoulder_%s" % tag
+		shoulder.position = Vector3(0.215 * side, SHOULDER_Y - HIP_Y, 0)
+		hips.add_child(shoulder)
+		_box(shoulder, Vector3(0.095, 0.30, 0.10), Vector3(0, -0.15, 0), SHIRT, "upper_arm_%s" % tag)
+		var elbow := Node3D.new()
+		elbow.name = "Elbow_%s" % tag
+		elbow.position = Vector3(0, -0.30, 0)
+		shoulder.add_child(elbow)
+		_box(elbow, Vector3(0.085, 0.28, 0.09), Vector3(0, -0.14, 0), SKIN, "forearm_%s" % tag)
+		_box(elbow, Vector3(0.08, 0.10, 0.06), Vector3(0, -0.32, 0), SKIN, "hand_%s" % tag)
+
+		# Leg: hip joint, thigh to the knee, shin to the ankle, foot on the ground.
+		var hip := Node3D.new()
+		hip.name = "Hip_%s" % tag
+		hip.position = Vector3(0.095 * side, 0.0, 0)
+		hips.add_child(hip)
+		_box(hip, Vector3(0.135, HIP_Y - KNEE_Y, 0.15), Vector3(0, -(HIP_Y - KNEE_Y) * 0.5, 0),
+			TROUSERS, "thigh_%s" % tag)
+		var knee := Node3D.new()
+		knee.name = "Knee_%s" % tag
+		knee.position = Vector3(0, KNEE_Y - HIP_Y, 0)
+		hip.add_child(knee)
+		_box(knee, Vector3(0.115, KNEE_Y - ANKLE_Y, 0.13), Vector3(0, -(KNEE_Y - ANKLE_Y) * 0.5, 0),
+			TROUSERS, "shin_%s" % tag)
+		var ankle := Node3D.new()
+		ankle.name = "Ankle_%s" % tag
+		ankle.position = Vector3(0, ANKLE_Y - KNEE_Y, 0)
+		knee.add_child(ankle)
+		_box(ankle, Vector3(0.11, 0.09, 0.26), Vector3(0, -0.045, 0.0), SHOES, "foot_%s" % tag)
+
+	root.add_child(_animations())
+	return root
+
+
+## Two clips: a walk whose cycle covers one stride, and an idle that is the walk's standing pose with
+## a slow breath in it. Both are rotations on the joints above, so the exporter writes them as
+## glTF animation channels with no skinning to go wrong.
+func _animations() -> AnimationPlayer:
+	var player := AnimationPlayer.new()
+	player.name = "AnimationPlayer"
+	var library := AnimationLibrary.new()
+
+	var idle := Animation.new()
+	idle.length = 2.4
+	idle.loop_mode = Animation.LOOP_LINEAR
+	_key_rotation(idle, "Body/Hips", 0.0, Vector3.ZERO)
+	_key_rotation(idle, "Body/Hips", 1.2, Vector3(1.5, 0.0, 0.0))
+	_key_rotation(idle, "Body/Hips", 2.4, Vector3.ZERO)
+	for tag in ["l", "r"]:
+		_key_rotation(idle, "Body/Hips/Shoulder_%s" % tag, 0.0, Vector3.ZERO)
+		_key_rotation(idle, "Body/Hips/Shoulder_%s" % tag, 1.2, Vector3(-2.0, 0.0, 0.0))
+		_key_rotation(idle, "Body/Hips/Shoulder_%s" % tag, 2.4, Vector3.ZERO)
+		_key_rotation(idle, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], 0.0, Vector3(-6.0, 0.0, 0.0))
+		_key_rotation(idle, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], 2.4, Vector3(-6.0, 0.0, 0.0))
+	library.add_animation("idle", idle)
+
+	var walk := Animation.new()
+	walk.length = WALK_SECONDS
+	walk.loop_mode = Animation.LOOP_LINEAR
+	# The hips drop at the double-support pose and rise over the planted leg: without that the walk
+	# skates. Two bobs a cycle, which is one per step.
+	_key_position(walk, "Body/Hips", 0.0, Vector3(0, HIP_Y - 0.025, 0))
+	_key_position(walk, "Body/Hips", 0.25, Vector3(0, HIP_Y, 0))
+	_key_position(walk, "Body/Hips", 0.5, Vector3(0, HIP_Y - 0.025, 0))
+	_key_position(walk, "Body/Hips", 0.75, Vector3(0, HIP_Y, 0))
+	_key_position(walk, "Body/Hips", 1.0, Vector3(0, HIP_Y - 0.025, 0))
+	_key_rotation(walk, "Body/Hips", 0.0, Vector3(2.0, 0.0, 0.0))
+	_key_rotation(walk, "Body/Hips", 1.0, Vector3(2.0, 0.0, 0.0))
+
+	# Legs: the left leg swings forward over the first half of the cycle and back over the second,
+	# the right leg half a cycle behind. Positive X on a hip joint swings the leg back, so forward is
+	# negative; the knee only ever bends one way.
+	var swing := 24.0
+	for pair in [["l", 0.0], ["r", 0.5]]:
+		var tag: String = pair[0]
+		var phase: float = pair[1]
+		var hip_path := "Body/Hips/Hip_%s" % tag
+		var knee_path := "Body/Hips/Hip_%s/Knee_%s" % [tag, tag]
+		var shoulder_path := "Body/Hips/Shoulder_%s" % tag
+		var elbow_path := "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag]
+		for step in 5:
+			var t := phase + float(step) * 0.25
+			var angle := sin(t * TAU) * swing
+			_key_rotation(walk, hip_path, fposmod(t, 1.0), Vector3(-angle, 0.0, 0.0))
+			# The knee bends through the swing phase only: straight at the plant, folded at lift.
+			var bend: float = maxf(0.0, -cos(t * TAU)) * 42.0
+			_key_rotation(walk, knee_path, fposmod(t, 1.0), Vector3(bend, 0.0, 0.0))
+			# Arms swing against the legs, and the elbow carries a constant bend so the arms do not
+			# read as sticks.
+			_key_rotation(walk, shoulder_path, fposmod(t, 1.0), Vector3(angle * 0.75, 0.0, 0.0))
+			_key_rotation(walk, elbow_path, fposmod(t, 1.0), Vector3(-14.0, 0.0, 0.0))
+	library.add_animation("walk", walk)
+
+	player.add_animation_library("", library)
+	return player
+
+
+func _key_rotation(anim: Animation, path: String, at: float, degrees: Vector3) -> void:
+	var track := anim.find_track(NodePath(path + ":rotation"), Animation.TYPE_ROTATION_3D)
+	if track < 0:
+		track = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(track, NodePath(path))
+	anim.rotation_track_insert_key(track, at, Quaternion.from_euler(degrees * (PI / 180.0)))
+
+
+func _key_position(anim: Animation, path: String, at: float, position: Vector3) -> void:
+	var track := anim.find_track(NodePath(path + ":position"), Animation.TYPE_POSITION_3D)
+	if track < 0:
+		track = anim.add_track(Animation.TYPE_POSITION_3D)
+		anim.track_set_path(track, NodePath(path))
+	anim.position_track_insert_key(track, at, position)
+
+
+func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color, name: String) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = _mat(colour)
+	var instance := MeshInstance3D.new()
+	instance.name = name
+	instance.mesh = mesh
+	instance.position = at
+	parent.add_child(instance)
+
+
+func _mat(colour: Color) -> StandardMaterial3D:
+	if _materials.has(colour):
+		return _materials[colour]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = colour
+	mat.roughness = 0.7
+	_materials[colour] = mat
+	return mat
+
+
+func _save(name: String, root: Node3D) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_scene(root, state)
+	var path := "%s/%s.glb" % [OUT, name]
+	if err == OK:
+		err = doc.write_to_filesystem(state, path)
+	print("[build] %s -> %s (%s), animations in the state: %d" % [
+		name, path, "ok" if err == OK else "error %d" % err, state.get_animations().size()])
+	root.free()
