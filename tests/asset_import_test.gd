@@ -92,6 +92,75 @@ func _initialize() -> void:
 	check(not big_faults.is_empty() and String(big_faults[0]).find("2048") >= 0,
 		"a 2048 pixel texture is caught (%s)" % str(big_faults))
 
+	# The triangle ceiling: 2,000 within 20 m of the player, 400 beyond it, counted on the shipped
+	# file rather than on the source the pipeline started from.
+	var heavy := {"ok": true, "path": "y.glb", "size": Vector3(1, 1, 1), "min_y": 0.0,
+		"centre": Vector3.ZERO, "textures": [], "triangles": 2100, "materials": 1,
+		"bytes": 100, "draco": false, "root_scale": Vector3.ONE}
+	var heavy_near := AssetRules.check(heavy, "props")
+	check(not heavy_near.is_empty() and String(heavy_near[0]).find("ceiling") >= 0,
+		"2,100 triangles is over the near ceiling (%s)" % str(heavy_near))
+	check(not AssetRules.check(heavy, "props", 0, {}, 25.0).is_empty(),
+		"at 25 m the same prop is over the 400 ceiling too (%s)" % str(
+			AssetRules.check(heavy, "props", 0, {}, 25.0)))
+	check(AssetRules.ceiling_for("props") == 2000 and AssetRules.ceiling_for("props", 20.1) == 400,
+		"the ceiling steps from 2,000 to 400 past 20 m")
+	var thin := {"ok": true, "path": "z.glb", "size": Vector3(1, 1, 1), "min_y": 0.0,
+		"centre": Vector3.ZERO, "textures": [], "triangles": 380, "materials": 1,
+		"bytes": 100, "draco": false, "root_scale": Vector3.ONE}
+	check(AssetRules.check(thin, "props", 0, {}, 30.0).is_empty(),
+		"a 380 triangle prop passes the far ceiling")
+	check(AssetRules.check(thin, "props").is_empty(),
+		"the same 380 triangle prop is under the near ceiling up close")
+
+	# The shipped models, opened the way the game opens them: through the resource loader, which
+	# refuses a file the measuring code would happily read. 6.2.
+	var shipped := _glb_paths("res://assets/models")
+	check(not shipped.is_empty(), "there are shipped models to open (%d)" % shipped.size())
+	for path in shipped:
+		var packed = load(path)
+		var root: Node = null
+		if packed is PackedScene:
+			root = (packed as PackedScene).instantiate()
+		var meshes := 0
+		if root != null:
+			for node in _walk_nodes(root):
+				if node is MeshInstance3D and node.mesh != null:
+					meshes += 1
+		check(meshes > 0, "%s opens through the resource loader (%d meshes)" % [path, meshes])
+		var measured := AssetRules.measure(path)
+		var ceiling_faults := AssetRules.check_ceiling(measured, _category_of(path))
+		check(ceiling_faults.is_empty(), "%s is under the near triangle ceiling: %d (%s)" % [
+			path, int(measured["triangles"]), str(ceiling_faults)])
+		if root != null:
+			root.free()
+
+	# The prop library: a kind with a shipped model instances it, a kind without one returns null so
+	# the world keeps its boxes, and every size it advertises matches the file on disk.
+	PropLibrary.clear_cache()
+	var modelled: Array = []
+	for kind in PropLibrary.MODELS.keys():
+		if not PropLibrary.has_model(String(kind)):
+			continue
+		modelled.append(kind)
+		var placed := PropLibrary.instance_for(String(kind))
+		var count := 0
+		if placed != null:
+			for node in _walk_nodes(placed):
+				if node is MeshInstance3D and node.mesh != null:
+					count += 1
+		check(count > 0, "prop library instances %s (%d meshes)" % [kind, count])
+		var measured := AssetRules.measure(String(PropLibrary.MODELS[kind]))
+		var advertised: Vector3 = PropLibrary.SIZES.get(kind, Vector3.ZERO)
+		check(measured["size"].distance_to(advertised) < 0.05,
+			"the %s size in the library matches the file: %s against %s" % [kind,
+				str(advertised), str(measured["size"])])
+		if placed != null:
+			placed.free()
+	check(modelled.size() >= 4, "the library carries the four shipped props (%s)" % str(modelled))
+	check(PropLibrary.instance_for("no_such_kind") == null,
+		"a kind with no model returns null, so the caller draws its boxes")
+
 	# The credits check: the file itself, the folder it sits in, and neither.
 	var credits := "| `assets/models/props/` | Kenney | CC0 | no |\n"
 	check(AssetRules.credits_has(credits, "assets/models/props/crate.glb"),
@@ -110,6 +179,34 @@ func _initialize() -> void:
 
 	print("== asset_import_test: %d checks, %d failed" % [checks, failures])
 	quit(0 if failures == 0 else 1)
+
+
+## Every .glb under `root`, as res:// paths.
+func _glb_paths(root: String) -> Array:
+	var out: Array = []
+	var dir := DirAccess.open(root)
+	if dir == null:
+		return out
+	for name in dir.get_files():
+		if name.ends_with(".glb"):
+			out.append("%s/%s" % [root, name])
+	for sub in dir.get_directories():
+		out.append_array(_glb_paths("%s/%s" % [root, sub]))
+	out.sort()
+	return out
+
+
+## `res://assets/models/props/crate.glb` is a prop.
+func _category_of(path: String) -> String:
+	var parts := path.trim_prefix("res://assets/models/").split("/")
+	return parts[0] if parts.size() > 1 else ""
+
+
+func _walk_nodes(node: Node) -> Array:
+	var out: Array = [node]
+	for child in node.get_children():
+		out.append_array(_walk_nodes(child))
+	return out
 
 
 ## Writes a real .glb: a box of `size` metres standing with its lowest point at y = 0, moved by

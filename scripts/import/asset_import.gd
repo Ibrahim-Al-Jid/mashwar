@@ -1,7 +1,7 @@
 extends SceneTree
 ## Walks `assets/models` and measures every .glb against the conventions in AssetRules: the scale its
 ## category allows, the pivot on the ground, the level of detail ladder, the texture and file limits,
-## and whether CREDITS.md names it. 6.1.
+## and whether CREDITS.md names it. 6.1, plus the triangle ceilings of 6.2.
 ##
 ##   godot --headless --path . --script res://scripts/import/asset_import.gd            # report
 ##   godot --headless --path . --script res://scripts/import/asset_import.gd -- --strict # build gate
@@ -43,15 +43,29 @@ func _initialize() -> void:
 		var m := AssetRules.measure(path)
 		var found: Array = AssetRules.check(m, category, lod, previous if lod > 0 and
 			name.begins_with(previous_name) else {})
+		# A file with no level of detail is the one the game draws up close, so it is judged
+		# against the near ceiling; the ladder itself is judged against the same ceiling.
+		found.append_array(AssetRules.check_ceiling(m, category, 0.0))
 		checked += 1
-		print("  %-52s %-11s %5.2f x %5.2f x %5.2f m  %6d tris  %2d mats  %s" % [path, category,
-			m["size"].x, m["size"].y, m["size"].z, int(m["triangles"]), int(m["materials"]),
+		print("  %-52s %-11s %5.2f x %5.2f x %5.2f m  %6d/%d tris  %2d mats  %s" % [path, category,
+			m["size"].x, m["size"].y, m["size"].z, int(m["triangles"]),
+			AssetRules.ceiling_for(category), int(m["materials"]),
 			"ok" if found.is_empty() else "FAULT"])
 		for fault in found:
 			faults.append("%s: %s" % [path, fault])
 		if lod == 0:
 			previous = m
 			previous_name = name
+
+	# The library as a whole, not just each file: a cap per model still lets thirty heavy props ship.
+	var library_bytes := 0
+	for entry in models:
+		library_bytes += FileAccess.get_file_as_bytes(String(entry)).size()
+	if library_bytes > AssetRules.LIBRARY_MAX_BYTES:
+		faults.append("the model library is %.1f MB, over the %.0f MB the whole prop library may take" % [
+			float(library_bytes) / 1048576.0, float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
+	print("  library: %.1f MB of %.0f MB" % [float(library_bytes) / 1048576.0,
+		float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
 
 	print("== assets: %d files under assets/, %d models, %d uncredited, %d faults" % [
 		credit_files.size(), checked, uncredited, faults.size()])

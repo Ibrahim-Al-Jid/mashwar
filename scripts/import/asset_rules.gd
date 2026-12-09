@@ -29,8 +29,21 @@ const CENTRE_TOLERANCE_MIN_M := 0.01
 const LOD_TRIANGLE_FRACTION := 0.7
 const LOD_FOOTPRINT_TOLERANCE_M := 0.05
 const MAX_TEXTURE_PX := 1024
+## The longest side a texture may be, per category. A prop the player walks past gets 1024; the
+## things they stand next to and look at, a vehicle or a shopfront, get 2048.
+const TEXTURE_MAX_PX := {"props": 1024, "buildings": 1024, "vehicles": 2048, "characters": 1024,
+	"trains": 2048}
+## The whole shipped prop library, in bytes. Four Poly Haven props came to 20.7 MB, so thirty of them
+## at that weight would put a 150 MB APK in someone's hands before a single building exists.
+const LIBRARY_MAX_BYTES := 60 * 1024 * 1024
 const MAX_FILE_BYTES := 8 * 1024 * 1024
 const MAX_MATERIALS := 4
+## Triangle ceilings, counted on the shipped file: 2,000 for anything within 20 m of the player and
+## 400 beyond it. A prop that ships without a level of detail is the near one, so the near ceiling
+## is the one a single-file prop has to meet.
+const TRIANGLE_CEILING_NEAR := 2000
+const TRIANGLE_CEILING_FAR := 400
+const NEAR_DISTANCE_M := 20.0
 const DRACO_EXTENSION := "KHR_draco_mesh_compression"
 
 
@@ -106,7 +119,8 @@ static func has_draco(bytes: PackedByteArray) -> bool:
 
 
 ## Everything the conventions demand of one measured model. An empty list is a pass.
-static func check(m: Dictionary, category: String, lod := 0, previous: Dictionary = {}) -> Array:
+static func check(m: Dictionary, category: String, lod := 0, previous: Dictionary = {},
+		distance_m := 0.0) -> Array:
 	var faults: Array = []
 	if not bool(m.get("ok", false)):
 		faults.append("%s: %s" % [String(m.get("path", "?")), String(m.get("error", "unreadable"))])
@@ -117,18 +131,42 @@ static func check(m: Dictionary, category: String, lod := 0, previous: Dictionar
 		faults.append("%.1f MB is over the 8 MB a model may take" % (float(m["bytes"]) / 1048576.0))
 	if int(m.get("materials", 0)) > MAX_MATERIALS:
 		faults.append("%d materials, the convention allows %d" % [int(m["materials"]), MAX_MATERIALS])
+	var px: int = int(TEXTURE_MAX_PX.get(category, MAX_TEXTURE_PX))
 	for size in m.get("textures", []):
 		var s: Vector2i = size
-		if maxi(s.x, s.y) > MAX_TEXTURE_PX:
-			faults.append("a %dx%d texture is over %d pixels a side" % [s.x, s.y, MAX_TEXTURE_PX])
+		if maxi(s.x, s.y) > px:
+			faults.append("a %dx%d texture is over the %d pixels a %s may take" % [s.x, s.y, px, category])
 	var root_scale: Vector3 = m.get("root_scale", Vector3.ONE)
 	if absf(root_scale.x - 1.0) > 0.001 or absf(root_scale.y - 1.0) > 0.001 \
 			or absf(root_scale.z - 1.0) > 0.001:
 		faults.append("the root carries a scale of %s; bake it into the mesh" % str(root_scale))
 	faults.append_array(check_pivot(m))
 	faults.append_array(check_band(m, category))
+	faults.append_array(check_ceiling(m, category, distance_m))
 	if lod > 0:
 		faults.append_array(check_lod(m, previous))
+	return faults
+
+
+## The triangle ceiling for a category at a distance from the player. 0 means no ceiling: the
+## category has no row in BANDS and is not one the game places in the world.
+static func ceiling_for(category: String, distance_m := 0.0) -> int:
+	if not BANDS.has(category):
+		return 0
+	return TRIANGLE_CEILING_NEAR if distance_m <= NEAR_DISTANCE_M else TRIANGLE_CEILING_FAR
+
+
+## The measured triangle count against the ceiling. This is the rule that keeps the pipeline
+## decimating to a number instead of shipping whatever the source happened to be.
+static func check_ceiling(m: Dictionary, category: String, distance_m := 0.0) -> Array:
+	var faults: Array = []
+	var ceiling := ceiling_for(category, distance_m)
+	if ceiling <= 0:
+		return faults
+	var tris := int(m.get("triangles", 0))
+	if tris > ceiling:
+		faults.append("%d triangles is over the %d ceiling for %s within %.0f m of the player" % [
+			tris, ceiling, category, distance_m])
 	return faults
 
 
