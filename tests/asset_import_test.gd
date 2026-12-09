@@ -190,7 +190,9 @@ func _initialize() -> void:
 	check(Library.instance_for("no_such_kind") == null,
 		"a kind with no model returns null, so the caller draws its boxes")
 
-	# The batch: a street of one kind is one MultiMeshInstance3D per surface, not one node per piece.
+	# The batch: a street of one kind is one MultiMeshInstance3D, whatever the model's parts and
+	# materials. Per surface was one node per part, and a chunk of twenty kinds cost eighty draw
+	# calls: El Marg measured 91 in a single chunk against a ceiling of 48.
 	var batch := Batch.new()
 	var lamps := 0
 	for i in 40:
@@ -222,12 +224,13 @@ func _initialize() -> void:
 		if multi_node.name.begins_with("Prop_bin"):
 			bin_nodes += 1
 			bin_instances = multi_node.multimesh.instance_count
-	check(lamp_nodes == 3 and lamp_instances == 40,
-		"40 lamps are 3 nodes of 40 instances (%d nodes, %d instances)" % [lamp_nodes, lamp_instances])
-	check(bin_nodes == 3 and bin_instances == 40,
-		"40 bins are 3 nodes of 40 instances, one per piece of geometry (%d nodes, %d instances)" % [
+	check(lamp_nodes == 1 and lamp_instances == 40,
+		"40 lamps are 1 node of 40 instances, one draw call (%d nodes, %d instances)" % [
+			lamp_nodes, lamp_instances])
+	check(bin_nodes == 1 and bin_instances == 40,
+		"40 bins are 1 node of 40 instances, one draw call (%d nodes, %d instances)" % [
 			bin_nodes, bin_instances])
-	check(nodes.size() == 6, "80 pieces cost 6 nodes, not 80 (%d)" % nodes.size())
+	check(nodes.size() == 2, "80 pieces of two kinds cost 2 nodes, not 80 (%d)" % nodes.size())
 	check(batch.count() == 0, "the batch is empty after it builds")
 	for node in nodes:
 		(node as Node).free()

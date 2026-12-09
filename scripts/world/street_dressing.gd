@@ -88,10 +88,19 @@ static func kinds_for(props: Array) -> Array:
 	return out
 
 
-## True when nothing already placed on this street stands within CLEARANCE_M of `at`.
+## True when nothing already standing on this street is within CLEARANCE_M of `at`.
+##
+## "Standing" is the point: a lane dash and a kerb box are street surface, and a crate that is not
+## placed because a lane line is painted there is a piece of the street that will never exist. So a
+## piece counts as an obstacle when it is a shipped prop or when it is tall enough to be an object
+## rather than a coat of paint. Measured on Ain Shams, counting the surface as an obstacle dropped
+## 8 of 75 pieces; counting only what stands drops none of them for the wrong reason.
 static func _clear(at: Vector2, out: Array) -> bool:
 	for value in out:
 		var piece: Dictionary = value
+		var stands := piece.has("prop") or float((piece.get("size", Vector3.ZERO) as Vector3).y) > 1.0
+		if not stands:
+			continue
 		var pos: Vector3 = piece.get("pos", Vector3.ZERO)
 		if Vector2(pos.x, pos.z).distance_to(at) < CLEARANCE_M:
 			return false
@@ -120,6 +129,19 @@ static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, props: A
 	var yaw := atan2(direction.x, direction.y)
 	var middle := (a + b) * 0.5
 	var kerb := StreetSection.sidewalk_offset(total_width)
+	# Which of the district's kinds can stand on this street at all, decided before the rotation
+	# starts: a workshop needs a wide pavement, and letting it take a turn it then skips made the
+	# street's contents depend on which models happened to exist. Adding the workshop model to
+	# Ain Shams cut its crates from 163 to 75 for exactly that reason.
+	var fits: Array = []
+	for kind in kinds:
+		var spec: Dictionary = PAVEMENT.get(kind, {})
+		if bool(spec.get("wide", false)) and sidewalk < WIDE_SIDEWALK_M:
+			continue
+		fits.append(kind)
+	if fits.is_empty():
+		return 0
+	kinds = fits
 	var placed := 0
 	var slot := 0
 	var along := -run * 0.5 + PHASE_M
@@ -127,11 +149,6 @@ static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, props: A
 		var kind := String(kinds[slot % kinds.size()])
 		slot += 1
 		var spec: Dictionary = PAVEMENT.get(kind, {})
-		var wide := bool(spec.get("wide", false))
-		# A wide piece needs a wide pavement: a stall on a metre of pavement leaves no way past.
-		if wide and sidewalk < WIDE_SIDEWALK_M:
-			along += SPACING_M
-			continue
 		var size: Vector3 = Library.scaled_size(kind)
 		var side := -1.0 if (placed % 2) == 0 else 1.0
 		var offset := kerb + sidewalk * SIDEWALK_FRACTION

@@ -120,6 +120,21 @@ func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) ->
 		recorded.append({"size": size, "pos": pos, "colour": colour, "layer": "detail"})
 
 
+## A shipped model the view wants standing here: a lamp, a bin, a crate. The chunk gathers them by
+## kind and commits one MultiMesh per kind, so a street of forty crates is one draw call rather than
+## forty nodes. Returns false when that kind has no model, and the caller draws its boxes instead.
+##
+## Roads go through this rather than building their own batch: a chunk with two streets in it used
+## to end up with two nodes called Prop_crate_0, Godot renamed the second one, and every count of
+## the built world read one street's worth short. A name that a reader can trust is worth the
+## indirection.
+func add_prop(kind: String, at: Transform3D) -> bool:
+	if not PropBatch.has_model(kind):
+		return false
+	_props.append({"kind": kind, "transform": at})
+	return true
+
+
 ## A solid that also stops the player, recorded so a rebuild from the cache can make it again.
 func add_collider(size: Vector3, pos: Vector3) -> void:
 	_check_size(size, pos, "collider")
