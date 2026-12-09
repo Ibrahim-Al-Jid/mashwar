@@ -33,6 +33,13 @@ const MAP_SHARE := 0.72
 ## drawn below this size at 1280 wide, and it grows with the screen. A name that will not fit at
 ## that size is left out rather than shrunk: the map's hierarchy is the route, the streets, then
 ## the names, and an unreadable name is worse than no name.
+## A district name is a heading on the page, not a street name: larger than a station name, in the
+## muted ink a map prints districts in, and never confused with the streets the player drives.
+const DISTRICT_LABEL_PX := 18
+const DISTRICT_INK := Color(0.35, 0.33, 0.30)
+## How far inside the page a neighbour's name is pulled when its own centre is past the edge.
+const DISTRICT_EDGE_PAD := 8.0
+
 const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
 const LABEL_GAP := 4.0
@@ -56,6 +63,9 @@ var _lines: Array = []
 var _stations: Array = []
 var _station_labels: Array = []
 var _network: Array = []
+## Every district the world places, so the page can name the ones whose ground reaches it instead
+## of pretending the district it is fitted to is the whole city.
+var _districts: Array = []
 var _world := Rect2()
 var _player := Vector2.ZERO
 var _heading := 0.0
@@ -189,6 +199,14 @@ func build(the_city: Dictionary) -> void:
 	for block in city.get("blocks", []):
 		_blocks.append(block["rect"])
 	_network = network()
+	_districts.clear()
+	for entry in WorldLayout.shared().districts:
+		_districts.append({
+			"id": str(entry["id"]),
+			"name": str(entry["name"]),
+			"centre": entry["centre"],
+			"size": entry["size"],
+		})
 	_stations.clear()
 	_lines.clear()
 	alignment = MetroAlignment.new()
@@ -413,6 +431,10 @@ func _draw() -> void:
 		draw_polyline(_screen_points(_route), ROUTE_COLOUR, 4.0)
 	for station in _stations:
 		draw_circle(to_screen(station["pos"]), 3.5, INK)
+	for label in district_labels():
+		var district_box: Rect2 = label["box"]
+		draw_rect(district_box.grow(4.0), PAPER)
+		draw_string(_font, district_box.position, Locale.shared().district(str(label["id"]), str(label["name"])), HORIZONTAL_ALIGNMENT_CENTER, district_box.size.x, DISTRICT_LABEL_PX, DISTRICT_INK)
 	for label in place_station_labels():
 		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), Locale.shared().station(String(label["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
 	for marker in _markers:
@@ -421,7 +443,8 @@ func _draw() -> void:
 		draw_arc(at, 9.0, 0.0, TAU, 16, INK, 1.5)
 	if _has_player:
 		_draw_player()
-	var name := str((city.get("spec", {}) as Dictionary).get("name", ""))
+	var spec: Dictionary = city.get("spec", {})
+	var name := Locale.shared().district(str(spec.get("id", "")), str(spec.get("name", "")))
 	if not name.is_empty():
 		var title_at := area.position + Vector2(14, 30)
 		draw_rect(_text_patch(title_at, name, 22), PAPER)
@@ -439,6 +462,54 @@ func _draw() -> void:
 func _text_patch(baseline: Vector2, text: String, px: int) -> Rect2:
 	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	return Rect2(baseline + Vector2(-6.0, -float(px) - 2.0), Vector2(width + 12.0, float(px) * 1.5 + 4.0))
+
+
+## The world the page is showing, which moves with the pan and shrinks with the zoom: the district
+## names are chosen from this, so a name appears when its ground reaches the page and leaves when
+## it does not.
+func visible_world() -> Rect2:
+	var area := map_area()
+	var scale := _scale()
+	if scale <= 0.0:
+		return _world
+	return Rect2(_world.get_center() + _pan - area.size / (2.0 * scale), area.size / scale)
+
+
+## The district names on the page: every district whose ground reaches it, except the one the page
+## is fitted to, which is the heading at the top of the map. A neighbour whose centre is past the
+## edge is named at the edge it lies past rather than left out.
+func district_labels() -> Array:
+	var out: Array = []
+	if _font == null:
+		_font = ThemeDB.fallback_font
+	var own := str((city.get("spec", {}) as Dictionary).get("id", ""))
+	var area := map_area()
+	var visible := visible_world()
+	for district in _districts:
+		if str(district["id"]) == own:
+			continue
+		var size: Vector2 = district["size"]
+		var centre: Vector2 = district["centre"]
+		if not Rect2(centre - size * 0.5, size).intersects(visible):
+			continue
+		var at := to_screen(Vector2(
+			clampf(centre.x, visible.position.x, visible.end.x),
+			clampf(centre.y, visible.position.y, visible.end.y)))
+		var text := Locale.shared().district(str(district["id"]), str(district["name"]))
+		var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, DISTRICT_LABEL_PX).x
+		# The name is centred on the point, so it is the name's own half width that has to clear
+		# the edge, not the point: a label clamped by its centre hangs off the page by half of it.
+		if width > area.size.x - DISTRICT_EDGE_PAD * 2.0:
+			continue
+		at.x = clampf(at.x, area.position.x + DISTRICT_EDGE_PAD + width * 0.5, area.end.x - DISTRICT_EDGE_PAD - width * 0.5)
+		at.y = clampf(at.y, area.position.y + DISTRICT_EDGE_PAD + float(DISTRICT_LABEL_PX), area.end.y - DISTRICT_EDGE_PAD)
+		out.append({
+			"id": str(district["id"]),
+			"name": str(district["name"]),
+			"at": at,
+			"box": Rect2(Vector2(at.x - width * 0.5, at.y - float(DISTRICT_LABEL_PX)), Vector2(width, float(DISTRICT_LABEL_PX) * 1.3)),
+		})
+	return out
 
 
 ## The size a station name is drawn at: never below MIN_LABEL_PX at 1280 wide, and it grows with

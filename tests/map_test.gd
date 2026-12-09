@@ -43,6 +43,7 @@ func _run_checks() -> void:
 	test_screen(city)
 	test_station_labels(city)
 	test_pan_and_zoom(city)
+	test_district_names(city)
 	test_minimap(city, graph)
 	test_next_turn(city)
 	test_hud_minimap(city)
@@ -218,6 +219,59 @@ func test_station_labels(city: Dictionary) -> void:
 			if (boxes[first] as Rect2).intersects(boxes[second] as Rect2):
 				touching.append("%d/%d" % [first, second])
 	check(touching.is_empty(), "with no two names touching (%s)" % str(touching))
+	screen.free()
+
+
+## The districts named on the page (PLAN 5.8: "with districts named"). The world places every
+## district from its own stations, so the page can name the neighbours whose ground reaches it
+## instead of showing one district as if it were the whole city.
+func test_district_names(city: Dictionary) -> void:
+	var screen := MapScreen.new()
+	screen.build(city)
+	screen.size = Vector2(1280.0, 720.0)
+	var drawn: Array = screen.district_labels()
+	var names: Array = []
+	for label in drawn:
+		names.append(String(label["name"]))
+	# What the world says reaches this page, minus the district the page is fitted to.
+	var expected: Array = []
+	var visible: Rect2 = screen.visible_world()
+	var own := str(city["spec"]["id"])
+	var own_name := ""
+	for entry in WorldLayout.shared().districts:
+		if str(entry["id"]) == own:
+			own_name = str(entry["name"])
+			continue
+		var size: Vector2 = entry["size"]
+		var ground := Rect2((entry["centre"] as Vector2) - size * 0.5, size)
+		if ground.intersects(visible):
+			expected.append(str(entry["name"]))
+	check(drawn.size() == expected.size(), "the page names every neighbour whose ground reaches it (%d of %d)" % [drawn.size(), expected.size()])
+	var missing: Array = []
+	for name in expected:
+		if not names.has(name):
+			missing.append(name)
+	check(missing.is_empty(), "with none of them left unnamed (%s)" % str(missing))
+	var extra: Array = []
+	for name in names:
+		if not expected.has(name):
+			extra.append(name)
+	check(extra.is_empty(), "and nothing named that is not on this page (%s)" % str(extra))
+	check(not names.has(own_name), "the district the page is fitted to is the heading, not a second name (%s)" % own_name)
+	var outside: Array = []
+	for label in drawn:
+		if not screen.map_area().grow(1.0).encloses(label["box"] as Rect2):
+			outside.append(String(label["name"]))
+	check(outside.is_empty(), "every district name inside the map (%s)" % str(outside))
+	# Teeth: pan to the far edge of the page and the names follow the ground, not the district list.
+	var before := drawn.size()
+	screen.pan_by(Vector2(90000, 90000))
+	var after: Array = screen.district_labels()
+	var changed := after.size() != before
+	for label in after:
+		if not screen.map_area().grow(1.0).encloses(label["box"] as Rect2):
+			changed = true
+	check(changed or before == 0, "a pan to the edge leaves every name inside the page (%d names before, %d after)" % [before, after.size()])
 	screen.free()
 
 
