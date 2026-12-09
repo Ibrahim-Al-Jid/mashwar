@@ -39,6 +39,8 @@ var _built := false
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
 var streamer: ChunkManager = null
 var signs: ShopSigns = null
+## The street name plates pool. Its own, so a plate never takes a shop name off the street.
+var plates: ShopSigns = null
 var metro: MetroAlignment = null
 const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
@@ -52,7 +54,7 @@ var station_signs: Array = []
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
 var road_counts := {"crossings": 0, "stop_bars": 0, "speed_bumps": 0, "alley_mouths": 0,
-	"level_crossings": 0}
+	"level_crossings": 0, "plates": 0}
 ## Pieces of street furniture placed in the last build, and how many of them carry a light.
 var furniture_pieces := 0
 var furniture_modelled := 0
@@ -95,6 +97,13 @@ func build(city_data: Dictionary) -> void:
 	signs.name = "Signs"
 	add_child(signs)
 	signs.setup()
+	plates = ShopSigns.new()
+	plates.name = "Plates"
+	plates.source = "plates"
+	plates.max_visible = PLATE_POOL
+	plates.range_m = PLATE_RANGE
+	add_child(plates)
+	plates.setup()
 
 
 func _process(_delta: float) -> void:
@@ -102,6 +111,8 @@ func _process(_delta: float) -> void:
 		streamer.step()
 		if signs != null and streamer.target != null:
 			signs.update_from(streamer.target.global_position, streamer.chunks)
+		if plates != null and streamer.target != null:
+			plates.update_from(streamer.target.global_position, streamer.chunks)
 
 
 func _build_ground() -> void:
@@ -167,6 +178,23 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 ## outside the full-detail ring shows, so a fast vehicle never drives into empty ground.
 ## One street, built from its cross-section: carriageway, bicycle lanes, parking bays,
 ## kerbs and sidewalks, plus the dashes down the middle where the class is two-way.
+## A street plate is blue enamel with white lettering, and its size follows the street it names:
+## a plate on a main road has to be legible from a moving car, a plate on an alley is read at
+## walking pace. Sizes are the plate's width, the height of its board and the height of its post,
+## by road class.
+const PLATE_SIZES := {
+	"arterial": {"width": 1.5, "board_h": 0.34, "post_h": 2.7},
+	"street": {"width": 1.1, "board_h": 0.30, "post_h": 2.4},
+	"lane": {"width": 0.8, "board_h": 0.26, "post_h": 2.1},
+}
+const PLATE_POST := Color(0.28, 0.29, 0.30)
+## The plate pool: a driver sees a few corners at once, not a parade of them.
+const PLATE_POOL := 10
+## Junction node id -> the road edge whose corner carries that junction's plate.
+var _plate_arms := {}
+const PLATE_RANGE := 70.0
+
+
 func draw_road(edge: Dictionary, host: Node3D) -> void:
 	var graph: CityGraph = city["graph"]
 	var a: Vector2 = graph.node_pos(int(edge["a"]))
@@ -190,6 +218,11 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 			var node := int(end[2])
 			if graph.neighbours(node).size() < 3:
 				continue
+			# One plate per junction, on the corner of the arm that carries the lowest road edge
+			# id, so a crossing of four roads does not stand four plates. It names this street, the
+			# one a driver is on, not the crossing he just went through.
+			if _plate_arm(graph, node) == int(edge["id"]):
+				_plate_at(end[0], end[1], width, edge, host)
 			var back := StreetGeometry.crossing_distance(width)
 			var at: Vector2 = (end[0] as Vector2) + (end[1] as Vector2) * back
 			StreetGeometry.crossing(at, direction, width, boxes)
@@ -231,6 +264,48 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 		elif bool(box.get("prop_part", false)) and piece_modelled:
 			continue
 		(host as Chunk).add_box(box["size"], box["pos"], box["colour"], float(box.get("yaw", 0.0)))
+
+
+## Which arm of a junction carries the street plate: the lowest road edge id there, so the choice
+## is the same every run and does not depend on which edge happened to be built first.
+func _plate_arm(graph: CityGraph, node: int) -> int:
+	if _plate_arms.is_empty():
+		for edge in graph.edges:
+			if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+				continue
+			for end in [int(edge["a"]), int(edge["b"])]:
+				var held := int(_plate_arms.get(end, -1))
+				if held < 0 or int(edge["id"]) < held:
+					_plate_arms[end] = int(edge["id"])
+	return int(_plate_arms.get(node, -1))
+
+
+## The plate on the corner: a post on the pavement, a blue board on it, and the street name in
+## white for the plate pool to draw. The board faces back down the street it names, square to the
+## traffic coming along it, so a driver reads the name of the road he is on before he reaches the
+## crossing rather than edge-on as he passes.
+func _plate_at(node_pos: Vector2, inward: Vector2, width: float, edge: Dictionary, host: Node3D) -> void:
+	var name_ar := String(edge.get("road_ar", ""))
+	if name_ar.is_empty():
+		return
+	var size: Dictionary = PLATE_SIZES[StreetNames.road_class(width)]
+	var across := Vector2(-inward.y, inward.x)
+	var side := 1.0 if int(edge["id"]) % 2 == 0 else -1.0
+	var back := StreetGeometry.crossing_distance(width) + 2.2
+	var at: Vector2 = node_pos + inward * back + across * side * (width * 0.5 + 1.25)
+	var outward := -inward
+	var yaw := atan2(outward.x, outward.y)
+	var post_h := float(size["post_h"])
+	var board_h := float(size["board_h"])
+	var board_w := float(size["width"])
+	host.add_box(Vector3(0.07, post_h, 0.07), Vector3(at.x, post_h * 0.5, at.y), PLATE_POST)
+	# The enamel is drawn by the plate pool as a child of the lettering, so the board and the text
+	# cannot part company; only the post is chunk geometry here.
+	(host as Chunk).add_plate(
+		Transform3D(Basis(Vector3.UP, yaw),
+			Vector3(at.x, post_h + board_h * 0.5, at.y) + Vector3(outward.x, 0.0, outward.y) * 0.035),
+		board_w, name_ar, board_h)
+	road_counts["plates"] = int(road_counts.get("plates", 0)) + 1
 
 
 func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:

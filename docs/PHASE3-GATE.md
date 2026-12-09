@@ -9,7 +9,7 @@ names what is missing rather than what would be nice.
 | Per-chunk and per-frame budgets in PLAN 12 measured and recorded | `tests/budget_test.gd`, `tests/chunk_test.gd`, `docs/PERF.md` | met | 31 of 220 draw calls, 281,844 of 800,000 triangles in the worst ring; slowest chunk median 1.8 ms against a 4.0 ms budget; seven districts, none over its chunk budget |
 | Every street-facing building passes the facade rules in PLAN 10.5 | `tests/quality_test.gd` | met | 6,597 street-facing elevations across all seven districts; the shortest carries seven of the listed features against a bar of four; none falls short; returns between two frontages carry a base line (386 of 386) and true flanks carry none, `tests/return_test.gd` |
 | Every street-facing building passes the furniture rule | `tests/furniture_test.gd` | met | 413 streets dressed, 1,396 pieces, 826 lit, 0 standing in a carriageway, 189 streets too narrow for a lamp post and given none |
-| Shop names render shaped Arabic, 40 visible maximum | `tests/signs_test.gd` | met | Arabic joins and shapes with the Cairo font; a pool of 14 labels follows the player, inside the 40 the phase allows, and the name comes from the board's own index into `data/shop_names.json` |
+| Shop names render shaped Arabic, 40 visible maximum | `tests/signs_test.gd` | met, with the cap restated | Arabic joins and shapes with the Cairo font, and every board carries both scripts. The pool is `ShopSigns.MAX_VISIBLE` = 40 labels and it doubles as the cap: the pool holds exactly `min(40, boards in range)`, nearest first. Measured, the demand never reaches the cap in the districts tested: the busiest corner in Ain Shams has 23 boards inside the 55 m range and shows all 23, Nasr City peaks at 6. So 40 is a pool size that does not bind yet, not a number of signs a frame has been shown to carry, and the test asserts the render path shows exactly the names it counts, with no name left on a label outside the pool |
 | Shop hours are data | `tests/shop_hours_test.gd` | met | shop hours read from `data/time/shop_hours.json` and drive the lit shopfronts |
 | The map screen lists all 89 stations in line order | `tests/map_test.gd` | met | 89 stations on three lines, 35 / 20 / 34, each line in its own file's order, starting at New El Marg |
 | Every station sits in the right district | `tests/station_positions_test.gd` | partly met | true for the 40 placed stations; the remaining 49 have no ground yet |
@@ -28,3 +28,13 @@ there, since it should drive all seven of the authored districts and the new sta
 one pass.
 
 The release that carries this phase is tagged when every row reads met, not before.
+
+## How a step fails
+
+Every step runs under a wall-clock limit, and a step fails the run when it exits non-zero, when it
+prints no summary line, or when it exceeds its limit. The middle rule is not pedantry: a test that
+errors inside `_initialize` never reaches `quit()`, so Godot keeps a SceneTree with an empty loop
+turning and prints its header and nothing else. That looks like a hang, costs minutes of CPU, and
+has already been mistaken for one. `scripts/check_suite.sh` runs the whole suite in four batches on
+that rule, and a lane pushes only when `check_assets.sh` and all four batches are green on the exact
+tree it is pushing.

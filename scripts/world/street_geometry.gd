@@ -5,7 +5,14 @@ extends RefCounted
 ## only places what StreetSection hands it.
 
 const ASPHALT := Color(0.23, 0.23, 0.24)
-const SIDEWALK := Color(0.63, 0.61, 0.57)
+## Paving is darker than it was: at 0.63 under a low sun a pavement slab read as a blank white
+## panel from any camera above it, which is what a screenshot of a junction showed. 0.52 keeps it
+## lighter than the tarmac without turning it into a sheet of paper.
+const SIDEWALK := Color(0.52, 0.50, 0.47)
+## The joint between two paving slabs, and how far apart they are. A pavement with no joints is a
+## flat colour and reads as untextured ground at any distance a player sees it from.
+const PAVING_JOINT_M := 2.0
+const PAVING_JOINT_WIDTH_M := 0.06
 const KERB := Color(0.74, 0.72, 0.68)
 const BIKE := Color(0.20, 0.40, 0.30)
 const PARKING := Color(0.30, 0.30, 0.31)
@@ -91,6 +98,14 @@ static func boxes_for_edge(a: Vector2, b: Vector2, total_width: float, out: Arra
 			var sidewalk_centre := edge_of_carriageway + sidewalk * 0.5
 			out.append({"size": Vector3(sidewalk, kerb, run),
 				"pos": _at(middle, across, sidewalk_centre * side, kerb * 0.5), "yaw": yaw, "colour": SIDEWALK})
+			# The joints across the paving, so the slab reads as slabs rather than as one pale sheet.
+			var joints := int(floor(run / PAVING_JOINT_M))
+			var joint_colour := SIDEWALK.darkened(0.18)
+			for i in range(1, joints):
+				var along_joint := -run * 0.5 + float(i) * PAVING_JOINT_M
+				var jp: Vector2 = middle + direction * along_joint + across * (sidewalk_centre * side)
+				out.append({"size": Vector3(sidewalk, 0.02, PAVING_JOINT_WIDTH_M),
+					"pos": Vector3(jp.x, kerb + 0.01, jp.y), "yaw": yaw, "colour": joint_colour})
 			out.append({"size": Vector3(0.18, kerb + 0.02, run),
 				"pos": _at(middle, across, edge_of_carriageway * side, (kerb + 0.02) * 0.5), "yaw": yaw,
 				"colour": KERB})

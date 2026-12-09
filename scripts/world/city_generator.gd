@@ -1,5 +1,6 @@
 class_name CityGenerator
 extends RefCounted
+const StreetNamesLib := preload("res://scripts/world/street_names.gd")
 ## Turns one district spec plus one seed into the city graph and the geometry data.
 ##
 ## Deterministic: the same spec and seed always produce the same graph, the same blocks
@@ -160,6 +161,10 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 			var home := graph.add_node(CityGraph.NodeKind.HOME, anchor_pos, {"block": index})
 			homes.append(home)
 			_attach_to_nearest_junction(graph, home, block["corner"])
+
+	# Every junction carries its street's name, generated from the seed and stored on the node, so a
+	# plate can be drawn on the corner without a second source of names.
+	StreetNamesLib.assign(graph, seed_value)
 
 	return {
 		"graph": graph,
