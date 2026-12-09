@@ -33,6 +33,31 @@ func _initialize() -> void:
 	for frame in SETTLE_FRAMES:
 		streamer.update_for(here)
 
+	# "main" as the sixth argument stands the camera on the widest street nearest the middle of
+	# the district and looks along it, so two districts can be compared on the same kind of
+	# street rather than on two arbitrary points.
+	var along := Vector3.ZERO
+	if args.size() > 5 and String(args[5]) == "main":
+		var graph: CityGraph = city["graph"]
+		var best_width := 0.0
+		var best_mid := here
+		var best_dir := Vector2(0, 1)
+		var centre := Vector2(size.x * 0.5, size.y * 0.5)
+		for edge in graph.edges:
+			var width := float(edge["width"])
+			if width < best_width:
+				continue
+			var a: Vector2 = graph.node_pos(int(edge["a"]))
+			var b: Vector2 = graph.node_pos(int(edge["b"]))
+			var mid := (a + b) * 0.5
+			if mid.distance_to(centre) > maxf(size.x, size.y) * 0.45:
+				continue
+			best_width = width
+			best_mid = mid
+			best_dir = (b - a).normalized()
+		here = best_mid
+		along = Vector3(best_dir.x, 0.0, best_dir.y)
+		print("[shot] main street %.1f m wide" % best_width)
 	var eye := Vector3(here.x, CAMERA_HEIGHT, here.y)
 	var target := eye + Vector3(0, 0, -6)
 	var best := INF
@@ -66,10 +91,15 @@ func _initialize() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 70.0
 	root.add_child(camera)
-	var back := Vector3(target.x - here.x, 0.0, target.z - here.y)
-	back = back.normalized() if back.length() > 0.01 else Vector3(0, 0, 1)
-	camera.global_position = Vector3(target.x, CAMERA_HEIGHT, target.z) - back * standoff
-	camera.look_at(Vector3(target.x, 3.0, target.z), Vector3.UP)
+	if along != Vector3.ZERO:
+		var start := Vector3(here.x, CAMERA_HEIGHT, here.y) - along * standoff
+		camera.global_position = start
+		camera.look_at(start + along * 40.0 + Vector3(0, 1.4, 0), Vector3.UP)
+	else:
+		var back := Vector3(target.x - here.x, 0.0, target.z - here.y)
+		back = back.normalized() if back.length() > 0.01 else Vector3(0, 0, 1)
+		camera.global_position = Vector3(target.x, CAMERA_HEIGHT, target.z) - back * standoff
+		camera.look_at(Vector3(target.x, 3.0, target.z), Vector3.UP)
 	camera.current = true
 	view.signs.update_from(camera.global_position, streamer.chunks)
 

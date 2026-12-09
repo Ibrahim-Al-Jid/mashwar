@@ -45,6 +45,9 @@ const METAL := Color(0.55, 0.56, 0.58)
 const TANK := Color(0.13, 0.13, 0.14)
 const BOARD := Color(0.12, 0.13, 0.15)
 const OPENING := Color(0.07, 0.07, 0.08)
+const INTERIOR := Color(0.19, 0.17, 0.15)
+const INTERIOR_LIT := Color(0.55, 0.46, 0.34)
+const PAVEMENT_TONE := Color(0.40, 0.38, 0.35)
 const REBAR := Color(0.42, 0.30, 0.24)
 const LAUNDRY := [Color(0.90, 0.90, 0.86), Color(0.72, 0.24, 0.26), Color(0.28, 0.42, 0.62)]
 ## The name board is this tall, and it is tall enough for the Arabic line and the Latin line under
@@ -215,10 +218,33 @@ static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colou
 	# 2. the shopfront: a recessed opening between two piers, under a lintel, so the ground floor
 	# reads as a shop you can walk into rather than a solid plinth. The recess is what makes the
 	# band read at a glance; a flat panel of a darker tone does not.
+	# The opening has depth rather than being a hole: a back wall a metre in, two jambs, a soffit
+	# and a threshold, with a dim interior tone behind the glass line and a half-drawn shutter on
+	# the shutter sides. A flat black panel reads as a hole cut in the building at eye level.
 	var open_len := face_len * 0.94
-	var recess := Vector3(0.06, SHOPFRONT_H, open_len) if along_x else Vector3(open_len, SHOPFRONT_H, 0.06)
-	host.add_detail(recess, face - outward * 0.03 + Vector3(0, SHOPFRONT_H * 0.5, 0), OPENING)
+	var depth := 1.1
+	var inward := -outward
+	var back_wall := Vector3(0.08, SHOPFRONT_H, open_len) if along_x else Vector3(open_len, SHOPFRONT_H, 0.08)
+	host.add_detail(back_wall, face + inward * depth + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR)
 	added += 1
+	var glow := Vector3(0.05, 0.9, open_len * 0.8) if along_x else Vector3(open_len * 0.8, 0.9, 0.05)
+	host.add_detail(glow, face + inward * (depth - 0.06) + Vector3(0, SHOPFRONT_H - 0.85, 0), INTERIOR_LIT)
+	added += 1
+	var jamb := Vector3(depth, SHOPFRONT_H, 0.12) if along_x else Vector3(0.12, SHOPFRONT_H, depth)
+	for end in [-1.0, 1.0]:
+		host.add_detail(jamb, face + inward * (depth * 0.5) + along * (end * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+		added += 1
+	var soffit := Vector3(depth, 0.12, open_len) if along_x else Vector3(open_len, 0.12, depth)
+	host.add_detail(soffit, face + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.06, 0), dark)
+	added += 1
+	var threshold := Vector3(depth, 0.07, open_len) if along_x else Vector3(open_len, 0.07, depth)
+	host.add_detail(threshold, face + inward * (depth * 0.5) + Vector3(0, 0.04, 0), PAVEMENT_TONE)
+	added += 1
+	# a shutter that is half down on the sides that carry one, so a closed shop reads as closed
+	if (side % 2) != 0:
+		var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, open_len * 0.96) if along_x else Vector3(open_len * 0.96, SHOPFRONT_H * 0.55, 0.07)
+		host.add_detail(shutter, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
+		added += 1
 	var pier := Vector3(0.16, SHOPFRONT_H, face_len * 0.03) if along_x else Vector3(face_len * 0.03, SHOPFRONT_H, 0.16)
 	for end in [-1.0, 1.0]:
 		host.add_detail(pier, face + outward * 0.04 + along * (end * face_len * 0.485) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
