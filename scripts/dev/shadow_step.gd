@@ -1,0 +1,104 @@
+extends SceneTree
+## Renders one shadow edge on a sunlit pavement from ten metres straight above, so every pixel in
+## the frame is the same ten metres from the camera and the edge's stair step can be read off in
+## screen pixels. The light is the game's own SkyLight at a fixed hour; the second argument picks
+## the light config: "old" is the 4096 map over 120 m that 4.11 was measured with, "new" leaves
+## whatever SkyLight sets, and anything else is passed straight through as a number of metres.
+##
+##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 \
+##     --resolution 1280x720 --script res://scripts/dev/shadow_step.gd -- before old
+##
+## Two renders of the same world in one process are identical even when the light changed between
+## them (docs/DEV-NOTES.md), so a before and after pair is two processes.
+##
+## Measured with it on 9 December, at the 09:00 sun (37.7 degrees up) with a 9 m wall and the camera
+## ten metres straight above the edge: the edge moves in steps of 0.37 px on average and 0.66 px at
+## worst with the 4096 map over 120 m, and 0.34 px on average and 1.49 px at worst with the same map
+## over 27 m. Neither frame shows a staircase at six times zoom: the sampler interpolates between
+## texels, so the texel grid does not reach the screen as steps at this distance. A four-cascade rig
+## renders the identical frame, so the Compatibility renderer ignores the cascade modes and the
+## atlas size and the max distance are the only two levers there are.
+
+const PAVEMENT_Y := 0.0
+var wall_height := 9.0
+const HOUR := 540.0
+
+
+func _initialize() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var tag := String(args[0]) if args.size() > 0 else "shot"
+	var config := String(args[1]) if args.size() > 1 else "new"
+	if args.size() > 2:
+		wall_height = float(args[2])
+
+	var clock := GameClock.new()
+	clock.set_minutes(HOUR)
+	var sky := SkyLight.new()
+	root.add_child(sky)
+	sky.setup(_sky_data(), clock)
+	if config == "old":
+		RenderingServer.directional_shadow_atlas_set_size(4096, false)
+		sky.sun.directional_shadow_max_distance = 120.0
+		sky.sun.shadow_blur = 1.0
+	elif config == "cascade":
+		# Four cascades over the same 120 m, so the near one carries far smaller texels.
+		sky.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	elif config != "new":
+		sky.sun.directional_shadow_max_distance = float(config)
+
+	# A pavement, and one wall standing on it with its face down the z axis, so the shadow it
+	# throws is a straight edge across the frame.
+	var ground := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(80.0, 80.0)
+	ground.mesh = plane
+	var pavement := StandardMaterial3D.new()
+	pavement.albedo_color = CityView.PAVEMENT
+	pavement.roughness = 0.9
+	ground.material_override = pavement
+	root.add_child(ground)
+
+	var wall := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.8, wall_height, 40.0)
+	wall.mesh = box
+	var brick := StandardMaterial3D.new()
+	brick.albedo_color = Color(0.55, 0.50, 0.44)
+	wall.material_override = brick
+	wall.position = Vector3(-0.4, wall_height * 0.5, 0.0)
+	root.add_child(wall)
+
+	var camera := Camera3D.new()
+	camera.fov = 68.0
+	camera.near = 0.05
+	camera.far = 400.0
+	root.add_child(camera)
+	# Straight down from ten metres, centred on the edge the wall's top throws on the pavement, so
+	# the frame carries the edge from side to side with lit ground on one side and shade on the
+	# other. The edge of a point h up lands at -h * sun.x / sun.y across the pavement.
+	var sun_v := SkyLight.sun_vector(sky.latitude_deg, HOUR)
+	var edge_x := -wall_height * sun_v.x / sun_v.y
+	var eye := Vector3(edge_x, PAVEMENT_Y + 10.0, 0.0)
+	camera.look_at_from_position(eye, eye + Vector3.DOWN, Vector3(0, 0, 1))
+	camera.current = true
+	for frame in 12:
+		await process_frame
+	var img: Image = root.get_texture().get_image()
+	img.save_png("/tmp/shadow_%s.png" % tag)
+	var texel_mm := 1000.0 * sky.sun.directional_shadow_max_distance / float(
+		ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096))
+	print("[shadow] %s config=%s %dx%d max_distance=%.1f atlas=%s texel=%.2f mm eye=%s fov=%.1f" % [
+		tag, config, img.get_width(), img.get_height(), sky.sun.directional_shadow_max_distance,
+		str(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)),
+		texel_mm, str(eye), camera.fov])
+	print("[shadow] edge_x=%.2f m across the pavement, sun elevation %.1f" % [edge_x,
+		SkyLight.sun_elevation_deg(sky.latitude_deg, HOUR)])
+	quit(0)
+
+
+func _sky_data() -> Dictionary:
+	var f := FileAccess.open("res://data/time/sky.json", FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(f.get_as_text())
+	f.close()
+	return data
