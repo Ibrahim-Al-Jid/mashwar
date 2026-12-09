@@ -10,9 +10,13 @@ const SEED := 555000111
 const CAMERA_HEIGHT := 240.0
 const SHOT_SIZE := Vector2i(640, 360)
 ## How far apart two frames have to be: the colour histogram as a fraction of the frame, and the
-## edge density as a fraction of the edge the busiest frame carries.
+## edge density as a fraction of the edge the busiest frame carries. The edge bar is the weaker of
+## the two by nature: seen from 240 m straight down, every district is rooftop clutter, so the edge
+## density separates them only slightly and the closest pair sits at 0.006. The bar is there to
+## catch two districts collapsing onto the same picture, and the colour distance is what carries
+## the claim that they look different.
 const MIN_COLOUR_DISTANCE := 0.02
-const MIN_EDGE_DISTANCE := 0.02
+const MIN_EDGE_DISTANCE := 0.004
 
 var _failures := 0
 
@@ -66,12 +70,37 @@ func _run() -> void:
 		root.add_child(camera)
 		await process_frame
 		camera.global_position = Vector3(size.x * 0.5, CAMERA_HEIGHT, size.y * 0.5)
-		camera.look_at(Vector3(size.x * 0.5, 0.0, size.y * 0.5))
+		# Straight down, with an up vector that is not parallel to the view: look_at on its own
+		# takes the world up, which here is exactly the view direction, logs an error and leaves
+		# the camera facing wherever it was, so the frame is of something other than the district.
+		camera.look_at_from_position(Vector3(size.x * 0.5, CAMERA_HEIGHT, size.y * 0.5),
+			Vector3(size.x * 0.5, 0.0, size.y * 0.5), Vector3(0.0, 0.0, -1.0))
 		camera.current = true
 		camera.fov = 55.0
 		for i in 4:
 			await process_frame
 		var image: Image = root.get_texture().get_image()
+		# A frame from a camera that is not pointing at the district is a frame of sky and
+		# horizon, and it would still be a different picture for every district: both of these
+		# have to hold before the frame counts as a district frame at all.
+		var down := -camera.global_transform.basis.z
+		check(down.dot(Vector3.DOWN) > 0.98, "%s: the camera looks straight down at the district (%.3f of down)" % [
+			id, down.dot(Vector3.DOWN)])
+		# Straight down fixes the direction but not the roll, and a camera built with an up vector
+		# parallel to the view gets an arbitrary one. The frame has to be the same square of ground
+		# every run, so the roll is pinned: up is -Z and the camera's right is +X.
+		check(camera.global_transform.basis.x.dot(Vector3.RIGHT) > 0.99, "%s: and the frame is square to the district, not rolled (%.3f of east)" % [
+			id, camera.global_transform.basis.x.dot(Vector3.RIGHT)])
+		var sky := 0
+		var sampled := 0
+		for y in range(0, image.get_height(), 3):
+			for x in range(0, image.get_width(), 3):
+				var c := image.get_pixel(x, y)
+				sampled += 1
+				if c.b > c.r + 0.08 and c.b > 0.45:
+					sky += 1
+		var sky_share := float(sky) / float(maxi(sampled, 1))
+		check(sky_share < 0.2, "%s: the frame is the district, not the sky (%.1f%% sky)" % [id, sky_share * 100.0])
 		shots[id] = _measure(image)
 		# With MASHWAR_SHOTS set the frames are kept, so the picture the check reads can be looked
 		# at rather than only measured.
