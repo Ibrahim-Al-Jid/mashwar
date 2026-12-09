@@ -24,41 +24,40 @@ for i in "${!ALL[@]}"; do
 done
 
 echo "== suite batch $BATCH of $TOTAL: ${#PICK[@]} tests of ${#ALL[@]}"
-failed=()
-for test in "${PICK[@]}"; do
+WORK="$(mktemp -d)"
+export GODOT ROOT WORK LIMIT
+# Four at a time: the suite is CPU-bound and a batch of twenty-five tests run one after another
+# does not fit the window a lane gets to gate a push.
+printf '%s\n' "${PICK[@]}" | xargs -P 4 -I{} bash -c '
+	test="{}"
 	name="$(basename "$test" .gd)"
-	out="/tmp/suite-${name}.log"
+	out="$WORK/$name.log"
 	timeout "$LIMIT" "$GODOT" --headless --path "$ROOT" --script "res://$test" > "$out" 2>&1
 	code=$?
 	if [ "$code" -eq 124 ]; then
-		echo "FAIL  $name: timed out after ${LIMIT}s with no exit (an error in _initialize leaves the tree running)"
-		failed+=("$name")
-		continue
+		echo "FAIL  $name: timed out after ${LIMIT}s (an error in _initialize leaves the tree running)"
+		exit 1
 	fi
 	if [ "$code" -ne 0 ]; then
 		echo "FAIL  $name: exit $code"
-		tail -3 "$out" | sed 's/^/        /'
-		failed+=("$name")
-		continue
+		exit 1
 	fi
-	if grep -q '^FAIL' "$out"; then
+	if grep -q "^FAIL" "$out"; then
 		echo "FAIL  $name: reported a failure"
-		grep '^FAIL' "$out" | head -3 | sed 's/^/        /'
-		failed+=("$name")
-		continue
+		exit 1
 	fi
-	# A pass is a line that says so: every test in the suite ends on "all green" or on a count of
-	# zero failures. Silence is not a pass, because a crash inside _initialize looks exactly like it.
-	summary="$(grep -E 'all green|0 failed|0 failures' "$out" | tail -1)"
+	summary="$(grep -E "all green|0 failed|0 failures" "$out" | tail -1)"
 	if [ -z "$summary" ]; then
 		echo "FAIL  $name: no summary line (a test that says nothing has not passed)"
-		failed+=("$name")
-		continue
+		exit 1
 	fi
 	echo "ok    $name: $summary"
-done
-echo "== suite batch $BATCH: $(( ${#PICK[@]} - ${#failed[@]} )) of ${#PICK[@]} passed"
-if [ "${#failed[@]}" -gt 0 ]; then
-	echo "== failed: ${failed[*]}"
+'
+passed=$?
+failed_count=$(grep -c "^FAIL" "$WORK"/*.log 2>/dev/null | wc -l)
+echo "== suite batch $BATCH done: logs in $WORK"
+if [ "$passed" -ne 0 ]; then
+	echo "== suite batch $BATCH: FAILED"
 	exit 1
 fi
+echo "== suite batch $BATCH: all ${#PICK[@]} passed"
