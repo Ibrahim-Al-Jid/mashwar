@@ -294,8 +294,16 @@ func _button(text: String) -> Button:
 
 
 func _on_toggle_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
 	toggle_clock()
 
 
 func _on_brightness_changed(value: float) -> void:
+	# The slider raises this for every step of a drag; the event's own gap is what keeps it from
+	# turning into a rattle.
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
 	set_brightness(value)

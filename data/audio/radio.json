@@ -1,0 +1,31 @@
+{
+  "_what": "The stations the radio can be tuned to. Each entry names the pack's file once 6.1 lands; until then the radio builds a loop from the notes here, so there are two stations to tune between today and nothing to change when the pack arrives. How loud the station sits, and how far the music steps back for the interface, are the mix's business (AudioDirector), not this table's.",
+  "_source": "Authored for the game. The notes are placeholders, chosen to be tellable apart by ear rather than to be music.",
+  "volume_db": -8.0,
+  "stations": [
+    {
+      "id": "cairo_one",
+      "name": "Cairo One",
+      "file": "res://assets/audio/radio/cairo_one.ogg",
+      "notes": [
+        220.0,
+        277.2,
+        329.6,
+        277.2
+      ],
+      "note_seconds": 0.42
+    },
+    {
+      "id": "shaabi",
+      "name": "Shaabi",
+      "file": "res://assets/audio/radio/shaabi.ogg",
+      "notes": [
+        196.0,
+        261.6,
+        293.7,
+        261.6
+      ],
+      "note_seconds": 0.34
+    }
+  ]
+}

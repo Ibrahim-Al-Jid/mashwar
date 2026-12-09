@@ -6,6 +6,13 @@ signal resumed
 signal save_and_quit
 signal settings_opened
 
+var _radio_button: Button = null
+
+
+## The radio lives with the pause menu, which is on the tree all day: one node, one voice, and
+## the tuning button is the only UI it needs.
+var radio: Radio = null
+
 
 func _ready() -> void:
 	layer = 10
@@ -57,6 +64,18 @@ func _build() -> void:
 	settings.pressed.connect(_on_settings)
 	box.add_child(settings)
 
+	radio = Radio.new()
+	radio.name = "Radio"
+	add_child(radio)
+	radio.load_stations()
+	var store := Settings.new()
+	store.read()
+	radio.adopt(store)
+	_radio_button = _button(radio.label_text())
+	_radio_button.tooltip_text = "Off, then the stations, then off again"
+	_radio_button.pressed.connect(_on_radio)
+	box.add_child(_radio_button)
+
 	var quit := _button("Save and quit")
 	quit.pressed.connect(_on_save_and_quit)
 	box.add_child(quit)
@@ -67,6 +86,16 @@ func _build() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", Color(0.75, 0.73, 0.68))
 	box.add_child(note)
+
+
+## One button, three states: off, the first station, the second station, then off again.
+func _on_radio() -> void:
+	if radio == null:
+		return
+	radio.cycle()
+	_sound("toggle")
+	if _radio_button != null:
+		_radio_button.text = radio.label_text()
 
 
 func _button(label_text: String) -> Button:
@@ -92,11 +121,13 @@ func _button(label_text: String) -> Button:
 func open() -> void:
 	visible = true
 	get_tree().paused = true
+	_sound("menu_open")
 
 
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	_sound("menu_close")
 
 
 func _on_resume() -> void:
@@ -114,3 +145,9 @@ func _on_save_and_quit() -> void:
 func _on_settings() -> void:
 	visible = false
 	settings_opened.emit()
+
+
+func _sound(event: String) -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play(event)

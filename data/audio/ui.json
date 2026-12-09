@@ -1,0 +1,17 @@
+{
+  "_what": "Every sound the interface makes, one entry per event. The file is the pack's path once 6.1 lands; until then UiAudio generates the tone the entry describes, so nothing here is silent and nothing here has to change when the pack arrives.",
+  "_source": "Authored for the game. The tones are placeholders, chosen to be tellable apart by ear and quiet enough that a screen full of them is not a rattle.",
+  "events": {
+    "job_offer": { "file": "res://assets/audio/ui/job_offer.wav", "hz": 620.0, "seconds": 0.10, "volume_db": -12.0, "pitch": [0.99, 1.01], "gap_ms": 400 },
+    "accept": { "file": "res://assets/audio/ui/accept.wav", "hz": 880.0, "seconds": 0.08, "volume_db": -10.0, "pitch": [0.98, 1.02], "gap_ms": 120 },
+    "pickup": { "file": "res://assets/audio/ui/pickup.wav", "hz": 520.0, "seconds": 0.10, "volume_db": -10.0, "pitch": [0.98, 1.02], "gap_ms": 120 },
+    "delivery": { "file": "res://assets/audio/ui/delivery.wav", "hz": 740.0, "seconds": 0.14, "volume_db": -9.0, "pitch": [0.99, 1.01], "gap_ms": 200 },
+    "payout": { "file": "res://assets/audio/ui/payout.wav", "hz": 990.0, "seconds": 0.16, "volume_db": -9.0, "pitch": [0.99, 1.01], "gap_ms": 200 },
+    "error": { "file": "res://assets/audio/ui/error.wav", "hz": 190.0, "seconds": 0.18, "volume_db": -7.0, "pitch": [0.97, 1.03], "gap_ms": 250 },
+    "menu_open": { "file": "res://assets/audio/ui/menu_open.wav", "hz": 440.0, "seconds": 0.06, "volume_db": -14.0, "pitch": [0.99, 1.01], "gap_ms": 120 },
+    "menu_close": { "file": "res://assets/audio/ui/menu_close.wav", "hz": 330.0, "seconds": 0.06, "volume_db": -14.0, "pitch": [0.99, 1.01], "gap_ms": 120 },
+    "toggle": { "file": "res://assets/audio/ui/toggle.wav", "hz": 560.0, "seconds": 0.05, "volume_db": -16.0, "pitch": [0.98, 1.02], "gap_ms": 60 },
+    "notice": { "file": "res://assets/audio/ui/notice.wav", "hz": 470.0, "seconds": 0.09, "volume_db": -13.0, "pitch": [0.99, 1.01], "gap_ms": 300 },
+    "purchase": { "file": "res://assets/audio/ui/purchase.wav", "hz": 830.0, "seconds": 0.18, "volume_db": -9.0, "pitch": [0.99, 1.01], "gap_ms": 250 }
+  }
+}

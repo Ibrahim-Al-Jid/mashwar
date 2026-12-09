@@ -22,6 +22,9 @@ const DEFAULT_BRIGHTNESS := 1.0
 
 var clock_mode := GameClock.Mode.GAME
 var brightness := DEFAULT_BRIGHTNESS
+## The radio is off until a player turns it on, and the station he left it on is remembered.
+var radio_on := false
+var radio_station := 0
 var path := PATH
 
 
@@ -34,6 +37,8 @@ func read(file_path: String = PATH) -> void:
 		return
 	set_clock_mode(GameClock.Mode.DEVICE if String(config.get_value(SECTION, "clock_mode", "game")) == "device" else GameClock.Mode.GAME)
 	set_brightness(float(config.get_value(SECTION, "brightness", DEFAULT_BRIGHTNESS)))
+	radio_on = bool(config.get_value(SECTION, "radio_on", false))
+	radio_station = maxi(int(config.get_value(SECTION, "radio_station", 0)), 0)
 
 
 ## Write every setting back. Called on each change, so there is no separate "apply" step a player
@@ -44,6 +49,26 @@ func write(file_path: String = "") -> void:
 	var config := ConfigFile.new()
 	config.set_value(SECTION, "clock_mode", "device" if clock_mode == GameClock.Mode.DEVICE else "game")
 	config.set_value(SECTION, "brightness", brightness)
+	config.set_value(SECTION, "radio_on", radio_on)
+	config.set_value(SECTION, "radio_station", radio_station)
+	config.save(path)
+
+
+## What the radio is doing, kept the way the clock's mode is kept: set and written at once.
+func set_radio(on: bool, station: int) -> void:
+	radio_on = on
+	radio_station = maxi(station, 0)
+
+
+## The radio's two keys on their own: the file is read back first, so a radio that saves while the
+## clock or the brightness has moved on does not put the old values back.
+func write_radio(file_path: String = "") -> void:
+	if file_path != "":
+		path = file_path
+	var config := ConfigFile.new()
+	config.load(path)
+	config.set_value(SECTION, "radio_on", radio_on)
+	config.set_value(SECTION, "radio_station", radio_station)
 	config.save(path)
 
 

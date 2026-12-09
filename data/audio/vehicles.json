@@ -1,0 +1,41 @@
+{
+  "_what": "The voice of each vehicle: the pitch its engine sits at, the horn it has, and the band the engine works in. The pack's own loops replace the generated ones when they land; the numbers here are what the mix and the pitch are built from either way.",
+  "_source": "Authored for the game. Three vehicles, three engines that are tellable apart by ear: a motorcycle buzzes, a tuk-tuk rattles, a microbus is low and heavy.",
+  "engine": {
+    "floor_pitch": 0.7,
+    "top_pitch": 2.3,
+    "idle_db": -26.0,
+    "full_db": -8.0,
+    "loop_seconds": 0.5
+  },
+  "tyre": {
+    "max_db": -20.0
+  },
+  "skid": {
+    "speed_mps": 6.0,
+    "db": -14.0
+  },
+  "duck": {
+    "speed_fraction": 0.35,
+    "db": -6.0,
+    "seconds": 1.0,
+    "refresh_seconds": 0.8
+  },
+  "vehicles": {
+    "motorcycle": {
+      "base_hz": 105.0,
+      "engine_db": 0.0,
+      "horn_hz": [392.0, 494.0]
+    },
+    "tuk_tuk": {
+      "base_hz": 68.0,
+      "engine_db": 1.0,
+      "horn_hz": [330.0, 415.0]
+    },
+    "microbus": {
+      "base_hz": 47.0,
+      "engine_db": 2.0,
+      "horn_hz": [262.0, 330.0]
+    }
+  }
+}
