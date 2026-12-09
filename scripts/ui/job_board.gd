@@ -94,11 +94,12 @@ func _build() -> void:
 	for key in ROW_ORDER:
 		var label := Label.new()
 		label.text = _row_name(key)
+		label.add_theme_font_size_override("font_size", 18)
 		label.add_theme_color_override("font_color", Color(0.66, 0.68, 0.72))
 		grid.add_child(label)
 		var value := Label.new()
 		value.text = _row_value(key)
-		value.add_theme_font_size_override("font_size", 18)
+		value.add_theme_font_size_override("font_size", 20)
 		grid.add_child(value)
 		_rows[key] = value
 
@@ -110,12 +111,14 @@ func _build() -> void:
 	var take := Button.new()
 	take.text = Locale.shared().t("board.take")
 	take.custom_minimum_size = Vector2(180, 48)
+	take.add_theme_font_size_override("font_size", 24)
 	take.pressed.connect(_on_accept)
 	buttons.add_child(take)
 
 	var leave := Button.new()
 	leave.text = Locale.shared().t("board.leave")
 	leave.custom_minimum_size = Vector2(180, 48)
+	leave.add_theme_font_size_override("font_size", 24)
 	leave.pressed.connect(_on_decline)
 	buttons.add_child(leave)
 	_rows["take"] = take
@@ -159,7 +162,13 @@ func _row_value(key: String) -> String:
 			return Locale.shared().tf("board.value.minutes", [int(round(minutes))])
 		"cargo_hold":
 			var slots := int(_facts.get("slots", 0))
-			var text := Locale.shared().tf("board.value.slot_one" if slots == 1 else "board.value.slot_many", [slots])
+			var text := ""
+			if slots == 1:
+				text = Locale.shared().t("board.value.slot_one").replace("%d", str(slots))
+			elif slots == 2:
+				text = Locale.shared().t("board.value.slot_two").replace("%d", str(slots))
+			else:
+				text = Locale.shared().tf("board.value.slot_many", [slots])
 			if bool(_facts.get("fragile", false)):
 				text += Locale.shared().t("board.value.fragile")
 			return text

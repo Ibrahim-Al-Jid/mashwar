@@ -117,7 +117,7 @@ func _button(label_text: String) -> Button:
 	button.text = label_text
 	button.custom_minimum_size = Vector2(0, 58)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_font_size_override("font_size", 24)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
 	normal.set_corner_radius_all(10)

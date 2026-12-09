@@ -57,7 +57,7 @@ func _build() -> void:
 
 	var premise := Label.new()
 	premise.text = Locale.shared().t("menu.premise")
-	premise.add_theme_font_size_override("font_size", 18)
+	premise.add_theme_font_size_override("font_size", 20)
 	premise.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	premise.add_theme_color_override("font_color", Color(0.72, 0.74, 0.78))
 	box.add_child(premise)
@@ -77,7 +77,7 @@ func _add_button(box: VBoxContainer, action: String, label: String) -> void:
 	var button := Button.new()
 	button.text = label
 	button.custom_minimum_size = Vector2(0, 52)
-	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_font_size_override("font_size", 24)
 	button.pressed.connect(_on_pressed.bind(action))
 	box.add_child(button)
 	_buttons[action] = button

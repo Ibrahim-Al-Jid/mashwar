@@ -318,7 +318,7 @@ func _build() -> void:
 	column.add_child(header)
 	var title := Label.new()
 	_keyed.append([title, "settings.title"])
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", INK)
 	header.add_child(title)
 	_clock_now = Label.new()
@@ -330,7 +330,7 @@ func _build() -> void:
 
 	var subtitle := Label.new()
 	_keyed.append([subtitle, "settings.subtitle"])
-	subtitle.add_theme_font_size_override("font_size", 17)
+	subtitle.add_theme_font_size_override("font_size", 19)
 	subtitle.add_theme_color_override("font_color", MUTED)
 	column.add_child(subtitle)
 
@@ -354,7 +354,7 @@ func _build() -> void:
 	_toggle.pressed.connect(_on_toggle_pressed)
 	(clock_row["right"] as VBoxContainer).add_child(_toggle)
 	_mode_state = Label.new()
-	_mode_state.add_theme_font_size_override("font_size", 16)
+	_mode_state.add_theme_font_size_override("font_size", 18)
 	_mode_state.add_theme_color_override("font_color", ACCENT)
 	_mode_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	(clock_row["left"] as VBoxContainer).add_child(_mode_state)
@@ -404,7 +404,7 @@ func _build() -> void:
 	_controls_button.pressed.connect(_on_controls_pressed)
 	(controls_row["right"] as VBoxContainer).add_child(_controls_button)
 	_controls_note = Label.new()
-	_controls_note.add_theme_font_size_override("font_size", 16)
+	_controls_note.add_theme_font_size_override("font_size", 18)
 	_controls_note.add_theme_color_override("font_color", ACCENT)
 	_controls_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	(controls_row["left"] as VBoxContainer).add_child(_controls_note)
@@ -487,13 +487,13 @@ func _row(parent: VBoxContainer, title_key: String, body_key: String) -> Diction
 	var title_label := Label.new()
 	title_label.text = Locale.shared().t(title_key)
 	_keyed.append([title_label, title_key])
-	title_label.add_theme_font_size_override("font_size", 22)
+	title_label.add_theme_font_size_override("font_size", 24)
 	title_label.add_theme_color_override("font_color", INK)
 	left.add_child(title_label)
 	var body_label := Label.new()
 	body_label.text = Locale.shared().t(body_key)
 	_keyed.append([body_label, body_key])
-	body_label.add_theme_font_size_override("font_size", 16)
+	body_label.add_theme_font_size_override("font_size", 18)
 	body_label.add_theme_color_override("font_color", MUTED)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(body_label)
@@ -510,7 +510,7 @@ func _button(text: String) -> Button:
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 58)
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 21)
+	button.add_theme_font_size_override("font_size", 23)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
 	normal.set_corner_radius_all(10)

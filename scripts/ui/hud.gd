@@ -29,11 +29,11 @@ var _hint_is_default := true
 
 func _ready() -> void:
 	layer = 3
-	_info = _label(18, 22, Color(1, 1, 1))
-	_job = _label(56, 20, Color(0.96, 0.94, 0.88))
-	_status = _label(84, 17, Color(0.80, 0.79, 0.74))
-	_hint = _label(690, 16, Color(0.85, 0.83, 0.78))
-	_toast = _label(140, 26, Color(0.98, 0.86, 0.45))
+	_info = _label(18, 24, Color(1, 1, 1))
+	_job = _label(56, 22, Color(0.96, 0.94, 0.88))
+	_status = _label(86, 19, Color(0.80, 0.79, 0.74))
+	_hint = _label(684, 18, Color(0.85, 0.83, 0.78))
+	_toast = _label(140, 28, Color(0.98, 0.86, 0.45))
 	_toast.visible = false
 	Locale.shared().changed.connect(_on_language_changed)
 	apply_language()
@@ -49,9 +49,8 @@ func _label(y: float, font_size: int, colour: Color) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", colour)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
+	# No shadow: at the sizes these lines are drawn, a one pixel shadow under an Arabic word eats
+	# the dots above ت and ن, and the letter stops being itself.
 	add_child(label)
 	return label
 

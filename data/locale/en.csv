@@ -1,5 +1,5 @@
 key,en
-hud.hint.drive,"W or up to drive, S to reverse, A and D to steer, space to brake, E to accept, load and deliver, G for the garage, R to reset, Esc to pause"
+hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
 hud.info,%s    %d km/h    EGP %s    %d %s
 hud.delivery_one,delivery
 hud.delivery_many,deliveries
@@ -85,3 +85,4 @@ board.value.fragile,", fragile"
 board.note.metro,part of it goes by metro
 board.note.none,Nothing to add
 board.list_sep,", "
+board.value.slot_two,%d slots

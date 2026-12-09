@@ -227,7 +227,7 @@ func test_screens(locale: Locale) -> void:
 	var board_clipped := _clipped(board)
 	check(board_clipped.is_empty(), "the job board clips nothing in Arabic (%s)" % ("nothing" if board_clipped.is_empty() else str(board_clipped.slice(0, 6))))
 	check(board.row_text("fee") == "85 ج.م", "and its money reads in Arabic (%s)" % board.row_text("fee"))
-	check(board.row_text("cargo_hold") == "2 أماكن، قابل للكسر", "and the cargo line too (%s)" % board.row_text("cargo_hold"))
+	check(board.row_text("cargo_hold") == "مكانين، قابل للكسر", "and the cargo line too (%s)" % board.row_text("cargo_hold"))
 	board.close()
 	await process_frame
 
