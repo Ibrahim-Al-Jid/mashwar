@@ -28,6 +28,9 @@ const HIP_Y := 0.95
 const KNEE_Y := 0.52
 const ANKLE_Y := 0.09
 const SHOULDER_Y := 1.42
+## The foot's height, with the sole a full ANKLE_Y below the joint so the IK's ankle target and the
+## sole's resting height are the same number.
+const FOOT_HEIGHT := 0.085
 const CROWN_Y := 1.70
 
 ## One walk cycle at 1.0 s, and the stride it covers. The test measures the feet against these.
@@ -101,7 +104,12 @@ func _pedestrian() -> Node3D:
 		ankle.name = "Ankle_%s" % tag
 		ankle.position = Vector3(0, ANKLE_Y - KNEE_Y, 0)
 		knee.add_child(ankle)
-		_box(ankle, Vector3(0.095, 0.085, 0.29), Vector3(0, -0.045, 0.0), SHOES, "foot_%s" % tag)
+		# The sole sits exactly ANKLE_Y below the ankle joint, the same number the IK aims the joint
+		# at, so the sole lands on the road by construction instead of by luck. The joint is above
+		# the box rather than at its middle for the same reason: a joint at the box's centre makes
+		# the sole's height a property of the box's height, which nothing else knows about.
+		_box(ankle, Vector3(0.095, FOOT_HEIGHT, 0.29),
+			Vector3(0, -(ANKLE_Y - FOOT_HEIGHT * 0.5), 0.0), SHOES, "foot_%s" % tag)
 
 	root.add_child(_animations())
 	return root
