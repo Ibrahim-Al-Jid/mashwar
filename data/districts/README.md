@@ -20,6 +20,7 @@ exist once.
 | `building_height_m`, `lot_depth_m`, `density` | how tall the buildings are, how deep the lots, how much of the block is built |
 | `palette` | the wall colours, in the order the generator uses them |
 | `props`, `archetypes`, `landmarks` | what stands on the street and what the block is made of |
+| `roof_props` | how heavily a district carries the roof and wall furniture it names in `props`: the split unit, the water tank, the dish. A kind named here and not in `props` is not placed, and `tests/roof_dressing_test.gd` reports a profile that disagrees with itself |
 | `shop_mix` | how many frontages of each shop family: food, talk, retail, service, quiet |
 | `signage` | how the district signs itself, in one sentence |
 | `tone` | what the district feels like at street level, in one sentence |

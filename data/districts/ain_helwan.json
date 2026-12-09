@@ -43,6 +43,11 @@
     "satellite",
     "crate"
   ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 2
+  },
   "shop_mix": {
     "food": 3,
     "talk": 2,

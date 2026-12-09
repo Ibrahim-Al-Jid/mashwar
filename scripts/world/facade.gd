@@ -20,8 +20,8 @@ extends RefCounted
 ##      A window grid on its own passes a count and still reads as an office block.
 ##   4c. Every side carries one wall-mounted air-conditioning unit, because it is the single thing
 ##      that stops an elevation reading as a model of a building.
-##   5. The roof carries a parapet and one water tank or one air-conditioning unit per side,
-##      because every roof in the city has one and the skyline is where that shows, and every
+##   5. The roof carries a parapet; the water tanks, dishes and air-conditioning units on it are
+##      the district's own roof props, and every
 ##      third building stands its exposed rebar out of the parapet because it is still growing.
 ##   6. A street-facing side with a name board records where the board is and which name belongs
 ##      on it. The name itself is drawn by the sign pool, because text is the one thing that
@@ -324,10 +324,7 @@ static func features_for(side: int, face_len: float, height: float, index: int) 
 			if (int(floor_value) % 2) == 1:
 				features.append("laundry")
 				break
-	if has_air_conditioner(side, height):
-		features.append("ac_unit")
 	features.append("parapet")
-	features.append("roof_tank")
 	if (index % 3) == 0:
 		features.append("rebar")
 	if index >= 0:
@@ -872,16 +869,8 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 					LAUNDRY[(floor + cloth + side) % LAUNDRY.size()])
 				added += 1
 
-	# 4c. the wall-mounted air-conditioning unit: every side has one somewhere, and it is the
-	# single thing that stops an elevation reading as a model of a building.
-	var ac_floor := 1 + (side % 3)
-	var ac_y := SHOPFRONT_H + float(ac_floor) * FLOOR_H + 0.4
-	if rich and has_air_conditioner(side, height):
-		var ac := Vector3(0.35, 0.5, 0.7) if along_x else Vector3(0.7, 0.5, 0.35)
-		host.add_detail(ac, face + outward * 0.2 + along * (face_len * 0.3) + Vector3(0, ac_y, 0), METAL)
-		added += 1
-
-	# 5. the parapet and the roof's one piece of furniture
+	# 5. the parapet. The roof's tanks, dishes and air-conditioning units are the district's own
+	# props now (scripts/world/roof_props.gd), so nothing here stands a box in their place
 	var parapet := Vector3(0.16, 0.7, face_len) if along_x else Vector3(face_len, 0.7, 0.16)
 	host.add_detail(parapet, face + outward * (0.08 + SKIN) + Vector3(0, height - 0.35, 0), dark)
 	added += 1
@@ -892,10 +881,6 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 			var offset := -face_len * 0.4 + face_len * 0.27 * float(rod)
 			host.add_detail(Vector3(0.05, 0.7, 0.05), face + along * offset + Vector3(0, height + 0.35, 0), REBAR)
 			added += 1
-	var roof := Vector3(0.9, 1.1, 0.9) if (side % 2) == 0 else Vector3(0.6, 0.6, 0.6)
-	host.add_detail(roof, face + outward * 0.6 + along * (face_len * 0.25) + Vector3(0, height + 0.55, 0),
-		TANK if (side % 2) == 0 else METAL)
-	added += 1
 	var kind := "street" if shopfront else ("flank_wide" if rich else "flank_narrow")
 	facades.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
 		"side": side, "frontage": face_len, "height": height,

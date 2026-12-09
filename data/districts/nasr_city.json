@@ -38,8 +38,15 @@
     "hedge",
     "ac",
     "palm",
-    "cafe_furniture"
+    "cafe_furniture",
+    "water_tank",
+    "satellite"
   ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 2,
+    "ac": 4
+  },
   "stations": [
     {
       "name": "Stadium EM",

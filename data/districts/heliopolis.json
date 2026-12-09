@@ -38,8 +38,16 @@
     "gate",
     "streetlight",
     "hedge",
-    "palm"
+    "palm",
+    "water_tank",
+    "satellite",
+    "ac"
   ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 3,
+    "ac": 2
+  },
   "stations": [
     {
       "name": "Al-Ahram",
