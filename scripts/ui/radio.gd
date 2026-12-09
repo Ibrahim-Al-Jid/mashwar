@@ -50,6 +50,8 @@ func load_stations(path: String = TABLE_PATH) -> bool:
 		var path_in_pack := String(station.get("file", ""))
 		var stream := AudioDirector.pack_stream(path_in_pack)
 		var from_pack := stream != null
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
 		if stream == null:
 			stream = _loop(station.get("notes", []), float(station.get("note_seconds", 0.4)))
 		stations.append({

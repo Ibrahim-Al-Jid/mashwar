@@ -55,14 +55,19 @@ func _process(_delta: float) -> bool:
 		if stream == null:
 			empty += 1
 			continue
-		var wav := stream as AudioStreamWAV
-		if wav == null:
-			continue
 		built += 1
-		if wav.data.size() == 0:
-			empty += 1
-		if wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_end > 0:
-			looping += 1
+		var wav := stream as AudioStreamWAV
+		var ogg := stream as AudioStreamOggVorbis
+		if wav != null:
+			if wav.data.size() == 0:
+				empty += 1
+			if wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_end > 0:
+				looping += 1
+		elif ogg != null:
+			if ogg.get_length() <= 0.0:
+				empty += 1
+			if ogg.loop:
+				looping += 1
 	check(built == 2, "both stations have a stream")
 	check(empty == 0, "neither stream is empty")
 	check(looping == 2, "both streams loop forward over their whole length")

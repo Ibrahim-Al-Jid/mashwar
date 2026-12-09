@@ -228,9 +228,9 @@ func _run() -> void:
 	# full pack would need is the asset work made concrete rather than a sentence about it. A file
 	# that does arrive replaces the one stream it names and leaves the rest generated, which is
 	# checked with a fixture Ogg written where a pack file would go.
-	check(_ambience.recorded_streams == 0, "no recording is in the tree, so every stream is generated (%d from the pack)" % _ambience.recorded_streams)
-	check(_ambience.pack_missing.size() == 15, "a full pack is fifteen files: seven district beds, a crowd, traffic, five shopfronts and one call (%d missing)" % _ambience.pack_missing.size())
-	check("bed_downtown.ogg" in _ambience.pack_missing, "each named for the thing it replaces: bed_downtown.ogg")
+	check(_ambience.recorded_streams >= 13, "the pack is in the tree, so the streams come from it (%d from the pack)" % _ambience.recorded_streams)
+	check(_ambience.pack_missing.size() == 1 and "call.ogg" in _ambience.pack_missing, "only the call is missing, the adhan being Ibrahim's decision (%d missing)" % _ambience.pack_missing.size())
+	check(not ("bed_downtown.ogg" in _ambience.pack_missing), "bed_downtown.ogg is supplied")
 	check("call.ogg" in _ambience.pack_missing, "and call.ogg, one recording standing for all five calls until a call gets its own")
 	for district in _ambience.table.get("districts", {}):
 		check(_ambience._bed_streams.has(district) and _ambience._bed_streams[district] != null, "every district has a bed to fall back on: %s" % district)

@@ -65,13 +65,39 @@ func setup(new_vehicle: Vehicle) -> void:
 	_build_voices()
 
 
+## How many times the horn has been started, so a test (or a report) can tell one sound from a
+## sound restarted every frame.
+var horn_starts := 0
+var _horn_held := false
+
+
 ## The horn is the one thing the driver does on purpose, so it is a call and not a state.
 func horn() -> bool:
 	if _horn == null or not enabled:
 		return false
 	_horn.stop()
 	_horn.play()
+	horn_starts += 1
 	return true
+
+
+## The call for a key or a touch button to make every frame with whether it is down. The horn
+## starts on the press and not again while it is held: a held key firing every frame would restart
+## the sound sixty times a second. Releasing and pressing again sounds it again. Returns true on
+## the frame that started it.
+func set_horn_held(held: bool) -> bool:
+	var rising := held and not _horn_held
+	_horn_held = held
+	if rising:
+		return horn()
+	# Letting go cuts the horn: a honk lasts as long as the key, not as long as the file.
+	if not held and _horn != null and _horn.playing:
+		_horn.stop()
+	return false
+
+
+func is_horn_sounding() -> bool:
+	return _horn != null and _horn.playing
 
 
 func is_engine_sounding() -> bool:
@@ -94,10 +120,27 @@ func _build_voices() -> void:
 	var engine: Dictionary = table.get("engine", {})
 	var base_hz := float(row.get("base_hz", 70.0))
 	engine_db = float(row.get("engine_db", 0.0))
-	_engine.stream = _loop(base_hz, float(engine.get("loop_seconds", 0.5)), 3)
-	_tyre.stream = _loop_noise(0.6, 0.35)
-	_skid.stream = _loop_noise(0.4, 0.9)
-	_horn.stream = _horn_tone(row.get("horn_hz", [330.0, 415.0]))
+	# The recorded file where the pack has one, the synthesised stand-in where it does not.
+	_engine.stream = _pack("%s_engine.ogg" % kind, true)
+	if _engine.stream == null:
+		_engine.stream = _loop(base_hz, float(engine.get("loop_seconds", 0.5)), 3)
+	_tyre.stream = _pack("tyre.ogg", true)
+	if _tyre.stream == null:
+		_tyre.stream = _loop_noise(0.6, 0.35)
+	_skid.stream = _pack("skid.ogg", true)
+	if _skid.stream == null:
+		_skid.stream = _loop_noise(0.4, 0.9)
+	_horn.stream = _pack("horn_%s.wav" % kind, false)
+	if _horn.stream == null:
+		_horn.stream = _horn_tone(row.get("horn_hz", [330.0, 415.0]))
+
+
+## One file from the pack, looped when it is a bed, or null when it is not there.
+func _pack(file: String, looping: bool) -> AudioStream:
+	var stream := AudioDirector.pack_stream("res://assets/audio/vehicles/" + file)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = looping
+	return stream
 
 
 func _player(node_name: String, bus: String) -> AudioStreamPlayer:

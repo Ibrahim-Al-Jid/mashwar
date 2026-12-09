@@ -53,12 +53,18 @@ func _run() -> void:
 	for name in ["Engine", "Tyre", "Skid", "Horn"]:
 		var player := _audio.get_node_or_null(name) as AudioStreamPlayer
 		check(player != null and player.bus == AudioDirector.ENGINE, "%s plays on the %s bus" % [name, AudioDirector.ENGINE if player != null else "missing"])
-	check(_audio._engine.stream != null and _audio._engine.stream is AudioStreamWAV, "the engine has a stream")
-	var engine_wav := _audio._engine.stream as AudioStreamWAV
-	check(engine_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the engine loop loops")
-	# A loop that ends mid-cycle clicks once per revolution. Whole cycles means the seam is quiet.
-	var seam := absi(engine_wav.data.decode_s16((engine_wav.loop_end - 1) * 2) - engine_wav.data.decode_s16(0))
-	check(seam < 4000, "the engine loop ends where it began: seam of %d in 32767" % seam)
+	var engine_voice: AudioStream = _audio._engine.stream
+	check(engine_voice != null, "the engine has a stream")
+	if engine_voice is AudioStreamOggVorbis:
+		# The recorded engine from the pack: it must loop, and its seam is cut and crossfaded by the build.
+		check((engine_voice as AudioStreamOggVorbis).loop, "the recorded engine loops")
+		check(engine_voice.get_length() > 1.0, "and is a second or more long")
+	else:
+		var engine_wav := engine_voice as AudioStreamWAV
+		check(engine_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "the engine loop loops")
+		# A loop that ends mid-cycle clicks once per revolution. Whole cycles means the seam is quiet.
+		var seam := absi(engine_wav.data.decode_s16((engine_wav.loop_end - 1) * 2) - engine_wav.data.decode_s16(0))
+		check(seam < 4000, "the engine loop ends where it began: seam of %d in 32767" % seam)
 
 	# Standing still is silence.
 	_vehicle.speed = 0.0
@@ -125,7 +131,7 @@ func _run() -> void:
 	# The horn.
 	check(_audio.horn(), "the horn sounds")
 	check(_audio._horn.playing, "and it is playing")
-	check(not (_audio._horn.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD, "the horn is a one-shot, not a loop")
+	check(not ((_audio._horn.stream is AudioStreamWAV) and (_audio._horn.stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD), "the horn is a one-shot, not a loop")
 
 	# The engine closes 7.6's duck, and lets the music go when it settles.
 	AudioDirector.unduck(AudioDirector.MUSIC)
