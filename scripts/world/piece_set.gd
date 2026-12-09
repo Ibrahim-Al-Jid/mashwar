@@ -11,6 +11,7 @@ var boxes: Array = []
 var details: Array = []
 var interiors: Array = []
 var signs: Array = []
+var plates: Array = []
 var colliders: Array = []
 ## Shipped models a building puts on itself: an awning over its shopfront, a water tank on its
 ## roof, a dish on its wall. Held as a kind and a transform, so the chunk batches them the way it
@@ -45,6 +46,10 @@ func add_sign(anchor: Transform3D, width: float, name_index: int) -> void:
 
 
 ## Held, not built: the chunk that takes these pieces makes the shapes.
+func add_plate(anchor: Transform3D, width: float, text: String, board_h: float) -> void:
+	plates.append({"anchor": anchor, "width": width, "text": text, "board_h": board_h})
+
+
 func add_collider(size: Vector3, pos: Vector3) -> void:
 	Chunk._check_size(size, pos, "collider")
 	colliders.append({"size": size, "pos": pos})

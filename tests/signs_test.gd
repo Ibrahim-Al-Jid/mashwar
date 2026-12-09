@@ -82,6 +82,51 @@ func _initialize() -> void:
 		view.signs.update_from(centre, streamer.chunks)
 		check(view.signs.refreshes == before, "%s: a still player does not rebuild the pool" % id)
 
+		# The cap itself, measured where it would bind: the position in this district with the most
+		# boards in range. "40 visible maximum" is a pool size that doubles as a cap, so the number
+		# that matters is the demand against it, and the pool must hold exactly the cap when the
+		# demand is over and exactly the demand when it is under.
+		var busiest := Vector3(centre.x, 1.0, centre.y)
+		var most := 0
+		var graph: CityGraph = city["graph"]
+		for node in graph.nodes:
+			var node_id := int(node["id"])
+			var point: Vector3 = Vector3(graph.node_pos(node_id).x, 1.0, graph.node_pos(node_id).y)
+			var demand := 0
+			for value in streamer.chunks.values():
+				var chunk := value as Chunk
+				if chunk == null or chunk.level != Chunk.LEVEL_FULL:
+					continue
+				for entry_value in chunk.signs():
+					var entry: Dictionary = entry_value
+					if (chunk.transform * (entry["anchor"] as Transform3D).origin).distance_to(point) <= ShopSigns.RANGE:
+						demand += 1
+			if demand > most:
+				most = demand
+				busiest = Vector3(graph.node_pos(node_id).x, 1.0, graph.node_pos(node_id).y)
+		var at_busiest := view.signs.update_from(busiest, streamer.chunks)
+		check(at_busiest == mini(ShopSigns.MAX_VISIBLE, most),
+			"%s: the busiest corner shows the cap or the demand, whichever is smaller (%d shown, %d in range, cap %d)" % [
+				id, at_busiest, most, ShopSigns.MAX_VISIBLE])
+		var labels_visible := 0
+		var stale := 0
+		for child in view.signs.get_children():
+			var label := child as Label3D
+			if label == null:
+				continue
+			if label.visible:
+				labels_visible += 1
+				if label.text == "":
+					stale += 1
+			elif label.text != "":
+				stale += 1
+		check(labels_visible == at_busiest,
+			"%s: the render path shows exactly the names it says it does (%d labels, %d counted)" % [
+				id, labels_visible, at_busiest])
+		check(stale == 0, "%s: a label outside the pool keeps no name on a board (%d stale)" % [id, stale])
+		print("      %s: demand peaks at %d boards in range, cap %d, %d shown at the busiest corner" % [
+			id, most, ShopSigns.MAX_VISIBLE, at_busiest])
+
 		var away := Vector2(size.x * 0.18, size.y * 0.82)
 		for frame in SETTLE_FRAMES:
 			streamer.update_for(away)
