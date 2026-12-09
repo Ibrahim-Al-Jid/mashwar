@@ -207,11 +207,14 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
   streets the player drives and lists all 89 stations in line order.
 
-- [ ] **3.11 A top edge that reads as a line, not a staircase.** Deliverable: the top edge of a
-  plinth in the still frame stops breaking into single-pixel steps where it runs at a shallow angle
-  to the pixel grid. Owns: `scripts/world/facade.gd`, the plinth's top course. Done when: in the 6 m
-  frame at 4x, no run of the edge more than two pixels wide shows a tonal step of more than two
-  levels between one column and the next, measured on the rendered frame and not on the geometry.
+- [ ] **3.11 The plinth's top edge reads as a line, not a staircase.** Done when, in the pavement
+  frame (camera at 1.7 m eye height on the pavement beside the return, looking along the band, the
+  frame rendered at 4x), no run of the plinth's top edge more than two pixels wide shows a tonal
+  step of more than two levels between neighbouring columns, measured on the rendered frame; and the
+  same measurement taken square on to the band, from the widest corridor that fits a camera, shows no
+  such run either. The band is `facade.gd`'s `elif not shopfront` and `corner_band` branch: 1.2 m at
+  `plinth_proud`, 0.002 m, with the hairline on its top edge. The frame and the numbers that come off
+  it are printed by `scripts/dev/plinth_edge.gd`.
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
@@ -229,7 +232,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.8 | in progress | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`; `shop_sign_test`; `signs_test` holds the pool at 12 of 40; `shop_hours_test`; `arabic_shaping_test` | lane B's dressing work |
 | 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
 | 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | not started | no test measures the plinth's top edge on a rendered frame; the frame tools in the tree measure the shadow map for 4.11 | the box itself |
+| 3.11 | not started | the box now names the pavement frame and the square-on measurement, and `scripts/dev/plinth_edge.gd` prints them; that script is not in this tree yet | the box itself, lane A's measurement |
 
 
 ## Phase 4 — The clock, traffic, people and the timetable
