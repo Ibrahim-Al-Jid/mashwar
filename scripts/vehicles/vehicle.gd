@@ -41,9 +41,9 @@ func setup(spec_data: Dictionary) -> void:
 
 
 func _build_body() -> void:
-	var length := float(spec.get("length_m", 2.7))
-	var width := float(spec.get("width_m", 1.4))
-	var height := float(spec.get("height_m", 1.75))
+	var length := VehicleSpec.dimension(spec, "length_m")
+	var width := VehicleSpec.dimension(spec, "width_m")
+	var height := VehicleSpec.dimension(spec, "height_m")
 
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

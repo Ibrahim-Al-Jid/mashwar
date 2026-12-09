@@ -77,6 +77,10 @@ run_step() {
 timeout 300 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 run_step "asset_import_test" "asset_import_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/asset_import_test.gd
+# A model's wheels have to sit on the road at every travel the body settles through: the rig is part
+# of what a hero model promises, so the gate measures it on the shipped files.
+run_step "wheel_contact_test" "wheel_contact_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/wheel_contact_test.gd
 run_step "asset_import" "== assets: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict

@@ -54,6 +54,18 @@ static func ids() -> Array:
 	return load_all().keys()
 
 
+## A dimension the table does not give is a broken spec, not a vehicle to be guessed at. The old
+## defaults meant a missing length_m quietly built a 2.7 m box, so the next vehicle came out the
+## wrong size and nothing said so. The error is loud and the number is zero, which nothing drives
+## away from unnoticed.
+static func dimension(spec: Dictionary, key: String) -> float:
+	if not spec.has(key):
+		push_error("VehicleSpec: %s has no %s, and a vehicle cannot be built without it" % [
+			String(spec.get("id", "?")), key])
+		return 0.0
+	return float(spec[key])
+
+
 static func top_speed_mps(spec: Dictionary) -> float:
 	return float(spec.get("top_speed_kmh", 50.0)) / 3.6
 
