@@ -35,6 +35,11 @@ TONES = [
     "a residential street with a shop every few doors and children in the road",
     "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
 ]
+## The four kinds every Cairo neighbourhood has, plus the one its own character asks for. Four is
+## the floor: a district with three reads as a district missing an institution, and it is the bar
+## the blocks test sets for every district the world builds.
+LANDMARK_BASE = ["mosque", "school", "pharmacy", "workshop"]
+LANDMARK_BY_CHARACTER = ["office", "mall", "church"]
 PROPS = [
     ["workshop", "awning", "ac", "water_tank", "satellite", "crate"],
     ["awning", "ac", "water_tank", "satellite", "crate", "palm"],
@@ -100,7 +105,7 @@ def profile(line_key: str, station: dict, total: int) -> dict:
         "station": {"name": name, "line": station.get("line", line_key[-1])},
         "archetypes": {"unfinished_brick": 3 + (h >> 11) % 3, "painted_concrete": 3 + (h >> 13) % 3,
                        "tiled_facade": 1 + (h >> 15) % 2, "villa": (h >> 17) % 2},
-        "landmarks": ["mosque", "school", "pharmacy", "workshop"][: 3 + (h >> 19) % 2],
+        "landmarks": landmarks_for(h, density),
         "_derivation": (
             f"Station district, {line_key} index {index} of {total}. Density, building heights and "
             f"street widths come from where the station stands on the line: the ends are the "
@@ -110,6 +115,25 @@ def profile(line_key: str, station: dict, total: int) -> dict:
             f"{density}, {low}-{high} m and a {main} m main street. Palette, shop mix, props and "
             f"tone vary by a stable hash of the station name."),
     }
+
+
+def landmarks_for(h: int, density: float) -> list[str]:
+    """At least four kinds, and the fifth from the district's own density rather than at random.
+
+    A dense commercial centre gets the office block, the low-rise fringe the villa compound, and
+    the middle of the line the kind its own hash picks. The point is that the fourth kind is a
+    consequence of the profile the derivation already wrote, not a number sprinkled on a file.
+    """
+    kinds = list(LANDMARK_BASE)
+    if density >= 0.86:
+        extra = "office"
+    elif density <= 0.76:
+        extra = "villa_compound"
+    else:
+        extra = LANDMARK_BY_CHARACTER[(h >> 21) % len(LANDMARK_BY_CHARACTER)]
+    if extra not in kinds:
+        kinds.append(extra)
+    return kinds
 
 
 def main(argv: list[str]) -> int:

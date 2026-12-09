@@ -71,7 +71,9 @@
   "landmarks": [
     "mosque",
     "school",
-    "pharmacy"
+    "pharmacy",
+    "workshop",
+    "villa_compound"
   ],
   "_derivation": "Station district, line1 index 34 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 34 that gives density 0.73, 9.2-18.6 m and a 12.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
 }
