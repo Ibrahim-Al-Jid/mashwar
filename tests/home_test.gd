@@ -18,6 +18,7 @@ func check(condition: bool, message: String) -> void:
 
 func _initialize() -> void:
 	print("== home test")
+	test_a_rest_too_soon_is_refused()
 	test_the_night_ends_the_day()
 	test_the_fold_is_the_summary()
 	test_a_second_rest_folds_nothing()
@@ -60,6 +61,32 @@ func _played_day() -> Dictionary:
 
 ## The order the plan names: the clock to the wake hour, the day ends, the day is folded, and the
 ## ledger starts again empty.
+## A door reached too soon is refused, says why in the player's words, and changes nothing: the
+## guard used to catch only the clock standing at the hour the shift started, so a player who
+## loaded at 09:00 and walked to his door at 09:05 ended a day he never played and paid a day's
+## rent for it.
+func test_a_rest_too_soon_is_refused() -> void:
+	var day := _played_day()
+	var state: GameState = day["state"]
+	var shift: Shift = day["shift"]
+	var lifetime: Lifetime = day["lifetime"]
+	var home: Home = day["home"]
+	shift.start(540.0, 0)
+	var money_before := state.money
+	var earned_before := shift.earned
+	var days_before := lifetime.days
+	var soon := home.rest(state, shift, lifetime, 545.0, 0)
+	check(not bool(soon["ended"]), "a rest five minutes into the shift does not end the day")
+	check(String(soon.get("reason", "")) == "too_early", "and says it was too early (%s)" % String(soon.get("reason", "")))
+	check(String(soon.get("message", "")).contains("4 hours"), "in the player's words, naming the four hours: %s" % String(soon.get("message", "")))
+	check(absf(state.money - money_before) < 0.005, "the rent is not charged for a day that was not played (%.2f)" % state.money)
+	check(absf(shift.earned - earned_before) < 0.005, "the ledger still holds the day (%.2f)" % shift.earned)
+	check(shift.day == 0 and int(lifetime.days) == days_before, "and nothing was folded")
+	check(absf(Shift.minimum_rest_hours() - 4.0) < 0.005, "the threshold is four hours, read from the data (%.1f)" % Shift.minimum_rest_hours())
+	var later := home.rest(state, shift, lifetime, 780.0, 0)
+	check(bool(later["ended"]), "a rest at 13:00, four hours in, ends the day")
+
+
 func test_the_night_ends_the_day() -> void:
 	var day := _played_day()
 	var state: GameState = day["state"]
