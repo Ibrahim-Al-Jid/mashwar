@@ -176,11 +176,14 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 			closest = minf(closest, street.cars[i].pos.distance_to(street.cars[j].pos))
 	check(closest > 2.0, "and no two cars are inside each other (closest %.1f m)" % closest)
 	# The floor's own guarantee: two cars on one edge never share the metres between them.
+	# Keyed by edge and the end the car set off from: progress runs from `a_node`, so two cars
+	# waiting at opposite give-way lines are far apart in the world and adjacent in progress.
 	var lanes := {}
 	for car in street.cars:
-		if not lanes.has(car.edge_id):
-			lanes[car.edge_id] = []
-		(lanes[car.edge_id] as Array).append(car)
+		var key := Vector2i(car.edge_id, car.a_node)
+		if not lanes.has(key):
+			lanes[key] = []
+		(lanes[key] as Array).append(car)
 	var queued := INF
 	for lane in lanes.values():
 		var queue: Array = lane
