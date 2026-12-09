@@ -21,7 +21,8 @@ extends SceneTree
 
 const PAVEMENT_Y := 0.0
 var wall_height := 9.0
-const HOUR := 540.0
+var hour := 540.0
+var yaw := 0.0
 
 
 func _initialize() -> void:
@@ -31,9 +32,13 @@ func _initialize() -> void:
 	var config := String(args[1]) if args.size() > 1 else "new"
 	if args.size() > 2:
 		wall_height = float(args[2])
+	if args.size() > 3:
+		hour = float(args[3])
+	if args.size() > 4:
+		yaw = float(args[4])
 
 	var clock := GameClock.new()
-	clock.set_minutes(HOUR)
+	clock.set_minutes(hour)
 	var sky := SkyLight.new()
 	root.add_child(sky)
 	sky.setup(_sky_data(), clock)
@@ -77,10 +82,16 @@ func _initialize() -> void:
 	# Straight down from ten metres, centred on the edge the wall's top throws on the pavement, so
 	# the frame carries the edge from side to side with lit ground on one side and shade on the
 	# other. The edge of a point h up lands at -h * sun.x / sun.y across the pavement.
-	var sun_v := SkyLight.sun_vector(sky.latitude_deg, HOUR)
-	var edge_x := -wall_height * sun_v.x / sun_v.y
-	var eye := Vector3(edge_x, PAVEMENT_Y + 10.0, 0.0)
-	camera.look_at_from_position(eye, eye + Vector3.DOWN, Vector3(0, 0, 1))
+	# The wall can be yawed, because a wall square to the sun throws an edge that runs along one axis
+	# of the shadow map's grid and cannot show a staircase however coarse the map is.
+	var sun_v := SkyLight.sun_vector(sky.latitude_deg, hour)
+	var along := Vector3(sin(deg_to_rad(yaw)), 0.0, cos(deg_to_rad(yaw)))
+	wall.rotation.y = deg_to_rad(yaw)
+	var edge := Vector3(-0.4, 0.0, 0.0) + Vector3(-wall_height * sun_v.x / sun_v.y, 0.0,
+		-wall_height * sun_v.z / sun_v.y)
+	var edge_x := edge.x
+	var eye := Vector3(edge.x, PAVEMENT_Y + 10.0, edge.z)
+	camera.look_at_from_position(eye, eye + Vector3.DOWN, along)
 	camera.current = true
 	for frame in 12:
 		await process_frame
@@ -92,8 +103,8 @@ func _initialize() -> void:
 		tag, config, img.get_width(), img.get_height(), sky.sun.directional_shadow_max_distance,
 		str(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)),
 		texel_mm, str(eye), camera.fov])
-	print("[shadow] edge_x=%.2f m across the pavement, sun elevation %.1f" % [edge_x,
-		SkyLight.sun_elevation_deg(sky.latitude_deg, HOUR)])
+	print("[shadow] %02d:%02d, edge_x=%.2f m across the pavement, sun elevation %.2f" % [
+		int(hour) / 60, int(hour) % 60, edge_x, SkyLight.sun_elevation_deg(sky.latitude_deg, hour)])
 	quit(0)
 
 
