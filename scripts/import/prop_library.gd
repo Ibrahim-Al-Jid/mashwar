@@ -23,6 +23,7 @@ const MODELS := {
 	# models existed. The kind names are the ones the district data uses, so the data is the
 	# contract and a district asking for a kind means this table has to answer for it.
 	"awning": "res://assets/models/props/awning_01.glb",
+	"awning_striped": "res://assets/models/props/awning_02.glb",
 	"ac": "res://assets/models/props/ac_unit_01.glb",
 	"satellite": "res://assets/models/props/satellite_dish_01.glb",
 	"crate": "res://assets/models/props/crate_01.glb",
@@ -54,6 +55,7 @@ const SIZES := {
 	"planter": Vector3(0.27, 0.22, 0.26),
 	"manhole": Vector3(0.69, 0.07, 0.69),
 	"awning": Vector3(2.40, 0.67, 1.10),
+	"awning_striped": Vector3(2.40, 0.67, 1.10),
 	"ac": Vector3(0.85, 0.74, 0.34),
 	"satellite": Vector3(0.60, 0.70, 0.44),
 	"crate": Vector3(0.62, 0.62, 0.62),

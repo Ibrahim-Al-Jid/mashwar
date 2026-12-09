@@ -4,6 +4,13 @@ A district is a file here, not hand-placed geometry. `DistrictSpec` reads one, c
 must have, and `CityGenerator` builds the district from it; nothing in the generator knows the name
 of a district.
 
+## One generator
+
+`scripts/dev/derive_district.py` is the only thing that writes a station district profile in this
+folder. A district that needs a shape this file does not carry changes that script; a second script
+that writes profiles is a second shape nobody else reads, and that is how two generators came to
+exist once.
+
 ## What a profile carries
 
 | Key | What it decides |

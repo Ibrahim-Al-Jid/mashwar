@@ -23,7 +23,7 @@ func _initialize() -> void:
 	var gates := 0
 	var steps := 0
 	var deepest := ""
-	for id in ["ain_shams", "downtown", "shubra", "nasr_city"]:
+	for id in DistrictSpec.all_ids():
 		var spec := DistrictSpec.load_id(id)
 		if spec.is_empty():
 			check(false, "%s: the district spec loads" % id)
@@ -76,7 +76,9 @@ func _initialize() -> void:
 		check(boxes_low == 0, "%s: every station has a real position" % id)
 		view.queue_free()
 
-	check(total >= 25, "the four districts hold %d stations between them" % total)
+	# The roster is 84 stations and every one of them stands in a district, so every one of them has
+	# to be built: the check used to walk four districts and call 27 stations the whole network.
+	check(total == 84, "every station in the roster is built (%d across %d districts)" % [total, DistrictSpec.all_ids().size()])
 	check(gates >= total * 2, "%d ticket gates across %d stations" % [gates, total])
 	check(steps >= total * 6, "%d steps and escalator treads across %d stations" % [steps, total])
 	print("      depths seen: %s" % deepest)

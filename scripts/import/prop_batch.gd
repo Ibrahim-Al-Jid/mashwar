@@ -30,18 +30,18 @@ static func has_model(kind: String) -> bool:
 
 
 ## Record one piece. False means this kind has no shipped model and the caller keeps its boxes.
-func add(kind: String, at: Transform3D) -> bool:
+func add(kind: String, at: Transform3D, colour: Color = Color(1, 1, 1)) -> bool:
 	if not Library.has_model(kind):
 		return false
 	if not _transforms.has(kind):
 		_transforms[kind] = []
-	_transforms[kind].append(at)
+	_transforms[kind].append({"at": at, "colour": colour})
 	_placed += 1
 	return true
 
 
-func add_at(kind: String, pos: Vector3, yaw: float) -> bool:
-	return add(kind, Transform3D(Basis(Vector3.UP, yaw), pos))
+func add_at(kind: String, pos: Vector3, yaw: float, colour: Color = Color(1, 1, 1)) -> bool:
+	return add(kind, Transform3D(Basis(Vector3.UP, yaw), pos), colour)
 
 
 func count(kind := "") -> int:
@@ -76,9 +76,21 @@ func _instances_for(kind: String, transforms: Array) -> Array:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = merged
+	# Instance colour multiplies the vertex colour, which is how one white canvas becomes a street
+	# of awnings in a shop's own colour without a material per shop. The flag is set before the
+	# count: Godot refuses to toggle it once the MultiMesh has instances.
+	var tinted := false
+	for entry in transforms:
+		if (entry as Dictionary)["colour"] != Color(1, 1, 1):
+			tinted = true
+			break
+	multi.use_colors = tinted
 	multi.instance_count = transforms.size()
 	for i in transforms.size():
-		multi.set_instance_transform(i, transforms[i])
+		var entry: Dictionary = transforms[i]
+		multi.set_instance_transform(i, entry["at"])
+		if tinted:
+			multi.set_instance_color(i, entry["colour"])
 	var node := MultiMeshInstance3D.new()
 	node.name = "Prop_%s_0" % kind
 	node.multimesh = multi

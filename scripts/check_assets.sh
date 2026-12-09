@@ -99,6 +99,8 @@ run_step "dressing_placement_test" "dressing_placement_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/dressing_placement_test.gd
 # A building's own dressing is a model now, so the gate checks the model is placed and the box it
 # replaced is gone everywhere.
+run_step "road_surface_test" "road_surface_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/road_surface_test.gd
 run_step "budget_test" "budget test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/budget_test.gd
 run_step "facade_dressing_test" "facade_dressing_test: " \

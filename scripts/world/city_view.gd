@@ -51,7 +51,8 @@ var depot_reports: Array = []
 var station_signs: Array = []
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
-var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
+var road_counts := {"crossings": 0, "stop_bars": 0, "speed_bumps": 0, "alley_mouths": 0,
+	"level_crossings": 0}
 ## Pieces of street furniture placed in the last build, and how many of them carry a light.
 var furniture_pieces := 0
 var furniture_modelled := 0
@@ -177,19 +178,32 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 	# pavements instead of sitting in the file unread.
 	furniture_pieces += Furniture.pieces_for_edge(a, b, width, boxes,
 		city["spec"].get("props", []))
-	# A crossing at each end of the street, where it meets the next one, and one more every
-	# `crossing_every_m` along a long street, so there is always somewhere to cross.
+	# A crossing on the corner of every junction, and one more every `crossing_every_m` along a
+	# street long enough to need one, so there is always somewhere to cross. The band sits
+	# CROSSING_FROM_NODE_M from the node, which is where a person stepping off the kerb at that
+	# junction actually walks: the pedestrian code crosses at junction nodes and nowhere else.
 	var run := a.distance_to(b)
 	if run > 10.0:
 		var direction := (b - a) / run
 		var every := float(StreetSection.table().get("crossing_every_m", 140.0))
-		StreetGeometry.crossing(a + direction * 5.5, direction, width, boxes)
-		StreetGeometry.crossing(b - direction * 5.5, direction, width, boxes)
-		road_counts["crossings"] = int(road_counts["crossings"]) + 2
+		for end in [[a, direction, int(edge["a"])], [b, -direction, int(edge["b"])]]:
+			var node := int(end[2])
+			if graph.neighbours(node).size() < 3:
+				continue
+			var back := StreetGeometry.crossing_distance(width)
+			var at: Vector2 = (end[0] as Vector2) + (end[1] as Vector2) * back
+			StreetGeometry.crossing(at, direction, width, boxes)
+			road_counts["crossings"] = int(road_counts["crossings"]) + 1
+			road_counts["stop_bars"] = int(road_counts["stop_bars"]) + 2
 		var mid := int(floor(run / every)) - 1
 		for i in maxi(mid, 0):
 			StreetGeometry.crossing(a + direction * (every * (float(i) + 1.0)), direction, width, boxes)
 			road_counts["crossings"] = int(road_counts["crossings"]) + 1
+			road_counts["stop_bars"] = int(road_counts["stop_bars"]) + 2
+	# Speed bumps on the residential streets: the road surface is where a street is calmed, not a
+	# prop standing in it.
+	road_counts["speed_bumps"] = int(road_counts.get("speed_bumps", 0)) \
+		+ StreetGeometry.speed_bumps(a, b, width, boxes)
 	# An alley mouth: the kerb drops and the tarmac runs out into the street it meets, which
 	# is what a Cairo alley looks like where it joins a wider road.
 	if String(StreetSection.of(width)["id"]) == "alley":
@@ -449,7 +463,8 @@ func _build_station_parking() -> void:
 func _build_metro() -> void:
 	station_reports.clear()
 	depot_reports.clear()
-	road_counts = {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
+	road_counts = {"crossings": 0, "stop_bars": 0, "speed_bumps": 0, "alley_mouths": 0,
+		"level_crossings": 0}
 	metro = MetroAlignment.new()
 	metro.build(city)
 	var boxes: Array = []
