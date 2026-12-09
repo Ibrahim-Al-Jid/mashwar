@@ -40,6 +40,12 @@ pipeline will draw from, not a claim that these files are already in the repo.
 | Poly Haven (polyhaven.com) | HDRIs, a few textures | CC0 | no |
 | Mixamo (Adobe) | character animation clips | Adobe terms | yes, and no redistribution as a standalone pack |
 
+## Models
+
+| File | Source | Creator | Licence | What changed |
+|---|---|---|---|---|
+| `assets/models/props/street_lamp_01.glb` | https://polyhaven.com/a/street_lamp_01 | Poly Haven | CC0 | the 1k texture set, packed as one binary .glb, pivot moved to the footprint centre on the ground; 0.70 x 3.87 x 0.39 m, 30,610 triangles, 3 materials |
+
 ## Fonts
 
 These files are in the repository, at the path in the first column.
