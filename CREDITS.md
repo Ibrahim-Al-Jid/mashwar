@@ -119,6 +119,7 @@ photographs, and the photographs themselves stay in the repo as evidence.
 | El Marg | https://en.wikipedia.org/wiki/El_Marg | population 798,646 at the 2017 census |
 | المرج, Arabic Wikipedia | https://arz.wikipedia.org/wiki/المرج_(حى) | the district is known for growing palms |
 | El Marg local page | https://el-marg.blogspot.com/p/blog-page_5.html | palms and smallholdings, in Arabic |
+| Wikimedia Commons, tok-tok in Cairo | https://commons.wikimedia.org/wiki/File:Toktok-1.jpg | the proportions of the hero tuk-tuk: the nose, the rake of the windscreen, the roof line and where the wheels sit under the body. Photograph by Wael.kenawey, CC BY-SA 4.0, used as reference for shape only, not redistributed and not sampled for texture |
 | Wikimedia Commons, Cairo Metro stations | https://commons.wikimedia.org/wiki/Category:Cairo_Metro_stations | reference photographs for station geometry, licence checked file by file |
 
 ## Station reference photographs

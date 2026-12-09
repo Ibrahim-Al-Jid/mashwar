@@ -62,10 +62,17 @@ func _initialize() -> void:
 	root.add_child(camera)
 	# From the front, because forward is -Z: the three-quarter that shows the face of a vehicle, not
 	# its back. A second argument of "rear" keeps the old view for the props that read better there.
-	var from_rear := args.size() > 2 and String(args[2]) == "rear"
-	var z := reach * 1.7 * (1.0 if from_rear else -1.0)
-	camera.global_position = centre + Vector3(reach * 1.5, reach * 0.55, z)
-	camera.look_at(centre, Vector3.UP)
+	var view: String = String(args[2]) if args.size() > 2 else "front"
+	if view == "side":
+		# A plain side elevation with no perspective: the silhouette is what a shape is judged on.
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = reach * 1.25
+		camera.global_position = centre + Vector3(reach * 3.0, 0.0, 0.0)
+		camera.look_at(centre, Vector3.UP)
+	else:
+		var z := reach * 1.7 * (1.0 if view == "rear" else -1.0)
+		camera.global_position = centre + Vector3(reach * 1.5, reach * 0.55, z)
+		camera.look_at(centre, Vector3.UP)
 	camera.current = true
 	for i in 10:
 		await process_frame
