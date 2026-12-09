@@ -94,6 +94,33 @@ func _initialize() -> void:
 		var got: float = Vector2(game.walker.global_position.x - from.x, game.walker.global_position.z - from.z).length()
 		print("[walker] from %s 4 m away: moved %.2f m in 12 frames, floor=%s" % [d, got, game.walker.is_on_floor()])
 
+	# A wall he cannot cross: the nearest building lot, approached from outside it. The game's own
+	# per-frame input is stopped for this so the walker is driven straight at the wall, and the
+	# question is whether he stops at the footprint or walks into the building.
+	var best_lot := Rect2()
+	var best_d := INF
+	for block in game.city["blocks"]:
+		for value in block.get("lots", []):
+			var lot: Rect2 = value
+			var d: float = absf(lot.position.y - vehicle_pos.z) + absf(lot.get_center().x - vehicle_pos.x)
+			if d < best_d:
+				best_d = d
+				best_lot = lot
+	var edge_z: float = best_lot.position.y
+	game.set_physics_process(false)
+	game.walker.global_position = Vector3(best_lot.get_center().x, 0.05, edge_z - 1.8)
+	await process_frame
+	var wall_from: Vector3 = game.walker.global_position
+	for i in 30:
+		game.walker.set_move_input(Vector2(0, 1), false, PI)
+		await process_frame
+	var wall_to: Vector3 = game.walker.global_position
+	game.walker.set_move_input(Vector2.ZERO, false, 0.0)
+	game.set_physics_process(true)
+	_shot(out_walk)
+	print("[walker] wall at z %.2f: he went from z %.2f to z %.2f, %.2f m short of the wall" % [
+		edge_z, wall_from.z, wall_to.z, edge_z - wall_to.z])
+
 	# Walking, through the same actions the pad and keyboard press.
 	var start: Vector3 = game.walker.global_position
 	Input.action_press("drive_accelerate")

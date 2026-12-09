@@ -177,7 +177,7 @@ func _start_jobs(saved: Dictionary) -> void:
 		if pos.size() == 3:
 			# Height is not part of a flat city, and an old save can carry a bad one, so
 			# only the ground-plane coordinates are trusted.
-			vehicle.position = Vector3(float(pos[0]), Vehicle.ROAD_Y, float(pos[2]))
+			vehicle.position = _road_position(Vector2(float(pos[0]), float(pos[2])))
 			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
 	if jobs.current == null:
 		jobs.offer()
@@ -227,11 +227,48 @@ func _spawn_vehicle() -> void:
 	add_child(vehicle)
 	var spawn: Vector2 = city["spawn"]
 	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
-	vehicle.position = _spawn_position
+	vehicle.position = _road_position(spawn)
 	if view != null and view.streamer != null:
 		view.streamer.target = vehicle
 	vehicle.collided.connect(_on_vehicle_collided)
 	_build_walker()
+
+
+## Where the vehicle may stand: a road node that is not inside a building footprint. A resumed
+## session used to come back wherever it was saved, and the save can hold a position inside a
+## building (a body inside a box translates through it until it leaves), so the player began the
+## game indoors and the walker had nowhere to step. The nearest road node outside every lot is used
+## instead, and the move is logged so a bad save is visible rather than silent.
+func _road_position(at: Vector2) -> Vector3:
+	var graph: CityGraph = city["graph"]
+	var best := Vector2.INF
+	var best_distance := INF
+	for node in graph.nodes:
+		var pos: Vector2 = node["pos"]
+		if _inside_a_lot(pos):
+			continue
+		var distance := pos.distance_to(at)
+		if distance < best_distance:
+			best_distance = distance
+			best = pos
+	if best == Vector2.INF:
+		push_warning("no road node outside a building lot; %s is used as given" % at)
+		return Vector3(at.x, Vehicle.ROAD_Y, at.y)
+	if best.distance_to(at) > 0.01:
+		push_warning("moved from %s, which is inside a building, to the road at %s (%.2f m)" % [
+			at, best, best.distance_to(at)])
+	return Vector3(best.x, Vehicle.ROAD_Y, best.y)
+
+
+## Whether a ground position falls inside a building footprint. The lots are the rectangles the
+## chunks build collision from, so this is the same test as standing in a wall.
+func _inside_a_lot(at: Vector2) -> bool:
+	for block in city["blocks"]:
+		for value in block.get("lots", []):
+			var lot: Rect2 = value
+			if lot.grow(0.9).has_point(at):
+				return true
+	return false
 
 
 func _build_camera() -> void:
