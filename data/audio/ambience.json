@@ -1,0 +1,38 @@
+{
+  "_what": "The city's own sound: a bed per district, a crowd under it, a shopfront you can hear when you are near one that is open, traffic that follows the hour, and the five calls. The pack's files replace the generated beds when they land; the levels and the hour curve stay.",
+  "_source": "Authored for the game from an ordinary Cairo day: the street is quiet at three in the morning, busy by nine, loudest in the evening, and a district is as loud as its own kind of street.",
+  "fade_seconds": 2.5,
+  "near_m": 60.0,
+  "hours": [
+    0.18, 0.12, 0.10, 0.10, 0.12, 0.20, 0.30, 0.45, 0.62, 0.70, 0.72, 0.74,
+    0.78, 0.76, 0.74, 0.78, 0.80, 0.82, 0.80, 0.74, 0.66, 0.55, 0.40, 0.26
+  ],
+  "traffic": {
+    "min_db": -30.0,
+    "max_db": -14.0
+  },
+  "crowd": {
+    "max_db": -18.0
+  },
+  "districts": {
+    "downtown": { "bed_hz": 58.0, "bed_db": -17.0, "crowd_scale": 1.0 },
+    "nasr_city": { "bed_hz": 66.0, "bed_db": -19.0, "crowd_scale": 0.9 },
+    "heliopolis": { "bed_hz": 72.0, "bed_db": -20.0, "crowd_scale": 0.8 },
+    "ain_shams": { "bed_hz": 78.0, "bed_db": -18.0, "crowd_scale": 1.0 },
+    "matariya": { "bed_hz": 82.0, "bed_db": -19.0, "crowd_scale": 0.95 },
+    "shubra": { "bed_hz": 88.0, "bed_db": -18.0, "crowd_scale": 1.05 },
+    "el_marg": { "bed_hz": 96.0, "bed_db": -22.0, "crowd_scale": 0.6 }
+  },
+  "shopfronts": {
+    "cafe": { "hz": 300.0, "db": -20.0 },
+    "restaurant": { "hz": 260.0, "db": -20.0 },
+    "bakery": { "hz": 180.0, "db": -22.0 },
+    "market_stall": { "hz": 240.0, "db": -22.0 },
+    "kiosk": { "hz": 420.0, "db": -24.0 }
+  },
+  "calls": {
+    "db": -12.0,
+    "max_m": 220.0,
+    "enabled_by_default": true
+  }
+}

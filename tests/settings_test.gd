@@ -43,6 +43,7 @@ func _initialize() -> void:
 	test_screen_brightness()
 	test_reload_through_a_second_screen()
 	test_apply_to_the_light()
+	test_ambience_setting()
 	_clear()
 	print("== settings test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -165,6 +166,24 @@ func test_apply_to_the_light() -> void:
 	check(absf(sky.world_environment.environment.ambient_light_energy - 1.4) < 0.01, "and so is the ambient light (%.2f)" % sky.world_environment.environment.ambient_light_energy)
 	screen.close()
 	sky.queue_free()
+
+
+## The city's sound is on unless a player turns it off, and the answer survives the file: a player
+## who turned the street off once does not want to turn it off again on the next drive.
+func test_ambience_setting() -> void:
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	check(settings.ambience_on, "the city's sound is on by default")
+	settings.set_ambience(false)
+	settings.write()
+	var again := Settings.new()
+	again.read(TEST_PATH)
+	check(not again.ambience_on, "and stays off across a reload")
+	settings.set_ambience(true)
+	settings.write()
+	var third := Settings.new()
+	third.read(TEST_PATH)
+	check(third.ambience_on, "and comes back on when the player turns it back on")
 
 
 func _process(_delta: float) -> bool:

@@ -9,6 +9,7 @@ extends Control
 ## light by it, and the light is refreshed at once so the change is visible while the slider moves.
 
 signal closed
+signal ambience_changed(on: bool)
 
 const SCENE_PATH := "res://scripts/ui/settings_screen.tscn"
 
@@ -24,6 +25,7 @@ var sky: SkyLight
 
 var _built := false
 var _toggle: Button
+var _ambience_toggle: Button
 var _slider: HSlider
 var _percent: Label
 var _clock_now: Label
@@ -70,6 +72,20 @@ func toggle_clock() -> int:
 	settings.write()
 	refresh()
 	return settings.clock_mode
+
+
+## The city's sound, flipped by the player and written at once, and the world told so the street
+## stops under the menu rather than at the next load.
+func toggle_ambience() -> bool:
+	settings.set_ambience(not settings.ambience_on)
+	settings.write()
+	refresh()
+	ambience_changed.emit(settings.ambience_on)
+	return settings.ambience_on
+
+
+func ambience_text() -> String:
+	return "on" if settings.ambience_on else "off"
 
 
 ## A brightness from the slider, held inside the range the screen offers and written at once.
@@ -128,6 +144,8 @@ func refresh() -> void:
 		_percent.text = brightness_text()
 	if _clock_now != null:
 		_clock_now.text = clock_now_text()
+	if _ambience_toggle != null:
+		_ambience_toggle.text = "City sound: %s" % ("on" if settings.ambience_on else "off")
 
 
 func _apply_brightness() -> void:
@@ -150,11 +168,11 @@ func _build() -> void:
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 48)
 	for side in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 36)
+		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
 
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 22)
+	column.add_theme_constant_override("separation", 14)
 	margin.add_child(column)
 
 	var header := HBoxContainer.new()
@@ -162,7 +180,7 @@ func _build() -> void:
 	column.add_child(header)
 	var title := Label.new()
 	title.text = "Settings"
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", INK)
 	header.add_child(title)
 	_clock_now = Label.new()
@@ -179,7 +197,7 @@ func _build() -> void:
 	column.add_child(subtitle)
 
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 22)
+	rows.add_theme_constant_override("separation", 14)
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(rows)
 
@@ -218,6 +236,14 @@ func _build() -> void:
 	_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	slider_row.add_child(_percent)
 
+	# The city's sound: one button, because it is one thing to a player even though it is a bed, a
+	# crowd, the shopfronts and five calls underneath.
+	var sound_row := _row(rows, "City sound", "The street's own bed, the shopfronts you pass while they are open, and the five calls. Turned off, the city is quiet apart from your own vehicle.")
+	_ambience_toggle = _button("City sound: on")
+	_ambience_toggle.custom_minimum_size = Vector2(300, 58)
+	_ambience_toggle.pressed.connect(_on_ambience_pressed)
+	(sound_row["right"] as VBoxContainer).add_child(_ambience_toggle)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 18)
 	column.add_child(footer)
@@ -244,7 +270,7 @@ func _row(parent: VBoxContainer, title: String, body: String) -> Dictionary:
 	for side in ["left", "right"]:
 		padding.add_theme_constant_override("margin_" + side, 30)
 	for side in ["top", "bottom"]:
-		padding.add_theme_constant_override("margin_" + side, 24)
+		padding.add_theme_constant_override("margin_" + side, 14)
 	panel.add_child(padding)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 30)
@@ -291,6 +317,13 @@ func _button(text: String) -> Button:
 	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_color_override("font_color", INK)
 	return button
+
+
+func _on_ambience_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	toggle_ambience()
 
 
 func _on_toggle_pressed() -> void:

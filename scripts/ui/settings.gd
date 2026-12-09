@@ -25,6 +25,8 @@ var brightness := DEFAULT_BRIGHTNESS
 ## The radio is off until a player turns it on, and the station he left it on is remembered.
 var radio_on := false
 var radio_station := 0
+## The city's own sound, on unless a player turns it off: 7.2's five calls and the street beds.
+var ambience_on := true
 var path := PATH
 
 
@@ -39,6 +41,7 @@ func read(file_path: String = PATH) -> void:
 	set_brightness(float(config.get_value(SECTION, "brightness", DEFAULT_BRIGHTNESS)))
 	radio_on = bool(config.get_value(SECTION, "radio_on", false))
 	radio_station = maxi(int(config.get_value(SECTION, "radio_station", 0)), 0)
+	ambience_on = bool(config.get_value(SECTION, "ambience_on", true))
 
 
 ## Write every setting back. Called on each change, so there is no separate "apply" step a player
@@ -51,6 +54,7 @@ func write(file_path: String = "") -> void:
 	config.set_value(SECTION, "brightness", brightness)
 	config.set_value(SECTION, "radio_on", radio_on)
 	config.set_value(SECTION, "radio_station", radio_station)
+	config.set_value(SECTION, "ambience_on", ambience_on)
 	config.save(path)
 
 
@@ -70,6 +74,12 @@ func write_radio(file_path: String = "") -> void:
 	config.set_value(SECTION, "radio_on", radio_on)
 	config.set_value(SECTION, "radio_station", radio_station)
 	config.save(path)
+
+
+## The city's sound on or off, kept with the rest: a player who turns the street off does not want
+## to turn it off again on the next drive.
+func set_ambience(on: bool) -> void:
+	ambience_on = on
 
 
 func set_clock_mode(value: int) -> void:
