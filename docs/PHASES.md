@@ -84,7 +84,7 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 10, of which 7 done, 0 open and 3 not started (3.8, 3.9, 3.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 11, of which 7 done, 0 open and 4 not started (3.8, 3.9, 3.10, 3.11).** Counted from the boxes below, not typed beside them.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -196,6 +196,12 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   `data/metro/fleet.json`. Done when: every line carries the number of trains the headway in
   `docs/METRO.md` needs, they run in the right direction on the right track, and none of them
   overtakes another.
+  Asserted today: `tests/train_test.gd` holds the sets in service against what each headway needs,
+  the track each direction belongs to, no set passing the one ahead over the hour, and every set in
+  the depot at 03:00; `tests/depot_test.gd` holds a yard at the depot stations of the four built
+  districts and nowhere else. Remaining: trains stopping at platforms and the depot between runs
+  are asserted only through `train_agent_test`, and El Monib, the fifth depot, is in no built
+  district, so its yard is not built.
 - [ ] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored, with the minimap and the route line from PLAN 5.8.
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the

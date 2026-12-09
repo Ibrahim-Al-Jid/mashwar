@@ -12,6 +12,10 @@ var details: Array = []
 var interiors: Array = []
 var signs: Array = []
 var colliders: Array = []
+## Shipped models a building puts on itself: an awning over its shopfront, a water tank on its
+## roof, a dish on its wall. Held as a kind and a transform, so the chunk batches them the way it
+## batches the street's dressing and one channel serves every kind rather than one per kind.
+var props: Array = []
 
 
 func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
@@ -29,6 +33,13 @@ func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) ->
 	details.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 
+## A shipped model on this building. The kind is the one `PropLibrary` knows; a kind with no model
+## is dropped by the batch rather than drawn as a box, so the caller decides whether to keep its
+## block-out piece.
+func add_prop(kind: String, at: Transform3D, colour: Color = Color(1, 1, 1)) -> void:
+	props.append({"kind": kind, "transform": at, "colour": colour})
+
+
 func add_sign(anchor: Transform3D, width: float, name_index: int) -> void:
 	signs.append({"anchor": anchor, "width": width, "index": name_index})
 
@@ -40,4 +51,4 @@ func add_collider(size: Vector3, pos: Vector3) -> void:
 
 
 func piece_count() -> int:
-	return boxes.size() + details.size() + interiors.size()
+	return boxes.size() + details.size() + interiors.size() + props.size()
