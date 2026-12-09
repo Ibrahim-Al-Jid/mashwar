@@ -33,6 +33,9 @@ func _initialize() -> void:
 	var flanks_with_base := 0
 	var seams := 0
 	var seams_with_base := 0
+	var returns_with_line := 0
+	var flanks_with_line := 0
+	var seams_with_line := 0
 	for block in city["blocks"]:
 		var lots: Array = block["lots"]
 		var kinds: Array = block.get("kinds", [])
@@ -83,34 +86,41 @@ func _initialize() -> void:
 						lo = wall.position.x
 						hi = wall.end.x
 				var base := false
+				var line := false
 				for value in boxes:
 					var b: Dictionary = value
 					var size: Vector3 = b["size"]
 					var pos: Vector3 = b["pos"]
-					if absf(size.y - Facade.PLINTH_H) > 0.05:
-						continue
-					if absf(pos.y - Facade.PLINTH_H * 0.5) > 0.15:
-						continue
 					var along := pos.z if side < 2 else pos.x
 					if along < lo - 0.3 or along > hi + 0.3:
 						continue
 					var across := pos.x if side < 2 else pos.z
 					if absf(across - face) > 0.45:
 						continue
-					base = true
-					break
+					if absf(size.y - Facade.PLINTH_H) <= 0.05 \
+							and absf(pos.y - Facade.PLINTH_H * 0.5) <= 0.15:
+						base = true
+					if absf(size.y - Facade.HAIRLINE_H) <= 0.01 \
+							and absf(pos.y - (Facade.PLINTH_H + Facade.HAIRLINE_H * 0.5)) <= 0.05:
+						line = true
 				if plain:
 					seams += 1
 					if base:
 						seams_with_base += 1
+					if line:
+						seams_with_line += 1
 				elif opens:
 					returns += 1
 					if base:
 						returns_with_base += 1
+					if line:
+						returns_with_line += 1
 				else:
 					flanks += 1
 					if base:
 						flanks_with_base += 1
+					if line:
+						flanks_with_line += 1
 	check(returns > 0, "the built world has passages of 1.2 m and wider (%d)" % returns)
 	check(returns_with_base == returns,
 		"every return carries a base line at ground level (%d of %d)" % [returns_with_base, returns])
@@ -118,6 +128,12 @@ func _initialize() -> void:
 	check(flanks_with_base == 0,
 		"no true flank carries a base line (%d of %d)" % [flanks_with_base, flanks])
 	check(seams > 0, "the built world has party walls under 1.2 m (%d)" % seams)
+	check(returns_with_line == returns,
+		"every return carries the hairline at the band's top edge (%d of %d)" % [returns_with_line, returns])
+	check(flanks_with_line == 0,
+		"no true flank carries the hairline (%d of %d)" % [flanks_with_line, flanks])
+	check(seams_with_line == 0,
+		"no party wall carries the hairline (%d of %d)" % [seams_with_line, seams])
 	check(seams_with_base == 0,
 		"no party wall carries a base band (%d of %d)" % [seams_with_base, seams])
 	var counted := Coplanar.count(boxes)

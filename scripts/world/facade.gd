@@ -37,12 +37,20 @@ const SHOPFRONT_H := 3.4
 ## The base line under a return that opens onto the street: high enough to read as a plinth from
 ## the pavement, low enough that it is a base and not a storey.
 const PLINTH_H := 1.2
+
+## The hairline at the top of that base line: three centimetres of near-black in the same plane.
+## A tone band five per cent darker than the wall reads in sun and vanishes in shade, and the return
+## the defect was found on is always in shade, so tone alone closes nothing there. A near-black
+## course three centimetres tall is a local edge that survives ambient light, and at ten metres it
+## is about three screen pixels. It is not a moulding: nothing is proud of the wall face.
+const HAIRLINE_H := 0.03
 ## How far the base line stands out from the wall, and how much darker than the wall it is mixed.
 ## A line in the wall's own material at 8 cm is invisible at the light this city has: it reads as
 ## the wall, so the projection has to carry it. Both are here rather than in the box so a variant
 ## can be rendered without editing the geometry.
 static var plinth_proud := 0.002
 static var plinth_tint := 0.95
+static var hairline_tint := 0.08
 ## A return narrower than this is a party wall between two buildings, not a passage. It stays open
 ## and carries nothing: no plinth, no openings, no dressing. That is its correct state.
 const SEAM_MAX := 1.2
@@ -733,6 +741,14 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		host.add_detail(base, face + outward * (plinth_proud - 0.06)
 			+ Vector3(0, PLINTH_H * 0.5, 0),
 			Color(colour.r * plinth_tint, colour.g * plinth_tint, colour.b * plinth_tint))
+		added += 1
+		# The hairline sits on the band's top edge as its own strip, not on top of it: the two
+		# boxes are adjacent, they do not overlap, and neither is drawn over the other.
+		var line := Vector3(0.12, HAIRLINE_H, face_len) if along_x \
+			else Vector3(face_len, HAIRLINE_H, 0.12)
+		host.add_detail(line, face + outward * (plinth_proud - 0.06)
+			+ Vector3(0, PLINTH_H + HAIRLINE_H * 0.5, 0),
+			Color(colour.r * hairline_tint, colour.g * hairline_tint, colour.b * hairline_tint))
 		added += 1
 
 	# 4. the capped window grid: the openings are the one thing a narrow flank keeps, so a slot
