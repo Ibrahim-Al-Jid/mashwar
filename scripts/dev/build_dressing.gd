@@ -19,6 +19,10 @@ extends SceneTree
 const OUT := "res://assets/models/props"
 
 const CANVAS := Color(0.62, 0.31, 0.22)
+## How many bands a striped awning's canvas is cut into, and how dark the alternate bands are.
+## Both are multipliers on white, because the canvas takes its colour from the instance.
+const AWNING_BANDS := 8
+const AWNING_BAND_SHADE := 0.55
 const CANVAS_PALE := Color(0.80, 0.72, 0.58)
 const GALVANISED := Color(0.56, 0.57, 0.58)
 const CASING := Color(0.78, 0.78, 0.73)
@@ -57,7 +61,8 @@ const BRIGHT := Color(0.86, 0.84, 0.76)
 
 
 func _initialize() -> void:
-	_save("awning_01", _awning())
+	_save("awning_01", _awning(false))
+	_save("awning_02", _awning(true))
 	_save("ac_unit_01", _ac_unit())
 	_save("roof_tank_01", _roof_tank())
 	_save("crate_01", _crate())
@@ -80,29 +85,42 @@ func _initialize() -> void:
 ## 2.4 m along the frontage, 1.1 m out from the wall, dropping 0.45 m from the wall to the valance.
 ## The canvas slopes down and out, two arms carry it back to the wall, and the valance hangs from the
 ## front edge so the awning reads from below as well as from across the street.
-func _awning() -> Node3D:
+func _awning(striped: bool) -> Node3D:
 	var root := Node3D.new()
-	root.name = "awning_01"
+	root.name = "awning_02" if striped else "awning_01"
 	var along := 2.4
 	var project := 1.1
 	# The front edge of the canvas, measured up from the bottom of the valance: the model's lowest
 	# point is y = 0, so the caller hangs the awning at the height of its valance's underside.
 	var low_edge := 0.26
-	# The canvas: its front edge sits low and its wall edge high, which is how an awning sheds rain.
+	# The canvas: its front edge sits low and its wall edge high, which is how it sheds rain.
 	var slope := 0.40
-	var canvas := _box(Vector3(along, 0.035, project * 1.02), CANVAS, "canvas")
-	canvas.position = Vector3(0.0, low_edge + slope * 0.5, 0.0)
-	canvas.rotation_degrees = Vector3(rad_to_deg(atan2(slope, project)), 0.0, 0.0)
-	root.add_child(canvas)
-	# The valance: a straight drop off the front edge, which is the part a pedestrian sees.
-	_add(root, _box_mesh(Vector3(along, 0.26, 0.03), CANVAS_PALE),
-		Vector3(0.0, low_edge - 0.13, project * 0.5), "valance")
+	# The canvas is white and takes its colour from the instance: a street of awnings is not one
+	# canvas, and a shop's colour is a property of the shop, not of the model. The striped variant
+	# is the same canopy in bands, so a tint gives stripes in that shop's own colour rather than a
+	# second set of materials.
+	var bands := AWNING_BANDS if striped else 1
+	var band := along / float(bands)
+	var tilt := rad_to_deg(atan2(slope, project))
+	for i in bands:
+		var shade := 1.0 if (i % 2) == 0 else AWNING_BAND_SHADE
+		var canvas := _box(Vector3(band, 0.035, project * 1.02),
+			Color(shade, shade, shade), "canvas_%d" % i)
+		canvas.position = Vector3(-along * 0.5 + band * (float(i) + 0.5), low_edge + slope * 0.5, 0.0)
+		canvas.rotation_degrees = Vector3(tilt, 0.0, 0.0)
+		root.add_child(canvas)
+		# The valance: a straight drop off the front edge, which is the part a pedestrian sees.
+		# The valance takes the canvas's own shade: a model may carry four materials, and a fifth
+		# shade for the drop would spend one on a colour nobody can tell from its neighbour.
+		_add(root, _box_mesh(Vector3(band, 0.26, 0.03), Color(shade, shade, shade)),
+			Vector3(-along * 0.5 + band * (float(i) + 0.5), low_edge - 0.13, project * 0.5),
+			"valance_%d" % i)
 	# Two arms from the front corners back to the wall, so the canvas is not floating.
 	for side in [-1.0, 1.0]:
 		var arm := _box(Vector3(0.05, 0.05, project), GALVANISED,
 			"arm_%s" % ("l" if side < 0 else "r"))
 		arm.position = Vector3(along * 0.5 * side * 0.94, low_edge + slope * 0.5, 0.0)
-		arm.rotation_degrees = Vector3(rad_to_deg(atan2(slope, project)), 0.0, 0.0)
+		arm.rotation_degrees = Vector3(tilt, 0.0, 0.0)
 		root.add_child(arm)
 	return root
 

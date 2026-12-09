@@ -128,10 +128,10 @@ func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) ->
 ## to end up with two nodes called Prop_crate_0, Godot renamed the second one, and every count of
 ## the built world read one street's worth short. A name that a reader can trust is worth the
 ## indirection.
-func add_prop(kind: String, at: Transform3D) -> bool:
+func add_prop(kind: String, at: Transform3D, colour: Color = Color(1, 1, 1)) -> bool:
 	if not PropBatch.has_model(kind):
 		return false
-	_props.append({"kind": kind, "transform": at})
+	_props.append({"kind": kind, "transform": at, "colour": colour})
 	return true
 
 
@@ -189,7 +189,10 @@ func absorb(pieces: PieceSet) -> void:
 	_details.append_array(pieces.details)
 	_interior.append_array(pieces.interiors)
 	_signs.append_array(pieces.signs)
-	_props.append_array(pieces.props)
+	for value in pieces.props:
+		var prop: Dictionary = value
+		_props.append({"kind": String(prop["kind"]), "transform": prop["transform"],
+			"colour": prop.get("colour", Color(1, 1, 1))})
 	_colliders.append_array(pieces.colliders)
 	if record_all:
 		for pair in [["box", pieces.boxes], ["detail", pieces.details], ["interior", pieces.interiors]]:
@@ -307,7 +310,14 @@ func _commit_props() -> void:
 	var batch := PropBatch.new()
 	for value in _props:
 		var entry: Dictionary = value
-		batch.add(String(entry["kind"]), entry["transform"])
+		var colour: Color = entry.get("colour", Color(1, 1, 1))
+		batch.add(String(entry["kind"]), entry["transform"], colour)
+		# What the chunk was asked to draw, with the colour it was given: a MultiMesh's instance
+		# colours read back as black under the headless renderer, so this is the only way a test can
+		# ask whether the street's awnings are more than one canvas.
+		if record_all:
+			recorded.append({"kind": String(entry["kind"]), "pos": (entry["transform"] as Transform3D).origin,
+				"colour": colour, "layer": "prop"})
 	for node in batch.build():
 		add_child(node)
 	_props.clear()

@@ -25,8 +25,8 @@ class Recorder:
 	extends RefCounted
 	var props: Array = []
 
-	func add_prop(kind: String, at: Transform3D) -> void:
-		props.append({"kind": kind, "transform": at})
+	func add_prop(kind: String, at: Transform3D, colour: Color = Color(1, 1, 1)) -> void:
+		props.append({"kind": kind, "transform": at, "colour": colour})
 
 
 var _checks := 0
@@ -44,6 +44,7 @@ func check(condition: bool, message: String) -> void:
 
 func _initialize() -> void:
 	print("== facade dressing test")
+	Chunk.record_all = true
 	for id in DISTRICTS:
 		var spec := DistrictSpec.load_id(id)
 		var city := CityGenerator.generate(spec, 555000111)
@@ -58,6 +59,18 @@ func _initialize() -> void:
 		var lowest := INF
 		var boxes_left := 0
 		var over_road := 0
+		var canvases := {}
+		var striped := 0
+		for piece_value in Chunk.recorded:
+			var piece: Dictionary = piece_value
+			if String(piece.get("layer", "")) != "prop":
+				continue
+			var kind := String(piece.get("kind", ""))
+			if not kind.begins_with("awning"):
+				continue
+			canvases[(piece["colour"] as Color).to_html(false)] = true
+			if kind == Facade.AWNING_STRIPED_KIND:
+				striped += 1
 		for value in streamer.chunks.values():
 			var chunk := value as Chunk
 			if chunk == null or chunk.level != Chunk.LEVEL_FULL:
@@ -79,8 +92,28 @@ func _initialize() -> void:
 							boxes_left += 1
 		check(awnings > 0, "%s: the shopfronts carry the awning model (%d placed)" % [id, awnings])
 		check(boxes_left == 0, "%s: no box canopy is drawn anywhere (%d left)" % [id, boxes_left])
-		print("      %s: %d awning instances in the ring" % [id, awnings])
+		# A street of awnings in one canvas reads as a texture. The colours are keyed to the shop,
+		# so what this measures is that the ring has shops of more than one kind.
+		check(canvases.size() >= 3, "%s: the ring's awnings are not one canvas (%d colours)" % [
+			id, canvases.size()])
+		check(striped > 0, "%s: some shops have the striped canvas (%d instances)" % [id, striped])
+		print("      %s: %d awning instances in the ring, %d canvas colours, %d striped" % [
+			id, awnings, canvases.size(), striped])
+		Chunk.recorded.clear()
 		view.queue_free()
+
+	# The shop's own canvas, from the shop's own position: the same frontage twice is the same
+	# awning, and two frontages on one street are not obliged to agree.
+	var here := Facade.awning_shop(Vector3(12.3, 0.0, 4.7))
+	var again := Facade.awning_shop(Vector3(12.3, 0.0, 4.7))
+	check(here["kind"] == again["kind"] and here["colour"] == again["colour"],
+		"a shop keeps its canvas across runs (%s, %s)" % [here["kind"], str(here["colour"])])
+	var differing := 0
+	for i in 40:
+		var other := Facade.awning_shop(Vector3(12.3 + float(i) * 3.1, 0.0, 4.7))
+		if other["colour"] != here["colour"]:
+			differing += 1
+	check(differing > 8, "neighbouring shops do not all share one canvas (%d of 40 differ)" % differing)
 
 	# The awning's own numbers, as the facade hands them over: a run of 2.4 m awnings over the
 	# frontage, every one of them above head height and on the wall it belongs to.
@@ -108,5 +141,6 @@ func _initialize() -> void:
 		check(off_wall == 0, "every awning hangs off the wall it belongs to (%d did not)" % off_wall)
 		check(spread <= face_len * 0.5 + 0.01, "the run stays on its own frontage (%.2f m either side)" % spread)
 
+	Chunk.record_all = false
 	print("facade_dressing_test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

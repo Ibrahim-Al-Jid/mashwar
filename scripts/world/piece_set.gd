@@ -36,8 +36,8 @@ func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) ->
 ## A shipped model on this building. The kind is the one `PropLibrary` knows; a kind with no model
 ## is dropped by the batch rather than drawn as a box, so the caller decides whether to keep its
 ## block-out piece.
-func add_prop(kind: String, at: Transform3D) -> void:
-	props.append({"kind": kind, "transform": at})
+func add_prop(kind: String, at: Transform3D, colour: Color = Color(1, 1, 1)) -> void:
+	props.append({"kind": kind, "transform": at, "colour": colour})
 
 
 func add_sign(anchor: Transform3D, width: float, name_index: int) -> void:

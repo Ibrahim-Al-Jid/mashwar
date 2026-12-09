@@ -75,6 +75,18 @@ const SKIN := 0.012
 ## head, which keeps the walk under it above the 2.1 m clearance the sign rule uses, and its wall
 ## edge is set on the wall by its own half projection.
 const AWNING_KIND := "awning"
+## The striped awning: the same canopy in bands, so a tint gives stripes in the shop's own colour.
+const AWNING_STRIPED_KIND := "awning_striped"
+## One shop in this many gets the striped canvas rather than a plain one.
+const AWNING_STRIPED_ONE_IN := 4
+## The canvas colours a shop can have. One canvas colour for the whole street reads as a texture;
+## four of them, keyed to the shop, reads as a street of shops that were bought at different times.
+const AWNING_CANVAS := [
+	Color(0.62, 0.31, 0.22),
+	Color(0.28, 0.40, 0.34),
+	Color(0.74, 0.68, 0.54),
+	Color(0.34, 0.40, 0.58),
+]
 const AWNING_DROP := 0.75
 const AWNING_HALF_PROJECT := 0.55
 const AWNING_WIDTH := 2.40
@@ -326,17 +338,34 @@ static func features_for(side: int, face_len: float, height: float, index: int) 
 ## A shopfront's awnings, as shipped models, one per 2.4 m of frontage: the model is a real size and
 ## stretching it along a frontage would break the asset's own scale, so a wide shop gets a run of
 ## them the way a real parade does. Returns how many were placed.
+## A shopfront's canvas: which model and which colour, from the shop's own position, so the same
+## shop keeps the same awning across runs and two shops on one frontage can differ.
+static func awning_shop(face: Vector3) -> Dictionary:
+	var h := 2166136261
+	for value in [face.x, face.y, face.z]:
+		h = (h ^ int(round(float(value) * 100.0))) * 16777619
+		h = h & 0x7fffffff
+	var index := h % AWNING_CANVAS.size()
+	var striped := (h / AWNING_CANVAS.size()) % AWNING_STRIPED_ONE_IN == 0 \
+		and Library.has_model(AWNING_STRIPED_KIND)
+	return {
+		"kind": AWNING_STRIPED_KIND if striped else AWNING_KIND,
+		"colour": AWNING_CANVAS[index],
+	}
+
+
 static func _add_awnings(host, face: Vector3, outward: Vector3, along: Vector3, face_len: float) -> int:
 	var width := face_len * 0.8
 	var count := maxi(1, int(round(width / AWNING_WIDTH)))
 	var step := width / float(count)
 	var yaw := atan2(outward.x, outward.z)
 	var basis := Basis(Vector3.UP, yaw)
+	var shop := awning_shop(face)
 	for i in count:
 		var offset := -width * 0.5 + step * (float(i) + 0.5)
 		var at: Vector3 = face + outward * (SKIN + AWNING_HALF_PROJECT) + along * offset \
 			+ Vector3(0.0, SHOPFRONT_H - AWNING_DROP, 0.0)
-		host.add_prop(AWNING_KIND, Transform3D(basis, at))
+		host.add_prop(String(shop["kind"]), Transform3D(basis, at), shop["colour"])
 	return count
 
 
