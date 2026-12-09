@@ -1,0 +1,78 @@
+{
+  "id": "tora_el_balad",
+  "name": "Tora El-Balad",
+  "name_ar": "",
+  "feel": "a residential street with a shop every few doors and children in the road",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 27,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    39,
+    65
+  ],
+  "street_width_m": [
+    6.7,
+    9.9
+  ],
+  "main_street_width_m": 13.9,
+  "building_height_m": [
+    10.4,
+    22.7
+  ],
+  "lot_depth_m": [
+    11,
+    20
+  ],
+  "density": 0.81,
+  "palette": [
+    "#cdbfa8",
+    "#b6a288",
+    "#e0d4c0",
+    "#a3907a",
+    "#d6cab6"
+  ],
+  "props": [
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 2,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "stations": [
+    {
+      "name": "Tora El-Balad",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Tora El-Balad",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 3,
+    "tiled_facade": 2,
+    "villa": 0
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "_derivation": "Station district, line1 index 27 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 27 that gives density 0.81, 10.4-22.7 m and a 13.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}

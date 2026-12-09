@@ -1,0 +1,78 @@
+{
+  "id": "hadayek_el_maadi",
+  "name": "Hadayek El-Maadi",
+  "name_ar": "",
+  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 24,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    67
+  ],
+  "street_width_m": [
+    7.0,
+    10.3
+  ],
+  "main_street_width_m": 14.6,
+  "building_height_m": [
+    10.9,
+    24.5
+  ],
+  "lot_depth_m": [
+    11,
+    21
+  ],
+  "density": 0.85,
+  "palette": [
+    "#bfae96",
+    "#a99077",
+    "#cfc0a8",
+    "#96806a",
+    "#c6b7a1"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 2,
+    "service": 3,
+    "quiet": 4
+  },
+  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+  "tone": "a residential street with a shop every few doors and children in the road",
+  "stations": [
+    {
+      "name": "Hadayek El-Maadi",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Hadayek El-Maadi",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "_derivation": "Station district, line1 index 24 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 24 that gives density 0.85, 10.9-24.5 m and a 14.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}
