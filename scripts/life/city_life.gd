@@ -25,6 +25,11 @@ var street: StreetLife
 ## The trains the timetable runs. Nothing else steps them: this is the driver, and it moves with
 ## the same clock the streets do.
 var metro: TrainService
+## The road graph the city was built from. Its nodes carry the shop ids, so a part that wants to
+## know which shop is nearest reads this rather than keeping a second copy of the city. Ambience
+## is the part that does, and it read a graph CityLife never had until the wiring put it in the
+## running game.
+var graph: CityGraph
 var life_data: Dictionary = {}
 ## What the air is doing today. The day's weather is picked from the seed, the district and the
 ## day number, so it is not saved: a resumed game works it out again and gets the same answer.
@@ -42,6 +47,7 @@ var _weight_roll := 0
 
 func setup(city: Dictionary, ring_target: Node3D, district: String, saved_clock: Dictionary = {}) -> bool:
 	district_id = district
+	graph = city.get("graph", null)
 	life_data = _read_json(LIFE_PATH)
 	if life_data.is_empty():
 		return false
