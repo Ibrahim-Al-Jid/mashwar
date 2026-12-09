@@ -37,6 +37,38 @@ const LAMP := Color(1.0, 0.93, 0.74)
 const PAINT := Color(0.92, 0.92, 0.88)
 
 
+const KIT_PATH := "res://data/metro/station_kit.json"
+
+static var _kit := {}
+
+
+## The parts of a station and the layouts it can be built in, read once. A station is built from
+## this table, so a new kind of station is a data change and not a builder change.
+static func kit() -> Dictionary:
+	if _kit.is_empty():
+		var file := FileAccess.open(KIT_PATH, FileAccess.READ)
+		if file == null:
+			push_error("StationBuilder: the station kit is missing at %s" % KIT_PATH)
+			return {}
+		var parsed = JSON.parse_string(file.get_as_text())
+		file.close()
+		_kit = parsed if parsed is Dictionary else {}
+	return _kit
+
+
+## Which layout a station is built in. An interchange is its own layout, not a bigger ordinary
+## station: two lines meeting is a different building from one line passing through.
+static func layout_for(station: Dictionary) -> Dictionary:
+	var layouts: Dictionary = kit().get("layouts", {})
+	var id := "interchange" if (station.get("lines", []) as Array).size() > 1 else "ordinary"
+	var layout: Dictionary = layouts.get(id, {})
+	if layout.is_empty():
+		return {"id": id}
+	var out := layout.duplicate(true)
+	out["id"] = id
+	return out
+
+
 ## Builds one station into `out` and returns what it placed, so a test can check it:
 ## {name, parts, footprint, street_width, street_class, gates, steps, door, yaw, depth}.
 static func boxes(station: Dictionary, graph: CityGraph, out: Array) -> Dictionary:
@@ -48,9 +80,9 @@ static func boxes(station: Dictionary, graph: CityGraph, out: Array) -> Dictiona
 	var sidewalk := float(parts["sidewalk"])
 	var kerb := float(parts["kerb_height"])
 	var side := _side_of(street, station["pos"])
-	var interchange := (station.get("lines", []) as Array).size() > 1
-	var long_m := 26.0 if interchange else 18.0
-	var deep_m := 15.0 if interchange else 12.0
+	var layout := layout_for(station)
+	var long_m := float(layout.get("long_m", 18.0))
+	var deep_m := float(layout.get("deep_m", 12.0))
 	# The building starts past the sidewalk, on the side of the street the station is on, so
 	# it never stands in the carriageway it serves.
 	var offset := width * 0.5 + sidewalk + FRONTAGE_GAP_M + deep_m * 0.5
@@ -62,18 +94,22 @@ static func boxes(station: Dictionary, graph: CityGraph, out: Array) -> Dictiona
 		var try_centre: Vector2 = base + direction * float(shift)
 		var try_boxes: Array = []
 		var try_report := _build_into(station, graph, try_boxes, street, try_centre, direction,
-			across, side, width, kerb, sidewalk, long_m, deep_m, yaw)
+			across, side, width, kerb, sidewalk, long_m, deep_m, yaw, layout)
 		if _clear_of_roads(graph, try_report["footprint"] as Rect2):
 			out.append_array(try_boxes)
 			return try_report
 	return _build_into(station, graph, out, street, base, direction, across, side, width,
-		kerb, sidewalk, long_m, deep_m, yaw)
+		kerb, sidewalk, long_m, deep_m, yaw, layout)
 
 
 ## Draws one candidate placement. `boxes` decides where; this decides what.
 static func _build_into(station: Dictionary, graph: CityGraph, out: Array, street: Dictionary,
 		centre: Vector2, direction: Vector2, across: Vector2, side: float, width: float,
-		kerb: float, sidewalk: float, long_m: float, deep_m: float, yaw: float) -> Dictionary:
+		kerb: float, sidewalk: float, long_m: float, deep_m: float, yaw: float,
+		layout: Dictionary = {}) -> Dictionary:
+	if layout.is_empty():
+		layout = layout_for(station)
+	var kit_parts: Dictionary = kit().get("parts", {})
 	var name := str(station.get("name", ""))
 	var depth := str(station.get("depth", MetroAlignment.DEPTH_AT_GRADE))
 	var lines: Array = station.get("lines", [])
@@ -85,6 +121,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		"street_width": width, "street_class": String(parts["id"]),
 		"gates": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
 		"centre": centre, "long_m": long_m, "deep_m": deep_m,
+		"layout": String(layout.get("id", "ordinary")), "platforms": [],
 	}
 
 	# `side` says which side of the street the plot is on, so the front of the building, the
@@ -101,7 +138,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 
 	# The structure: a roof on columns, walls at the back and the sides, and an open front, so
 	# the concourse and the gate line read from the street.
-	var height := _height_for(depth, interchange)
+	var height := _height_for(depth, float(layout.get("height_storeys", 1.4)))
 	var roof_y := height + kerb
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 		_add(out, Vector3(0.55, height, 0.55),
@@ -150,16 +187,24 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# through, which is what makes it a station and not a shed.
 	_add(out, Vector3(long_m - 1.2, 0.2, deep_m - 1.4),
 		_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
+	var gate_kit: Dictionary = kit_parts.get("gates", {})
+	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
+	var gate_gap := float(gate_kit.get("gap_m", GATE_GAP_M))
+	var gate_height := float(gate_kit.get("height_m", GATE_HEIGHT_M))
+	var gate_offset := float(gate_kit.get("line_offset_m", -1.0))
 	var gate_span := long_m - 6.0
-	var gates := int(maxf(2.0, floor(gate_span / (GATE_WIDTH_M + GATE_GAP_M))))
+	var gates := int(maxf(float(gate_kit.get("min_gates", 2)), floor(gate_span / (gate_width + gate_gap))))
 	var gate_start := -gate_span * 0.5
-	for i in gates:
-		var x := gate_start + (float(i) + 0.5) * (GATE_WIDTH_M + GATE_GAP_M)
-		_add(out, Vector3(GATE_WIDTH_M, GATE_HEIGHT_M, 1.1),
-			_place(centre, direction, across, x, -1.0, CONCOURSE_Y + GATE_HEIGHT_M * 0.5 + 0.1), yaw, STEEL)
-		_add(out, Vector3(GATE_WIDTH_M * 0.5, 0.1, 0.1),
-			_place(centre, direction, across, x, -1.0, CONCOURSE_Y + GATE_HEIGHT_M + 0.15), yaw, DARK)
-	report["gates"] = gates
+	var gate_lines := maxi(1, int(layout.get("gate_lines", 1)))
+	for line_index in gate_lines:
+		var row := gate_offset - float(line_index) * 2.4
+		for i in gates:
+			var x := gate_start + (float(i) + 0.5) * (gate_width + gate_gap)
+			_add(out, Vector3(gate_width, gate_height, 1.1),
+				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1), yaw, STEEL)
+			_add(out, Vector3(gate_width * 0.5, 0.1, 0.1),
+				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
+	report["gates"] = gates * gate_lines
 	report["parts"].append("gates")
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of
@@ -185,20 +230,44 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		report["steps"] += rise
 	report["parts"].append("escalator")
 
-	# The platform, on the track side, with the edge stripe and the line colour on the wall.
-	var platform_centre := _place(centre, direction, across, 0.0, platform_offset * side, platform_y * 0.5 + kerb)
-	_add(out, Vector3(long_m + 4.0, platform_y, PLATFORM_WIDTH_M), platform_centre, yaw, WALL_DARK)
-	_add(out, Vector3(long_m + 4.0, 0.06, 0.5),
-		_place(centre, direction, across, 0.0, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, platform_y + kerb + 0.05),
-		yaw, PAINT)
-	_add(out, Vector3(long_m + 4.0, 0.4, 0.12),
-		_place(centre, direction, across, 0.0, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, platform_y + 0.5),
-		yaw, line_colour)
-	for i in 4:
-		_add(out, Vector3(0.9, 0.16, 0.5),
-			_place(centre, direction, across, -long_m * 0.3 + float(i) * long_m * 0.2,
-				platform_offset * side, platform_y + kerb + 1.6), yaw, LAMP)
+	# The platform, on the track side, with the edge stripe and the line colour on the wall. An
+	# interchange has two of them side by side along the building, one per line, with the change
+	# hall between them: the change happens inside the footprint and never across a carriageway.
+	var two := int(layout.get("platforms", 1)) > 1
+	var platform_len := long_m * 0.44 if two else long_m + 4.0
+	var slots: Array = [-1.0, 1.0] if two else [0.0]
+	var platform_centres: Array = []
+	for slot in slots:
+		var along := float(slot) * long_m * 0.24
+		var platform_centre := _place(centre, direction, across, along, platform_offset * side, platform_y * 0.5 + kerb)
+		_add(out, Vector3(platform_len, platform_y, PLATFORM_WIDTH_M), platform_centre, yaw, WALL_DARK)
+		_add(out, Vector3(platform_len, 0.06, 0.5),
+			_place(centre, direction, across, along, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, platform_y + kerb + 0.05),
+			yaw, PAINT)
+		_add(out, Vector3(platform_len, 0.4, 0.12),
+			_place(centre, direction, across, along, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, platform_y + 0.5),
+			yaw, line_colour)
+		for i in 4:
+			_add(out, Vector3(0.9, 0.16, 0.5),
+				_place(centre, direction, across, along - platform_len * 0.3 + float(i) * platform_len * 0.2,
+					platform_offset * side, platform_y + kerb + 1.6), yaw, LAMP)
+		platform_centres.append(platform_centre)
 	report["parts"].append("platform")
+	report["platforms"] = platform_centres
+
+	if bool(layout.get("change_hall", false)):
+		var hall: Dictionary = kit_parts.get("change_hall", {})
+		var hall_deep := float(hall.get("depth_m", 6.0))
+		var hall_wide := long_m * float(hall.get("width_fraction", 0.8))
+		_add(out, Vector3(hall_wide, 0.2, hall_deep),
+			_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + 0.1), yaw, FLOOR)
+		_add(out, Vector3(hall_wide * 0.9, 0.3, hall_deep * 0.6),
+			_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + float(hall.get("ceiling_m", 4.2))), yaw, ROOF)
+		for i in int(hall.get("benches", 4)):
+			_add(out, Vector3(1.8, 0.45, 0.5),
+				_place(centre, direction, across, -hall_wide * 0.35 + float(i) * hall_wide * 0.23,
+					hall_deep * 0.3, CONCOURSE_Y + 0.35), yaw, STEEL)
+		report["parts"].append("change_hall")
 
 	# The sign at the kerb: a pole and the operator's roundel, so the entrance is findable
 	# from the street before the building is.
@@ -214,6 +283,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, s * half_long * 0.4, -1.0, roof_y - 0.5), yaw, LAMP)
 	report["parts"].append("light")
 
+	# The footprint reaches the platform on the track side, where both of an interchange's
+	# platforms stand, and no further.
 	var local := Rect2(Vector2(-half_long - 1.0, -half_deep - 0.6), Vector2(long_m + 2.0, deep_m + PLATFORM_WIDTH_M + 3.0))
 	report["footprint"] = _world_rect(centre, direction, across, local, yaw)
 	report["door"] = Vector2(door_pos.x, door_pos.z)
@@ -258,17 +329,15 @@ static func _side_of(street: Dictionary, pos: Vector2) -> float:
 	return _sign(from_street.dot(across))
 
 
-static func _height_for(depth: String, interchange: bool) -> float:
-	var base := STOREY_M * 1.35
-	match depth:
-		MetroAlignment.DEPTH_UNDERGROUND:
-			base = STOREY_M * 1.15      # a headhouse: the station itself is below
-		MetroAlignment.DEPTH_ELEVATED:
-			base = STOREY_M * 1.6       # it has to reach the viaduct
-		_:
-			base = STOREY_M * 1.4
-	if interchange:
-		base *= 1.25
+## The height the layout asks for, in storeys: a headhouse is lower because the station itself is
+## below the street, an elevated station reaches its viaduct, and an interchange is taller than
+## either because the change hall sits above the concourse.
+static func _height_for(depth: String, storeys: float) -> float:
+	var base := STOREY_M * storeys
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		base = STOREY_M * minf(storeys, 1.15)
+	elif depth == MetroAlignment.DEPTH_ELEVATED:
+		base = STOREY_M * maxf(storeys, 1.6)
 	return base
 
 
