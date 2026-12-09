@@ -108,6 +108,8 @@ hud.delivery_many,توصيلات
 hud.delivery_one,توصيلة
 hud.hint.drive,للقيادة: W أو أعلى. للرجوع: S. للتوجيه: A و D. للفرملة: مسافة. للقبول والتحميل والتسليم: E. للورشة: G. لإعادة الضبط: R. للإيقاف: Esc.
 hud.info,%s    %d كم/س    %s ج.م    %d %s
+map.count,%d محطة على %d خطوط
+map.route,المسار %.0f م
 menu.continue,متابعة
 menu.new_game,لعبة جديدة
 menu.premise,توصيلات في أنحاء القاهرة، وردية واحدة في كل مرة.

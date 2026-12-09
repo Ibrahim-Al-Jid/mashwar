@@ -32,6 +32,7 @@ var language := DEFAULT
 var _strings := {}
 ## Every key asked for that the table could not answer, as "key (language)".
 var _missed: Array[String] = []
+var _stations: Dictionary = {}
 var _font: Font = null
 
 
@@ -84,6 +85,32 @@ func t(key: String) -> String:
 	if entry.has(FALLBACK):
 		return String(entry[FALLBACK])
 	return key
+
+
+## A metro station's name in the language in force. The station files carry both spellings, so
+## this reads them rather than keeping a second list that could drift.
+func station(name: String) -> String:
+	if _stations.is_empty():
+		_load_stations()
+	if language != "ar":
+		return name
+	return String(_stations.get(name, name))
+
+
+func _load_stations() -> void:
+	_stations[""] = ""
+	var file := FileAccess.open("res://data/metro/stations-geo.json", FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if not (data is Dictionary):
+		return
+	for line in (data as Dictionary).get("lines", []):
+		for entry in (line as Dictionary).get("stations", []):
+			var latin := str((entry as Dictionary).get("name", ""))
+			var arabic := str((entry as Dictionary).get("name_ar", ""))
+			if not latin.is_empty() and not arabic.is_empty():
+				_stations[latin] = arabic
 
 
 ## Which of a counted row's forms a number takes: `<prefix>one`, `<prefix>two`, `<prefix>many`, so
