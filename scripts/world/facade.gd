@@ -88,6 +88,10 @@ static var _names: Array = []
 ## Every shopfront opening dressed in the last pass, with the parts it was built from. The suite
 ## reads it, so "an opening shows a room" is a claim the build checks rather than a comment.
 static var openings: Array = []
+## Every shop sign built in the last pass: its trade, its shape, how much of the frontage it takes
+## and how low its lowest edge hangs. The suite reads it, so "a sign a pedestrian can walk through"
+## and "a board wider than its frontage" are faults the build names rather than things to notice.
+static var boards: Array = []
 
 static func shop_name(index: int) -> String:
 	return String(_entry(index).get("ar", ""))
@@ -97,6 +101,27 @@ static func shop_name(index: int) -> String:
 ## on the same sign, so the board carries both.
 static func shop_name_en(index: int) -> String:
 	return String(_entry(index).get("en", ""))
+
+
+## The trade the shop belongs to. The sign's shape follows this and not the district, so two
+## neighbours on one parade can carry different signs.
+static func shop_trade(index: int) -> String:
+	return String(_entry(index).get("trade", ""))
+
+
+static func shop_count() -> int:
+	_entry(0)
+	return maxi(_names.size(), 1)
+
+
+## Which name a frontage draws, from the lot's own place in the city rather than from its index
+## along the block. A block has a handful of lots, so an index would deal out the first few names of
+## the list over and over and a whole parade would come out the same trade. This spreads the draw
+## over the whole list, and it is stable: the same lot carries the same shop across runs.
+static func shop_index_for(lot: Rect2) -> int:
+	var x := int(round(lot.position.x * 7.0))
+	var y := int(round(lot.position.y * 7.0))
+	return absi((x * 73856093) ^ (y * 19349663)) % shop_count()
 
 
 static func _entry(index: int) -> Dictionary:
@@ -372,18 +397,44 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	host.add_detail(lintel, face + outward * 0.05 + Vector3(0, SHOPFRONT_H - 0.1, 0), dark)
 	added += 1
 
-	# the name board above the band, only where a name was drawn for this frontage
+	# the name board above the band, only where a name was drawn for this frontage. Its shape
+	# follows the shop's trade, and its size follows the frontage it stands on rather than the name
+	# it carries: a narrow shop gets a smaller board, never a board over its neighbour's line.
 	if shop_name != "":
-		var board_len := face_len * 0.7
-		var board := Vector3(0.1, BOARD_H, board_len) if along_x else Vector3(board_len, BOARD_H, 0.1)
-		var board_y := SHOPFRONT_H + BOARD_H * 0.5 + 0.15
-		host.add_detail(board, face + outward * 0.1 + Vector3(0, board_y, 0), BOARD)
+		var trade := shop_trade(shop_index)
+		var spec := SignShapes.board(SignShapes.shape_for(trade), face_len, BOARD_H)
+		var board_h := float(spec["height"])
+		var project := float(spec["project"])
+		var underside := float(spec["underside"])
+		var board_len := float(spec["along"])
+		var board_y := underside + board_h * 0.5
+		var board_size := Vector3(project, board_h, board_len) if along_x \
+			else Vector3(board_len, board_h, project)
+		host.add_detail(board_size, face + outward * (project * 0.5) + Vector3(0, board_y, 0),
+			SignShapes.colour_for(trade))
 		added += 1
+		# The shapes that stand off the wall are held by a bracket above them, the way a Cairo
+		# blade sign is: the arm is what carries it, not the wall behind it.
+		if String(spec["shape"]) == "blade" or String(spec["shape"]) == "banner":
+			var arm := Vector3(project, 0.08, 0.08) if along_x else Vector3(0.08, 0.08, project)
+			host.add_detail(arm, face + outward * (project * 0.5)
+				+ Vector3(0, underside + board_h + 0.06, 0), METAL)
+			added += 1
 		# The board is geometry; the name is drawn on it by the sign pool, which owns the only
-		# text in the world. The anchor is recorded here so the pool never has to guess where a
-		# frontage is or which name belongs on it.
-		host.add_sign(Transform3D(Basis(Vector3.UP, atan2(outward.x, outward.z)),
-			face + outward * 0.17 + Vector3(0, board_y, 0)), board_len, shop_index)
+		# text in the world. A wall board faces out; a blade's face is turned down the street,
+		# which is the whole reason it is there. The anchor is recorded here so the pool never has
+		# to guess where a frontage is or which name belongs on it.
+		var text_yaw := atan2(outward.x, outward.z)
+		var text_at := face + outward * (project + 0.03) + Vector3(0, board_y, 0)
+		if String(spec["shape"]) == "blade":
+			text_yaw = atan2(along.x, along.z)
+			text_at = face + outward * (project * 0.5) + along * 0.09 + Vector3(0, board_y, 0)
+		host.add_sign(Transform3D(Basis(Vector3.UP, text_yaw), text_at),
+			float(spec["text_width"]), shop_index)
+		boards.append({"name": shop_name, "trade": trade, "shape": String(spec["shape"]),
+			"along": board_len, "height": board_h, "project": project, "underside": underside,
+			"frontage": face_len, "side": side,
+			"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
 
 	# 3. awning or shutter, one per side, chosen by which side of the block it is on
 	var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x else Vector3(face_len * 0.8, 0.14, 0.9)

@@ -163,7 +163,8 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   features, every window is authored so it can light at night, and street furniture is placed
   by rule at four pieces per 100 m. Owns: `scripts/world/dressing.gd`,
   `data/shop_names.json`, `data/time/shop_hours.json`. Done when: signs render shaped Arabic at
-  40 visible maximum, the facade and furniture rules in PLAN 10.5 pass, and shop hours are data.
+  40 visible maximum with each sign shaped by its own trade, the facade and furniture rules in
+  PLAN 10.5 pass, and shop hours are data.
   Builds: lane markings, crossings, speed bumps, street name plates, road signs, billboards,
   tuk-tuk rank markings, shopfronts and shutters, awnings, shop signs, balconies, laundry,
   AC units, satellite dishes, roof water tanks, date palms and street trees.
@@ -174,6 +175,15 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   from the tallest form the font draws, so a long name shrinks instead of running out of the
   panel. The face carries a material of its own and reads as paint in the shade under its own
   canopy instead of taking the grey of the wall behind it.
+  A shop's sign is shaped by the shop's trade, not by the district and not by the building, so two
+  neighbours on one parade can be a pharmacy with a lit box over the pavement and a koshary shop
+  with a painted fascia; a parade long enough to judge carries more than one shape or the build
+  fails. A board takes its width from the frontage it stands on and keeps a gap at each end, so it
+  can never reach a neighbour's line, and every sign's lowest edge clears head height, the blades
+  that stand out over the pavement on a bracket included. The name is the shop's own Arabic and
+  Latin, and the shop a frontage draws is chosen from the lot's own place in the city rather than
+  its index along the block, so a street deals out the whole list of trades instead of the first
+  few names over and over.
 - [ ] **3.9 Depots and trains that run.** Deliverable: the depot stations built as depots,
   and trains that move along the alignment at the published counts and headways, stopping at
   platforms and standing in the depot between runs. Owns: `scripts/metro/train_service.gd`,

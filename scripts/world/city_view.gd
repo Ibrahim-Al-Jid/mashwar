@@ -67,6 +67,7 @@ var station_parking: Array = []
 func build(city_data: Dictionary) -> void:
 	city = city_data
 	Facade.openings.clear()
+	Facade.boards.clear()
 	if _built:
 		for child in get_children():
 			child.queue_free()
@@ -124,15 +125,16 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
 		# of every lot twice otherwise.
 		var sides := Facade.street_sides(lot, lots)
+		var shop_index := Facade.shop_index_for(lot)
 		# A building's pieces depend on its own inputs and not on where it sits in the build
 		# order, so they are kept under those inputs and replayed into the next chunk that wants
 		# them. A changed building misses and builds itself; nothing here can serve a stale one.
-		var key := PieceCache.lot_key(lot, kind, height, colour, i, footprint, sides)
+		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides)
 		var pieces := PieceCache.get_pieces(key)
 		if pieces == null:
 			pieces = PieceSet.new()
 			_build_lot(lot, kind, height, colour, pieces, body, lots, sides)
-			Facade.dress_lot(pieces, lot, rect, lots, height, colour, i, footprint, sides)
+			Facade.dress_lot(pieces, lot, rect, lots, height, colour, shop_index, footprint, sides)
 			PieceCache.put(key, pieces)
 		if host is Chunk:
 			(host as Chunk).absorb(pieces)
