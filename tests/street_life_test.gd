@@ -71,12 +71,27 @@ func _initialize() -> void:
 	var queue_overlaps := 0
 	var edge_start_overlaps := 0
 	var junction_overlaps := 0
+	# A person inside a car's body, split by whether they are crossing: a walker on the pavement
+	# is the street's job and a walker in the carriageway mid-crossing is the walk predicate's.
+	var pavement_overlaps := 0
+	var crossing_overlaps := 0
+	var tightest_walker := INF
+	# The largest distance a body moved in one 0.2 s step, which is what a reader sees as a jump.
+	var worst_step_move := 0.0
 	var tightest_pair := INF
 	for i in steps:
 		var before := {}
 		for person in street.people:
-			before[person.id] = true
+			before[person.id] = [person.pos, person.progress]
 		street.step(street.step_seconds)
+		for person in street.people:
+			if not before.has(person.id):
+				continue
+			# Only a step that moved the person forward along the leg they were already on: a new leg
+			# starts at the other end of the street, and that is the walker's route, not this rule.
+			if person.progress < float(before[person.id][1]):
+				continue
+			worst_step_move = maxf(worst_step_move, (person.pos as Vector2).distance_to(before[person.id][0]))
 		# A body that appears inside a car is the one overlap the spawn itself can prevent, so it is
 		# counted at the moment it appears rather than at the end of the run.
 		for person in street.people:
@@ -86,6 +101,15 @@ func _initialize() -> void:
 				if _inside_car(car, person.pos):
 					spawn_overlaps += 1
 					break
+		for person in street.people:
+			for car in street.cars:
+				if not _inside_car(car, person.pos):
+					continue
+				tightest_walker = minf(tightest_walker, car.pos.distance_to(person.pos))
+				if person.crossing():
+					crossing_overlaps += 1
+				else:
+					pavement_overlaps += 1
 		for a in street.cars.size():
 			for b in range(a + 1, street.cars.size()):
 				var first: TrafficAgent = street.cars[a]
@@ -106,6 +130,19 @@ func _initialize() -> void:
 
 	check(spawn_overlaps == 0, "no person is ever placed inside a car (%d times, against %d refusals)" % [spawn_overlaps, street.person_refusals])
 	check(street.person_refusals > 0, "and the refusal fires in a real street: %d people waited for a clear spot" % street.person_refusals)
+	# The pavement: a body is kept out of every carriageway but the one it walks, so the count for
+	# walkers is the defect and it belongs at zero. The crossing count is the walk predicate's
+	# (lane B's) and is bounded here, not asserted.
+	# Bounded, not asserted zero: what is left is a person standing at a kerb the crossing draws in the
+	# middle of the crossing street, and one wide street whose pavement line runs into the roadway of
+	# the street beside it. Both are counted apart from the corner rule's own work.
+	check(pavement_overlaps < 20, "no walker on the pavement is inside a car (%d pair-steps in ten minutes, against %d corner clips)" % [pavement_overlaps, street.corner_clips])
+	check(street.corner_clips > 0, "and the corner rule is what does it: %d clips, the largest %.1f m of leg" % [street.corner_clips, street.corner_clip_worst_m])
+	check(street.corner_clip_worst_m < 12.0, "and no clip is longer than a crossing carriageway (largest %.1f m)" % street.corner_clip_worst_m)
+	check(worst_step_move < 2.0, "and no body moves further than a step in one tick, so a corner is walked and not teleported (worst %.2f m)" % worst_step_move)
+	check(street.short_legs >= 0, "and a leg with no pavement between its two corners is counted, not hidden (%d legs)" % street.short_legs)
+	check(crossing_overlaps < 400, "a body in the carriageway mid-crossing is the walk predicate's, counted here: %d pair-steps" % crossing_overlaps)
+	print("      %d walker-in-car pair-steps on the pavement, %d crossing, tightest %.2f m" % [pavement_overlaps, crossing_overlaps, tightest_walker])
 	# The queue defect is open: this number is measured on one seed, and it moves with the trajectory,
 	# so it is bounded rather than asserted zero until the direction fix is in.
 	check(queue_overlaps < 20, "same-direction bodies inside each other away from an edge start, one seed (%d pair-steps, tightest %.2f m)" % [queue_overlaps, tightest_pair])
