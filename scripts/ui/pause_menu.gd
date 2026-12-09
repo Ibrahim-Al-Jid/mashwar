@@ -5,8 +5,13 @@ extends CanvasLayer
 signal resumed
 signal save_and_quit
 signal settings_opened
+## The two screens that used to exist without a way in. The pause menu is the door: it is the one
+## screen the player can always reach, so anything that is not the game itself hangs off it.
+signal board_opened
+signal map_opened
 
 var _radio_button: Button = null
+var _first_button: Button = null
 
 
 ## The radio lives with the pause menu, which is on the tree all day: one node, one voice, and
@@ -59,6 +64,15 @@ func _build() -> void:
 	var resume := _button("Resume")
 	resume.pressed.connect(_on_resume)
 	box.add_child(resume)
+	_first_button = resume
+
+	var board := _button("Job board")
+	board.pressed.connect(_on_board)
+	box.add_child(board)
+
+	var map := _button("Map")
+	map.pressed.connect(_on_map)
+	box.add_child(map)
 
 	var settings := _button("Settings")
 	settings.pressed.connect(_on_settings)
@@ -102,7 +116,7 @@ func _button(label_text: String) -> Button:
 	var button := Button.new()
 	button.text = label_text
 	button.custom_minimum_size = Vector2(0, 58)
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 22)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
@@ -122,6 +136,10 @@ func open() -> void:
 	visible = true
 	get_tree().paused = true
 	_sound("menu_open")
+	# A gamepad and a keyboard reach this menu by focus alone, so the ring has to start
+	# somewhere or the first press of up or down does nothing.
+	if _first_button != null:
+		_first_button.grab_focus()
 
 
 func close() -> void:
@@ -145,6 +163,18 @@ func _on_save_and_quit() -> void:
 func _on_settings() -> void:
 	visible = false
 	settings_opened.emit()
+
+
+## The board and the map are pages too: this menu steps aside and the game stays paused, so the
+## clock cannot run on while the player is reading a map.
+func _on_board() -> void:
+	visible = false
+	board_opened.emit()
+
+
+func _on_map() -> void:
+	visible = false
+	map_opened.emit()
 
 
 func _sound(event: String) -> void:
