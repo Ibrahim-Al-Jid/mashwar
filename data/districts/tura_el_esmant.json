@@ -11,29 +11,29 @@
     600
   ],
   "block_size_m": [
-    38,
-    63
+    46,
+    74
   ],
   "street_width_m": [
-    6.5,
-    9.7
+    7.5,
+    11.2
   ],
-  "main_street_width_m": 13.4,
+  "main_street_width_m": 14.5,
   "building_height_m": [
-    10.1,
-    21.5
+    7.5,
+    16.0
   ],
   "lot_depth_m": [
     11,
     19
   ],
-  "density": 0.79,
+  "density": 0.68,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#b3ada4",
+    "#98918a",
+    "#c4beb4",
+    "#8b857d",
+    "#a8a29a"
   ],
   "props": [
     "awning",

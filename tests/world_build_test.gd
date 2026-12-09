@@ -24,8 +24,9 @@ func _initialize() -> void:
 
 	check(a.graph.fingerprint() == b.graph.fingerprint(), "the same seed builds the same world")
 	check(a.blocks.size() == b.blocks.size(), "the same seed builds the same blocks (%d)" % a.blocks.size())
-	check(a.district_junctions.size() == 7, "all seven districts are in the world (%d)" % a.district_junctions.size())
-	check(a.connectors.size() == 6, "six connectors join seven districts into one world (%d)" % a.connectors.size())
+	var district_count := DistrictSpec.all_ids().size()
+	check(a.district_junctions.size() == district_count, "every district is in the world (%d of %d)" % [a.district_junctions.size(), district_count])
+	check(a.connectors.size() == district_count - 1, "a connector joins each district to the next (%d for %d districts)" % [a.connectors.size(), district_count])
 
 	var start := -1
 	for id in a.district_junctions:

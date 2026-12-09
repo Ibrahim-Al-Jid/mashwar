@@ -1,5 +1,5 @@
 extends SceneTree
-## Checks the seven district files: they load, they carry the stations the metro data lists,
+## Checks every district file: they load, they carry the stations the metro data lists,
 ## no two of them look the same, and each one generates a city with shops and homes in it.
 ##   godot --headless --path . --script res://tests/district_test.gd
 
@@ -20,7 +20,11 @@ func _initialize() -> void:
 	check(metro.length() > 1000, "the metro data file is readable")
 
 	var ids := DistrictSpec.all_ids()
-	check(ids.size() == 7, "seven districts are listed (%d)" % ids.size())
+	var files := 0
+	for file_name in DirAccess.get_files_at(DistrictSpec.DISTRICT_DIR):
+		if str(file_name).get_extension().to_lower() == "json":
+			files += 1
+	check(ids.size() == files, "every district file is listed (%d of %d)" % [ids.size(), files])
 
 	var signatures := {}
 	var seen_ids := {}
@@ -61,6 +65,6 @@ func _initialize() -> void:
 		print("      %s: %d blocks, %d shops, %d homes, %d stations" % [
 			spec["name"], city["blocks"].size(), city["shops"].size(), city["homes"].size(), stations.size()])
 
-	check(total_stations >= 30, "the seven districts cover %d stations between them" % total_stations)
+	check(total_stations >= 30, "the districts cover %d stations between them" % total_stations)
 	print("== district test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

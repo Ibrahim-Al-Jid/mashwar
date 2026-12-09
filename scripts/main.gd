@@ -574,22 +574,18 @@ func _rest() -> void:
 	var clock_minutes: float = float(life.clock.minute_of_day()) if life != null else float(shift.started_minutes)
 	var night := home.rest(state, shift, lifetime, clock_minutes, shift.day)
 	if not bool(night.get("ended", false)):
+		var why := String(night.get("message", "There is no day behind you yet: you have just woken up."))
 		if _rest_refused_day != shift.day:
 			_rest_refused_day = shift.day
-			hud.toast("There is no day behind you yet: you have just woken up.")
+			hud.toast(why)
 		return
 	_rest_refused_day = -2
 	if life != null:
 		life.clock.set_minutes(float(night["wake_minutes"]))
 		life.clock.day = int(night["wake_day"])
-	var summary: Dictionary = night.get("summary", {})
-	hud.toast("Day %d: %d EGP in, %d delivered, rent %d. %s" % [
-		int(night.get("day", 0)),
-		int(round(float(summary.get("earned", 0.0)))),
-		int(summary.get("deliveries", 0)),
-		int(round(float(night.get("rent", 0.0)))),
-		Shift.clock_text(float(night["wake_minutes"])),
-	])
+	# The day is over: the summary is the screen the player reads it on, filled from the dict the
+	# rest just took. The toast above is the refusal path and nothing else.
+	DaySummary.open(self, night.get("summary", {}), {})
 	_save_now()
 
 

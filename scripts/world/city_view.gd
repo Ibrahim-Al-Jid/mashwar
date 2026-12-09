@@ -18,6 +18,13 @@ const HOME_COLOUR := Color(0.22, 0.52, 0.58)
 const DOOR_COLOUR := Color(0.19, 0.13, 0.09)
 const DOOR_FRAME_COLOUR := Color(0.60, 0.56, 0.48)
 const DOOR_STEP_COLOUR := Color(0.55, 0.53, 0.49)
+const PARKING_ASPHALT := Color(0.30, 0.29, 0.28)
+const PARKING_PAINT := Color(0.86, 0.85, 0.80)
+const BAY_W_M := 2.4
+const BAY_D_M := 5.2
+## How far out from the station's entrance the bay sits: far enough to be on the road, near
+## enough that the walk from the train to the vehicle is the same short walk.
+const BAY_OFFSET_M := 7.0
 const DOOR_W_M := 1.25
 const DOOR_H_M := 2.25
 const GARAGE_COLOUR := Color(0.24, 0.55, 0.28)
@@ -46,6 +53,11 @@ var furniture_lit := 0
 ## rests the player at the door of the address the save carries, so a home with no entry here
 ## would be a house the player can see and cannot go into.
 var home_doors: Dictionary = {}
+## One marked bay per station entrance: where the vehicle stands, which way it faces, and the
+## entrance it belongs to. A two-leg job leaves the vehicle on one of these and finds it there
+## afterwards, so a station with no bay is a station a rider cannot leave from. It is a list and
+## not a map because the graph gives more than one entrance the same node id.
+var station_parking: Array = []
 
 
 func build(city_data: Dictionary) -> void:
@@ -62,6 +74,9 @@ func build(city_data: Dictionary) -> void:
 	_build_landmarks()
 	_build_anchor_markers()
 	_build_metro()
+	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
+	# before it would be a bay at a station that does not exist yet.
+	_build_station_parking()
 	streamer = ChunkManager.new()
 	streamer.name = "Chunks"
 	add_child(streamer)
@@ -190,6 +205,13 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 		"school":
 			_box(Vector3(lot.size.x * 0.9, 0.12, lot.size.y * 0.9),
 				Vector3(centre.x, 0.25, centre.y), Color(0.55, 0.52, 0.48))
+		"office":
+			# A glazed band under the parapet and a plant room on the roof: what makes an office
+			# block read as one from the street instead of as a taller flat.
+			_box(Vector3(size.x * 1.01, height * 0.28, size.z * 1.01),
+				Vector3(centre.x, height * 0.72 + 0.18, centre.y), colour.lightened(0.22))
+			_box(Vector3(size.x * 0.34, 2.0, size.z * 0.34),
+				Vector3(centre.x, top + 1.0, centre.y), colour.darkened(0.15), false, host, body)
 		"mall":
 			_box(Vector3(lot.size.x * 0.95, 0.1, lot.size.y * 0.95),
 				Vector3(centre.x, 0.24, centre.y), Color(0.42, 0.42, 0.44))
@@ -302,6 +324,39 @@ func _home_door(pos: Vector2, axis: Vector2) -> void:
 	_box(lintel, Vector3(face.x, DOOR_H_M + 0.12, face.y), DOOR_FRAME_COLOUR)
 	var step := Vector3(0.7, 0.16, DOOR_W_M + 0.5) if along_x else Vector3(DOOR_W_M + 0.5, 0.16, 0.7)
 	_box(step, Vector3(face.x + axis.x * 0.42, 0.08, face.y + axis.y * 0.42), DOOR_STEP_COLOUR)
+
+
+## A bay beside every station entrance, painted on the road the station stands on. The vehicle
+## parks parallel to the street, which is the only way it can leave again without a three point
+## turn in traffic.
+func _build_station_parking() -> void:
+	station_parking.clear()
+	var graph: CityGraph = city["graph"]
+	for id in graph.nodes_of_kind(CityGraph.NodeKind.STATION_ENTRANCE):
+		var entrance: Vector2 = graph.node_pos(int(id))
+		var seen := false
+		for bay in station_parking:
+			if (bay["entrance"] as Vector2).distance_to(entrance) < 1.0:
+				seen = true
+				break
+		if seen:
+			continue
+		var axis := _door_axis(_street_facing(graph, entrance))
+		var centre := entrance + axis * BAY_OFFSET_M
+		var along_x := absf(axis.x) > 0.5
+		var bay := Vector3(BAY_D_M, 0.06, BAY_W_M) if along_x else Vector3(BAY_W_M, 0.06, BAY_D_M)
+		_box(bay, Vector3(centre.x, 0.03, centre.y), PARKING_ASPHALT)
+		var across := Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
+		var line := Vector3(BAY_D_M, 0.04, 0.14) if along_x else Vector3(0.14, 0.04, BAY_D_M)
+		for side in [-1.0, 1.0]:
+			var offset := across * (BAY_W_M * 0.5) * float(side)
+			_box(line, Vector3(centre.x, 0.02, centre.y) + offset, PARKING_PAINT)
+		station_parking.append({
+			"node": int(id),
+			"pos": centre,
+			"heading_deg": 0.0 if along_x else 90.0,
+			"entrance": entrance,
+		})
 
 
 ## The metro on the ground: a track along the streets the line runs on, a deck and piers

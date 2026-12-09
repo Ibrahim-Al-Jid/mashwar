@@ -96,11 +96,22 @@ func _checks() -> void:
 	check(folded != before, "and folds the day into the lifetime")
 	check(shift.day == _main.life.clock.day, "and the shift starts on the day the clock shows (%d)" % shift.day)
 	check(_main.life.clock.minute_of_day() == int(Shift.WAKE_MINUTES), "at the hour a day starts (%s)" % _main.life.clock.clock_text())
+	var screens: Array = []
+	for child in _main.get_children():
+		if child is DaySummary:
+			screens.append(child)
+	check(screens.size() == 1, "and the day it ended is on screen (%d summary screens)" % screens.size())
+	check(screens.size() == 1 and (screens[0] as DaySummary).lines().size() > 0, "with the day's rows filled in")
 
 	# The same door again, at the instant the new day starts: no second rent, no second fold.
 	_main._rest()
 	check(absf(state.money - (1000.0 - rent)) < 0.01, "a second rest at that hour takes nothing (%.0f)" % state.money)
 	check(lifetime.to_dict() == folded, "and folds nothing a second time")
+	var screens_after := 0
+	for child in _main.get_children():
+		if child is DaySummary:
+			screens_after += 1
+	check(screens_after == 1, "and a refused rest opens no second summary (%d)" % screens_after)
 
 	# A second day played out and rested again adds exactly its own rent, so two rests add up to
 	# the change in the wallet rather than counting a day twice.

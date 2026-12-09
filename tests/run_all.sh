@@ -43,6 +43,10 @@ echo "== tow and repair test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/tow_and_repair_test.gd
 echo "== home door test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/home_door_test.gd
+echo "== station parking test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_parking_test.gd
+echo "== districts placed test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/districts_placed_test.gd
 echo "== station districts test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_districts_test.gd
 echo "== quality test"

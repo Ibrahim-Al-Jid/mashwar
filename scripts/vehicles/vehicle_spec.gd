@@ -38,8 +38,13 @@ static func make(id: String) -> Vehicle:
 			vehicle = Motorcycle.new()
 		"microbus":
 			vehicle = Microbus.new()
-		_:
+		"tuk_tuk":
 			vehicle = Tuktuk.new()
+		_:
+			# A machine the table names and no class drives is a bug in the table, and driving it
+			# as a tuk-tuk under another name would hide it for as long as nobody looked.
+			push_error("VehicleSpec: no vehicle class drives %s" % id)
+			return null
 	vehicle.name = "Vehicle"
 	vehicle.setup(spec_data)
 	return vehicle
