@@ -120,6 +120,15 @@ func _initialize() -> void:
 		check(wrong_names == 0, "%s: every board names its line's own termini (%d wrong)" % [id, wrong_names])
 		check(boards_drawn == boards, "%s: every board is drawn (%d of %d)" % [id, boards_drawn, boards])
 
+		# One board per platform, drawn once. A second copy at a wrong transform is invisible to a
+		# count of names and shows up only in the frame, so the face panel is counted too.
+		var faces_drawn := 0
+		for child in view.get_children():
+			if child is MeshInstance3D and String(child.name).begins_with("StationBoardFace_"):
+				faces_drawn += 1
+		check(faces_drawn == boards, "%s: each board carries exactly one face (%d faces, %d boards)" % [
+			id, faces_drawn, boards])
+
 		# The name has to sit inside the face with a margin at each end, and the lettering has to
 		# carry a real contrast against the face it is painted on: a board read from across a
 		# platform is only a sign if both of those hold.

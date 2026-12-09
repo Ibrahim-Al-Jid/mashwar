@@ -694,6 +694,7 @@ func _station_signs(reports: Array) -> void:
 			# The face itself: a lit panel in the board's frame, because a painted panel in the shade
 			# of a platform reads grey and the name stops being legible. A metro board is a light box.
 			var panel := MeshInstance3D.new()
+			panel.name = "StationBoardFace_%d_%d" % [station_signs.size(), board_index]
 			var panel_mesh := BoxMesh.new()
 			panel_mesh.size = Vector3(float(board["width"]), float(board["height"]), 0.03)
 			panel.mesh = panel_mesh

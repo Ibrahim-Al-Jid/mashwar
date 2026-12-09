@@ -483,8 +483,11 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var face_yaw := atan2(face_dir.x, face_dir.y)
 		var board_centre := _place(centre, direction, across, board_along, board_lateral, board_y)
 		# The board hangs parallel to the platform, so its long side runs along the track and its
-		# thin side faces the rider: the station's own yaw would lay it across the platform like a fin.
-		_add(out, Vector3(board_w, board_h, 0.14), board_centre, face_yaw, board_colour)
+		# thin side faces the rider. In the batched box pipeline a yaw of a quarter turn puts the
+		# size's first component on the face normal and its third along the platform, so the long
+		# side is the third one here: passing it first stands the board up like a fin pointing at
+		# the platform, which is what the frame caught.
+		_add(out, Vector3(0.14, board_h, board_w), board_centre, face_yaw, board_colour)
 		# The face is not drawn here: city_view hangs it as its own lit panel, because a sign read
 		# from a shaded platform has to carry its own light or the name is grey on grey. The line
 		# colour stays as the frame around it.
