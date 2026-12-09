@@ -184,10 +184,12 @@ func _begin_crossing(node: int) -> void:
 		return
 	var here: Vector2 = graph.node_pos(node)
 	cross_from = pos
-	# Straight across the street: the point opposite, mirrored through the junction's centre.
+	# Straight across the street: the point opposite, mirrored through the junction's centre. The
+	# walk is timed by the width of the road, not by how far back along the street the person was
+	# standing when they reached the junction - that distance is their approach, not their crossing.
 	cross_to = here + (here - pos)
 	cross_node = node
-	var span := cross_from.distance_to(cross_to)
+	var span := 2.0 * offset
 	cross_seconds = maxf(span / maxf(walk_speed, 0.2), 0.4)
 	cross_t = 0.0
 	waited_s = 0.0
