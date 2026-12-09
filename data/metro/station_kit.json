@@ -31,13 +31,19 @@
    "depth_m": 0.35,
    "width_fraction": 0.62,
    "face_m": 0.1,
-   "advance_em": 0.52
+   "advance_em": 0.52,
+   "face_fraction": 0.78,
+   "gap_m": 0.2,
+   "hug": 1.28,
+   "min_m": 4.0,
+   "walk_clear_m": 2.1
   },
   "canopy": {
    "width_m": 6.0,
    "depth_m": 2.6,
    "thickness_m": 0.28,
-   "y_m": 3.2
+   "y_m": 3.2,
+   "head_clear_m": 0.3
   },
   "door": {
    "width_m": 3.4,

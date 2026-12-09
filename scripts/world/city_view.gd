@@ -476,14 +476,44 @@ func _station_signs(reports: Array) -> void:
 		var band: Vector3 = (r.get("sign_pos", Vector3.ZERO) as Vector3) + across * 0.25
 		var kerb: Vector3 = (r.get("kerb_pos", Vector3.ZERO) as Vector3) + across * 0.2
 		var face_width := float(r.get("face_width", 8.0))
-		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, 1.15, face_width)
-		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55, 3.0)
+		var face_height := float(r.get("face_height", 0.9))
+		var paint: Color = r.get("line_colour", Color(0.13, 0.22, 0.45))
+		if r.has("band_box"):
+			var band_spec: Dictionary = r["band_box"]
+			var frame := MeshInstance3D.new()
+			frame.name = "StationBand_%d" % station_signs.size()
+			var frame_mesh := BoxMesh.new()
+			frame_mesh.size = band_spec.get("size", Vector3(5.0, 1.15, 0.35))
+			frame.mesh = frame_mesh
+			frame.material_override = _material(r.get("line_colour", Color(0.13, 0.22, 0.45)))
+			frame.position = band_spec.get("pos", Vector3.ZERO)
+			frame.rotation.y = float(r.get("face_yaw", 0.0))
+			add_child(frame)
+		if r.has("face_box"):
+			var box_spec: Dictionary = r["face_box"]
+			var panel := MeshInstance3D.new()
+			panel.name = "StationFace_%d" % station_signs.size()
+			# The face is placed with the same basis the chunks use for their boxes, so the painted
+			# panel and the band it sits on are oriented by one piece of arithmetic, not two.
+			var mesh := BoxMesh.new()
+			mesh.size = box_spec.get("size", Vector3(4.0, 0.9, 0.1))
+			panel.mesh = mesh
+			panel.material_override = _sign_paint()
+			panel.position = box_spec.get("pos", Vector3.ZERO)
+			panel.rotation.y = float(r.get("face_yaw", 0.0))
+			add_child(panel)
+		var fitted := {}
+		_add_station_label("StationSign_ar_%d" % station_signs.size(), String(r.get("name_ar", "")), band, face, font, face_height, face_width, face_height, fitted, paint)
+		_add_station_label("StationSign_en_%d" % station_signs.size(), String(r.get("name", "")), kerb, face, font, 0.55, 3.0, 0.0, {}, paint)
 		station_signs.append({"name": String(r.get("name", "")), "name_ar": String(r.get("name_ar", "")),
-			"pos": band, "kerb": kerb})
+			"pos": band, "kerb": kerb, "face_width": face_width, "face_height": face_height,
+			"pixel_size": float(fitted.get("pixel_size", 0.0)),
+			"text_px": fitted.get("text_px", Vector2.ZERO)})
 
 
 func _add_station_label(label_name: String, text: String, pos: Vector3, face: float,
-		font: FontFile, height_m: float, max_width_m: float) -> void:
+		font: FontFile, height_m: float, max_width_m: float, max_height_m: float = 0.0,
+		record: Dictionary = {}, ink: Color = Color(0.98, 0.97, 0.94)) -> void:
 	if text.is_empty():
 		return
 	var label := Label3D.new()
@@ -497,17 +527,48 @@ func _add_station_label(label_name: String, text: String, pos: Vector3, face: fl
 	# constraint that matters: the longest name in the roster is 19 Arabic characters, so the size
 	# is fitted to the face box and a long name shrinks instead of running off the sign.
 	label.pixel_size = height_m * 0.013
-	if font != null and max_width_m > 0.0:
-		var width_px := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
-		if width_px > 0.0:
-			label.pixel_size = minf(label.pixel_size, max_width_m / width_px)
-	label.modulate = Color(0.98, 0.97, 0.94)
+	if font != null:
+		var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+		if size.x > 0.0 and max_width_m > 0.0:
+			label.pixel_size = minf(label.pixel_size, max_width_m / size.x)
+		# The height is fitted too, and from the font's own line height rather than a Latin cap
+		# height: an Arabic name with a hamza and a madda stands taller than a Latin capital, so a
+		# width-only fit lets the lettering hang out of the bottom of the face and into the frame.
+		if max_height_m > 0.0:
+			var tall := _tallest_name_px(font, label.font_size)
+			if tall > 0.0:
+				label.pixel_size = minf(label.pixel_size, max_height_m * 0.92 / tall)
+	if not record.is_empty():
+		record["pixel_size"] = label.pixel_size
+		record["text_px"] = (font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+			if font != null else Vector2.ZERO)
+	# The lettering is the line's own colour on the white face, the way a station fascia is painted:
+	# white lettering on a white face is a name nobody can read.
+	label.modulate = ink
 	label.outline_size = 0
 	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	label.double_sided = false
 	label.position = pos
 	label.rotation.y = face
 	add_child(label)
+
+
+## The tallest Arabic name in the roster, in pixels at this font size. Sizing the lettering to
+## the longest name alone would be a width fit; the height has to come from the tallest form the
+## font draws, because a hamza and a madda stand above and below what a Latin capital occupies.
+static var _tallest_cache: Dictionary = {}
+
+
+static func _tallest_name_px(font: FontFile, font_size: int) -> float:
+	var key := font_size
+	if _tallest_cache.has(key):
+		return float(_tallest_cache[key])
+	var tall := font.get_height(font_size)
+	for station_name in MetroAlignment.arabic_names():
+		var size := font.get_string_size(String(station_name), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		tall = maxf(tall, size.y)
+	_tallest_cache[key] = tall
+	return tall
 
 
 ## Where an at grade track crosses a street it needs a level crossing: the boards either side
@@ -608,6 +669,21 @@ func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D) -> void:
 	shape.shape = box
 	shape.position = pos
 	(body if body != null else _collision).add_child(shape)
+
+
+## The painted face of a station name board, with a material of its own: unshaded, so the paint
+## reads as paint whatever the canopy above it is doing to the light, instead of reading as the
+## same grey as the wall behind it.
+static var _sign_paint_material: StandardMaterial3D = null
+
+
+func _sign_paint() -> StandardMaterial3D:
+	if _sign_paint_material == null:
+		_sign_paint_material = StandardMaterial3D.new()
+		_sign_paint_material.albedo_color = Color(0.94, 0.94, 0.91)
+		_sign_paint_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_sign_paint_material.roughness = 0.8
+	return _sign_paint_material
 
 
 func _material(colour: Color) -> StandardMaterial3D:

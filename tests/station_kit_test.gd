@@ -142,11 +142,12 @@ func _initialize() -> void:
 								str((station as Dictionary)["name"]), graph.node_pos(int(node)).x, graph.node_pos(int(node)).y])
 							break
 					walked += 1
-	# The sign face is sized from the longest name in the roster, so no station's name can clip.
-	var band_h := float(((kit.get("parts", {}) as Dictionary).get("name_band", {}) as Dictionary).get("height_m", 1.15))
-	var advance := float(((kit.get("parts", {}) as Dictionary).get("name_band", {}) as Dictionary).get("advance_em", 0.52))
-	var need := float(MetroAlignment.longest_arabic_name().length()) * band_h * advance
-	var tight: Array = []
+	# The sign has to be readable from the pavement, which is three separate claims: the lettering
+	# fits the painted face in both directions, the face stands clear above the canopy instead of
+	# behind it, and the band sits under the roof rather than through it.
+	var fits: Array = []
+	var covered: Array = []
+	var roofless: Array = []
 	for id in ["downtown", "ain_shams"]:
 		var spec2 := DistrictSpec.load_id(id)
 		if spec2.is_empty():
@@ -155,11 +156,33 @@ func _initialize() -> void:
 		var view2 := CityView.new()
 		root.add_child(view2)
 		view2.build(city2)
-		for r in view2.station_reports:
-			if float((r as Dictionary).get("face_width", 0.0)) < need:
-				tight.append("%s face %.1f m for a %.1f m name" % [str((r as Dictionary).get("name", "")),
-					float((r as Dictionary).get("face_width", 0.0)), need])
-	check(tight.is_empty(), "every name band fits the longest name in the roster, %.1f m (%s)" % [need, str(tight.slice(0, 3))])
+		var signs: Array = view2.station_signs
+		var reports2: Array = view2.station_reports
+		for i in mini(signs.size(), reports2.size()):
+			var sign: Dictionary = signs[i]
+			var rep: Dictionary = reports2[i]
+			var px := float(sign.get("pixel_size", 0.0))
+			var text_px: Vector2 = sign.get("text_px", Vector2.ZERO)
+			var face_w := float(sign.get("face_width", 0.0))
+			var face_h := float(sign.get("face_height", 0.0))
+			var drawn := Vector2(text_px.x * px, text_px.y * px)
+			if drawn.x > face_w + 0.02 or drawn.y > face_h + 0.02:
+				fits.append("%s lettering %.1f by %.1f m on a %.1f by %.1f m face" % [String(sign.get("name", "")),
+					drawn.x, drawn.y, face_w, face_h])
+			# Nothing over the door may stand in front of the band, and a person has to be able to
+			# walk under it: those are the two ways a name board stops being readable.
+			if float(rep.get("band_out", 0.0)) < float(rep.get("canopy_out", 0.0)):
+				covered.append("%s band %.2f m out behind a canopy %.2f m out" % [String(rep.get("name", "")),
+					float(rep.get("band_out", 0.0)), float(rep.get("canopy_out", 0.0))])
+			if float(rep.get("band_bottom", 0.0)) < float(rep.get("kerb_y", 0.0)) + 2.05:
+				covered.append("%s band bottom %.2f m over the pavement" % [String(rep.get("name", "")),
+					float(rep.get("band_bottom", 0.0))])
+			if float(rep.get("band_top", 0.0)) > float(rep.get("roof_y", 0.0)) - 0.1:
+				roofless.append("%s band top %.2f under roof %.2f" % [String(rep.get("name", "")),
+					float(rep.get("band_top", 0.0)), float(rep.get("roof_y", 0.0))])
+	check(fits.is_empty(), "the name fits the painted face in both directions (%s)" % str(fits.slice(0, 3)))
+	check(covered.is_empty(), "the name band is the frontmost thing over the door and clears head height (%s)" % str(covered.slice(0, 3)))
+	check(roofless.is_empty(), "the name band sits under the roof (%s)" % str(roofless.slice(0, 3)))
 
 	check(built > 0, "an interchange is built in the world (%d)" % built)
 	check(problems.is_empty(), "and it is built as its layout says (%s)" % str(problems))

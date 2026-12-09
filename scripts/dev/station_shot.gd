@@ -5,7 +5,7 @@ extends SceneTree
 ##       -- downtown /downloads/station.png 0 14
 
 const SETTLE_FRAMES := 40
-const CAMERA_HEIGHT := 2.6
+const CAMERA_HEIGHT := 1.7        # a pedestrian's eye, which is the height the sign has to work at
 
 
 func _initialize() -> void:
@@ -14,7 +14,8 @@ func _initialize() -> void:
 	var id := String(args[0]) if args.size() > 0 else "downtown"
 	var out := String(args[1]) if args.size() > 1 else "/tmp/station.png"
 	var index := int(args[2]) if args.size() > 2 else 0
-	var standoff := float(args[3]) if args.size() > 3 else 14.0
+	var standoff := float(args[3]) if args.size() > 3 else 12.0
+	var eye := float(args[4]) if args.size() > 4 else CAMERA_HEIGHT
 
 	var spec := DistrictSpec.load_id(id)
 	var city := CityGenerator.generate(spec, 555000111)
@@ -35,11 +36,14 @@ func _initialize() -> void:
 	for frame in SETTLE_FRAMES:
 		streamer.update_for(here)
 
+	# The sun stands on the street side of the sign and high, so the painted face is lit and can
+	# be judged for what it is instead of read through a shadow.
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	root.add_child(sun)
+	sun.global_position = sign + across * 40.0 + Vector3(0.0, 34.0, 0.0)
+	sun.look_at(sign, Vector3.UP)
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.background_mode = Environment.BG_SKY
@@ -52,13 +56,14 @@ func _initialize() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 68.0
 	root.add_child(camera)
-	camera.global_position = sign + across * standoff + Vector3(0, CAMERA_HEIGHT - sign.y, 0)
+	camera.global_position = sign + across * standoff + Vector3(0, eye - sign.y, 0)
 	camera.look_at(sign, Vector3.UP)
 	camera.current = true
 	for frame in 8:
 		await process_frame
 	var image := root.get_texture().get_image()
 	image.save_png(out)
-	print("[shot] %s %s -> %s (%dx%d), layout %s, %d platforms" % [id, String(report["name"]), out,
-		image.get_width(), image.get_height(), String(report["layout"]), (report["platforms"] as Array).size()])
+	print("[shot] %s %s -> %s (%dx%d), layout %s, eye %.1f m at %.1f m, face %.1f by %.1f m" % [id,
+		String(report["name"]), out, image.get_width(), image.get_height(), String(report["layout"]),
+		eye, standoff, float(report.get("face_width", 0.0)), float(report.get("face_height", 0.0))])
 	quit(0)

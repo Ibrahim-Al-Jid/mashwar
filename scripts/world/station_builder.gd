@@ -154,6 +154,22 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# The structure: a roof on columns, walls at the back and the sides, and an open front, so
 	# the concourse and the gate line read from the street.
 	var height := _height_for(depth, float(layout.get("height_storeys", 1.4)))
+	# The front of the station is read from the pavement, in the order a passenger meets it: the
+	# door, the canopy over it, and the name band hanging from the canopy's leading edge. The band
+	# is the frontmost surface over the door on purpose: a band on the wall behind a projecting
+	# canopy, or tucked under a roof that oversails it, is a sign the structure hides from the
+	# pavement, which is exactly where a passenger reads it from.
+	var door_h := float(door_kit.get("height_m", 2.6))
+	var canopy_t := float(canopy_kit.get("thickness_m", 0.28))
+	var canopy_d := float(canopy_kit.get("depth_m", 2.6))
+	var canopy_w := float(canopy_kit.get("width_m", 6.0))
+	var band_h := float(band_kit.get("height_m", SIGN_BAND_M))
+	var canopy_clear := float(canopy_kit.get("head_clear_m", 0.3))
+	# The canopy has to clear the door, and it also carries the name band on its leading edge, so it
+	# has to be high enough that the band's bottom edge clears a person walking underneath it.
+	var canopy_y := maxf(float(canopy_kit.get("y_m", CANOPY_Y)),
+		maxf(door_h + kerb + canopy_clear + canopy_t * 0.5,
+			kerb + float(band_kit.get("walk_clear_m", 2.1)) + band_h - canopy_t * 0.5))
 	var roof_y := height + kerb
 	var column := float(frame_kit.get("column_m", 0.55))
 	var wall_m := float(frame_kit.get("wall_m", 0.35))
@@ -182,30 +198,56 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 
 	# The name, over the door, in the line colour with a white face for the lettering.
 	var line_colour := _line_colour(lines)
-	var band_h := float(band_kit.get("height_m", SIGN_BAND_M))
 	var band_deep := float(band_kit.get("depth_m", 0.35))
 	var band_face := float(band_kit.get("face_m", 0.1))
-	# The face is sized from the longest station name in the roster, not from the building: a sign
-	# that fits Al-Shohadaa and clips جامعة الدول العربية is a sign that will clip.
-	var longest_chars := MetroAlignment.longest_arabic_name().length()
+	var face_h := band_h * float(band_kit.get("face_fraction", 0.78))
+	# The face hugs this station's own name, the way a real station fascia does: the name fills
+	# most of the painted face with a margin at each end, so a five letter name gets a narrow band
+	# and a nineteen letter name gets a wide one. A minimum width keeps a short name from becoming
+	# a plaque, and the frontage caps it.
+	var own_chars := str(station.get("name_ar", "")).length()
 	var advance := float(band_kit.get("advance_em", 0.52))
-	var face_w := clampf(float(longest_chars) * band_h * advance, long_m * 0.4, long_m * 0.92)
-	var band_wide := minf(0.96, face_w * 1.08 / long_m)
-	_add(out, Vector3(long_m * band_wide, band_h, band_deep),
-		_place(centre, direction, across, 0.0, front + to_street * 0.25, roof_y - 1.1), yaw, line_colour)
-	report["sign_pos"] = _place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1)
+	var name_m := float(own_chars) * face_h * advance
+	var face_w := clampf(name_m * float(band_kit.get("hug", 1.28)), float(band_kit.get("min_m", 4.0)), long_m * 0.92)
+	var band_wide := minf(0.96, (face_w + 0.7) / long_m)
+	# The band hangs from the canopy's leading edge, so its top meets the canopy's top and it
+	# projects as far out as the canopy does. Nothing over the door is in front of it.
+	var band_y := canopy_y + canopy_t * 0.5 - band_h * 0.5
+	var fascia_out := canopy_d
+	var face_out := fascia_out + band_deep * 0.5 + band_face * 0.5
+	# The band is handed to the view with the face, so the board and the panel painted on it are
+	# placed by one piece of arithmetic. Both are drawn by the view, not the chunk, because the
+	# face needs a material of its own.
+	report["band_box"] = {
+		"size": Vector3(long_m * band_wide, band_h, band_deep),
+		"pos": _place(centre, direction, across, 0.0, front + to_street * fascia_out, band_y),
+	}
+	report["sign_pos"] = _place(centre, direction, across, 0.0, front + to_street * face_out, band_y)
+	report["band_out"] = fascia_out + band_deep * 0.5
+	report["canopy_out"] = canopy_d
+	report["kerb_y"] = kerb
 	report["face_width"] = face_w
-	_add(out, Vector3(face_w, band_h * 0.72, band_face),
-		_place(centre, direction, across, 0.0, front + to_street * 0.45, roof_y - 1.1), yaw, SIGN_FACE)
+	report["face_height"] = face_h
+	report["band_height"] = band_h
+	report["canopy_top"] = canopy_y + canopy_t * 0.5
+	report["band_bottom"] = band_y - band_h * 0.5
+	report["band_top"] = band_y + band_h * 0.5
+	report["roof_y"] = roof_y
+	# The painted face is not a chunk box: a name board is a painted panel that reads white in the
+	# shade under its own canopy, so it is handed to the view to draw with a material of its own.
+	# A shaded white box is only as bright as the light on it, which under a canopy is not white.
+	report["face_box"] = {
+		"size": Vector3(face_w, face_h, band_face),
+		"pos": _place(centre, direction, across, 0.0, front + to_street * face_out, band_y),
+		"yaw": yaw,
+	}
+	report["line_colour"] = line_colour
 	report["parts"].append("name_band")
 
 	# The door and the canopy over it.
 	var door_w := float(door_kit.get("width_m", 3.4))
-	var door_h := float(door_kit.get("height_m", 2.6))
-	var canopy_w := float(canopy_kit.get("width_m", 6.0))
-	var canopy_d := float(canopy_kit.get("depth_m", 2.6))
-	var canopy_t := float(canopy_kit.get("thickness_m", 0.28))
-	var canopy_y := float(canopy_kit.get("y_m", CANOPY_Y))
+	# A canopy narrower than the sign it carries looks like the sign was bolted on afterwards.
+	canopy_w = maxf(canopy_w, face_w + 0.8)
 	var door_pos := _place(centre, direction, across, 0.0, front + to_street * 0.1, door_h * 0.5 + kerb)
 	# The opening shows a room behind it: a lit floor, a ceiling and a back wall with a lamp over it,
 	# so a station door reads as a way in rather than a hole cut in the building.

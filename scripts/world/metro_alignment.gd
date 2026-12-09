@@ -41,6 +41,18 @@ static func arabic_name(station_name: String) -> String:
 	return str((_station_files.get(station_name, {}) as Dictionary).get("name_ar", ""))
 
 
+## Every Arabic station name in the roster, so signage can be sized to the tallest form the
+## font draws rather than to a Latin cap height.
+static func arabic_names() -> Array:
+	_load_station_files()
+	var names: Array = []
+	for station_name in _station_files:
+		var arabic := str((_station_files[station_name] as Dictionary).get("name_ar", ""))
+		if not arabic.is_empty():
+			names.append(arabic)
+	return names
+
+
 ## The longest Arabic station name in the roster. Signage is sized from it, so a sign that fits the
 ## shortest name cannot clip the longest one.
 static func longest_arabic_name() -> String:
