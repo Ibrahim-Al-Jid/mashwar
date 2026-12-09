@@ -347,6 +347,7 @@ func _physics_process(delta: float) -> void:
 	_drive_input(delta)
 	jobs.tick(delta)
 	_interact(delta)
+	_towed_if_stranded()
 	_update_markers()
 	_update_hud()
 
@@ -488,6 +489,19 @@ func _interact(delta: float) -> void:
 			hud.toast("Tank full")
 		return
 
+	if down and _in_garage_range(pos) and vehicle.body_health < 0.999:
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			var bill := VehicleCondition.repair(vehicle, state)
+			if bool(bill.get("repaired", false)):
+				var left := int(round(float(bill["health"]) * 100.0))
+				if bool(bill.get("short", false)):
+					hud.toast("Paid what you had: -EGP %d, body %d%%" % [int(round(float(bill["cost"]))), left])
+				else:
+					hud.toast("Repaired: -EGP %d" % int(round(float(bill["cost"]))))
+		return
+
 	var holding := false
 	if down:
 		if jobs.state == JobSystem.State.ACCEPTED and jobs.in_pickup_range(pos):
@@ -511,6 +525,43 @@ func _in_petrol_range(pos: Vector2) -> bool:
 		return false
 	var graph: CityGraph = jobs.graph
 	return pos.distance_to(graph.node_pos(int(city["petrol"]["node"]))) <= JobSystem.INTERACT_RANGE_M + 4.0
+
+
+## The garage the workshop stands in, the same shape as the petrol check above it.
+func _in_garage_range(pos: Vector2) -> bool:
+	if not city.has("garage"):
+		return false
+	var graph: CityGraph = jobs.graph
+	return pos.distance_to(graph.node_pos(int(city["garage"]["node"]))) <= JobSystem.INTERACT_RANGE_M + 4.0
+
+
+## A dry tank or a body that cannot be driven goes to the nearest place that can put it right, and
+## the fee comes off the wallet. Standing at the place that fixes it means no tow at all.
+func _towed_if_stranded() -> void:
+	var trouble := VehicleCondition.trouble(vehicle)
+	if trouble == VehicleCondition.Trouble.NONE:
+		return
+	var pos := Vector2(vehicle.position.x, vehicle.position.z)
+	if trouble == VehicleCondition.Trouble.DRY and _in_petrol_range(pos):
+		return
+	if trouble == VehicleCondition.Trouble.WRECKED and _in_garage_range(pos):
+		return
+	var kind := CityGraph.NodeKind.PETROL if trouble == VehicleCondition.Trouble.DRY else CityGraph.NodeKind.GARAGE
+	var graph: CityGraph = jobs.graph
+	var best := Vector2.INF
+	var best_distance := INF
+	for id in graph.nodes_of_kind(kind):
+		var spot := graph.node_pos(int(id))
+		var distance := pos.distance_to(spot)
+		if distance < best_distance:
+			best_distance = distance
+			best = spot
+	if best == Vector2.INF:
+		return
+	var result := VehicleCondition.tow(vehicle, state, best, life.clock if life != null else null)
+	if bool(result.get("towed", false)):
+		var where := "the petrol station" if trouble == VehicleCondition.Trouble.DRY else "the workshop"
+		hud.toast("Towed to %s: -EGP %d" % [where, int(round(float(result["fee"])))])
 
 
 func _update_markers() -> void:

@@ -33,6 +33,14 @@ echo "== chunk test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/chunk_test.gd
 echo "== garage mount test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/garage_mount_test.gd
+echo "== vehicle condition test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_condition_test.gd
+echo "== vehicle shop test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_shop_test.gd
+echo "== garage test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/garage_test.gd
+echo "== tow and repair test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/tow_and_repair_test.gd
 echo "== station districts test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_districts_test.gd
 echo "== quality test"
