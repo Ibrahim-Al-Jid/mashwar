@@ -15,10 +15,7 @@ var _listener: Node3D
 
 class FakeService:
 	var trains: Array = []
-	var routes: Dictionary = {}
-
-	func route_by_id(id: String) -> Dictionary:
-		return routes.get(id, {})
+	var routes: Array = []
 
 
 func check(condition: bool, message: String) -> void:
@@ -34,14 +31,14 @@ func _initialize() -> void:
 	print("== train audio test")
 	AudioDirector.ensure()
 	_service = FakeService.new()
-	_service.routes["r1"] = {
+	_service.routes.append({
 		"id": "r1",
 		"length_m": 3000.0,
 		"stations": [
 			{"name": "near", "m": 1000.0},
 			{"name": "far", "m": 2000.0},
 		],
-	}
+	})
 	_listener = Node3D.new()
 	root.add_child(_listener)
 	_listener.position = Vector3.ZERO
@@ -94,7 +91,7 @@ func _run() -> void:
 	check(is_equal_approx(at_edge, -80.0), "and at 220 m it is out of earshot")
 
 	# A set running towards the near station is heard before it is seen.
-	_service.trains = [{"id": "t1", "route": "r1", "dir": 1, "d": 900.0, "state": TrainService.State.RUNNING}]
+	_service.trains = [{"id": "t1", "route": 0, "dir": 1, "d": 900.0, "state": TrainService.State.RUNNING}]
 	_settle(2.0)
 	check(_audio.is_audible("t1"), "a set 150 m out is audible")
 	check(_audio._voices[0]["Roll"].global_position.distance_to(Vector3(150.0, 0.0, 0.0)) < 0.01, "and is heard from the station it is coming to")
@@ -102,12 +99,12 @@ func _run() -> void:
 	check(absf(settled - _audio.level_for(150.0)) < 3.0, "at %.1f dB, near the %.1f dB the table gives" % [settled, _audio.level_for(150.0)])
 
 	# The same set on the other side of the route is beyond earshot.
-	_service.trains = [{"id": "t2", "route": "r1", "dir": 1, "d": 1900.0, "state": TrainService.State.RUNNING}]
+	_service.trains = [{"id": "t2", "route": 0, "dir": 1, "d": 1900.0, "state": TrainService.State.RUNNING}]
 	_settle(1.0)
 	check(not _audio.is_audible("t2"), "a set coming to a station 400 m away is not audible")
 
 	# Doors and the chime, once, on the frame the set comes in.
-	_service.trains = [{"id": "t1", "route": "r1", "dir": 1, "d": 1000.0, "state": TrainService.State.DWELLING}]
+	_service.trains = [{"id": "t1", "route": 0, "dir": 1, "d": 1000.0, "state": TrainService.State.DWELLING}]
 	_settle(0.5)
 	check(_audio.arrivals == 1, "coming in is counted once: %d" % _audio.arrivals)
 	check((_audio._voices[0]["Doors"] as AudioStreamPlayer3D).playing, "the doors are heard")
@@ -118,21 +115,21 @@ func _run() -> void:
 	check(_audio.chimes == 1, "then it sounds once: %d" % _audio.chimes)
 
 	# Away.
-	_service.trains = [{"id": "t1", "route": "r1", "dir": 1, "d": 1100.0, "state": TrainService.State.RUNNING}]
+	_service.trains = [{"id": "t1", "route": 0, "dir": 1, "d": 1100.0, "state": TrainService.State.RUNNING}]
 	_settle(0.5)
 	check(_audio.departures == 1, "pulling out is counted once: %d" % _audio.departures)
 	check((_audio._voices[0]["Departure"] as AudioStreamPlayer3D).playing, "and the swell is heard")
 
 	# A station the world does not know is skipped rather than crashing.
-	_service.routes["r2"] = {"id": "r2", "length_m": 1000.0, "stations": [{"name": "nowhere", "m": 500.0}]}
-	_service.trains = [{"id": "t3", "route": "r2", "dir": 1, "d": 400.0, "state": TrainService.State.RUNNING}]
+	_service.routes.append({"id": "r2", "length_m": 1000.0, "stations": [{"name": "nowhere", "m": 500.0}]})
+	_service.trains = [{"id": "t3", "route": 1, "dir": 1, "d": 400.0, "state": TrainService.State.RUNNING}]
 	_settle(0.5)
 	check(not _audio.is_audible("t3"), "a set whose next station the world cannot place is silent")
 
 	# More sets than voices: the extra one waits, and nothing breaks.
 	_service.trains = []
 	for i in 5:
-		_service.trains.append({"id": "m%d" % i, "route": "r1", "dir": 1, "d": 900.0, "state": TrainService.State.RUNNING})
+		_service.trains.append({"id": "m%d" % i, "route": 0, "dir": 1, "d": 900.0, "state": TrainService.State.RUNNING})
 	_settle(0.5)
 	check(_audio._voices.size() == 3, "five sets still use three voices")
 

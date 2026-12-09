@@ -120,7 +120,16 @@ func _process(delta: float) -> void:
 		var voice: Dictionary = _voice_for(id, claimed)
 		if voice.is_empty():
 			continue
-		var route: Dictionary = service.route_by_id(String(train.get("route", "")))
+		# The service keeps a route as an index into its routes array, not as a route id, so the
+		# route is read the way the service reads it. A train with no route, or an index past the
+		# array, is skipped rather than coerced.
+		if not train.has("route"):
+			continue
+		var route_index := int(train["route"])
+		var all_routes: Array = service.routes
+		if route_index < 0 or route_index >= all_routes.size():
+			continue
+		var route: Dictionary = all_routes[route_index]
 		var stop := _next_stop(route, float(train.get("d", 0.0)), int(train.get("dir", 1)))
 		var level := -80.0
 		var at := here
