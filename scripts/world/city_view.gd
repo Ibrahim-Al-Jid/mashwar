@@ -113,6 +113,8 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 	var colours: Array = block.get("colours", [])
 	var kinds: Array = block.get("kinds", [])
 	var rect: Rect2 = block["rect"]
+	# The setback this block's own lots use, so the flank rule follows the data.
+	var setback := Facade.setback_of(lots)
 	for i in lots.size():
 		var lot: Rect2 = lots[i]
 		var height: float = heights[i]
@@ -125,16 +127,17 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
 		# of every lot twice otherwise.
 		var sides := Facade.street_sides(lot, lots)
+		var flanks := Facade.flank_sides(lot, lots, setback)
 		var shop_index := Facade.shop_index_for(lot)
 		# A building's pieces depend on its own inputs and not on where it sits in the build
 		# order, so they are kept under those inputs and replayed into the next chunk that wants
 		# them. A changed building misses and builds itself; nothing here can serve a stale one.
-		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides)
+		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides + flanks)
 		var pieces := PieceCache.get_pieces(key)
 		if pieces == null:
 			pieces = PieceSet.new()
 			_build_lot(lot, kind, height, colour, pieces, body, lots, sides)
-			Facade.dress_lot(pieces, lot, rect, lots, height, colour, shop_index, footprint, sides)
+			Facade.dress_lot(pieces, lot, rect, lots, height, colour, shop_index, footprint, sides, flanks)
 			PieceCache.put(key, pieces)
 		if host is Chunk:
 			(host as Chunk).absorb(pieces)

@@ -128,7 +128,7 @@ static func generate(spec: Dictionary, seed_value: int) -> Dictionary:
 	for i in eligible.size():
 		if i % 3 != 0:
 			continue
-		landmark_of[eligible[i]] = LotBuilder.landmark_for_block(spec, eligible[i], slot)
+		landmark_of[eligible[i]] = LotBuilder.landmark_for_block(spec, slot)
 		slot += 1
 
 	for block in blocks:

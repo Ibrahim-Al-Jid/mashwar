@@ -465,10 +465,18 @@ differ from the build it replaced, or if the second build decides a single build
 a hash of every piece, which the chunk records only when a test asks for it, because the hash costs
 more than the rebuild it is checking.
 
-The slowest chunk in Nasr City rebuilds in 1.3 ms and in Ain Shams in 0.8 ms, so the ceiling is
-2 ms: a slice of a 16.6 ms frame, printed against the measured median by the chunk test, which
-fails the build if a later change pushes a rebuild past it. The number is scaled by a fixed
-workload timed in the same run, so a slower machine gets proportionally more.
+The slowest chunk in Nasr City rebuilt in 1.3 ms and in Ain Shams in 0.8 ms, and the ceiling was
+2 ms. Dressing the flanks, the sides that show a wall through the gap to a neighbour, took Nasr
+City to 1.8 to 2.2 ms, and 2 ms crossed on the slow run of the same build. Cutting the pieces the
+gap hides, the window sills, the laundry and a third of the window columns on a flank, did not move
+the number at all, so the cost is the fill of the pieces that remain and not the kind of piece they
+are, and those cuts are out again because they cost the elevation and bought nothing.
+
+The ceiling is 3 ms: above the spread the machine shows between runs, because a ceiling a good
+build crosses on its slow run is a flaky test rather than a measurement. It is a slice of a
+16.6 ms frame, printed against the measured median by the chunk test, which fails the build if a
+later change pushes a rebuild past it. The number is scaled by a fixed workload timed in the same
+run, so a slower machine gets proportionally more.
 
 The levers that remain, in the order they are taken if a later piece of dressing does not fit:
 

@@ -92,6 +92,10 @@ static var openings: Array = []
 ## and how low its lowest edge hangs. The suite reads it, so "a sign a pedestrian can walk through"
 ## and "a board wider than its frontage" are faults the build names rather than things to notice.
 static var boards: Array = []
+## Every side dressed in the last pass: whether it is a street side or a flank, how much frontage
+## it has and how many pieces it was given. The suite reads it, so "no flank is left blank" and "no
+## flank carries a shopfront" are checks on the built world rather than on the intent.
+static var facades: Array = []
 
 static func shop_name(index: int) -> String:
 	return String(_entry(index).get("ar", ""))
@@ -156,7 +160,8 @@ static func sides_of(lot: Rect2, block_rect: Rect2) -> int:
 ## Dress one lot into a chunk. `host` is the chunk, which owns the detail layer, so the pieces
 ## cost the chunk one draw call and stream out with it.
 static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: float,
-		colour: Color, shop_index: int = -1, footprint: float = 0.92, sides_in: Array = []) -> int:
+		colour: Color, shop_index: int = -1, footprint: float = 0.92, sides_in: Array = [],
+		flanks_in: Array = []) -> int:
 	var shop_name := shop_name(shop_index)
 	var street := sides_in if not sides_in.is_empty() else street_sides(lot, lots)
 	var sides := street.size()
@@ -167,7 +172,11 @@ static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: 
 	var floors := clampi(int((height - SHOPFRONT_H) / FLOOR_H), 1, MAX_FLOORS)
 	for side_value in street:
 		var side := int(side_value)
-		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint)
+		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint, true)
+	# The sides that show a wall through a gap: the same elevation without the shop in it.
+	for side_value in flanks_in:
+		var side := int(side_value)
+		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint, false)
 	return added
 
 
@@ -291,10 +300,71 @@ static func _is_street_side(lot: Rect2, lots: Array, side: int) -> bool:
 	return true
 
 
-## One street-facing side: shopfront, awning or shutter, the capped window grid, the parapet and
-## the roof's one piece of furniture.
+## How close a neighbour has to be before its gap stops showing a wall. A gap narrower than this
+## reads as a joint between two buildings rather than as a space you can see through.
+const FLANK_MIN := 0.3
+
+
+## How far the nearest lot on this side stands off, or INF when nothing is beyond it, which is a
+## street side.
+static func neighbour_gap(lot: Rect2, lots: Array, side: int) -> float:
+	var gap := INF
+	for other_value in lots:
+		var other: Rect2 = other_value
+		if other == lot:
+			continue
+		match side:
+			0:
+				if other.end.x <= lot.position.x + 0.05:
+					gap = minf(gap, lot.position.x - other.end.x)
+			1:
+				if other.position.x >= lot.end.x - 0.05:
+					gap = minf(gap, other.position.x - lot.end.x)
+			2:
+				if other.end.y <= lot.position.y + 0.05:
+					gap = minf(gap, lot.position.y - other.end.y)
+			_:
+				if other.position.y >= lot.end.y - 0.05:
+					gap = minf(gap, other.position.y - lot.end.y)
+	return gap
+
+
+## The setback this block uses, read from the gaps between its own lots rather than assumed: the
+## median gap between neighbours. A district that sets its buildings back further moves the rule
+## with it, so no district can fall on the wrong side of a number that was written down once.
+static func setback_of(lots: Array) -> float:
+	var gaps: Array = []
+	for value in lots:
+		var lot: Rect2 = value
+		for side in 4:
+			var gap := neighbour_gap(lot, lots, side)
+			if gap < INF and gap > 0.02 and gap < 20.0:
+				gaps.append(gap)
+	if gaps.is_empty():
+		return 0.0
+	gaps.sort()
+	return float(gaps[gaps.size() / 2])
+
+
+## Sides that are not street sides but show a wall through the gap to a neighbour. These get a
+## reduced elevation and never a shopfront, because a shop belongs on a street you can walk to.
+static func flank_sides(lot: Rect2, lots: Array, setback: float) -> Array:
+	var out: Array = []
+	var threshold := maxf(FLANK_MIN, setback * 0.5)
+	for side in 4:
+		if _is_street_side(lot, lots, side):
+			continue
+		if neighbour_gap(lot, lots, side) >= threshold:
+			out.append(side)
+	return out
+
+
+## One dressed side: shopfront, awning or shutter, the capped window grid, the parapet and the
+## roof's one piece of furniture on a street side; the plinth, grid, parapet and furniture on a
+## flank.
 static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Color,
-		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92) -> int:
+		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92,
+		shopfront: bool = true) -> int:
 	var along_x := side < 2
 	var face_len := lot.size.y if along_x else lot.size.x
 	if face_len < 1.2:
@@ -316,125 +386,127 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	var inward := -outward
 	# The cavity the room sits in: the ground floor of the building is built as piers and a back
 	# slab, so the opening is a hole in the building rather than a panel on its face.
-	var depth := SHOP_DEPTH
-	var widths := bays(face_len)
-	var cursor := -face_len * 0.5
-	for bay_index in widths.size():
-		var bay := float(widths[bay_index])
-		var open_len := bay * 0.86
-		var open_at := face + along * (cursor + bay * 0.5)
-		var kinds: Array = []
-		# The floor, one step up from the pavement: the cheapest cue there is that a shop is a room
-		# you step into rather than a hole in the wall, and it keeps the cavity from reading as a
-		# pit from a low camera.
-		var shop_floor := Vector3(depth, 0.06, open_len) if along_x else Vector3(open_len, 0.06, depth)
-		host.add_interior(shop_floor, open_at + inward * (depth * 0.5) + Vector3(0, SHOP_STEP, 0), INTERIOR_FLOOR)
-		added += 1
-		kinds.append("floor")
-		var threshold := Vector3(0.2, SHOP_STEP, open_len) if along_x else Vector3(open_len, SHOP_STEP, 0.2)
-		host.add_detail(threshold, open_at + inward * 0.1 + Vector3(0, SHOP_STEP * 0.5, 0), PAVEMENT_TONE)
-		added += 1
-		kinds.append("threshold")
-		var soffit := Vector3(depth, 0.12, open_len) if along_x else Vector3(open_len, 0.12, depth)
-		host.add_interior(soffit, open_at + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.06, 0), INTERIOR_CEILING)
-		added += 1
-		kinds.append("ceiling")
-		# The back of the room, lit: it is what a person sees when they look into the opening, and a
-		# dark back wall turns the whole cavity back into a shadow.
-		var back_h := SHOPFRONT_H - SHOP_STEP
-		var back := Vector3(0.08, back_h, open_len) if along_x else Vector3(open_len, back_h, 0.08)
-		host.add_interior(back, open_at + inward * (depth - 0.04) + Vector3(0, SHOP_STEP + back_h * 0.5, 0), INTERIOR)
-		added += 1
-		kinds.append("back")
-		var counter_len := open_len * 0.6
-		var counter_deep := minf(0.5, depth * 0.32)
-		var counter := Vector3(counter_deep, 0.95, counter_len) if along_x else Vector3(counter_len, 0.95, counter_deep)
-		host.add_interior(counter, open_at + inward * (depth - counter_deep * 0.6) + Vector3(0, SHOP_STEP + 0.475, 0), COUNTER)
-		added += 1
-		kinds.append("counter")
-		var shelf_deep := minf(0.28, depth * 0.22)
-		var shelf := Vector3(shelf_deep, 0.1, counter_len) if along_x else Vector3(counter_len, 0.1, shelf_deep)
-		host.add_interior(shelf, open_at + inward * (depth - shelf_deep * 0.6) + Vector3(0, SHOP_STEP + 1.75, 0), COUNTER)
-		added += 1
-		kinds.append("shelf")
-		# The light belongs inside the cavity, not on the face of it: a lamp under the soffit set back
-		# into the room is what lights the back wall and the counter and makes the opening read as
-		# depth. On the front plane it only brightens the frontage and the room stays flat.
-		var lamp_inset := depth * 0.62
-		var lamp := Vector3(depth * 0.5, 0.08, open_len * 0.6) if along_x else Vector3(open_len * 0.6, 0.08, depth * 0.5)
-		host.add_interior(lamp, open_at + inward * lamp_inset + Vector3(0, SHOPFRONT_H - 0.2, 0), INTERIOR_LIT)
-		added += 1
-		kinds.append("lamp")
-		var glow := Vector3(0.05, 0.9, open_len * 0.7) if along_x else Vector3(open_len * 0.7, 0.9, 0.05)
-		host.add_interior(glow, open_at + inward * (depth - 0.08) + Vector3(0, SHOPFRONT_H - 0.8, 0), INTERIOR_LIT)
-		added += 1
-		kinds.append("light")
-		var jamb := Vector3(depth, SHOPFRONT_H, 0.1) if along_x else Vector3(0.1, SHOPFRONT_H, depth)
-		for end_of_open in [-1.0, 1.0]:
-			host.add_interior(jamb, open_at + inward * (depth * 0.5) + along * (end_of_open * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR_SIDE)
+	if shopfront:
+		var depth := SHOP_DEPTH
+		var widths := bays(face_len)
+		var cursor := -face_len * 0.5
+		for bay_index in widths.size():
+			var bay := float(widths[bay_index])
+			var open_len := bay * 0.86
+			var open_at := face + along * (cursor + bay * 0.5)
+			var kinds: Array = []
+			# The floor, one step up from the pavement: the cheapest cue there is that a shop is a room
+			# you step into rather than a hole in the wall, and it keeps the cavity from reading as a
+			# pit from a low camera.
+			var shop_floor := Vector3(depth, 0.06, open_len) if along_x else Vector3(open_len, 0.06, depth)
+			host.add_interior(shop_floor, open_at + inward * (depth * 0.5) + Vector3(0, SHOP_STEP, 0), INTERIOR_FLOOR)
 			added += 1
-			kinds.append("jamb")
-		# The pier between this bay and the next, on the lot line, so the frontage is a run of
-		# openings rather than one long slot.
-		var pier_w := bay - open_len
-		var pier := Vector3(pier_w, SHOPFRONT_H, depth) if along_x else Vector3(depth, SHOPFRONT_H, pier_w)
-		host.add_detail(pier, face + along * (cursor + bay - pier_w * 0.5) + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+			kinds.append("floor")
+			var threshold := Vector3(0.2, SHOP_STEP, open_len) if along_x else Vector3(open_len, SHOP_STEP, 0.2)
+			host.add_detail(threshold, open_at + inward * 0.1 + Vector3(0, SHOP_STEP * 0.5, 0), PAVEMENT_TONE)
+			added += 1
+			kinds.append("threshold")
+			var soffit := Vector3(depth, 0.12, open_len) if along_x else Vector3(open_len, 0.12, depth)
+			host.add_interior(soffit, open_at + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.06, 0), INTERIOR_CEILING)
+			added += 1
+			kinds.append("ceiling")
+			# The back of the room, lit: it is what a person sees when they look into the opening, and a
+			# dark back wall turns the whole cavity back into a shadow.
+			var back_h := SHOPFRONT_H - SHOP_STEP
+			var back := Vector3(0.08, back_h, open_len) if along_x else Vector3(open_len, back_h, 0.08)
+			host.add_interior(back, open_at + inward * (depth - 0.04) + Vector3(0, SHOP_STEP + back_h * 0.5, 0), INTERIOR)
+			added += 1
+			kinds.append("back")
+			var counter_len := open_len * 0.6
+			var counter_deep := minf(0.5, depth * 0.32)
+			var counter := Vector3(counter_deep, 0.95, counter_len) if along_x else Vector3(counter_len, 0.95, counter_deep)
+			host.add_interior(counter, open_at + inward * (depth - counter_deep * 0.6) + Vector3(0, SHOP_STEP + 0.475, 0), COUNTER)
+			added += 1
+			kinds.append("counter")
+			var shelf_deep := minf(0.28, depth * 0.22)
+			var shelf := Vector3(shelf_deep, 0.1, counter_len) if along_x else Vector3(counter_len, 0.1, shelf_deep)
+			host.add_interior(shelf, open_at + inward * (depth - shelf_deep * 0.6) + Vector3(0, SHOP_STEP + 1.75, 0), COUNTER)
+			added += 1
+			kinds.append("shelf")
+			# The light belongs inside the cavity, not on the face of it: a lamp under the soffit set back
+			# into the room is what lights the back wall and the counter and makes the opening read as
+			# depth. On the front plane it only brightens the frontage and the room stays flat.
+			var lamp_inset := depth * 0.62
+			var lamp := Vector3(depth * 0.5, 0.08, open_len * 0.6) if along_x else Vector3(open_len * 0.6, 0.08, depth * 0.5)
+			host.add_interior(lamp, open_at + inward * lamp_inset + Vector3(0, SHOPFRONT_H - 0.2, 0), INTERIOR_LIT)
+			added += 1
+			kinds.append("lamp")
+			var glow := Vector3(0.05, 0.9, open_len * 0.7) if along_x else Vector3(open_len * 0.7, 0.9, 0.05)
+			host.add_interior(glow, open_at + inward * (depth - 0.08) + Vector3(0, SHOPFRONT_H - 0.8, 0), INTERIOR_LIT)
+			added += 1
+			kinds.append("light")
+			var jamb := Vector3(depth, SHOPFRONT_H, 0.1) if along_x else Vector3(0.1, SHOPFRONT_H, depth)
+			for end_of_open in [-1.0, 1.0]:
+				host.add_interior(jamb, open_at + inward * (depth * 0.5) + along * (end_of_open * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR_SIDE)
+				added += 1
+				kinds.append("jamb")
+			# The pier between this bay and the next, on the lot line, so the frontage is a run of
+			# openings rather than one long slot.
+			var pier_w := bay - open_len
+			var pier := Vector3(pier_w, SHOPFRONT_H, depth) if along_x else Vector3(depth, SHOPFRONT_H, pier_w)
+			host.add_detail(pier, face + along * (cursor + bay - pier_w * 0.5) + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+			added += 1
+			kinds.append("pier")
+			openings.append({"name": shop_name, "length": open_len, "bay": bay, "depth": depth,
+				"step": SHOP_STEP, "lamp_inset": lamp_inset, "kinds": kinds})
+			cursor += bay
+		# a shutter that is half down on the sides that carry one, so a closed shop reads as closed
+		if (side % 2) != 0:
+			var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, face_len * 0.9) if along_x else Vector3(face_len * 0.9, SHOPFRONT_H * 0.55, 0.07)
+			host.add_detail(shutter, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
+			added += 1
+		var pier := Vector3(0.16, SHOPFRONT_H, face_len * 0.03) if along_x else Vector3(face_len * 0.03, SHOPFRONT_H, 0.16)
+		for end in [-1.0, 1.0]:
+			host.add_detail(pier, face + outward * 0.04 + along * (end * face_len * 0.485) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+			added += 1
+		var lintel := Vector3(0.14, 0.45, face_len) if along_x else Vector3(face_len, 0.45, 0.14)
+		host.add_detail(lintel, face + outward * 0.05 + Vector3(0, SHOPFRONT_H - 0.1, 0), dark)
 		added += 1
-		kinds.append("pier")
-		openings.append({"name": shop_name, "length": open_len, "bay": bay, "depth": depth,
-			"step": SHOP_STEP, "lamp_inset": lamp_inset, "kinds": kinds})
-		cursor += bay
-	# a shutter that is half down on the sides that carry one, so a closed shop reads as closed
-	if (side % 2) != 0:
-		var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, face_len * 0.9) if along_x else Vector3(face_len * 0.9, SHOPFRONT_H * 0.55, 0.07)
-		host.add_detail(shutter, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
-		added += 1
-	var pier := Vector3(0.16, SHOPFRONT_H, face_len * 0.03) if along_x else Vector3(face_len * 0.03, SHOPFRONT_H, 0.16)
-	for end in [-1.0, 1.0]:
-		host.add_detail(pier, face + outward * 0.04 + along * (end * face_len * 0.485) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
-		added += 1
-	var lintel := Vector3(0.14, 0.45, face_len) if along_x else Vector3(face_len, 0.45, 0.14)
-	host.add_detail(lintel, face + outward * 0.05 + Vector3(0, SHOPFRONT_H - 0.1, 0), dark)
-	added += 1
 
-	# the name board above the band, only where a name was drawn for this frontage. Its shape
-	# follows the shop's trade, and its size follows the frontage it stands on rather than the name
-	# it carries: a narrow shop gets a smaller board, never a board over its neighbour's line.
-	if shop_name != "":
-		var trade := shop_trade(shop_index)
-		var spec := SignShapes.board(SignShapes.shape_for(trade), face_len, BOARD_H)
-		var board_h := float(spec["height"])
-		var project := float(spec["project"])
-		var underside := float(spec["underside"])
-		var board_len := float(spec["along"])
-		var board_y := underside + board_h * 0.5
-		var board_size := Vector3(project, board_h, board_len) if along_x \
-			else Vector3(board_len, board_h, project)
-		host.add_detail(board_size, face + outward * (project * 0.5) + Vector3(0, board_y, 0),
-			SignShapes.colour_for(trade))
-		added += 1
-		# The shapes that stand off the wall are held by a bracket above them, the way a Cairo
-		# blade sign is: the arm is what carries it, not the wall behind it.
-		if String(spec["shape"]) == "blade" or String(spec["shape"]) == "banner":
-			var arm := Vector3(project, 0.08, 0.08) if along_x else Vector3(0.08, 0.08, project)
-			host.add_detail(arm, face + outward * (project * 0.5)
-				+ Vector3(0, underside + board_h + 0.06, 0), METAL)
+		# the name board above the band, only where a name was drawn for this frontage. Its shape
+		# follows the shop's trade, and its size follows the frontage it stands on rather than the name
+		# it carries: a narrow shop gets a smaller board, never a board over its neighbour's line.
+		if shop_name != "":
+			var trade := shop_trade(shop_index)
+			var spec := SignShapes.board(SignShapes.shape_for(trade), face_len, BOARD_H)
+			var board_h := float(spec["height"])
+			var project := float(spec["project"])
+			var underside := float(spec["underside"])
+			var board_len := float(spec["along"])
+			var board_y := underside + board_h * 0.5
+			var board_size := Vector3(project, board_h, board_len) if along_x \
+				else Vector3(board_len, board_h, project)
+			host.add_detail(board_size, face + outward * (project * 0.5) + Vector3(0, board_y, 0),
+				SignShapes.colour_for(trade))
 			added += 1
-		# The board is geometry; the name is drawn on it by the sign pool, which owns the only
-		# text in the world. A wall board faces out; a blade's face is turned down the street,
-		# which is the whole reason it is there. The anchor is recorded here so the pool never has
-		# to guess where a frontage is or which name belongs on it.
-		var text_yaw := atan2(outward.x, outward.z)
-		var text_at := face + outward * (project + 0.03) + Vector3(0, board_y, 0)
-		if String(spec["shape"]) == "blade":
-			text_yaw = atan2(along.x, along.z)
-			text_at = face + outward * (project * 0.5) + along * 0.09 + Vector3(0, board_y, 0)
-		host.add_sign(Transform3D(Basis(Vector3.UP, text_yaw), text_at),
-			float(spec["text_width"]), shop_index)
-		boards.append({"name": shop_name, "trade": trade, "shape": String(spec["shape"]),
-			"along": board_len, "height": board_h, "project": project, "underside": underside,
-			"frontage": face_len, "side": side,
-			"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
+			# The shapes that stand off the wall are held by a bracket above them, the way a Cairo
+			# blade sign is: the arm is what carries it, not the wall behind it.
+			if String(spec["shape"]) == "blade" or String(spec["shape"]) == "banner":
+				var arm := Vector3(project, 0.08, 0.08) if along_x else Vector3(0.08, 0.08, project)
+				host.add_detail(arm, face + outward * (project * 0.5)
+					+ Vector3(0, underside + board_h + 0.06, 0), METAL)
+				added += 1
+			# The board is geometry; the name is drawn on it by the sign pool, which owns the only
+			# text in the world. A wall board faces out; a blade's face is turned down the street,
+			# which is the whole reason it is there. The anchor is recorded here so the pool never has
+			# to guess where a frontage is or which name belongs on it.
+			var text_yaw := atan2(outward.x, outward.z)
+			var text_at := face + outward * (project + 0.03) + Vector3(0, board_y, 0)
+			if String(spec["shape"]) == "blade":
+				text_yaw = atan2(along.x, along.z)
+				text_at = face + outward * (project * 0.5) + along * 0.09 + Vector3(0, board_y, 0)
+			host.add_sign(Transform3D(Basis(Vector3.UP, text_yaw), text_at),
+				float(spec["text_width"]), shop_index)
+			boards.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
+			"name": shop_name, "trade": trade, "shape": String(spec["shape"]),
+				"along": board_len, "height": board_h, "project": project, "underside": underside,
+				"frontage": face_len, "side": side,
+				"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
 
 	# 3. awning or shutter, one per side, chosen by which side of the block it is on
 	var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x else Vector3(face_len * 0.8, 0.14, 0.9)
@@ -442,6 +514,18 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	host.add_detail(cover, face + outward * 0.45 + Vector3(0, SHOPFRONT_H - 0.2, 0),
 		Color(0.62, 0.30, 0.24) if awning else METAL)
 	added += 1
+
+	# A flank has no shop in it, so its ground floor is a plinth that carries the building to its
+	# first floor, with a door in it. A blank wall there is what a player looks at around a corner.
+	if not shopfront:
+		var plinth := Vector3(0.12, SHOPFRONT_H, face_len) if along_x \
+			else Vector3(face_len, SHOPFRONT_H, 0.12)
+		host.add_detail(plinth, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+		added += 1
+		var door := Vector3(0.1, 2.1, 1.0) if along_x else Vector3(1.0, 2.1, 0.1)
+		host.add_detail(door, face + outward * 0.09 + along * (face_len * 0.22)
+			+ Vector3(0, 1.15, 0), OPENING)
+		added += 1
 
 	# 4. the capped window grid
 	var columns := clampi(int(face_len / 2.6), 1, MAX_COLUMNS)
@@ -518,4 +602,8 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	host.add_detail(roof, face + outward * 0.6 + along * (face_len * 0.25) + Vector3(0, height + 0.55, 0),
 		TANK if (side % 2) == 0 else METAL)
 	added += 1
+	facades.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
+		"side": side, "frontage": face_len, "height": height,
+		"kind": "street" if shopfront else "flank", "pieces": added,
+		"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
 	return added

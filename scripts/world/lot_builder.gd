@@ -93,7 +93,7 @@ static func _pick(pool: Array[String], kinds: Array[String], previous_row: Array
 
 ## Which landmark a block carries, if any. Each district's landmark kinds are handed out in
 ## turn so every one of them lands somewhere, on the largest blocks first.
-static func landmark_for_block(spec: Dictionary, block_index: int, landmark_slot: int) -> String:
+static func landmark_for_block(spec: Dictionary, landmark_slot: int) -> String:
 	var kinds: Array = spec.get("landmarks", [])
 	if kinds.is_empty() or landmark_slot < 0:
 		return ""

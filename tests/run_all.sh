@@ -83,6 +83,8 @@ echo "== piece cache test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/piece_cache_test.gd
 echo "== shop sign test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/shop_sign_test.gd
+echo "== flank test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/flank_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
 echo "== clock test"
