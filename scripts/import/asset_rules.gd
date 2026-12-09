@@ -48,7 +48,9 @@ const DRACO_EXTENSION := "KHR_draco_mesh_compression"
 
 
 ## Reads a .glb and measures it: the numbers every other function here judges.
-static func measure(path: String) -> Dictionary:
+## `scale` is the uniform scale the piece is placed at, so a gate can judge the size the player sees
+## rather than the size in the file. 1.0 measures the file itself.
+static func measure(path: String, scale := 1.0) -> Dictionary:
 	var out := {"path": path, "ok": false, "error": "", "size": Vector3.ZERO, "min_y": 0.0,
 		"centre": Vector3.ZERO, "triangles": 0, "materials": 0, "textures": [], "bytes": 0,
 		"draco": false, "root_scale": Vector3.ONE, "meshes": 0}
@@ -94,10 +96,10 @@ static func measure(path: String) -> Dictionary:
 					for tex in [mat.albedo_texture, mat.normal_texture, mat.roughness_texture]:
 						if tex is Texture2D:
 							textures.append(Vector2i(tex.get_width(), tex.get_height()))
-	out["size"] = box.size
-	out["min_y"] = box.position.y
+	out["size"] = box.size * scale
+	out["min_y"] = box.position.y * scale
 	out["centre"] = Vector3(box.position.x + box.size.x * 0.5, box.position.y,
-		box.position.z + box.size.z * 0.5)
+		box.position.z + box.size.z * 0.5) * scale
 	out["triangles"] = triangles
 	out["materials"] = materials.size()
 	out["textures"] = textures
