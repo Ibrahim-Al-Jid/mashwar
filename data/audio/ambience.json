@@ -14,6 +14,12 @@
   "crowd": {
     "max_db": -18.0
   },
+  "unlisted": {
+    "_what": "What a district the table does not name plays. The average of the seven authored rows, so a district the world builds and nobody has authored for sounds like an ordinary Cairo street rather than like downtown, and Ambience.unlisted_districts says which districts are on it.",
+    "bed_hz": 77.0,
+    "bed_db": -19.0,
+    "crowd_scale": 0.9
+  },
   "districts": {
     "downtown": { "bed_hz": 58.0, "bed_db": -17.0, "crowd_scale": 1.0 },
     "nasr_city": { "bed_hz": 66.0, "bed_db": -19.0, "crowd_scale": 0.9 },

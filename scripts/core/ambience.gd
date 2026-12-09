@@ -48,6 +48,9 @@ var last_call := ""
 ## How many of the streams playing came from the pack rather than from the generator, and what a
 ## full pack would still have to supply.
 var recorded_streams := 0
+## Districts the world built that the table does not name, in the order they were first stood in.
+## They play the unlisted row rather than downtown's, and they are listed here rather than hidden.
+var unlisted_districts: Array[String] = []
 var pack_missing: Array[String] = []
 ## Where the pack is read from. A test points this at a directory it can fill; the game leaves it.
 var pack_dir := PACK_DIR
@@ -210,25 +213,33 @@ func _process(delta: float) -> void:
 
 ## The bed comes up from nothing when the district changes: a street that changes character under a
 ## player is a place, a street that cuts is a bug.
+## The row a district plays: its own, or the unlisted row when the table does not name it. A district
+## the world builds and the mix has not been authored for sounds like an ordinary street rather than
+## like whichever district happens to be first in the table.
+func district_row(district: String) -> Dictionary:
+	var rows: Dictionary = table.get("districts", {})
+	if rows.has(district):
+		return rows[district]
+	return table.get("unlisted", {})
+
+
 func _switch_district(district: String) -> void:
 	_district = district
+	if not table.get("districts", {}).has(district) and not unlisted_districts.has(district):
+		unlisted_districts.append(district)
 	if not _bed_streams.has(district):
-		district = String(table.get("districts", {}).keys()[0]) if not table.get("districts", {}).is_empty() else ""
-		_district = district
-	if district == "":
-		return
+		_bed_streams[district] = _district_bed_for(district)
 	_bed.stream = _bed_streams[district]
 	_bed.volume_db = QUIET_DB
 	_bed.play()
 
 
 func _bed_level(district: String) -> float:
-	var row: Dictionary = table.get("districts", {}).get(district, {})
-	return float(row.get("bed_db", -20.0))
+	return float(district_row(district).get("bed_db", -20.0))
 
 
 func _crowd_level(district: String, loud: float) -> float:
-	var row: Dictionary = table.get("districts", {}).get(district, {})
+	var row: Dictionary = district_row(district)
 	var max_db := float(table.get("crowd", {}).get("max_db", -18.0))
 	var scale := float(row.get("crowd_scale", 1.0))
 	return lerpf(QUIET_DB, max_db, clampf(loud * scale, 0.0, 1.0))
@@ -451,7 +462,10 @@ func _need(file_name: String) -> void:
 ## A bed for the district: filtered noise with a slow tone under it, so each district has a colour
 ## rather than all of them being the same hiss at a different level.
 func _district_bed(district: String) -> AudioStreamWAV:
-	var row: Dictionary = table.get("districts", {}).get(district, {})
+	return _bed_from_row(district_row(district))
+
+
+func _bed_from_row(row: Dictionary) -> AudioStreamWAV:
 	var hz := float(row.get("bed_hz", 70.0))
 	var seconds := 2.0
 	var frames := int(seconds * float(RATE))

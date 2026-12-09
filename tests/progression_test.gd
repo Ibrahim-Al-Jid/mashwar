@@ -195,3 +195,10 @@ func test_upgrades() -> void:
 	var cost := Upgrades.total_price(everything)
 	print("      a fully upgraded tuk-tuk costs %.0f EGP, which is %.1f clean hours at the band's target" % [cost, cost / float(Payout.band()["target"])])
 	check(cost > Payout.band()["target"] * 10.0, "the whole upgrade ladder is a long term goal, not a shopping trip (%.0f EGP)" % cost)
+
+	# A district the progression table does not name is not the same thing as the first district,
+	# even though both read a threshold of zero: one is open from the start and the other has no row
+	# yet, and a caller that cannot tell them apart cannot say which districts are unauthored.
+	check(Reputation.listed("ain_shams"), "the table names ain_shams")
+	check(not Reputation.listed("hadayek_el_zeitoun"), "and does not name a station district that has no row yet")
+	check(Reputation.threshold("ain_shams") == 0 and Reputation.threshold("hadayek_el_zeitoun") == 0, "both read a threshold of zero, which is why listed() exists")

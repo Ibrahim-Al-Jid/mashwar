@@ -228,5 +228,20 @@ func _run() -> void:
 	var shubra_db := float(_ambience.table["districts"]["shubra"]["bed_db"])
 	check(absf(_ambience.bed_db() - shubra_db) < 0.5, "then settles at shubra's own %.1f dB" % _ambience.bed_db())
 
+	# A district the table does not name is a district the world built and nobody has authored a row
+	# for: it plays the unlisted row, which is the average of the authored ones, rather than whichever
+	# district happens to be first in the table, and it is named rather than hidden.
+	var unlisted: Dictionary = _ambience.table.get("unlisted", {})
+	check(not unlisted.is_empty(), "the table carries a row for the districts it does not name")
+	_ambience._switch_district("hadayek_el_zeitoun")
+	check(_ambience.current_district() == "hadayek_el_zeitoun", "a station district with no row is the current district: %s" % _ambience.current_district())
+	check(_ambience.unlisted_districts.has("hadayek_el_zeitoun"), "and is counted as unlisted rather than hidden")
+	check(absf(_ambience._bed_level("hadayek_el_zeitoun") - float(unlisted.get("bed_db", 0.0))) < 0.01, "it plays the unlisted row's %.1f dB" % _ambience._bed_level("hadayek_el_zeitoun"))
+	var downtown_level := float(_ambience.table["districts"]["downtown"]["bed_db"])
+	check(absf(_ambience._bed_level("hadayek_el_zeitoun") - downtown_level) > 0.5, "not downtown's %.1f dB" % downtown_level)
+	check(_ambience._bed_streams.has("hadayek_el_zeitoun") and _ambience._bed_streams["hadayek_el_zeitoun"] != null, "and it has a bed of its own to play")
+	_ambience._switch_district("downtown")
+	check(_ambience.current_district() == "downtown" and not _ambience.unlisted_districts.has("downtown"), "a district the table names is not counted as unlisted")
+
 	print("== ambience test: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)

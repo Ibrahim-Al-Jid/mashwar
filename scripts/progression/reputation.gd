@@ -36,6 +36,14 @@ static func threshold(district: String) -> int:
 	return int(table.get(district, 0))
 
 
+## Whether the progression table names this district at all. A district it does not name has no
+## threshold, and a threshold of zero is the same number the first district has, so a caller that
+## needs to tell "open from the start" from "nobody has authored this district yet" asks here.
+static func listed(district: String) -> bool:
+	var table: Dictionary = progression().get("unlock_threshold", {})
+	return table.has(district)
+
+
 static func cap() -> int:
 	return int(rules().get("max", 100))
 
