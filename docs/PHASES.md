@@ -252,38 +252,58 @@ published list and gets back in at the driver's door, with the camera on the sam
 
 Goal: a reason to keep driving past the first hour, with the metro as a route you pay for.
 
-- [ ] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
+- [x] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
   drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
   metro, drop-off. Owns: `scripts/jobs/job_system.gd`, `data/cargo.json`. Done when: 500
   generated jobs contain no impossible order and every two-leg order is cheaper than driving
   it in one leg.
-- [~] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
+  Builds: the generator swept over 630 generated jobs, 210 of them multi-drop and 115 two-leg,
+  in 13,056 checks with no failure: no order with a load over the vehicle's slots, a distance
+  outside its clamp, a node off the graph, or a two-leg order that costs more than driving it
+  in one leg (`tests/job_sweep_test.gd`).
+- [x] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
   an hour of clean driving pays for a repair and a tank. Owns:
   `scripts/economy/payout.gd`, `scripts/economy/earnings_sim.gd`, `data/economy.json`,
   `docs/BALANCE.md`. Done when: a scripted one hour simulation lands inside the target earnings
   band.
   Builds: the formula as pure functions over `data/economy.json`, the band derived from the
   sinks and the vehicle ladder, and a scripted hour driven through the real job generator that
-  lands at 938 EGP kept against a band of 800 to 1,100. `scripts/core/balance.gd` still holds
-  the phase 1 copy that the HUD and the job system call; replacing it is the wiring step.
-- [ ] **5.3 Fuel, refuel, repairs, health.** Deliverable: petrol stations, refuelling, a
+  lands at 938 EGP kept against a band of 800 to 1,100. The wiring step is closed:
+  `scripts/core/balance.gd` no longer holds a phase 1 copy of anything, `Balance.quote`
+  delegates to `Payout.quote` and `Balance.repair_cost` to `Payout.repair_cost`, so the number
+  the HUD shows and the number the workshop charges are one number.
+- [x] **5.3 Fuel, refuel, repairs, health.** Deliverable: petrol stations, refuelling, a
   workshop, repair pricing. Owns: `scripts/world/stations.gd`,
   `scripts/core/vehicle_condition.gd`. Done when: running dry is possible and recoverable.
+  Builds: `scripts/core/vehicle_condition.gd` with 36 checks: a tow always happens and is
+  charged up to the balance so the player is never stuck, a dry tank is towed to a station and
+  filled there, the tow is the only bill because fuel is charged off the payout, and a repair
+  that cannot be paid in full comes back only as far as it was paid for. The HUD's repair
+  quote is the workshop's own price. The tow and repair call sites in `scripts/main.gd` are
+  still to be wired.
 - [~] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
   `data/upgrades.json`, `scripts/progression/upgrades.gd`. Done when: an upgrade measurably
   changes the driving numbers.
   Builds: the four upgrades, three levels each, their prices and what each level does to a
-  spec, as data plus a pure function that returns the upgraded spec. The garage screen and the
-  purchase itself are not built.
+  spec, as data plus a pure function that returns the upgraded spec; the garage screen that
+  sells them; and the vehicle purchase in `scripts/progression/vehicle_shop.gd`, which checks
+  the balance first, refuses with the amount missing, spends the price at the press and adds
+  the vehicle to the saved yard. The phase 5 garage is `scripts/ui/garage_screen.gd`, which
+  shows the vehicles, their upgrades and their condition in one surface; the picker in
+  `scripts/ui/garage.gd` is the debug door behind `MASHWAR_SHOW_GARAGE`. The marker stays at
+  [~] until `scripts/main.gd` mounts the screen: it needs the state, one `UpgradeLevels`, the
+  vehicle ids and the shift, and its `chosen(vehicle_id)` signal connected to
+  `_on_vehicle_chosen`.
 - [~] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
   gate, parking at the station, and the journey planner the player sees when a job has two legs.
   Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a two-leg job
   completes, pays correctly with the ticket bought and no distance money for the ride, and the
   clock keeps running through the ride.
-  Builds: the published fare, the ticket, the ride and wait time from the published timetable, and
-  the comparison that says whether a fare is worth paying. Parking in the world and the planner
-  screen are not built.
+  Builds: the published fare, the ticket bought and spent, the ride and wait time from the
+  published timetable, the comparison that says whether a fare is worth paying, and the
+  journey planner screen (42 checks) that draws that comparison for a two-leg job. Parking at
+  the station is world work and is not built.
 - [~] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
   gates in the order the metro reaches each district, and the shift structure with an end of
   day summary. Owns: `scripts/progression/reputation.gd`, `scripts/progression/shift.gd`,
@@ -292,22 +312,29 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   block.
   Builds: reputation in both directions per district, the gates at D-013's thresholds counting
   the total, the shift ledger whose summary adds up to the change in the wallet, and the end of
-  day screen as a scene of its own, filled from the ledger and checked against it. Wiring it
-  into the running game waits on approval, like the payout.
+  day screen as a scene of its own, filled from the ledger and checked against it. The gate
+  order comes from the metro: the seven authored districts are the spine with their authored
+  numbers, every district the lines bring joins the group of the furthest-along anchor the line
+  has reached, and a district with no authored gate and no station is held at the highest
+  authored gate rather than let in. The cost of that choice is written into
+  `scripts/progression/reputation.gd`. Wiring the summary screen into the running game is
+  still to be done.
 - [x] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money, reputation and the metro ticket, migration from v1,
   lifetime stats screen. Owns: `scripts/core/save_system.gd`, `scripts/progression/save_v2.gd`.
   Done when: a v1 save loads into v2 with money, reputation and the metro ticket intact.
   Builds: the version 2 payload and its migration, with the wallet, the ticket, the reputation
-  ledger and the day's ledger, and the stats screen that reads the ledger for every total.
-- [ ] **5.8 The home and the night's rest.** Deliverable: an address the player drives to, parks
+  ledger, the day's ledger and the vehicles the player owns, and the stats screen that reads
+  the ledger for every total.
+- [~] **5.8 The home and the night's rest.** Deliverable: an address the player drives to, parks
 at, walks into, sleeps in and wakes at, with the vehicle still where he left it. Owns:
 `scripts/life/home.gd`, `scripts/progression/shift.gd` for the rest sequence. Done when: resting
 at home ends the shift, folds the day into the lifetime totals and opens the summary, and the
 vehicle is at the same kerb when the next day starts.
   Builds: the address the day's rent is charged for, the rest sequence with
   `Lifetime.fold(Shift.day_end_summary())` between the summary and `Shift.start`, the parking
-  record and the save section. The house, the door and the parking spot are world work, and the
-  rest call is wired into `scripts/main.gd`.
+  record and the save section, all checked in `tests/home_test.gd` (71 checks). The house, the
+  door and the parking spot are world work, and the `Home.rest()` call in `scripts/main.gd` is
+  still to be wired.
 
 ## Phase 6 — The world's assets, light and weather
 
