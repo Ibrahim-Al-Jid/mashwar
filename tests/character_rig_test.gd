@@ -111,7 +111,8 @@ func _initialize() -> void:
 		if previous_planted == planted and not previous.is_empty():
 			# World space, the clip carrying no root motion: the planted foot travels backwards at
 			# the rate the body would walk, which is the stride over the cycle.
-			var rate: float = ((previous[planted] as Vector3).z - (places[planted] as Vector3).z) / dt
+			# Backwards is +Z, so the foot moving away from the direction of travel is positive here.
+			var rate: float = ((places[planted] as Vector3).z - (previous[planted] as Vector3).z) / dt
 			worst_percent = maxf(worst_percent, absf(rate - target_rate) / target_rate * 100.0)
 			rate_sum += rate
 			rate_samples += 1

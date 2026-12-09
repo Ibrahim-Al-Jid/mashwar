@@ -132,42 +132,95 @@ func _animations() -> AnimationPlayer:
 	var walk := Animation.new()
 	walk.length = WALK_SECONDS
 	walk.loop_mode = Animation.LOOP_LINEAR
-	# The hips drop at the double-support pose and rise over the planted leg: without that the walk
-	# skates. Two bobs a cycle, which is one per step.
-	_key_position(walk, "Body/Hips", 0.0, Vector3(0, HIP_Y - 0.025, 0))
-	_key_position(walk, "Body/Hips", 0.25, Vector3(0, HIP_Y, 0))
-	_key_position(walk, "Body/Hips", 0.5, Vector3(0, HIP_Y - 0.025, 0))
-	_key_position(walk, "Body/Hips", 0.75, Vector3(0, HIP_Y, 0))
-	_key_position(walk, "Body/Hips", 1.0, Vector3(0, HIP_Y - 0.025, 0))
-	_key_rotation(walk, "Body/Hips", 0.0, Vector3(2.0, 0.0, 0.0))
-	_key_rotation(walk, "Body/Hips", 1.0, Vector3(2.0, 0.0, 0.0))
-
-	# Legs: the left leg swings forward over the first half of the cycle and back over the second,
-	# the right leg half a cycle behind. Positive X on a hip joint swings the leg back, so forward is
-	# negative; the knee only ever bends one way.
-	var swing := 26.0
-	for pair in [["l", 0.0], ["r", 0.5]]:
-		var tag: String = pair[0]
-		var phase: float = pair[1]
-		var hip_path := "Body/Hips/Hip_%s" % tag
-		var knee_path := "Body/Hips/Hip_%s/Knee_%s" % [tag, tag]
-		var shoulder_path := "Body/Hips/Shoulder_%s" % tag
-		var elbow_path := "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag]
-		for step in 5:
-			var t := phase + float(step) * 0.25
-			var angle := sin(t * TAU) * swing
-			_key_rotation(walk, hip_path, fposmod(t, 1.0), Vector3(-angle, 0.0, 0.0))
-			# The knee bends through the swing phase only: straight at the plant, folded at lift.
-			var bend: float = maxf(0.0, -cos(t * TAU)) * 42.0
-			_key_rotation(walk, knee_path, fposmod(t, 1.0), Vector3(bend, 0.0, 0.0))
-			# Arms swing against the legs, and the elbow carries a constant bend so the arms do not
-			# read as sticks.
-			_key_rotation(walk, shoulder_path, fposmod(t, 1.0), Vector3(angle * 0.75, 0.0, 0.0))
-			_key_rotation(walk, elbow_path, fposmod(t, 1.0), Vector3(-14.0, 0.0, 0.0))
+	# The cycle is driven from the ankle's ground path, not from joint angles: the foot is the thing
+	# that has to stay still on the road while the body passes over it, so the foot is the thing that
+	# is keyed, and the hip and knee angles are solved from it. Keying angles and hoping the foot
+	# lands where the stride says is what made the first walk slide.
+	_walk_from_feet(walk)
 	library.add_animation("walk", walk)
 
 	player.add_animation_library("", library)
 	return player
+
+
+## One walk cycle built from the foot's path. Each leg stands for half the cycle, travelling
+## backwards from 0.65 m in front of the hip to 0.65 m behind it while the ground holds it, then
+## swings forward again with the foot lifted. The hips ride at whatever height the standing leg can
+## reach, which is what a walk does and why it bobs.
+func _walk_from_feet(anim: Animation) -> void:
+	var samples := 16
+	for leg in [["l", 0.0], ["r", 0.5]]:
+		var tag: String = leg[0]
+		var phase: float = leg[1]
+		for i in samples + 1:
+			var u := float(i) / float(samples)
+			var t := fposmod(u + phase, 1.0)
+			var target := _ankle_target(u)
+			var hip := _hip_height_at(fposmod(u + phase, 1.0))
+			var angles := _leg_angles(target.x, target.y - hip)
+			_key_rotation(anim, "Body/Hips/Hip_%s" % tag, t, Vector3(rad_to_deg(angles.x), 0.0, 0.0))
+			_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s" % [tag, tag], t,
+				Vector3(rad_to_deg(angles.y), 0.0, 0.0))
+			# The ankle takes back everything the hip and knee put in, so the sole stays flat on the
+			# road through the stance instead of digging a corner in at the ends of the stride.
+			var toe: float = 0.0
+			if u >= 0.5:
+				toe = 12.0 * sin(PI * (u - 0.5) / 0.5)
+			_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s/Ankle_%s" % [tag, tag, tag], t,
+				Vector3(-rad_to_deg(angles.x + angles.y) + toe, 0.0, 0.0))
+	# The arms swing against the legs, and the elbows keep a constant bend so they are not sticks.
+	for arm in [["l", 0.0], ["r", 0.5]]:
+		var tag: String = arm[0]
+		var phase: float = arm[1]
+		for i in 9:
+			var u := float(i) / 8.0
+			var t := fposmod(u + phase, 1.0)
+			var swing: float = sin(u * TAU) * 18.0
+			_key_rotation(anim, "Body/Hips/Shoulder_%s" % tag, t, Vector3(-swing, 0.0, 0.0))
+			_key_rotation(anim, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], t,
+				Vector3(-16.0, 0.0, 0.0))
+	# The hips follow the standing leg: two bobs a cycle, lowest at the double-support pose.
+	for i in samples + 1:
+		var t := float(i) / float(samples)
+		_key_position(anim, "Body/Hips", t, Vector3(0.0, _hip_height_at(t), 0.0))
+		_key_rotation(anim, "Body/Hips", t, Vector3(2.0, 0.0, 0.0))
+
+
+## The ankle's position in the hips' frame at a point in the leg's own cycle: (z, y) in metres,
+## forward being -Z. Stance is the first half, swing the second.
+func _ankle_target(u: float) -> Vector2:
+	# The foot travels half the stride while it is planted: the body covers the whole stride in the
+	# cycle, half of it during this foot's stance.
+	var half := STRIDE_M * 0.25
+	if u < 0.5:
+		var s := u / 0.5
+		return Vector2(-half + 2.0 * half * s, ANKLE_Y)
+	var s := (u - 0.5) / 0.5
+	return Vector2(half - 2.0 * half * s, ANKLE_Y + 0.09 * sin(PI * s))
+
+
+## How high the hips can ride with the standing foot where it is: the leg is a straight line at the
+## extremes of the stride and folded under the body in the middle, which is the bob.
+func _hip_height_at(t: float) -> float:
+	var u := fposmod(t, 1.0)
+	var stance := u if u < 0.5 else u - 0.5
+	var z := absf(-STRIDE_M * 0.25 + 2.0 * STRIDE_M * 0.25 * (stance / 0.5))
+	# Two percent short of a straight leg, so the IK never runs out of reach at the ends of the
+	# stride: a leg keyed to exactly its own length lands the foot short and reads as a slide.
+	var reach := ((HIP_Y - KNEE_Y) + (KNEE_Y - ANKLE_Y)) * 0.98
+	return ANKLE_Y + sqrt(maxf(0.0004, reach * reach - z * z))
+
+
+## Two-link IK for the leg: the hip angle that puts the knee on the way to the ankle, and the knee
+## angle that closes the triangle. Both are rotations about X, positive swinging forward.
+func _leg_angles(z: float, y: float) -> Vector2:
+	var l1 := HIP_Y - KNEE_Y
+	var l2 := KNEE_Y - ANKLE_Y
+	var distance := clampf(sqrt(z * z + y * y), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+	var line := atan2(-z, -y)
+	var alpha := acos(clampf((l1 * l1 + distance * distance - l2 * l2) / (2.0 * l1 * distance), -1.0, 1.0))
+	var knee := PI - acos(clampf((l1 * l1 + l2 * l2 - distance * distance) / (2.0 * l1 * l2), -1.0, 1.0))
+	return Vector2(line + alpha, -knee)
 
 
 func _key_rotation(anim: Animation, path: String, at: float, degrees: Vector3) -> void:
