@@ -24,9 +24,11 @@ pipeline will draw from, not a claim that these files are already in the repo.
 
 ## Fonts
 
-| Planned source | Class | Licence | Attribution required |
+These files are in the repository, at the path in the first column.
+
+| File | Class | Licence | Attribution |
 |---|---|---|---|
-| Cairo, Noto Naskh Arabic (Google Fonts) | Arabic UI and signage | SIL OFL 1.1 | keep the licence file |
+| `assets/fonts/Cairo.ttf`, Cairo variable, Google Fonts | shop signage and Arabic text | SIL OFL 1.1, licence kept beside it at `assets/fonts/Cairo-OFL.txt` | Cairo Project Authors, 2009 |
 
 ## Rules
 

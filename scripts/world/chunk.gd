@@ -16,6 +16,7 @@ var body: StaticBody3D = null
 
 var _boxes: Array = []
 var _details: Array = []
+var _signs: Array = []
 
 static var _material: StandardMaterial3D = null
 
@@ -45,6 +46,7 @@ func clear() -> void:
 	body = null
 	_boxes.clear()
 	_details.clear()
+	_signs.clear()
 	level = LEVEL_EMPTY
 
 
@@ -63,6 +65,21 @@ func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) ->
 
 func detail_count() -> int:
 	return _details.size()
+
+
+## Where a name board is and which name belongs on it. The board's geometry is detail; the name
+## is drawn by the sign pool, so a chunk carries the anchors and the pool decides which ones are
+## near enough to read. Streaming the chunk out drops its anchors with it.
+func add_sign(anchor: Transform3D, width: float, name_index: int) -> void:
+	_signs.append({"anchor": anchor, "width": width, "index": name_index})
+
+
+func signs() -> Array:
+	return _signs
+
+
+func sign_count() -> int:
+	return _signs.size()
 
 
 func build_blockout(view: CityView) -> void:

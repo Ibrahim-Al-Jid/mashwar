@@ -23,6 +23,7 @@ var _built := false
 
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
 var streamer: ChunkManager = null
+var signs: ShopSigns = null
 var metro: MetroAlignment = null
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
@@ -50,11 +51,17 @@ func build(city_data: Dictionary) -> void:
 	streamer.name = "Chunks"
 	add_child(streamer)
 	streamer.setup(self, city)
+	signs = ShopSigns.new()
+	signs.name = "Signs"
+	add_child(signs)
+	signs.setup()
 
 
 func _process(_delta: float) -> void:
 	if streamer != null:
 		streamer.step()
+		if signs != null and streamer.target != null:
+			signs.update_from(streamer.target.global_position, streamer.chunks)
 
 
 func _build_ground() -> void:
@@ -77,7 +84,7 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
 		_build_lot(lot, kind, height, colour, host, body)
 		if host is Chunk:
-			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, Facade.shop_name(i))
+			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i)
 	_box(Vector3(rect.size.x, 0.18, rect.size.y),
 		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
 
