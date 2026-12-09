@@ -150,7 +150,9 @@ func test_full_day() -> void:
 	root.add_child(node)
 	node.show_summary(summary, {})
 	check(node.header() == "Shift 2, 07:00 to 07:00, 24 game hours", "a full day reads as 24 game hours (%s)" % node.header())
-	check(String(node.row_text("next")) == "The whole city is open.", "and with nothing to unlock the last line says so (%s)" % node.row_text("next"))
+	check(String(node.row_text("next")) == "Not known for this shift.", "a missing progress dictionary does not claim the city is open (%s)" % node.row_text("next"))
+	node.show_summary(summary, {"next": "", "threshold": 0, "value": 0, "remaining": 0, "share": 1.0})
+	check(String(node.row_text("next")) == "The whole city is open.", "and a ledger with nothing left to unlock says so (%s)" % node.row_text("next"))
 	node.queue_free()
 
 

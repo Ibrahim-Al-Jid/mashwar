@@ -207,7 +207,12 @@ func _reputation_text(summary: Dictionary) -> String:
 	return "%s (%s)" % [head, ", ".join(parts)]
 
 
+## A missing progress dictionary is not the same as an open city. A caller that forgets the
+## argument gets a line that says it does not know, rather than a screen telling the player the
+## map is finished.
 func _next_text(progress: Dictionary) -> String:
+	if progress.is_empty():
+		return "Not known for this shift."
 	var next := String(progress.get("next", ""))
 	if next.is_empty():
 		return "The whole city is open."
