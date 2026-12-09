@@ -173,7 +173,10 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 	var width := float(edge["width"])
 	var boxes: Array = []
 	StreetGeometry.boxes_for_edge(a, b, width, boxes)
-	furniture_pieces += Furniture.pieces_for_edge(a, b, width, boxes)
+	# The district's own dressing list goes with the street, so the kinds it names stand on its
+	# pavements instead of sitting in the file unread.
+	furniture_pieces += Furniture.pieces_for_edge(a, b, width, boxes,
+		city["spec"].get("props", []))
 	# A crossing at each end of the street, where it meets the next one, and one more every
 	# `crossing_every_m` along a long street, so there is always somewhere to cross.
 	var run := a.distance_to(b)

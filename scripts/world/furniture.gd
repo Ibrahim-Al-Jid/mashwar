@@ -21,6 +21,10 @@ const SPACING_M := 100.0 / PIECES_PER_100_M
 const MIN_SIDEWALK_M := 0.9
 const KERB_OFFSET_M := 0.5
 
+## Preloaded by path, not named: a script that only fails to parse prints nothing at all, which
+## reads as a passing gate.
+const Dressing := preload("res://scripts/world/street_dressing.gd")
+
 const IRON := Color(0.22, 0.23, 0.24)
 const LAMP_HEAD := Color(0.95, 0.86, 0.62)
 const BIN_BODY := Color(0.30, 0.34, 0.31)
@@ -41,7 +45,11 @@ static func pieces_for_run(run: float, sidewalk: float) -> int:
 
 ## The furniture for one street, as boxes in the same shape the street geometry uses.
 ## `lit` is set on the pieces that carry a light, so the night pass can find them.
-static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, out: Array) -> int:
+## `props` is the district's own dressing list. The furniture rule does not depend on it; the
+## dressing does, and it is placed from the same cross-section so the two cannot disagree about
+## where the pavement is.
+static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, out: Array,
+		props: Array = []) -> int:
 	var run := a.distance_to(b)
 	var parts := StreetSection.of(total_width)
 	var sidewalk := float(parts["sidewalk"])
@@ -81,6 +89,8 @@ static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, out: Arr
 			out[first]["prop"] = PROP_KINDS[kind]
 			for j in range(first + 1, out.size()):
 				out[j]["prop_part"] = true
+	# The district's own dressing, placed from the same section the furniture came from.
+	Dressing.pieces_for_edge(a, b, total_width, props, out)
 	return lit
 
 

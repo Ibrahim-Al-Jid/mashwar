@@ -93,6 +93,10 @@ run_step "arabic_shaping_test" "arabic_shaping_test: " \
 # this measures the six shipped kinds on the files themselves.
 run_step "dressing_test" "dressing_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/dressing_test.gd
+# A district's dressing list has to reach the street: this places it through the world's own call
+# and measures where it lands.
+run_step "dressing_placement_test" "dressing_placement_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/dressing_placement_test.gd
 run_step "asset_import" "== assets: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict
