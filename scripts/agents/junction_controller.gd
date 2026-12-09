@@ -225,6 +225,13 @@ func blocks(car: TrafficAgent) -> bool:
 		return false
 	var to_node: float = car.pos.distance_to(graph.node_pos(node))
 	if to_node > _stop_line:
+		# A car this far from the junction is not in its box. Without this, an occupant is only
+		# ever cleared from inside the box, so cars that drive on keep a phantom entry at every
+		# junction they ever committed to, and the box holds traffic that is not there.
+		if _in_box.has(car.id):
+			_in_box.erase(car.id)
+			_box_still.erase(car.id)
+			_committed.erase(car.id)
 		return false
 	var commit_m := maxf(BOX_M, car.speed * car.speed / (2.0 * BRAKE_MPS2) + 1.0)
 	if to_node <= commit_m:
