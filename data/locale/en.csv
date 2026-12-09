@@ -136,6 +136,10 @@ journey.subtitle,"%s to %s, via %s"
 journey.title,Two legs
 map.count,%d stations on %d lines
 map.route,route %.0f m
+map.station.nearest,"%s, %d m away"
+map.station.next,%s in %d min
+map.station.none,No station within reach
+map.station.shut,%s is shut
 map.turn,%s in %d m
 map.turn.left,Turn left
 map.turn.right,Turn right

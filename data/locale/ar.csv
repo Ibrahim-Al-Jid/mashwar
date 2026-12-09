@@ -136,6 +136,10 @@ journey.subtitle,%s إلى %s، عبر %s
 journey.title,رحلتان
 map.count,%d محطة على %d خطوط
 map.route,المسار %.0f م
+map.station.nearest,%s، على بعد %d م
+map.station.next,%s بعد %d د
+map.station.none,لا توجد محطة قريبة
+map.station.shut,%s مغلق
 map.turn,%s بعد %d م
 map.turn.left,انعطف يسارًا
 map.turn.right,انعطف يمينًا

@@ -39,6 +39,8 @@ const DISTRICT_LABEL_PX := 18
 const DISTRICT_INK := Color(0.35, 0.33, 0.30)
 ## How far inside the page a neighbour's name is pulled when its own centre is past the edge.
 const DISTRICT_EDGE_PAD := 8.0
+## The station finder is rebuilt after this much movement, so a walk does not re-plan every frame.
+const FINDER_STEP_M := 10.0
 
 const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
@@ -78,6 +80,12 @@ var _pan := Vector2.ZERO
 var _font: Font
 var _dragging := false
 var _touches := {}
+## The clock the station finder reads, in game minutes, and the rows it last produced. The rows are
+## rebuilt when the player has moved FINDER_STEP_M or the clock has moved a minute, not every frame.
+var _at_minutes := 480.0
+var _finder_rows: Array = []
+var _finder_checked_at := Vector2.INF
+var _finder_checked_minute := -1.0
 
 
 # --- what the drawing is made of --------------------------------------------------------
@@ -250,7 +258,32 @@ func set_player(pos: Vector2, heading: float) -> void:
 	_player = pos
 	_heading = heading
 	_has_player = true
+	if _finder_checked_at == Vector2.INF or _finder_checked_at.distance_to(pos) > FINDER_STEP_M \
+			or absf(_finder_checked_minute - _at_minutes) >= 1.0:
+		_refresh_finder()
 	queue_redraw()
+
+
+## The game clock, in minutes of the day: the next train is read at the hour the player is playing.
+func set_clock(at_minutes: float) -> void:
+	_at_minutes = at_minutes
+	if absf(_finder_checked_minute - _at_minutes) >= 1.0:
+		_refresh_finder()
+
+
+func _refresh_finder() -> void:
+	_finder_checked_at = _player
+	_finder_checked_minute = _at_minutes
+	if not _has_player or city.is_empty():
+		_finder_rows = []
+		return
+	_finder_rows = StationFinder.rows(city, _player, _at_minutes)
+
+
+## The station finder as the page lettered it: the nearest entrance, how far it is, and the next
+## train on each line it serves.
+func finder_rows() -> Array:
+	return _finder_rows
 
 
 func set_markers(list: Array) -> void:
@@ -449,6 +482,12 @@ func _draw() -> void:
 		var title_at := area.position + Vector2(14, 30)
 		draw_rect(_text_patch(title_at, name, 22), PAPER)
 		draw_string(_font, title_at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+	var finder_at := area.position + Vector2(14, 76)
+	for row in _finder_rows:
+		var text := str(row)
+		draw_rect(_text_patch(finder_at, text, 14), PAPER)
+		draw_string(_font, finder_at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, INK)
+		finder_at.y += 20.0
 	if _route.size() > 1:
 		var route_text := Locale.shared().tf("map.route", [_route_m])
 		var route_at := area.position + Vector2(14, 52)

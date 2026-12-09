@@ -44,6 +44,7 @@ func _run_checks() -> void:
 	test_station_labels(city)
 	test_pan_and_zoom(city)
 	test_district_names(city)
+	test_station_finder(city)
 	test_minimap(city, graph)
 	test_next_turn(city)
 	test_hud_minimap(city)
@@ -272,6 +273,48 @@ func test_district_names(city: Dictionary) -> void:
 		if not screen.map_area().grow(1.0).encloses(label["box"] as Rect2):
 			changed = true
 	check(changed or before == 0, "a pan to the edge leaves every name inside the page (%d names before, %d after)" % [before, after.size()])
+	screen.free()
+
+
+## The station finder (PLAN 5.8): the nearest entrance, the lines it serves, and the next train
+## from the same timetable the trains run to. The last of those is the one worth asserting: a board
+## that works out its own times drifts from the trains the moment either changes.
+func test_station_finder(city: Dictionary) -> void:
+	var player: Vector2 = city["spawn"]
+	var finder := StationFinder.nearest_station(city, player)
+	check(not finder.is_empty(), "the finder names a station (%s)" % str(finder.get("name", "")))
+	var alignment := MetroAlignment.new()
+	alignment.build(city)
+	var nearest := INF
+	for station in alignment.stations:
+		nearest = minf(nearest, (station["pos"] as Vector2).distance_to(player))
+	check(absf(float(finder["distance_m"]) - nearest) < 0.005, "and it is the nearest entrance (%.1f m of %.1f m)" % [float(finder["distance_m"]), nearest])
+	var lines := StationFinder.lines_at(str(finder["name"]))
+	check(not lines.is_empty(), "the station serves at least one line (%s)" % str(lines))
+	var table := Timetable.new()
+	check(table.load_file(), "the timetable loads")
+	var trains := StationFinder.next_trains(str(finder["name"]), 480.0, table)
+	check(trains.size() == lines.size(), "one next train per line it serves (%d of %d)" % [trains.size(), lines.size()])
+	var wrong: Array = []
+	for entry in trains:
+		var expected := table.next_departure_in(str(entry["line"]), 480.0)
+		if absf(float(entry["minutes"]) - expected) > 0.001:
+			wrong.append("%s %s of %s" % [str(entry["line"]), str(entry["minutes"]), str(expected)])
+	check(wrong.is_empty(), "each read from the timetable the trains run to (%s)" % str(wrong))
+	var open_at_night: Array = []
+	for entry in StationFinder.next_trains(str(finder["name"]), 180.0, table):
+		if float(entry["minutes"]) >= 0.0:
+			open_at_night.append(str(entry["line"]))
+	check(open_at_night.is_empty(), "and at three in the morning every line reads shut (%s)" % str(open_at_night))
+	var rows := StationFinder.rows(city, player, 480.0, table)
+	check(rows.size() == lines.size() + 1, "the page's rows are the station and its lines (%d)" % rows.size())
+	check(String(rows[0]).contains(Locale.shared().station(str(finder["name"]))), "the first row names the station (%s)" % str(rows[0]))
+	var screen := MapScreen.new()
+	screen.build(city)
+	screen.size = Vector2(1280.0, 720.0)
+	screen.set_clock(480.0)
+	screen.set_player(player, 0.0)
+	check(screen.finder_rows().size() == rows.size(), "the map page carries the finder (%d rows)" % screen.finder_rows().size())
 	screen.free()
 
 
