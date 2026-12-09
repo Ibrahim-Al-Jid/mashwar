@@ -1,0 +1,15 @@
+{
+  "_what": "The trains and the platform: how far a train is heard from before it is seen, the roll of a set running, the doors, the announcement chime, and the platform bed. The pack's files replace the generated ones when they land; the distances and levels stay.",
+  "_source": "Authored for the game. A Cairo platform chime is three rising notes and a set rolling in is heard from the end of the platform before the headlights show; the numbers here are the ones the state machine and the mix are built on.",
+  "approach_m": 220.0,
+  "roll_db": -14.0,
+  "roll_hz": 55.0,
+  "door_db": -12.0,
+  "door_seconds": 0.7,
+  "chime_db": -10.0,
+  "chime_notes": [523.25, 659.25, 783.99],
+  "chime_note_seconds": 0.32,
+  "chime_after_doors_s": 0.6,
+  "voices": 3,
+  "platform_db": -22.0
+}
