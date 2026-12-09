@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# The asset gate of 6.1: every file under assets/ has a line in CREDITS.md, and every .glb under
+# assets/models meets the conventions in scripts/import/asset_rules.gd. Fails the build on either.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+GODOT="${GODOT:-$HOME/tools/godot/Godot_v4.7.2-stable_linux.x86_64}"
+[ -x "$GODOT" ] || GODOT="$HOME/tools/Godot_v4.7.2-stable_linux.x86_64"
+cd "$ROOT"
+
+missing=0
+while IFS= read -r -d '' file; do
+	rel="${file#./}"
+	case "$rel" in
+		*.import|*.uid|*.gitkeep) continue ;;
+	esac
+	# A line in CREDITS.md may name the file itself or the folder it sits in, in backticks.
+	hit=0
+	probe="$rel"
+	while :; do
+		if grep '^|' CREDITS.md | grep -Fq "\`$probe\`"; then hit=1; break; fi
+		case "$probe" in
+			*/) probe="${probe%/}" ;;
+		esac
+		case "$probe" in
+			*/*) probe="${probe%/*}/" ;;
+			*) break ;;
+		esac
+	done
+	if [ "$hit" -eq 0 ]; then
+		echo "uncredited: $rel" >&2
+		missing=$((missing + 1))
+	fi
+done < <(find assets -type f -print0)
+
+if [ "$missing" -gt 0 ]; then
+	echo "check_assets: $missing file(s) under assets/ with no line in CREDITS.md" >&2
+	exit 1
+fi
+
+timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
+	--script res://scripts/import/asset_import.gd -- --strict

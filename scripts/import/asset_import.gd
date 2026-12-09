@@ -1,0 +1,101 @@
+extends SceneTree
+## Walks `assets/models` and measures every .glb against the conventions in AssetRules: the scale its
+## category allows, the pivot on the ground, the level of detail ladder, the texture and file limits,
+## and whether CREDITS.md names it. 6.1.
+##
+##   godot --headless --path . --script res://scripts/import/asset_import.gd            # report
+##   godot --headless --path . --script res://scripts/import/asset_import.gd -- --strict # build gate
+##
+## With no model in the tree it still checks the credits of everything under `assets/`, which is the
+## half of the box that has files to check today.
+
+const MODELS := "res://assets/models"
+const ASSETS := "res://assets"
+const CREDITS := "res://CREDITS.md"
+
+
+func _initialize() -> void:
+	var strict := OS.get_cmdline_user_args().has("--strict")
+	var faults: Array = []
+
+	var credits_text := _read(CREDITS)
+	if credits_text.is_empty():
+		faults.append("CREDITS.md is missing or empty")
+
+	var credit_files := _files_under(ASSETS)
+	var uncredited := 0
+	for entry in credit_files:
+		var path: String = entry
+		if not AssetRules.credits_has(credits_text, path):
+			faults.append("%s has no line in CREDITS.md" % path)
+			uncredited += 1
+
+	var models := _files_under(MODELS, ".glb")
+	models.sort()
+	var checked := 0
+	var previous := {}
+	var previous_name := ""
+	for entry in models:
+		var path: String = entry
+		var category := _category(path)
+		var lod := _lod(path)
+		var name := path.get_file().get_basename()
+		var m := AssetRules.measure(path)
+		var found: Array = AssetRules.check(m, category, lod, previous if lod > 0 and
+			name.begins_with(previous_name) else {})
+		checked += 1
+		print("  %-52s %-11s %5.2f x %5.2f x %5.2f m  %6d tris  %2d mats  %s" % [path, category,
+			m["size"].x, m["size"].y, m["size"].z, int(m["triangles"]), int(m["materials"]),
+			"ok" if found.is_empty() else "FAULT"])
+		for fault in found:
+			faults.append("%s: %s" % [path, fault])
+		if lod == 0:
+			previous = m
+			previous_name = name
+
+	print("== assets: %d files under assets/, %d models, %d uncredited, %d faults" % [
+		credit_files.size(), checked, uncredited, faults.size()])
+	for fault in faults:
+		print("  FAULT %s" % fault)
+	quit(1 if (strict and not faults.is_empty()) else 0)
+
+
+func _read(path: String) -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var f := FileAccess.open(path, FileAccess.READ)
+	var text := f.get_as_text()
+	f.close()
+	return text
+
+
+## Every file under `root` with the given extension (empty for all), as res:// paths, leaving out
+## what Godot writes beside a file and the .gitkeep that holds an empty folder.
+func _files_under(root: String, extension := "") -> Array:
+	var out: Array = []
+	var dir := DirAccess.open(root)
+	if dir == null:
+		return out
+	for name in dir.get_files():
+		if name.ends_with(".import") or name.ends_with(".uid") or name == ".gitkeep":
+			continue
+		if extension.is_empty() or name.ends_with(extension):
+			out.append("%s/%s" % [root, name])
+	for sub in dir.get_directories():
+		out.append_array(_files_under("%s/%s" % [root, sub], extension))
+	return out
+
+
+## `res://assets/models/props/crate.glb` is a prop.
+func _category(path: String) -> String:
+	var parts := path.trim_prefix(MODELS + "/").split("/")
+	return parts[0] if parts.size() > 1 else ""
+
+
+## `crate_lod2.glb` is level 2, and a file with no suffix is level 0.
+func _lod(path: String) -> int:
+	var base := path.get_file().get_basename()
+	var at := base.rfind("_lod")
+	if at < 0:
+		return 0
+	return int(base.substr(at + 4))
