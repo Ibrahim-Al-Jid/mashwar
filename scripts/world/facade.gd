@@ -375,22 +375,76 @@ static func building_gap(lot: Rect2, lots: Array, side: int, footprint: float,
 	return gap + along_here * (1.0 - footprint) * 0.5 + along_there * (1.0 - there_fp) * 0.5
 
 
-## The middle of this block's own distribution of building gaps. Half of it is the least gap worth
-## dressing and the middle is where a gap stops reading as a slot and starts reading as a wall, so
-## both numbers come from the data rather than from a constant someone liked.
-static func setback_of(lots: Array, footprints: Array = []) -> float:
+## One block's analysis, kept: the gap beyond every side of every lot, the sorted distribution of
+## the gaps that are gaps, and the two thresholds read off it. It is a property of the block and it
+## does not change between rebuilds, and it was being measured four times over on every side of
+## every lot each time a chunk streamed back in.
+static var _analysis := {}
+
+
+static func _analysis_key(lots: Array, footprints: Array) -> String:
+	var hash := 2166136261
+	for i in lots.size():
+		var lot: Rect2 = lots[i]
+		var fp := float(footprints[i]) if i < footprints.size() else 0.92
+		for value in [lot.position.x, lot.position.y, lot.size.x, lot.size.y, fp]:
+			hash = (hash ^ int(round(float(value) * 100.0))) * 16777619
+			hash = hash & 0x7fffffff
+	return "%d|%d" % [hash, lots.size()]
+
+
+static func block_analysis(lots: Array, footprints: Array = []) -> Dictionary:
+	var key := _analysis_key(lots, footprints)
+	if _analysis.has(key):
+		return _analysis[key]
+	var sides: Array = []
 	var gaps: Array = []
 	for i in lots.size():
 		var lot: Rect2 = lots[i]
 		var fp := float(footprints[i]) if i < footprints.size() else 0.92
+		var row: Array = []
 		for side in 4:
 			var gap := building_gap(lot, lots, side, fp, footprints)
+			var street := _is_street_side(lot, lots, side)
+			row.append({"street": street, "gap": gap})
 			if gap < INF and gap < 20.0:
 				gaps.append(gap)
-	if gaps.is_empty():
-		return 0.0
+		sides.append(row)
 	gaps.sort()
-	return float(gaps[gaps.size() / 2])
+	var out := {
+		"sides": sides,
+		"gaps": gaps,
+		"least": float(gaps[gaps.size() / 2]) if not gaps.is_empty() else 0.0,
+		"wide": float(gaps[(gaps.size() * 3) / 4]) if not gaps.is_empty() else 0.0,
+	}
+	_analysis[key] = out
+	return out
+
+
+## Every building gap this block produces, sorted.
+static func _building_gaps(lots: Array, footprints: Array) -> Array:
+	return block_analysis(lots, footprints)["gaps"]
+
+
+## The two thresholds the flank rule reads off one block's own distribution of building gaps, in
+## one pass because the gaps do not change between the two reads.
+##   least - half the median: below this the gap is a seam and nothing is worth dressing in it.
+##   wide  - the upper quartile: a median gap is an average gap and an average gap is not a wide
+##           one, so the full elevation is kept for the quarter of the walls a player sees a face
+##           of and the rest get the fewest pieces that still read as a wall.
+static func gap_thresholds(lots: Array, footprints: Array = []) -> Dictionary:
+	var analysis := block_analysis(lots, footprints)
+	return {"least": float(analysis["least"]), "wide": float(analysis["wide"])}
+
+
+## The median gap of this block, which is the least gap worth dressing.
+static func setback_of(lots: Array, footprints: Array = []) -> float:
+	return float(gap_thresholds(lots, footprints)["least"])
+
+
+## Where a gap stops reading as a slot and starts reading as a wall.
+static func wide_gap_of(lots: Array, footprints: Array = []) -> float:
+	return float(gap_thresholds(lots, footprints)["wide"])
 
 
 ## Sides that are not street sides but show a wall through the gap to a building beyond. Each is
@@ -399,16 +453,22 @@ static func setback_of(lots: Array, footprints: Array = []) -> float:
 ## full elevation. No flank ever carries a shopfront, because a shop belongs on a street you can
 ## walk to.
 static func flank_sides(lot: Rect2, lots: Array, setback: float, footprint: float = 0.92,
-		footprints: Array = []) -> Array:
+		footprints: Array = [], wide_gap: float = -1.0) -> Array:
 	var out: Array = []
 	var least := maxf(FLANK_MIN, setback * 0.5)
+	var wide := wide_gap if wide_gap >= 0.0 else setback
+	var index := lots.find(lot)
+	if index < 0:
+		return out
+	var row: Array = block_analysis(lots, footprints)["sides"][index]
 	for side in 4:
-		if _is_street_side(lot, lots, side):
+		var entry: Dictionary = row[side]
+		if bool(entry["street"]):
 			continue
-		var gap := building_gap(lot, lots, side, footprint, footprints)
+		var gap := float(entry["gap"])
 		if gap < least:
 			continue
-		out.append({"side": side, "rich": gap >= setback})
+		out.append({"side": side, "rich": gap >= wide})
 	return out
 
 
@@ -429,6 +489,9 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	var outward := Vector3(sign, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, sign)
 	var along := Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
 	var added := 0
+	var windows := 0
+	var sills := 0
+	var rows := 0
 
 	# 2. the shopfront: a recessed opening between two piers, under a lintel, so the ground floor
 	# reads as a shop you can walk into rather than a solid plinth. The recess is what makes the
@@ -570,7 +633,9 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 
 	# A flank has no shop in it, so its ground floor is a plinth that carries the building to its
 	# first floor, with a door in it. A blank wall there is what a player looks at around a corner.
-	if not shopfront:
+	# A wide flank gets a plinth and a door; a narrow one gets nothing at ground level, because
+	# nobody puts an entrance onto a slot a metre wide and a door there is a lie a player can see.
+	if not shopfront and rich:
 		var plinth := Vector3(0.12, SHOPFRONT_H, face_len) if along_x \
 			else Vector3(face_len, SHOPFRONT_H, 0.12)
 		host.add_detail(plinth, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
@@ -580,7 +645,8 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 			+ Vector3(0, 1.15, 0), OPENING)
 		added += 1
 
-	# 4. the capped window grid
+	# 4. the capped window grid: the openings are the one thing a narrow flank keeps, so a slot
+	# a metre wide still shows a wall with windows in it rather than a blank plane.
 	var columns := clampi(int(face_len / 2.6), 1, MAX_COLUMNS)
 	var step := face_len / float(columns)
 	var window_size := 0.7 if along_x else 0.7
@@ -588,15 +654,22 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		var y := SHOPFRONT_H + 1.3 + float(floor) * FLOOR_H
 		if y + 0.6 > height:
 			break
+		# One stone ledge under the whole row of windows, not one under each: the sill is a line
+		# across the elevation, and a box per window paid four times over for a line a player
+		# reads as one. The band is also what a Cairo elevation actually has under its windows.
+		var sill_y := y - window_size * 0.65
+		var band := Vector3(0.16, 0.07, face_len) if along_x else Vector3(face_len, 0.07, 0.16)
+		host.add_detail(band, face + outward * 0.02 + Vector3(0, sill_y, 0), dark)
+		added += 1
+		sills += 1
+		rows += 1
 		for column in columns:
 			var offset := -face_len * 0.5 + step * (float(column) + 0.5)
 			var pos := face + along * offset + outward * 0.04 + Vector3(0, y, 0)
 			var size := Vector3(0.08, window_size * 1.3, window_size) if along_x else Vector3(window_size, window_size * 1.3, 0.08)
 			host.add_detail(size, pos, WINDOW)
 			added += 1
-			var sill := Vector3(0.16, 0.07, window_size * 1.25) if along_x else Vector3(window_size * 1.25, 0.07, 0.16)
-			host.add_detail(sill, pos - Vector3(0, window_size * 0.75, 0) + outward * 0.02, dark)
-			added += 1
+			windows += 1
 
 	# 4b. the balconies: the second floor and every third floor after it, on every street-facing
 	# side, because a Cairo elevation above the shops is a stack of balconies and not a sheet of
@@ -658,6 +731,6 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	var kind := "street" if shopfront else ("flank_wide" if rich else "flank_narrow")
 	facades.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
 		"side": side, "frontage": face_len, "height": height,
-		"kind": kind, "pieces": added,
+		"kind": kind, "pieces": added, "windows": windows, "sills": sills, "rows": rows,
 		"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
 	return added

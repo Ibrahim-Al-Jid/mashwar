@@ -119,7 +119,9 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 	for index in lots.size():
 		var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
 		footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
-	var setback := Facade.setback_of(lots, footprints)
+	var thresholds := Facade.gap_thresholds(lots, footprints)
+	var setback := float(thresholds["least"])
+	var wide_gap := float(thresholds["wide"])
 	for i in lots.size():
 		var lot: Rect2 = lots[i]
 		var height: float = heights[i]
@@ -132,7 +134,7 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
 		# of every lot twice otherwise.
 		var sides := Facade.street_sides(lot, lots)
-		var flanks := Facade.flank_sides(lot, lots, setback, footprint, footprints)
+		var flanks := Facade.flank_sides(lot, lots, setback, footprint, footprints, wide_gap)
 		var shop_index := Facade.shop_index_for(lot)
 		# A building's pieces depend on its own inputs and not on where it sits in the build
 		# order, so they are kept under those inputs and replayed into the next chunk that wants

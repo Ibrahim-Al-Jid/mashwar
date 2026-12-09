@@ -465,12 +465,36 @@ differ from the build it replaced, or if the second build decides a single build
 a hash of every piece, which the chunk records only when a test asks for it, because the hash costs
 more than the rebuild it is checking.
 
+A block's gaps and the thresholds read off them are a property of the block, so they are kept per
+block in `Facade._analysis`, keyed on a hash of the lots and their footprints: the gap beyond every
+side of every lot was being measured four times over on every rebuild, once for the thresholds and
+once for the rule.
+
 The slowest chunk in Nasr City rebuilt in 1.3 ms and in Ain Shams in 0.8 ms, and the ceiling was
 2 ms. Dressing the flanks, the sides that show a wall through the gap to a neighbour, took Nasr
 City to 1.8 to 2.2 ms, and 2 ms crossed on the slow run of the same build. Cutting the pieces the
 gap hides, the window sills, the laundry and a third of the window columns on a flank, did not move
 the number at all, so the cost is the fill of the pieces that remain and not the kind of piece they
 are, and those cuts are out again because they cost the elevation and bought nothing.
+
+A rebuild budget is not a frame budget, and the ring is where the pieces are paid for. On the ring
+the sill was not free: one sill box under every window came to 169236 of the ring's 645900
+triangles, a quarter of the world spent on a line the player reads as one line. The sill is now one
+ledge per row of windows, running the frontage at each floor, which is what the elevation has under
+its windows anyway, and `tests/flank_test.gd` fails when the count of ledges stops matching the
+count of rows. That took the ring to 510084.
+
+The two treatments of a flank follow the block's own distribution of building gaps, read in one
+pass: the median is the least gap worth dressing and the upper quartile is where a slot becomes a
+wall. A median gap is an average gap, and an average gap is not a wide one, so the full elevation
+with its balconies and its air conditioner goes to the quarter of the walls a player sees a face of
+and the rest get the fewest pieces that still read as a wall: openings, a sill band, a parapet and
+the roof. A narrow flank has nothing at ground level, because nobody puts an entrance onto a slot a
+metre wide and a door there is a lie the player can see.
+
+Three chunks crossed the per-chunk budget on the way in, all of them on instances and none on
+triangles: Shubra's cells (4, 7) at 7110 instances and (9, 7) at 6848, and Downtown's (2, 5) at
+6760, against 6000. They are under it now, the heaviest chunk in the ring being 5401.
 
 The ceiling is 3 ms: above the spread the machine shows between runs, because a ceiling a good
 build crosses on its slow run is a flaky test rather than a measurement.

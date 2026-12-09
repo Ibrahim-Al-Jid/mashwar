@@ -45,6 +45,7 @@ func _initialize() -> void:
 				var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
 				footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
 			var setback := Facade.setback_of(lots, footprints)
+			var wide_gap := Facade.wide_gap_of(lots, footprints)
 			setbacks.append(setback)
 			for index in lots.size():
 				var lot: Rect2 = lots[index]
@@ -53,7 +54,7 @@ func _initialize() -> void:
 				var street := Facade.street_sides(lot, lots)
 				var open := 0
 				var named := {}
-				for entry in Facade.flank_sides(lot, lots, setback, footprint, footprints):
+				for entry in Facade.flank_sides(lot, lots, setback, footprint, footprints, wide_gap):
 					var side := int((entry as Dictionary)["side"])
 					named[side] = true
 					expected[_key(lot, side)] = bool((entry as Dictionary)["rich"])
@@ -102,8 +103,20 @@ func _initialize() -> void:
 				dressed[key] = true
 				if kind == "flank_narrow":
 					narrow += 1
-				if int(f["pieces"]) < MIN_PIECES:
+				# A narrow flank is the fewest pieces that still read as a wall: openings, a parapet
+				# and the roof. Anything with a face to fill carries the full elevation. A one-storey
+				# side wall has no upper floor to open a window onto, so there the wall is a parapet
+				# and a roof and asking it for an opening would be asking for a window in the sky.
+				var tall: bool = float(f["height"]) > Facade.SHOPFRONT_H + 1.9
+				var least_pieces := MIN_PIECES if kind == "flank_wide" else (3 if tall else 2)
+				if int(f["pieces"]) < least_pieces:
 					thin.append("%s has %d pieces" % [key, int(f["pieces"])])
+				if tall and int(f.get("windows", 0)) < 1:
+					thin.append("%s has no openings" % key)
+				# One stone ledge per row of windows, not one per window: the sill is a line across
+				# the elevation and a box for each window paid for it again and again.
+				if int(f.get("sills", 0)) != int(f.get("rows", 0)):
+					thin.append("%s has %d ledges for %d rows" % [key, int(f.get("sills", 0)), int(f.get("rows", 0))])
 				if expected.has(key):
 					var want := "flank_wide" if bool(expected[key]) else "flank_narrow"
 					if kind != want:
