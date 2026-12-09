@@ -40,6 +40,17 @@ var spawns := 0
 var spawn_refusals := 0
 ## People refused a spot because a car was standing in it. The next tick tries again.
 var person_refusals := 0
+## How often a person was put on the clear stretch of a leg, and the largest move made. Not a
+## defect count: it is the corner rule doing its work, and the test reads it to prove the rule
+## fires instead of passing because nothing ever needed it.
+var corner_clips := 0
+var corner_clip_worst_m := 0.0
+## Legs with no clear pavement between the mouths at both ends of them, where the corner rule
+## cannot place anybody. Counted rather than hidden.
+var short_legs := 0
+## Whether the corner rule runs. Only a measurement turns this off, to count the street with the
+## rule absent rather than take the improvement on trust.
+var corner_rule := true
 var spawn_overlaps := 0
 var despawns := 0
 var stalls := 0
@@ -68,6 +79,8 @@ var _kind_triangles: Array = []
 var _person_triangles := 12
 var _next_id := 1
 var _centre := Vector2.ZERO
+var _node_edges: Dictionary = {}
+var _leg_clips: Dictionary = {}
 
 
 func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock_data: GameClock,
@@ -369,6 +382,8 @@ func step(delta: float) -> void:
 		person.advance(delta)
 		if person.needs_destination:
 			_reroute_person(person)
+		if corner_rule:
+			_walk_corner_to_corner(person)
 	# A car that cannot find a route out of where it stands would sit in the lane for ever and
 	# hold up everything behind it, so it is taken off the road and the director replaces it.
 	for i in range(cars.size() - 1, -1, -1):
@@ -390,6 +405,11 @@ func _reroute(car: TrafficAgent) -> void:
 
 
 func _reroute_person(person: PedestrianAgent) -> void:
+	# A person who has walked out their route is standing at the end of their last leg, so that is
+	# the node the next route starts from. Planning from a_node instead re-walks the last street
+	# from its far end, which puts the body half a street from where it was standing.
+	if person.b_node >= 0:
+		person.a_node = person.b_node
 	for attempt in 4:
 		var destination := _random_destination(_centre)
 		if destination < 0 or destination == person.a_node:
@@ -480,6 +500,161 @@ func _person_clear(at: Vector2, radius: float) -> bool:
 	return true
 
 
+## Every edge that meets at a node: the mouths a body standing at that node can be walked through.
+## Cached, because the graph does not change under the street and this runs for every person every
+## step.
+func _edges_at(node: int) -> Array:
+	if _node_edges.has(node):
+		return _node_edges[node]
+	var ids: Array = []
+	# Every edge that touches the node, not one per neighbour: two edges can join the same pair of
+	# nodes, and the one edge_between() returns is not always the carriageway.
+	for edge_id in graph.edges.size():
+		var edge: Dictionary = graph.edges[edge_id]
+		if int(edge["a"]) == node or int(edge["b"]) == node:
+			ids.append(edge_id)
+	_node_edges[node] = ids
+	return ids
+
+
+## A person walks their own street's pavement, and a leg's rail runs from node to node. A node is
+## the middle of the street the person is walking past, so the first and last metres of every leg
+## are inside that street's carriageway: a body standing there is a body a car drives through.
+##
+## So a leg is walked from corner to corner. The rail is the geometry; what the street keeps is the
+## stretch of it that is clear of every other carriageway, and the person is put on that stretch.
+## Progress past the far corner is not refused, it is spent finishing the leg, so a mouth is a
+## corner to walk round and never a wall to stop at: the person still arrives, still crosses, and
+## still gets a new destination.
+func _walk_corner_to_corner(person: PedestrianAgent) -> void:
+	# Only a person mid-leg: a person waiting at a kerb or walking across is on the crossing's own
+	# points, and progress has already been reset for the next leg behind them.
+	if person.crossing() or person.waiting():
+		return
+	if person.a_node < 0 or person.b_node < 0 or person.edge_id < 0:
+		return
+	if person.length <= 0.0:
+		return
+	var clip: Dictionary = _leg_clip(person)
+	var first := float(clip["first"])
+	var last := float(clip["last"])
+	# The drawn position is clamped, the progress is not: a person who reaches the corner waits
+	# there while the leg's own metres run out, and then turns the corner. Refusing the progress
+	# instead would leave them walking into the same mouth for ever, which is the wall this rule
+	# exists not to be.
+	var drawn := clampf(person.progress, first, last)
+	var was: Vector2 = person.pos
+	person.pos = _rail_pos(person, drawn)
+	if not is_equal_approx(person.pos.distance_to(was), 0.0):
+		corner_clips += 1
+		corner_clip_worst_m = maxf(corner_clip_worst_m, person.pos.distance_to(was))
+
+
+## Where the rail of the person's current leg is clear of every other street's carriageway, as two
+## progress values. Computed once per leg: the graph does not move, so neither does the corner.
+func _leg_clip(person: PedestrianAgent) -> Dictionary:
+	var key := "%d:%d:%d" % [person.id, person.edge_id, person.a_node]
+	if _leg_clips.has(key):
+		return _leg_clips[key]
+	var first := 0.0
+	var last := person.length
+	for node in [person.a_node, person.b_node]:
+		for edge_id in _edges_at(node):
+			if edge_id == person.edge_id:
+				continue
+			var edge: Dictionary = graph.edges[edge_id]
+			if int(edge.get("kind", CityGraph.EdgeKind.ROAD)) != CityGraph.EdgeKind.ROAD:
+				continue
+			var inside := _mouth_span(person, edge, node)
+			if inside.is_empty():
+				continue
+			var lo := float(inside[0])
+			var hi := float(inside[1])
+			if lo <= 0.0 and hi >= 0.0:
+				first = maxf(first, hi)
+			if lo <= person.length and hi >= person.length:
+				last = minf(last, lo)
+	if first > last:
+		# A leg shorter than the mouths at both ends of it: there is no pavement between the two
+		# corners, so the person keeps the rail and the count says how often that happens.
+		short_legs += 1
+		first = person.length * 0.5
+		last = first
+	var clip := {"first": first, "last": last}
+	if _leg_clips.size() > 512:
+		_leg_clips.clear()
+	_leg_clips[key] = clip
+	return clip
+
+
+## The stretch of the person's rail, in metres of progress, that lies inside one other street's
+## carriageway. Empty when the rail never enters it.
+func _mouth_span(person: PedestrianAgent, edge: Dictionary, node: int) -> Array:
+	var from_pos: Vector2 = graph.node_pos(int(edge["a"]))
+	var span := maxf(float(edge["length"]), 0.1)
+	var along: Vector2 = (graph.node_pos(int(edge["b"])) - from_pos) / span
+	var across := Vector2(-along.y, along.x)
+	var band := float(edge["width"]) * 0.5 + PERSON_RADIUS_M
+	var base: Vector2 = _rail_pos(person, 0.0) - from_pos
+	var inside_lo := 0.0
+	var inside_hi := person.length
+	# Across the street: |base + p * heading| < band, two half-planes that meet in an interval.
+	var rate := person.heading.dot(across)
+	var offset := base.dot(across)
+	if absf(rate) < 0.000001:
+		if absf(offset) >= band:
+			return []
+	else:
+		var t1 := (-band - offset) / rate
+		var t2 := (band - offset) / rate
+		inside_lo = maxf(inside_lo, minf(t1, t2))
+		inside_hi = minf(inside_hi, maxf(t1, t2))
+	# Along the street: the carriageway only exists between its own two ends.
+	var along_rate := person.heading.dot(along)
+	var along_offset := base.dot(along)
+	if absf(along_rate) < 0.000001:
+		if along_offset < 0.0 or along_offset > span:
+			return []
+	else:
+		var t3 := (0.0 - along_offset) / along_rate
+		var t4 := (span - along_offset) / along_rate
+		inside_lo = maxf(inside_lo, minf(t3, t4))
+		inside_hi = minf(inside_hi, maxf(t3, t4))
+	# And only as far as the corner reaches: a street running alongside this one for a hundred
+	# metres is not a mouth, so the rule stops at the node's own corner.
+	var radius := band + 2.0
+	var from_node: Vector2 = _rail_pos(person, 0.0) - graph.node_pos(node)
+	var reach := person.heading.dot(from_node)
+	var inside_circle := reach * reach - (from_node.length_squared() - radius * radius)
+	if inside_circle <= 0.0:
+		return []
+	var root := sqrt(inside_circle)
+	inside_lo = maxf(inside_lo, -reach - root)
+	inside_hi = minf(inside_hi, -reach + root)
+	if inside_hi <= inside_lo:
+		return []
+	return [inside_lo, inside_hi]
+
+
+## The point on the leg's rail at one progress value: the same arithmetic the person uses to place
+## itself, so the street and the walker agree about where the pavement is.
+func _rail_pos(person: PedestrianAgent, at_progress: float = NAN) -> Vector2:
+	var progress := person.progress if is_nan(at_progress) else at_progress
+	var edge: Dictionary = graph.edges[person.edge_id]
+	var canonical: Vector2 = graph.node_pos(int(edge["b"])) - graph.node_pos(int(edge["a"]))
+	if canonical.length_squared() < 0.0001:
+		canonical = person.heading
+	canonical = canonical.normalized()
+	# The leg's own direction, not the person's heading: a person waiting at a kerb is already
+	# facing across the street, and the pavement they are standing on did not move.
+	var walk: Vector2 = graph.node_pos(person.b_node) - graph.node_pos(person.a_node)
+	if walk.length_squared() < 0.0001:
+		walk = canonical
+	return graph.node_pos(person.a_node) \
+		+ Vector2(-canonical.y, canonical.x) * float(person.side) * person.offset \
+		+ walk.normalized() * progress
+
+
 func _spawn_person() -> bool:
 	var node := _spawn_node(float(_pedestrian_cfg.get("spawn_radius_m", 110.0)))
 	if node < 0:
@@ -496,6 +671,10 @@ func _spawn_person() -> bool:
 		return false
 	person.light_query = walk_allowed
 	person.colour = Color(String(colours[_rng.randi() % colours.size()]))
+	# Placed on the corner, not in the mouth of the street the node belongs to, so the clearance
+	# below is asked about the spot the body will actually stand on.
+	if corner_rule:
+		_walk_corner_to_corner(person)
 	if not _person_clear(person.pos, PERSON_RADIUS_M):
 		# Refused, not moved: the next tick tries again somewhere else, exactly as a refused car does.
 		person_refusals += 1
