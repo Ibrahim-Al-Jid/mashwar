@@ -94,10 +94,27 @@ func _build_voices() -> void:
 	var engine: Dictionary = table.get("engine", {})
 	var base_hz := float(row.get("base_hz", 70.0))
 	engine_db = float(row.get("engine_db", 0.0))
-	_engine.stream = _loop(base_hz, float(engine.get("loop_seconds", 0.5)), 3)
-	_tyre.stream = _loop_noise(0.6, 0.35)
-	_skid.stream = _loop_noise(0.4, 0.9)
-	_horn.stream = _horn_tone(row.get("horn_hz", [330.0, 415.0]))
+	# The recorded file where the pack has one, the synthesised stand-in where it does not.
+	_engine.stream = _pack("%s_engine.ogg" % kind, true)
+	if _engine.stream == null:
+		_engine.stream = _loop(base_hz, float(engine.get("loop_seconds", 0.5)), 3)
+	_tyre.stream = _pack("tyre.ogg", true)
+	if _tyre.stream == null:
+		_tyre.stream = _loop_noise(0.6, 0.35)
+	_skid.stream = _pack("skid.ogg", true)
+	if _skid.stream == null:
+		_skid.stream = _loop_noise(0.4, 0.9)
+	_horn.stream = _pack("horn_%s.wav" % kind, false)
+	if _horn.stream == null:
+		_horn.stream = _horn_tone(row.get("horn_hz", [330.0, 415.0]))
+
+
+## One file from the pack, looped when it is a bed, or null when it is not there.
+func _pack(file: String, looping: bool) -> AudioStream:
+	var stream := AudioDirector.pack_stream("res://assets/audio/vehicles/" + file)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = looping
+	return stream
 
 
 func _player(node_name: String, bus: String) -> AudioStreamPlayer:

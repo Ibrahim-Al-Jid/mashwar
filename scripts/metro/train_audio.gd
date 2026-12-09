@@ -212,11 +212,24 @@ func _next_stop(route: Dictionary, d: float, dir: int) -> Dictionary:
 	return best
 
 
-func _roll_stream() -> AudioStreamWAV:
+func _pack(file: String, looping: bool) -> AudioStream:
+	var stream := AudioDirector.pack_stream("res://assets/audio/metro/" + file)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = looping
+	return stream
+
+
+func _roll_stream() -> AudioStream:
+	var recorded := _pack("roll.ogg", true)
+	if recorded != null:
+		return recorded
 	return _loop(float(table.get("roll_hz", 55.0)), 0.6, 4)
 
 
-func _doors_stream() -> AudioStreamWAV:
+func _doors_stream() -> AudioStream:
+	var recorded := _pack("doors.wav", false)
+	if recorded != null:
+		return recorded
 	var seconds := float(table.get("door_seconds", 0.7))
 	var frames := int(seconds * float(RATE))
 	var data := PackedByteArray()
@@ -233,7 +246,10 @@ func _doors_stream() -> AudioStreamWAV:
 	return _wav(data, frames, false)
 
 
-func _chime_stream() -> AudioStreamWAV:
+func _chime_stream() -> AudioStream:
+	var recorded := _pack("chime.wav", false)
+	if recorded != null:
+		return recorded
 	var notes: Array = table.get("chime_notes", [523.25, 659.25, 783.99])
 	var note_seconds := float(table.get("chime_note_seconds", 0.32))
 	var per_note := int(note_seconds * float(RATE))
