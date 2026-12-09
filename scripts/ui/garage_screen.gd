@@ -42,6 +42,8 @@ var _status_label: Label
 var _money_label: Label
 var _footer: Label
 var _price_texts: PackedStringArray = []
+var _head: BoxContainer
+var _body: BoxContainer
 
 
 ## Put the garage on screen under `parent` and hand it back. Nothing is wired into the game: the
@@ -262,6 +264,35 @@ func _next_hint() -> String:
 	return Locale.shared().tf("garage.next", [String(row.get("name", best_id)), String(row.get("change", "")), best_price])
 
 
+## Whether the two columns are stacked, which is what the largest text step does to them.
+func is_stacked() -> bool:
+	return _body != null and _body.vertical
+
+
+## Re-decide the layout after the text step or the screen size changed.
+func fit() -> void:
+	_stack_if_needed()
+
+
+## Two columns side by side, unless they no longer fit: at the largest text step the garage stacks
+## them, because a column pushed off the edge is a column the player cannot use.
+func _stack_if_needed() -> void:
+	var room := get_viewport_rect().size.x - 56.0
+	for box in [_head, _body]:
+		if box == null:
+			continue
+		box.vertical = would_stack(room)
+
+
+## Whether the two columns need stacking in `room` pixels of width. Split out from the layout so a
+## test can ask the question at a phone's width without needing a phone.
+func would_stack(room: float) -> bool:
+	if _body == null:
+		return false
+	var wide: float = _body.get_combined_minimum_size().x
+	return wide > room
+
+
 func _spec(vehicle_id: String) -> Dictionary:
 	return levels.spec_for(VehicleSpec.load_one(vehicle_id))
 
@@ -284,13 +315,18 @@ func _build() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	margin.add_child(column)
-	var head := HBoxContainer.new()
+	_head = BoxContainer.new()
+	var head := _head
 	head.add_theme_constant_override("separation", 18)
 	column.add_child(head)
 	_title = Label.new()
 	_title.text = Locale.shared().t("garage.title")
 	_title.add_theme_font_size_override("font_size", 30)
 	_title.add_theme_color_override("font_color", INK)
+	# The title gives up its width before the wallet or the close button leaves the screen: at the
+	# largest text step there is not room for all three at their own size.
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
 	_money_label = Label.new()
 	_money_label.add_theme_font_size_override("font_size", 20)
@@ -308,10 +344,19 @@ func _build() -> void:
 	close.add_theme_stylebox_override("pressed", _panel_style(PANEL_SELECTED, ACCENT))
 	close.pressed.connect(func() -> void: close())
 	head.add_child(close)
-	var body := HBoxContainer.new()
+	# The two columns scroll together: at the largest text step the list is taller than a phone
+	# screen, and a list that runs off the bottom is a list the player cannot reach.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_body = BoxContainer.new()
+	var body := _body
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
+	scroll.add_child(body)
 	_vehicle_box = VBoxContainer.new()
 	_vehicle_box.custom_minimum_size = Vector2(280, 0)
 	_vehicle_box.add_theme_constant_override("separation", 10)
@@ -403,6 +448,7 @@ func _refresh() -> void:
 		_cards[id] = card
 	if _footer != null:
 		_vehicle_box.move_child(_footer, -1)
+	_stack_if_needed()
 	_price_texts.clear()
 	var listing := rows()
 	for upgrade_id in listing.keys():

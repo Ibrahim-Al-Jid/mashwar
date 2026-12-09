@@ -23,6 +23,7 @@ func _initialize() -> void:
 	test_pad(a)
 	test_dim(a)
 	test_restyle(a)
+	test_garage_stacks(a)
 	test_round_trip(a)
 	test_defaults()
 	print("== a11y test: %d checks, %d failures" % [_checks, _failures])
@@ -95,6 +96,23 @@ func test_restyle(a: A11y) -> void:
 	a.restyle(screen)
 	check(label.get_theme_font_size("font_size") == 20, "and going back restores the size it asked for (%d)" % label.get_theme_font_size("font_size"))
 	screen.queue_free()
+
+
+## The garage at the largest step: the two columns stack rather than push each other off the edge.
+func test_garage_stacks(a: A11y) -> void:
+	root.size = Vector2i(1280, 720)
+	var state := GameState.new()
+	state.money = 5000.0
+	var garage := GarageScreen.open(root, state, UpgradeLevels.new(), ["tuk_tuk", "microbus"])
+	a.text_step = 0
+	a.restyle(garage)
+	check(not garage.would_stack(1224.0), "the garage keeps its two columns at normal text on a wide screen")
+	var wide: float = garage._body.get_combined_minimum_size().x
+	a.text_step = 2
+	a.restyle(garage)
+	check(garage.would_stack(wide - 1.0), "and stacks them when the room is narrower than they need (%.0f px)" % wide)
+	garage.queue_free()
+	a.text_step = 0
 
 
 func test_dim(a: A11y) -> void:
