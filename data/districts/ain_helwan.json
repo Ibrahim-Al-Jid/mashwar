@@ -1,0 +1,77 @@
+{
+  "id": "ain_helwan",
+  "name": "Ain Helwan",
+  "name_ar": "",
+  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 34,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    35,
+    59
+  ],
+  "street_width_m": [
+    6.1,
+    9.1
+  ],
+  "main_street_width_m": 12.2,
+  "building_height_m": [
+    9.2,
+    18.6
+  ],
+  "lot_depth_m": [
+    10,
+    18
+  ],
+  "density": 0.73,
+  "palette": [
+    "#cbb6a0",
+    "#b59a80",
+    "#ded0bc",
+    "#a08a72",
+    "#d2c4ae"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 3,
+    "service": 4,
+    "quiet": 4
+  },
+  "signage": "projecting signs over the pavement and gold lettering on the glass",
+  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "stations": [
+    {
+      "name": "Ain Helwan",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Ain Helwan",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 5,
+    "painted_concrete": 5,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "_derivation": "Station district, line1 index 34 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 34 that gives density 0.73, 9.2-18.6 m and a 12.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}
