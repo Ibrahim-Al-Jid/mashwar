@@ -76,6 +76,8 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		var colour: Color = colours[i] if i < colours.size() else Color(block.get("colour", "#c9b49a"))
 		var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
 		_build_lot(lot, kind, height, colour, host, body)
+		if host is Chunk:
+			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, Facade.shop_name(i))
 	_box(Vector3(rect.size.x, 0.18, rect.size.y),
 		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
 
