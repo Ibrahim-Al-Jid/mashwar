@@ -2,6 +2,8 @@
  "id": "line3",
  "name": "Line 3",
  "colour": "#1e8449",
+ "colour_name": "green",
+ "_colour_source": "https://en.wikipedia.org/wiki/Cairo_Metro (read 9 December 2026): \"Line 1 (blue)\", \"Line 2 (red)\", \"Line 3 (green)\". The hex is this project's rendering of that published colour; the name is the source of truth.",
  "termini": [
   "Rod El Farag Corridor",
   "Adly Mansour"
