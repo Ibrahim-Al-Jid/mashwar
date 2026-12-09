@@ -77,10 +77,9 @@ func _begin_leg() -> void:
 	var direction := (b_pos - a_pos) / length
 	var forward: bool = int(edge["a"]) == a_node
 	lane_offset = graph.lane_offset(edge_id, forward, 0)
-	var perp := Vector2(-direction.y, direction.x) * lane_offset
 	progress = 0.0
 	heading = direction
-	pos = a_pos + perp
+	pos = a_pos + _lateral()
 
 
 ## `gap_m` is the clear distance to the car in front in this lane, `leader_speed` its speed.
@@ -123,7 +122,7 @@ func advance(delta: float, gap_m: float, leader_speed: float, blocked: bool) -> 
 		if length <= 0.1:
 			break
 	var a_pos: Vector2 = graph.node_pos(a_node)
-	pos = a_pos + Vector2(-heading.y, heading.x) * lane_offset + heading * progress
+	pos = a_pos + _lateral() + heading * progress
 
 
 ## Half the body's length: the number that turns a gap between centres into a gap between
@@ -146,7 +145,15 @@ func hold_behind(limit: float, leader_speed: float = 0.0) -> void:
 	progress = maxf(limit, 0.0)
 	speed = minf(speed, maxf(leader_speed, 0.0))
 	var a_pos: Vector2 = graph.node_pos(a_node)
-	pos = a_pos + Vector2(-heading.y, heading.x) * lane_offset + heading * progress
+	pos = a_pos + _lateral() + heading * progress
+
+
+## The offset from the edge centreline to this car's own side of the road, always to the right of
+## the direction it is travelling. The graph signs the offset by direction and the perpendicular
+## flips with the heading as well, so multiplying the two put both directions on the same side of
+## the centreline: oncoming cars drove through each other down one lane.
+func _lateral() -> Vector2:
+	return Vector2(heading.y, -heading.x) * absf(lane_offset)
 
 
 func next_target_pos() -> Vector2:
