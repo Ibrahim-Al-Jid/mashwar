@@ -63,7 +63,13 @@ func _initialize() -> void:
 	# From the front, because forward is -Z: the three-quarter that shows the face of a vehicle, not
 	# its back. A second argument of "rear" keeps the old view for the props that read better there.
 	var view: String = String(args[2]) if args.size() > 2 else "front"
-	if view == "side":
+	if view == "ref":
+		# The angle the reference photograph was shot from: three-quarter front from the left, the
+		# camera at about 1.5 m, so a frame can be put beside the photograph and judged against it.
+		camera.fov = 50.0
+		camera.global_position = Vector3(centre.x - reach * 1.05, 1.5, centre.z - reach * 1.05)
+		camera.look_at(Vector3(centre.x, centre.y, centre.z), Vector3.UP)
+	elif view == "side":
 		# A plain side elevation with no perspective: the silhouette is what a shape is judged on.
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.size = reach * 1.25
