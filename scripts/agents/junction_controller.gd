@@ -46,6 +46,7 @@ var _elapsed: Dictionary = {}     # node -> seconds into the current phase
 var _committed: Dictionary = {}   # car id -> the junction it is committed through
 var _in_box: Dictionary = {}      # car id -> [node, edge_id] while it is inside a junction
 var _box_still: Dictionary = {}   # car id -> steps it has been in the box without moving
+var _box_seen: Dictionary = {}     # car ids the fleet offered this step
 var _previous: Dictionary = {}    # car id -> [edge_id, b_node] from the last step
 var _stop_line := DEFAULT_STOP_LINE_M
 
@@ -113,6 +114,15 @@ func phase_seconds() -> float:
 
 ## One tick: every junction moves along its own cycle.
 func step(delta: float) -> void:
+	# An entry keyed by a car id outlives the car: a car that leaves the fleet, or is rebuilt with
+	# a new id, would otherwise keep holding a box it is not in. Forget every id the fleet did not
+	# offer this step. An id that survives the thing it names is the defect this is here to stop.
+	for car_id in _in_box.keys():
+		if not _box_seen.has(car_id):
+			_in_box.erase(car_id)
+			_box_still.erase(car_id)
+			_committed.erase(car_id)
+	_box_seen.clear()
 	var phase_len := phase_seconds()
 	for node in junctions:
 		var elapsed := float(_elapsed[node]) + delta
@@ -219,6 +229,7 @@ func is_committed(car_id: int) -> bool:
 func blocks(car: TrafficAgent) -> bool:
 	if car == null or graph == null:
 		return false
+	_box_seen[car.id] = true
 	_observe(car)
 	var node: int = car.b_node
 	if not _arms.has(node):
