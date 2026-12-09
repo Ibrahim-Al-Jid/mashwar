@@ -77,6 +77,8 @@ echo "== budget test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/budget_test.gd
 echo "== station kit test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_kit_test.gd
+echo "== shopfront test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/shopfront_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
 echo "== clock test"

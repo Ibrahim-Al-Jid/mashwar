@@ -66,6 +66,7 @@ var station_parking: Array = []
 
 func build(city_data: Dictionary) -> void:
 	city = city_data
+	Facade.openings.clear()
 	if _built:
 		for child in get_children():
 			child.queue_free()
@@ -116,9 +117,12 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		var height: float = heights[i]
 		var colour: Color = colours[i] if i < colours.size() else Color(block.get("colour", "#c9b49a"))
 		var kind := String(kinds[i]) if i < kinds.size() else "painted_concrete"
+		# How far the building stands back from the lot line is the same number the shopfront needs:
+		# the room behind an opening has to fit in that gap.
+		var footprint := float(BuildingArchetypes.get_archetype(kind).get("footprint", 0.92))
 		_build_lot(lot, kind, height, colour, host, body)
 		if host is Chunk:
-			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i)
+			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i, footprint)
 	_box(Vector3(rect.size.x, 0.18, rect.size.y),
 		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
 
