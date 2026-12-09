@@ -296,12 +296,15 @@ func _build_walker() -> void:
 func _on_left_vehicle() -> void:
 	_on_foot = true
 	if camera != null and walker != null:
+		# The head anchor is inside his own capsule, so the rig has to know whose body to ignore.
+		camera.exclude_target = walker
 		camera.follow(walker.head_anchor)
 
 
 func _on_entered_vehicle() -> void:
 	_on_foot = false
 	if camera != null and vehicle != null:
+		camera.exclude_target = null
 		camera.follow(vehicle)
 
 

@@ -16,6 +16,10 @@ var _height := HEIGHT
 var _game_fov := -1.0
 
 var target: Node3D
+## The body the target belongs to, when the target is not itself a body. On foot the rig follows the
+## walker's head anchor, which sits inside the walker's own capsule; without this the clearance ray
+## starts inside that capsule, hits the player, and lifts the camera over him.
+var exclude_target: CollisionObject3D
 var _look_at_point := Vector3.ZERO
 
 
@@ -51,6 +55,8 @@ func _desired_position() -> Vector3:
 		var exclude: Array[RID] = []
 		if target is CollisionObject3D:
 			exclude.append((target as CollisionObject3D).get_rid())
+		elif exclude_target != null:
+			exclude.append(exclude_target.get_rid())
 		var query := PhysicsRayQueryParameters3D.create(head, wanted, 0xFFFFFFFF, exclude)
 		var hit := space.intersect_ray(query)
 		if not hit.is_empty():
