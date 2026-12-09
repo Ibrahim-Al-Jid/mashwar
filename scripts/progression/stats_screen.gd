@@ -137,25 +137,7 @@ func _button_style(colour: Color) -> StyleBoxFlat:
 
 
 func _row_name(key: String) -> String:
-	match key:
-		"days": return "Days worked"
-		"deliveries": return "Deliveries"
-		"distance": return "Distance"
-		"earned": return "Earned"
-		"spent": return "Spent"
-		"kept": return "Kept"
-		"fuel": return "Fuel"
-		"damage": return "Damage"
-		"tickets": return "Metro tickets"
-		"repairs": return "Repairs"
-		"purchases": return "Upgrades"
-		"rent": return "Garage rent"
-		"expired": return "Jobs abandoned"
-		"crashes": return "Crashes"
-		"reputation": return "Reputation"
-		"best_day": return "Best day"
-		"per_day": return "Kept a day"
-		_: return key.capitalize()
+	return Locale.shared().t("stats.row." + key)
 
 
 ## Fill the screen from the ledgers and show it. `lifetime` is the sum of the finished days,

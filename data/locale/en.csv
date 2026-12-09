@@ -216,6 +216,23 @@ shop.reason.nobody,There is nobody to pay for it.
 shop.reason.not_sold,That is not a vehicle this garage sells.
 shop.reason.owned,That one is already yours.
 shop.reason.short,You need %.2f more for that.
+stats.row.best_day,Best day
+stats.row.crashes,Crashes
+stats.row.damage,Damage
+stats.row.days,Days worked
+stats.row.deliveries,Deliveries
+stats.row.distance,Distance
+stats.row.earned,Earned
+stats.row.expired,Jobs abandoned
+stats.row.fuel,Fuel
+stats.row.kept,Kept
+stats.row.per_day,Kept a day
+stats.row.purchases,Upgrades
+stats.row.rent,Garage rent
+stats.row.repairs,Repairs
+stats.row.reputation,Reputation
+stats.row.spent,Spent
+stats.row.tickets,Metro tickets
 summary.continue,Continue
 summary.header,"Shift %d, %s to %s, %s"
 summary.hours.many,%s game hours

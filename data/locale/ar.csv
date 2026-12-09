@@ -216,6 +216,23 @@ shop.reason.nobody,لا يوجد من يدفع ثمنها.
 shop.reason.not_sold,هذه مركبة لا يبيعها الجراج.
 shop.reason.owned,هذه ملكك بالفعل.
 shop.reason.short,ينقصك %.2f لشرائها.
+stats.row.best_day,أفضل يوم
+stats.row.crashes,الحوادث
+stats.row.damage,الأضرار
+stats.row.days,أيام العمل
+stats.row.deliveries,التوصيلات
+stats.row.distance,المسافة
+stats.row.earned,الدخل
+stats.row.expired,شغل اتساب
+stats.row.fuel,البنزين
+stats.row.kept,الصافي
+stats.row.per_day,الصافي في اليوم
+stats.row.purchases,التحسينات
+stats.row.rent,إيجار الجراج
+stats.row.repairs,الإصلاحات
+stats.row.reputation,السمعة
+stats.row.spent,المصروف
+stats.row.tickets,تذاكر المترو
 summary.continue,متابعة
 summary.header,الوردية %d، من %s إلى %s، %s
 summary.hours.many,%s ساعات لعب
