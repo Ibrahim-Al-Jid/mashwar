@@ -193,3 +193,30 @@ Gate evidence: one job driven end to end in all three vehicles; 0 to 40 km/h and
 within the spec table's tolerance for each; the microbus refuses routes narrower than its
 body; the same crash costs three different amounts. Not verified here: that it installs and
 runs on a phone, and the frame rate and feel are still the owner's check.
+
+## Exporting a phase 3 build, 9 December 2026
+
+The version follows the phase, and versionCode goes up by one on every release so a new build
+installs over the old one. Phase 3 is `0.3.0` with versionCode 4, set in `export_presets.cfg`
+(`version/name`, `version/code`).
+
+```bash
+scripts/build_android.sh
+```
+
+One trap, found by running this release: a headless `--export-debug` writes an APK with no
+signature at all and Godot still reports the export as done. `apksigner verify` on that file says
+"DOES NOT VERIFY, Missing META-INF/MANIFEST.MF", and an unsigned APK installs nowhere. Signing is
+not implied by the export: run the script, which signs with `~/keys/mashwar-release.keystore` using
+build-tools 36.0.0 and then verifies what it signed. A debug-signed APK is not a substitute either,
+because it will not install over a release-signed one: the signature has to match the build already
+on the phone.
+
+| Piece | Value |
+|---|---|
+| Version | 0.3.0 (versionCode 4) |
+| Signed by | `CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG` |
+| Toolchain | Godot 4.7.2 stable, build-tools 36.0.0, JDK 17.0.21+2 |
+
+The artifact's size and sha256 belong on the release page rather than here, because they change
+with every build of the same tree.
