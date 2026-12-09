@@ -99,7 +99,8 @@ func station(name: String) -> String:
 
 ## A line's name ("Line 1") in the language in force, from its id.
 func station_line(id: String) -> String:
-	var key := "metro.line." + id
+	# The line files key their lines "line1" and the map keys them "1"; both name the same row.
+	var key := "metro.line." + id.trim_prefix("line")
 	if has(key):
 		return t(key)
 	_missed.append("%s (%s)" % [key, language])
