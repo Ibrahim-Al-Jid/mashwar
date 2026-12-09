@@ -34,6 +34,9 @@ var station_reports: Array = []
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
 var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
+## Pieces of street furniture placed in the last build, and how many of them carry a light.
+var furniture_pieces := 0
+var furniture_lit := 0
 
 
 func build(city_data: Dictionary) -> void:
@@ -103,6 +106,7 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 	var width := float(edge["width"])
 	var boxes: Array = []
 	StreetGeometry.boxes_for_edge(a, b, width, boxes)
+	furniture_pieces += Furniture.pieces_for_edge(a, b, width, boxes)
 	# A crossing at each end of the street, where it meets the next one, and one more every
 	# `crossing_every_m` along a long street, so there is always somewhere to cross.
 	var run := a.distance_to(b)
