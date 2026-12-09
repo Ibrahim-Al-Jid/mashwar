@@ -79,6 +79,10 @@ func _ready() -> void:
 		_refresh()
 
 
+## A vehicle the player wants to drive: bought on this screen or already in the yard.
+signal chosen(vehicle_id: String)
+
+
 func selected_vehicle() -> String:
 	return _selected
 
@@ -104,6 +108,10 @@ func cards() -> Array:
 			"accel_0_40_s": float(spec.get("accel_0_40_s", 0.0)),
 			"cargo_slots": int(spec.get("cargo_slots", 0)),
 			"selected": vehicle_id == _selected,
+			"price": VehicleShop.price(vehicle_id),
+			"owned": VehicleShop.owned(state, vehicle_id),
+			"affordable": state != null and state.money >= VehicleShop.price(vehicle_id),
+			"short_by": VehicleShop.short_by(state, vehicle_id),
 		})
 	return out
 
@@ -127,6 +135,7 @@ func rows() -> Dictionary:
 			"price": price,
 			"top": top,
 			"affordable": levels.can_afford(state, vehicle_id, id),
+			"locked": not VehicleShop.owned(state, vehicle_id),
 			"change": _change_text(vehicle_id, id, level),
 		}
 		out[id] = row
@@ -140,6 +149,14 @@ func status_text() -> String:
 ## The buy button. `expected_level` is the level the row was drawn for, so a press that arrives
 ## after that level was bought is refused by the levels themselves and its sentence is shown.
 func press(upgrade_id: String, expected_level: int = -1) -> Dictionary:
+	if not VehicleShop.owned(state, _selected):
+		# Fitting parts to a vehicle that is not his would be paying for somebody else's car.
+		_status = "Buy the vehicle first."
+		var refused := {"ok": false, "level": 0, "price": 0.0, "charged": 0.0, "money": state.money, "reason": _status}
+		var beep := UiAudio.shared()
+		if beep != null:
+			beep.play("error")
+		return refused
 	var drawn := expected_level
 	if drawn <= 0 and _rows.has(upgrade_id):
 		drawn = int((_rows[upgrade_id] as Dictionary).get("level", 0)) + 1
@@ -152,6 +169,32 @@ func press(upgrade_id: String, expected_level: int = -1) -> Dictionary:
 		audio.play("purchase" if bool(result.get("ok", false)) else "error")
 	_refresh()
 	return result
+
+
+## The vehicle's own buy button, the same shape as an upgrade's: the price is spent at the press,
+## a refusal says why in the status line, and a purchase puts the player in the vehicle.
+func press_vehicle(vehicle_id: String) -> Dictionary:
+	var result := VehicleShop.buy(state, vehicle_id, shift)
+	_status = String(result.get("reason", ""))
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("purchase" if bool(result.get("ok", false)) else "error")
+	if bool(result.get("ok", false)):
+		select(vehicle_id)
+		chosen.emit(vehicle_id)
+	else:
+		_refresh()
+	return result
+
+
+## Drive a vehicle that is already in the yard. The world does the swapping, so this only says
+## which one.
+func drive(vehicle_id: String) -> bool:
+	if not VehicleShop.owned(state, vehicle_id):
+		_status = "Buy the vehicle first."
+		return false
+	chosen.emit(vehicle_id)
+	return true
 
 
 ## What the next level changes, in the vehicle's own numbers. The only arithmetic on this screen
@@ -322,6 +365,29 @@ func _refresh() -> void:
 		stats.add_theme_font_size_override("font_size", 14)
 		stats.add_theme_color_override("font_color", MUTED)
 		box.add_child(stats)
+		var owned := bool(card["owned"])
+		var price_line := Label.new()
+		if owned:
+			price_line.text = "yours" if id != state.vehicle_id else "yours, and it is what you drive"
+		elif bool(card["affordable"]):
+			price_line.text = "%.0f EGP" % float(card["price"])
+		else:
+			price_line.text = "%.0f EGP, you need %.0f more" % [float(card["price"]), float(card["short_by"])]
+		price_line.add_theme_font_size_override("font_size", 15)
+		price_line.add_theme_color_override("font_color", MUTED if owned else (GOOD if bool(card["affordable"]) else BAD))
+		box.add_child(price_line)
+		if owned and id != state.vehicle_id:
+			var drive_button := Button.new()
+			drive_button.text = "Drive"
+			drive_button.custom_minimum_size = Vector2(90, 34)
+			drive_button.pressed.connect(func() -> void: drive(id))
+			box.add_child(drive_button)
+		if not owned:
+			var buy_vehicle := Button.new()
+			buy_vehicle.text = "Buy"
+			buy_vehicle.custom_minimum_size = Vector2(90, 34)
+			buy_vehicle.pressed.connect(func() -> void: press_vehicle(id))
+			box.add_child(buy_vehicle)
 		if bool(card["selected"]):
 			var hint := Label.new()
 			hint.text = _next_hint()
@@ -378,17 +444,18 @@ func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	line.add_child(change)
 	var price := Label.new()
 	var can_pay := bool(row["affordable"])
+	var locked := bool(row.get("locked", false))
 	# The number beside "level 1 of 3" is the price of the level he would buy next, so it says so:
 	# a bare price next to a level number reads as that level's price.
-	price.text = "top level" if top else "next level: %.0f EGP" % float(row["price"])
+	price.text = "buy the vehicle first" if locked else ("top level" if top else "next level: %.0f EGP" % float(row["price"]))
 	_price_texts.append(price.text)
 	price.add_theme_font_size_override("font_size", 17)
-	price.add_theme_color_override("font_color", MUTED if top else (GOOD if can_pay else BAD))
+	price.add_theme_color_override("font_color", MUTED if (top or locked) else (GOOD if can_pay else BAD))
 	price.custom_minimum_size = Vector2(170, 0)
 	line.add_child(price)
 	var buy := Button.new()
 	buy.text = "Bought" if top else "Buy"
-	buy.disabled = top
+	buy.disabled = top or locked
 	buy.custom_minimum_size = Vector2(110, 40)
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var drawn := level + 1
