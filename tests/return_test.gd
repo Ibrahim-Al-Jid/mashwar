@@ -56,7 +56,8 @@ func _initialize() -> void:
 				var gap := float(e["gap"])
 				# The narrow slots only: a wide one already carries a full plinth and a door, and
 				# this test is about the metre-wide return that used to carry nothing.
-				if gap < least or gap >= minf(wide, 20.0):
+				var opens := bool(e.get("opens", false))
+				if gap >= minf(wide, 20.0) or (gap < least and not opens):
 					continue
 				var face := 0.0
 				var lo := 0.0

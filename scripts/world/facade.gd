@@ -37,6 +37,12 @@ const SHOPFRONT_H := 3.4
 ## The base line under a return that opens onto the street: high enough to read as a plinth from
 ## the pavement, low enough that it is a base and not a storey.
 const PLINTH_H := 1.2
+## How far the base line stands out from the wall, and how much darker than the wall it is mixed.
+## A line in the wall's own material at 8 cm is invisible at the light this city has: it reads as
+## the wall, so the projection has to carry it. Both are here rather than in the box so a variant
+## can be rendered without editing the geometry.
+static var plinth_proud := 0.132
+static var plinth_tint := 1.0
 const FLOOR_H := 3.0
 ## A side is street-facing when it sits in the outer band of its block. Lots are inset from the
 ## block's own rectangle, so the test is a band and not an equality: the outer ring of lots is
@@ -511,7 +517,11 @@ static func flank_sides_from(analysis: Dictionary, index: int, setback: float,
 		if bool(entry["street"]):
 			continue
 		var gap := float(entry["gap"])
-		if gap < least:
+		var opens := bool(entry.get("opens", false))
+		# A return that opens onto the street is dressed whatever its width: the player walks past
+		# it from the pavement, and a slot under the block's own least-gap threshold is exactly the
+		# one that used to carry nothing at all.
+		if gap < least and not opens:
 			continue
 		out.append({"side": side, "rich": gap >= wide,
 			"opens": bool(entry.get("opens", false))})
@@ -711,7 +721,9 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		# metre and a quarter wide is a lie and the openings on this side already carry the wall.
 		var base := Vector3(0.12, PLINTH_H, face_len) if along_x \
 			else Vector3(face_len, PLINTH_H, 0.12)
-		host.add_detail(base, face + outward * (0.06 + SKIN) + Vector3(0, PLINTH_H * 0.5, 0), colour)
+		host.add_detail(base, face + outward * (plinth_proud - 0.06)
+			+ Vector3(0, PLINTH_H * 0.5, 0),
+			Color(colour.r * plinth_tint, colour.g * plinth_tint, colour.b * plinth_tint))
 		added += 1
 
 	# 4. the capped window grid: the openings are the one thing a narrow flank keeps, so a slot

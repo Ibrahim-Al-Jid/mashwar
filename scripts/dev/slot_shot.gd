@@ -13,6 +13,10 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out_street := String(args[0]) if args.size() > 0 else "/tmp/slot-street.png"
 	var out_mouth := String(args[1]) if args.size() > 1 else "/tmp/slot-mouth.png"
+	if args.size() > 2:
+		Facade.plinth_proud = float(args[2])
+	if args.size() > 3:
+		Facade.plinth_tint = float(args[3])
 	var city := CityGenerator.generate(DistrictSpec.load_id("downtown"), 555000111)
 	var view := CityView.new()
 	root.add_child(view)
