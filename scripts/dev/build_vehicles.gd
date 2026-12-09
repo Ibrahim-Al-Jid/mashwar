@@ -201,6 +201,18 @@ func _microbus() -> Node3D:
 		_box(body, Vector3(0.035, 0.06, 4.00), Vector3(x, 1.14, -0.20), TRIM,
 			"belt_%s" % ("r" if side > 0.0 else "l"))
 
+	# The grille between the lamps, and the seam of the sliding door: the two things a microbus is
+	# recognised by from the front and from the kerb, both of them flat against the shell.
+	for i in 3:
+		_box(body, Vector3(0.86, 0.035, 0.04), Vector3(0, 0.86 - 0.075 * float(i), -2.385),
+			TRIM.darkened(0.25), "grille_%d" % i)
+	_box(body, Vector3(0.90, 0.20, 0.04), Vector3(0, 0.98, -2.385), TRIM, "grille_surround")
+	# The door line on the kerb side, where the sliding door meets the panel ahead of it, plus the
+	# handle: a seam alone reads as a panel gap, the handle is what makes it a door.
+	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.945, 0.92, -0.86), TRIM.darkened(0.3), "door_seam_front")
+	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.945, 0.92, 1.72), TRIM.darkened(0.3), "door_seam_back")
+	_box(body, Vector3(0.05, 0.05, 0.18), Vector3(0.965, 1.02, -0.60), METAL, "door_handle")
+
 	# The back window, proud of the flat rear panel.
 	_box(body, Vector3(1.34, 0.56, 0.03), Vector3(0, 1.60, 2.42), GLASS, "rear_glass")
 
