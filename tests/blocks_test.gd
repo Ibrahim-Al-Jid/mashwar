@@ -37,6 +37,8 @@ func _initialize() -> void:
 		var outside := 0
 		var overlapping := 0
 		var same_neighbours := 0
+		var same_look := 0
+		var same_wall := 0
 		var pairs := 0
 		var lots_total := 0
 
@@ -44,6 +46,8 @@ func _initialize() -> void:
 			var rect: Rect2 = block["rect"]
 			var lots: Array = block.get("lots", [])
 			var kinds: Array = block.get("kinds", [])
+			var heights: Array = block.get("heights", [])
+			var colours: Array = block.get("colours", [])
 			var landmark := String(block.get("landmark", ""))
 			if not landmark.is_empty():
 				landmarks[landmark] = int(landmarks.get(landmark, 0)) + 1
@@ -51,6 +55,8 @@ func _initialize() -> void:
 			for i in lots.size():
 				var lot: Rect2 = lots[i]
 				var kind := String(kinds[i]) if i < kinds.size() else ""
+				var look := "%s|%.2f|%s" % [kind, float(heights[i]) if i < heights.size() else 0.0,
+					str(colours[i]) if i < colours.size() else ""]
 				if not BuildingArchetypes.exists(kind):
 					unknown += 1
 				if not rect.grow(0.5).encloses(lot):
@@ -63,6 +69,16 @@ func _initialize() -> void:
 						pairs += 1
 						if String(kinds[j]) == kind:
 							same_neighbours += 1
+						var other_look := "%s|%.2f|%s" % [String(kinds[j]) if j < kinds.size() else "",
+							float(heights[j]) if j < heights.size() else 0.0,
+							str(colours[j]) if j < colours.size() else ""]
+						if other_look == look:
+							same_look += 1
+						# The same height and colour next door, whatever the kind: reported rather
+						# than failed, so the run says how much the look actually varies.
+						if absf(float(heights[j] if j < heights.size() else 0.0) - float(heights[i] if i < heights.size() else 0.0)) < 0.01 \
+								and str(colours[j] if j < colours.size() else "") == str(colours[i] if i < colours.size() else ""):
+							same_wall += 1
 
 		check(landmarks.size() >= 4, "%s: at least four landmark kinds on the ground (%d: %s)" % [
 			id, landmarks.size(), ", ".join(PackedStringArray(landmarks.keys()))])
@@ -70,8 +86,10 @@ func _initialize() -> void:
 		check(outside == 0, "%s: every lot sits inside its block (%d did not)" % [id, outside])
 		check(overlapping == 0, "%s: no two lots in a block overlap (%d overlaps)" % [id, overlapping])
 		check(same_neighbours == 0, "%s: no two touching lots are the same kind (%d of %d pairs)" % [id, same_neighbours, pairs])
+		check(same_look == 0, "%s: no two touching lots are built the same, kind, height and colour (%d of %d pairs)" % [id, same_look, pairs])
 		check(lots_total > 200, "%s: the district is built up (%d lots)" % [id, lots_total])
-		print("      %s: %d lots, landmarks %s" % [spec["name"], lots_total, str(landmarks.keys())])
+		print("      %s: %d lots, %d pairs touching, %d of them the same height and colour, landmarks %s" % [
+			spec["name"], lots_total, pairs, same_wall, str(landmarks.keys())])
 
 	print("== blocks test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
