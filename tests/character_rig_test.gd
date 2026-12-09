@@ -83,6 +83,14 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	var knees: Array = []
+	for tag in ["l", "r"]:
+		var knee := scene.find_child("Knee_%s" % tag, true, false)
+		check(knee != null, "the %s knee joint exists" % tag)
+		if knee != null:
+			knees.append(knee)
+	var hips_node := scene.find_child("Hips", true, false)
+
 	player.play(WALK)
 	player.seek(0.0, true)
 	var lowest_seen := 0.0
@@ -90,6 +98,10 @@ func _initialize() -> void:
 	var worst_percent := 0.0
 	var rate_samples := 0
 	var rate_sum := 0.0
+	var knee_min := 180.0
+	var knee_max := 0.0
+	var hip_low := INF
+	var hip_high := -INF
 	var previous: Array = []
 	var previous_planted := -1
 	var dt := CYCLE_S / float(SAMPLES)
@@ -107,6 +119,12 @@ func _initialize() -> void:
 		var planted: int = 0 if float(contacts[0]) <= float(contacts[1]) else 1
 		var lowest: float = float(contacts[planted])
 		lowest_seen = minf(lowest_seen, lowest)
+		for knee: Node3D in knees:
+			knee_min = minf(knee_min, absf(rad_to_deg(knee.rotation.x)))
+			knee_max = maxf(knee_max, absf(rad_to_deg(knee.rotation.x)))
+		if hips_node != null:
+			hip_low = minf(hip_low, hips_node.position.y)
+			hip_high = maxf(hip_high, hips_node.position.y)
 		highest_low = maxf(highest_low, lowest)
 		if previous_planted == planted and not previous.is_empty():
 			# World space, the clip carrying no root motion: the planted foot travels backwards at
@@ -119,6 +137,11 @@ func _initialize() -> void:
 		previous = places
 		previous_planted = planted
 
+	print("  knee bend over the cycle: %.1f to %.1f degrees" % [knee_min, knee_max])
+	print("  hips height over the cycle: %.3f to %.3f m (bob %.3f m)" % [hip_low, hip_high, hip_high - hip_low])
+	check(knee_min >= 2.0, "the knee never straightens into hyperextension (%.1f degrees at its straightest)" % knee_min)
+	check(knee_max <= 145.0, "the knee never folds past 145 degrees (%.1f)" % knee_max)
+	check(hip_high - hip_low <= 0.09, "the hips bob is not a puppet walk (%.3f m)" % (hip_high - hip_low))
 	print("  lower foot: lowest %.4f m, worst %.4f m above the road (tolerance %.3f)" % [lowest_seen, highest_low, CONTACT_TOLERANCE])
 	print("  planted foot rate: target %.3f m/s, mean %.3f m/s, worst error %.1f%% over %d samples (tolerance %.0f%%)" % [target_rate, rate_sum / maxf(1.0, float(rate_samples)), worst_percent, rate_samples, SLIDE_PERCENT])
 	check(lowest_seen >= -CONTACT_TOLERANCE and highest_low <= CONTACT_TOLERANCE,
