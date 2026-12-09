@@ -30,6 +30,8 @@ var _materials := {}
 
 func _initialize() -> void:
 	_save("tuk_tuk", _tuk_tuk())
+	_save("microbus", _microbus())
+	_save("motorcycle", _motorcycle())
 	quit(0)
 
 
@@ -112,6 +114,136 @@ func _tuk_tuk() -> Node3D:
 	_wheel(root, "Wheel_RL", Vector3(-0.50, 0.30, 0.88), 0.30, 0.16)
 	_wheel(root, "Wheel_RR", Vector3(0.50, 0.30, 0.88), 0.30, 0.16)
 	return root
+
+
+## The microbus: 4.84 x 1.88 x 2.10 m, the van shape the Cairo streets are full of. One extrusion of
+## the side outline carries the whole body, which is why it is cheap: a van is a box with rounded
+## corners, and the corners are points on the outline rather than geometry of their own. The front
+## gets its screen in a proud frame, and the sides get their window band, because those two things
+## are what separate a microbus from a white box.
+const MICROBUS_PROFILE := [
+	Vector2(-2.34, 0.40), Vector2(-2.34, 1.90),
+	Vector2(-2.30, 2.02), Vector2(-2.10, 2.09), Vector2(-1.70, 2.10),
+	Vector2(2.20, 2.10), Vector2(2.34, 2.06), Vector2(2.42, 1.95),
+	Vector2(2.42, 0.46), Vector2(2.30, 0.38), Vector2(2.05, 0.34),
+	Vector2(1.82, 0.34), Vector2(1.72, 0.56), Vector2(1.40, 0.62), Vector2(1.08, 0.56),
+	Vector2(0.98, 0.34),
+	Vector2(0.50, 0.32), Vector2(-0.40, 0.32),
+	Vector2(-1.13, 0.34), Vector2(-1.23, 0.56), Vector2(-1.55, 0.62), Vector2(-1.87, 0.56),
+	Vector2(-1.97, 0.34), Vector2(-2.20, 0.36),
+]
+
+func _microbus() -> Node3D:
+	var body_colour := Color("#e6e0d0")
+	var root := Node3D.new()
+	root.name = "Microbus"
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+
+	_extrude(body, PackedVector2Array(MICROBUS_PROFILE), 1.88, body_colour, "shell")
+
+	# The screen sits in a frame that stands proud of the flat front, raked back 6 degrees: a
+	# microbus screen is close to upright, and the frame is what stops the glass floating.
+	_box(body, Vector3(1.44, 0.72, 0.04), Vector3(0, 1.44, -2.375), GLASS, "windscreen", Vector3(6, 0, 0))
+	for side in [-1.0, 1.0]:
+		_box(body, Vector3(0.07, 0.82, 0.06), Vector3(0.755 * side, 1.44, -2.395), TRIM,
+			"a_pillar_%s" % ("r" if side > 0.0 else "l"))
+	_box(body, Vector3(1.60, 0.08, 0.06), Vector3(0, 1.87, -2.395), TRIM, "screen_header")
+	_box(body, Vector3(1.60, 0.07, 0.06), Vector3(0, 1.02, -2.395), TRIM, "screen_sill")
+
+	# Two lamps in the lower front panel, and the bumper across the bottom.
+	for side in [-1.0, 1.0]:
+		_cylinder(body, 0.11, 0.05, Vector3(0.62 * side, 0.80, -2.375), 14, METAL,
+			"headlight_%s" % ("r" if side > 0.0 else "l"), Vector3(90, 0, 0))
+		_box(body, Vector3(0.20, 0.10, 0.05), Vector3(0.72 * side, 0.72, 2.425), METAL,
+			"tail_light_%s" % ("r" if side > 0.0 else "l"))
+		_box(body, Vector3(0.05, 0.14, 0.10), Vector3(0.92 * side, 1.62, -2.14), METAL,
+			"mirror_%s" % ("r" if side > 0.0 else "l"))
+	_box(body, Vector3(1.70, 0.14, 0.05), Vector3(0, 0.46, -2.385), TRIM, "front_bumper")
+	_box(body, Vector3(1.70, 0.14, 0.05), Vector3(0, 0.46, 2.415), TRIM, "rear_bumper")
+
+	# The window band: three openings a side with a pillar between each pair, sitting a hair proud
+	# of the side panel so they read as glass and not as paint.
+	for side in [-1.0, 1.0]:
+		var x: float = 0.945 * side
+		var windows := [[1.05, -1.62], [1.20, -0.12], [0.95, 1.32]]
+		for win: Array in windows:
+			_box(body, Vector3(0.03, 0.58, float(win[0])), Vector3(x, 1.46, float(win[1])), GLASS,
+				"side_glass_%s_%d" % ["l" if side < 0.0 else "r", int(float(win[1]) * 10.0)])
+		_box(body, Vector3(0.035, 0.62, 0.07), Vector3(x, 1.46, -1.02), TRIM,
+			"b_pillar_%s" % ("r" if side > 0.0 else "l"))
+		_box(body, Vector3(0.035, 0.62, 0.07), Vector3(x, 1.46, 0.60), TRIM,
+			"c_pillar_%s" % ("r" if side > 0.0 else "l"))
+		_box(body, Vector3(0.035, 0.06, 4.00), Vector3(x, 1.14, -0.20), TRIM,
+			"belt_%s" % ("r" if side > 0.0 else "l"))
+
+	# The back window, proud of the flat rear panel.
+	_box(body, Vector3(1.34, 0.56, 0.03), Vector3(0, 1.60, 2.42), GLASS, "rear_glass")
+
+	_wheel(root, "Wheel_FL", Vector3(-0.80, 0.34, -1.55), 0.34, 0.20)
+	_wheel(root, "Wheel_FR", Vector3(0.80, 0.34, -1.55), 0.34, 0.20)
+	_wheel(root, "Wheel_RL", Vector3(-0.80, 0.34, 1.40), 0.34, 0.20)
+	_wheel(root, "Wheel_RR", Vector3(0.80, 0.34, 1.40), 0.34, 0.20)
+	return root
+
+
+## The motorcycle: 2.05 x 0.78 x 1.15 m. Same method as the tuk-tuk, which for a bike means the
+## frame, tank, seat, engine and tail are one extruded side outline 0.30 m wide, with the wheels,
+## forks, bars and exhaust as separate pieces. A bike is almost entirely silhouette, so the outline
+## is where the work is: the step down from tank to seat, the engine hanging under the frame, and
+## the tail rising at the back are what make it a bike and not a scooter.
+const MOTORCYCLE_PROFILE := [
+	Vector2(-0.62, 0.52), Vector2(-0.60, 0.70), Vector2(-0.40, 0.86), Vector2(-0.20, 0.87),
+	Vector2(0.02, 0.79), Vector2(0.48, 0.76), Vector2(0.78, 0.80), Vector2(0.86, 0.74),
+	Vector2(0.80, 0.60), Vector2(0.30, 0.52), Vector2(0.12, 0.40), Vector2(-0.24, 0.36),
+	Vector2(-0.34, 0.46), Vector2(-0.50, 0.46),
+]
+
+func _motorcycle() -> Node3D:
+	var body_colour := Color("#a83b2c")
+	var root := Node3D.new()
+	root.name = "Motorcycle"
+	var body := Node3D.new()
+	body.name = "Body"
+	root.add_child(body)
+
+	_extrude(body, PackedVector2Array(MOTORCYCLE_PROFILE), 0.30, body_colour, "frame")
+
+	# The forks: one tube a side, from the front hub up to the headstock, raked 20 degrees.
+	for side in [-1.0, 1.0]:
+		_cylinder(body, 0.030, 0.60, Vector3(0.06 * side, 0.58, -0.62), 10, METAL,
+			"fork_%s" % ("r" if side > 0.0 else "l"), Vector3(20, 0, 0))
+		_box(body, Vector3(0.05, 0.12, 0.04), Vector3(0.30 * side, 1.08, -0.46), METAL,
+			"mirror_%s" % ("r" if side > 0.0 else "l"))
+	_cylinder(body, 0.022, 0.70, Vector3(0, 1.00, -0.50), 8, METAL, "bars", Vector3(0, 0, 90))
+	_cylinder(body, 0.090, 0.06, Vector3(0, 0.84, -0.64), 12, METAL, "headlight", Vector3(90, 0, 0))
+	_cylinder(body, 0.030, 0.40, Vector3(0.14, 0.40, 0.42), 8, METAL, "exhaust", Vector3(90, 0, 0))
+	_box(body, Vector3(0.32, 0.06, 0.55), Vector3(0, 0.80, 0.22), TRIM, "seat")
+	# The mudguards wrap the wheels instead of sitting over them like shelves: an arc band at the
+	# tyre's width, which is what a fender is.
+	_fender(body, Vector2(-0.72, 0.30), 0.34, 0.375, 30.0, 150.0, 0.16, body_colour, "front_mudguard")
+	_fender(body, Vector2(0.68, 0.30), 0.34, 0.375, 20.0, 140.0, 0.16, body_colour, "rear_mudguard")
+
+	_wheel(root, "Wheel_F", Vector3(0, 0.30, -0.72), 0.30, 0.09)
+	_wheel(root, "Wheel_R", Vector3(0, 0.30, 0.68), 0.30, 0.10)
+	return root
+
+
+## A mudguard: a thin band following an arc around a wheel centre given in (z, y), extruded across
+## the width. Cheaper than a curved mesh and it hugs the tyre, which a flat plate over the wheel
+## does not.
+func _fender(parent: Node3D, centre: Vector2, r_in: float, r_out: float, a0: float, a1: float,
+		width: float, colour: Color, name: String) -> void:
+	var steps := 7
+	var points := PackedVector2Array()
+	for i in steps + 1:
+		var a := deg_to_rad(lerpf(a0, a1, float(i) / float(steps)))
+		points.append(centre + Vector2(cos(a), sin(a)) * r_out)
+	for i in range(steps, -1, -1):
+		var a := deg_to_rad(lerpf(a0, a1, float(i) / float(steps)))
+		points.append(centre + Vector2(cos(a), sin(a)) * r_in)
+	_extrude(parent, points, width, colour, name)
 
 
 ## Extrudes a (z, y) profile across the width, centred on `centre_x`. The caps are the triangulated
