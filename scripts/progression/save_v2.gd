@@ -14,6 +14,14 @@ extends RefCounted
 ##
 ## Nothing here touches the clock, the wallet or the card: read() hands back the objects and the
 ## caller applies them, which is the same shape as every other call in this lane.
+##
+## Who writes what, in the running game: scripts/main.gd builds the payload by hand and writes
+## shift, lifetime and home under the keys below. It deliberately does not write the reputation or
+## the ticket, because a Reputation.new() built there would wipe the ledger it does not hold. The
+## consequence is that neither survives a session today, which costs nothing while nothing in
+## main.gd constructs them. When 5.5 or 5.6 is wired: whoever holds the live Reputation writes
+## KEY_REPUTATION and whoever holds the ticket writes KEY_TICKET. read() already restores both when
+## they are there and migrates both when they are not, so the writer is the only missing piece.
 
 const VERSION := 2
 
