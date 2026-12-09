@@ -40,6 +40,9 @@
     "donkey_cart",
     "irrigation_channel"
   ],
+  "roof_props": {
+    "water_tank": 4
+  },
   "stations": [
     {
       "name": "New El Marg",

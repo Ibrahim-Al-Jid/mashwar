@@ -230,6 +230,144 @@ func _measure(img: Image, seed_row: int, x0: int, x1: int, tag: String) -> void:
 		% [tag, keys.size(), x1 - x0, lowest, highest])
 	print("[plinth] %s: worst step %.1f levels at column %d; %d columns over %.0f levels; worst run %d px at column %d (limit %d px)"
 		% [tag, worst_step, worst_at, over, STEP_LIMIT, worst_run, run_at, RUN_LIMIT])
+	if measured == 0:
+		print("[plinth] %s: no adjacent in-band pair, so no step was measured" % tag)
+		return
+	if worst_run > RUN_LIMIT:
+		print("[plinth] %s: OPEN, the edge shows a run of %d px over %.0f levels" % [tag, worst_run, STEP_LIMIT])
+	else:
+		print("[plinth] %s: held, no run wider than %d px shows a step over %.0f levels" % [tag, RUN_LIMIT, STEP_LIMIT])
+
+
+## The pavement frame: the band is visible only through the corridor's mouth, as a sliver between the
+## two dark walls. Each column is anchored on its own geometry, the edge is the strongest gradient
+## beside that anchor, and a column counts only if it carries the band's own signature, the hairline at
+## a tenth of the wall above it. The pixel scale is taken per column from that column's own ray: a
+## pixel at distance t along the ray covers t / f metres of the wall, where f is the frame's focal
+## length in pixels, so the covered width is a sum and not a single frame-wide figure.
+##
+## The columns that pass are then cut to the longest contiguous run around the sliver's own tone, and
+## everything outside it is reported as excluded with the reason, because a pair that jumps from the
+## band's tone to the corridor wall's is a boundary of the visible sliver and not a step in the edge.
+func _measure_sliver(img: Image, anchors: Array, x0: int, tag: String, camera: Camera3D,
+		face: Vector3, outward: Vector3) -> void:
+	var samples: Array = []
+	for y in range(0, HEIGHT, 24):
+		for x in range(0, WIDTH, 24):
+			samples.append(_luminance(img, x, y))
+	samples.sort()
+	var median: float = float(samples[samples.size() / 2])
+	var focal := (float(WIDTH) * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+	var origin := camera.global_position
+	var cols: Array = []
+	var tones: Array = []
+	var widths: Array = []
+	var t_min := 1e9
+	var t_max := -1e9
+	for i in anchors.size():
+		var anchor := int(anchors[i])
+		var x := x0 + i
+		if anchor < 20 or anchor > HEIGHT - 20:
+			continue
+		if _luminance(img, x, anchor - 12) < median + 35.0:
+			continue
+		var darkest := 1e9
+		for y in range(maxi(anchor - 12, 2), mini(anchor + 4, HEIGHT - 3)):
+			darkest = minf(darkest, _luminance(img, x, y))
+		var wall_above := _luminance(img, x, maxi(anchor - 20, 2))
+		if wall_above < 20.0 or darkest >= 0.5 * wall_above:
+			continue
+		var edge := _best_row(img, x, anchor, 6)
+		if edge < 0:
+			continue
+		var dir := camera.project_ray_normal(Vector2(float(x) + 0.5, float(HEIGHT) * 0.5))
+		var denom := dir.dot(outward)
+		if absf(denom) < 0.0001:
+			continue
+		var t := (face - origin).dot(outward) / denom
+		if t <= 0.0:
+			continue
+		cols.append(x)
+		tones.append(_luminance(img, x, edge + 2))
+		widths.append(t / focal)
+		t_min = minf(t_min, t)
+		t_max = maxf(t_max, t)
+	if cols.is_empty():
+		print("[plinth] %s: the band is not in this frame" % tag)
+		return
+	# the sliver's own tone, as the mode of the measured tones in ten-level buckets
+	var buckets := {}
+	for tone in tones:
+		var b := int(round(float(tone) / 10.0))
+		buckets[b] = int(buckets.get(b, 0)) + 1
+	# the sliver is the bright face inside a dark corridor, so the band's tone is the dominant
+	# bucket at or above the frame's median tone; the corridor wall below it is not a candidate
+	var sorted_tones := tones.duplicate()
+	sorted_tones.sort()
+	var median_tone := float(sorted_tones[sorted_tones.size() / 2])
+	var mode_bucket := -1
+	var mode_count := -1
+	for b in buckets:
+		if float(int(b) * 10) < median_tone:
+			continue
+		if int(buckets[b]) > mode_count:
+			mode_count = int(buckets[b])
+			mode_bucket = int(b)
+	if mode_bucket < 0:
+		print("[plinth] %s: no bright cluster to take as the sliver" % tag)
+		return
+	var mode := float(mode_bucket) * 10.0
+	var band: Array = []
+	for i in cols.size():
+		if absf(float(tones[i]) - mode) <= 0.25 * maxf(mode, 1.0):
+			band.append(i)
+	var excluded := cols.size() - band.size()
+	if band.is_empty():
+		print("[plinth] %s: no contiguous sliver found around tone %.0f" % [tag, mode])
+		return
+	if band.size() < 2:
+		print("[plinth] %s: %d columns in the band, too few for a pair" % [tag, band.size()])
+		return
+	var worst_step := 0.0
+	var worst_at := -1
+	var run := 0
+	var worst_run := 0
+	var run_at := -1
+	var over := 0
+	var measured := 0
+	# the width is the whole visible sliver, every column the anchor test accepted; the tone filter
+	# only decides which neighbouring pairs are compared, never how much wall is showing
+	var width := 0.0
+	for i in cols.size():
+		width += float(widths[i])
+	for k in band.size() - 1:
+		var a := int(band[k])
+		var b := int(band[k + 1])
+		if int(cols[b]) != int(cols[a]) + 1:
+			run = 0
+			continue
+		measured += 1
+		var s := absf(float(tones[a]) - float(tones[b]))
+		if s > worst_step:
+			worst_step = s
+			worst_at = int(cols[a])
+		if s > STEP_LIMIT:
+			over += 1
+			run += 1
+			if run > worst_run:
+				worst_run = run
+				run_at = int(cols[a]) - run + 1
+		else:
+			run = 0
+	print("[plinth] %s: %d of %d columns show the band, from column %d to %d, %.2f m of wall (whole sliver), tone %.0f; %d columns outside the sliver's tone, kept out of the pair comparison"
+		% [tag, cols.size(), anchors.size(), int(cols[0]), int(cols[cols.size() - 1]), width, mode, excluded])
+	print("[plinth] %s: ray distance per column from %.1f m to %.1f m, focal %.0f px, band tone %.0f against frame median %.0f"
+		% [tag, t_min, t_max, focal, mode, median_tone])
+	print("[plinth] %s: %d neighbouring pairs measured, worst step %.1f levels at column %d; %d columns over %.0f levels; worst run %d px at column %d (limit %d px)"
+		% [tag, measured, worst_step, worst_at, over, STEP_LIMIT, worst_run, run_at, RUN_LIMIT])
+	if measured == 0:
+		print("[plinth] %s: no adjacent in-band pair, so no step was measured" % tag)
+		return
 	if worst_run > RUN_LIMIT:
 		print("[plinth] %s: OPEN, the edge shows a run of %d px over %.0f levels" % [tag, worst_run, STEP_LIMIT])
 	else:
@@ -342,5 +480,5 @@ func _initialize() -> void:
 	var x0 := int(WIDTH * 0.08)
 	var x1 := int(WIDTH * 0.92)
 	var anchors := _anchor_rows(camera, chosen["face"], chosen["outward"], x0, x1)
-	_measure(img, int(anchors[anchors.size() / 2]), x0, x1, tag)
+	_measure_sliver(img, anchors, x0, tag, camera, chosen["face"], chosen["outward"])
 	quit(0)

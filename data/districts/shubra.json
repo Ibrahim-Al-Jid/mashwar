@@ -40,6 +40,11 @@
     "water_tank",
     "balcony"
   ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 5
+  },
   "stations": [
     {
       "name": "Shubra Al Khaimah",
