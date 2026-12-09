@@ -92,11 +92,13 @@ func _button(label_text: String) -> Button:
 func open() -> void:
 	visible = true
 	get_tree().paused = true
+	_sound("menu_open")
 
 
 func close() -> void:
 	visible = false
 	get_tree().paused = false
+	_sound("menu_close")
 
 
 func _on_resume() -> void:
@@ -114,3 +116,9 @@ func _on_save_and_quit() -> void:
 func _on_settings() -> void:
 	visible = false
 	settings_opened.emit()
+
+
+func _sound(event: String) -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play(event)

@@ -145,6 +145,11 @@ func press(upgrade_id: String, expected_level: int = -1) -> Dictionary:
 		drawn = int((_rows[upgrade_id] as Dictionary).get("level", 0)) + 1
 	var result := levels.buy(state, _selected, upgrade_id, shift, drawn)
 	_status = String(result.get("reason", ""))
+	# A refused press says why in the status line, so it is heard as a refusal too: one sound for
+	# the money leaving, another for the press that changed nothing.
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("purchase" if bool(result.get("ok", false)) else "error")
 	_refresh()
 	return result
 

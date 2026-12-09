@@ -9,6 +9,10 @@ var _status: Label
 var _hint: Label
 var _toast: Label
 var _toast_left := 0.0
+## The last money and job the overlay drew, so a payout and a new offer can be heard the moment
+## they happen rather than every time the line is refreshed.
+var _money := -1
+var _job_text := ""
 
 
 func _ready() -> void:
@@ -38,6 +42,9 @@ func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> 
 	_info.text = "%s    %d km/h    EGP %s    %d %s" % [
 		district, speed_kmh, _thousands(money), deliveries,
 		"delivery" if deliveries == 1 else "deliveries"]
+	if _money >= 0 and money > _money:
+		_sound("payout")
+	_money = money
 
 
 ## 12450 reads as 12,450: five and six figure balances have to stay legible at a glance.
@@ -60,6 +67,9 @@ func set_status(text: String) -> void:
 
 
 func set_job(text: String) -> void:
+	if text != "" and text != _job_text:
+		_sound("job_offer")
+	_job_text = text
 	_job.text = text
 
 
@@ -69,9 +79,32 @@ func set_hint(text: String, y: float) -> void:
 
 
 func toast(text: String) -> void:
+	_sound("notice")
 	_toast.text = text
 	_toast.visible = true
 	_toast_left = 3.0
+
+
+## The three moments of a job, so whoever owns the job flow calls one line per moment rather than
+## knowing the event names. The payout is not here: it is heard from the money itself.
+func job_accepted() -> void:
+	_sound("accept")
+
+
+func job_picked_up() -> void:
+	_sound("pickup")
+
+
+func job_delivered() -> void:
+	_sound("delivery")
+
+
+## One place the overlay asks for a sound, so a screen with no audio node yet (a test, a headless
+## run) is quiet rather than broken.
+func _sound(event: String) -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play(event)
 
 
 func _process(delta: float) -> void:
