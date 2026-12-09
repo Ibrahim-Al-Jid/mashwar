@@ -57,11 +57,17 @@ func _pedestrian() -> Node3D:
 	# Torso: from the hips up to the shoulders, and a smaller chest block so the silhouette is not a
 	# single slab from the side.
 	_box(hips, Vector3(0.30, 0.34, 0.19), Vector3(0, 0.16, 0), TROUSERS, "pelvis")
-	_box(hips, Vector3(0.34, 0.30, 0.20), Vector3(0, 0.42, 0), SHIRT, "chest")
-	_box(hips, Vector3(0.30, 0.14, 0.17), Vector3(0, 0.26, 0), SHIRT, "waist")
+	_box(hips, Vector3(0.33, 0.24, 0.19), Vector3(0, 0.45, 0), SHIRT, "chest")
+	_box(hips, Vector3(0.26, 0.16, 0.165), Vector3(0, 0.25, 0), SHIRT, "waist")
+	# The slope from the neck down to the shoulders, which is what stops the top of the figure
+	# reading as a flat shelf.
+	for side in [-1.0, 1.0]:
+		_box(hips, Vector3(0.13, 0.075, 0.175), Vector3(0.115 * side, 0.555, 0), SHIRT,
+			"trapezius_%s" % ("l" if side < 0.0 else "r"), Vector3(0, 0, 26.0 * side))
 	_box(hips, Vector3(0.09, 0.07, 0.09), Vector3(0, 0.545, 0), SKIN, "neck")
-	_box(hips, Vector3(0.18, 0.23, 0.19), Vector3(0, 0.605, 0), SKIN, "head")
-	_box(hips, Vector3(0.19, 0.05, 0.20), Vector3(0, 0.725, 0.005), SHOES, "hair")
+	_box(hips, Vector3(0.165, 0.16, 0.18), Vector3(0, 0.655, 0), SKIN, "skull")
+	_box(hips, Vector3(0.125, 0.075, 0.165), Vector3(0, 0.545, -0.008), SKIN, "jaw")
+	_box(hips, Vector3(0.175, 0.045, 0.19), Vector3(0, 0.7275, 0.006), SHOES, "hair")
 
 	for side in [-1.0, 1.0]:
 		var tag: String = "l" if side < 0.0 else "r"
@@ -70,32 +76,32 @@ func _pedestrian() -> Node3D:
 		shoulder.name = "Shoulder_%s" % tag
 		shoulder.position = Vector3(0.215 * side, SHOULDER_Y - HIP_Y, 0)
 		hips.add_child(shoulder)
-		_box(shoulder, Vector3(0.095, 0.30, 0.10), Vector3(0, -0.15, 0), SHIRT, "upper_arm_%s" % tag)
+		_box(shoulder, Vector3(0.078, 0.30, 0.085), Vector3(0, -0.15, 0), SHIRT, "upper_arm_%s" % tag)
 		var elbow := Node3D.new()
 		elbow.name = "Elbow_%s" % tag
 		elbow.position = Vector3(0, -0.30, 0)
 		shoulder.add_child(elbow)
-		_box(elbow, Vector3(0.085, 0.28, 0.09), Vector3(0, -0.14, 0), SKIN, "forearm_%s" % tag)
-		_box(elbow, Vector3(0.08, 0.10, 0.06), Vector3(0, -0.32, 0), SKIN, "hand_%s" % tag)
+		_box(elbow, Vector3(0.066, 0.28, 0.072), Vector3(0, -0.14, 0), SKIN, "forearm_%s" % tag)
+		_box(elbow, Vector3(0.062, 0.10, 0.055), Vector3(0, -0.32, 0), SKIN, "hand_%s" % tag)
 
 		# Leg: hip joint, thigh to the knee, shin to the ankle, foot on the ground.
 		var hip := Node3D.new()
 		hip.name = "Hip_%s" % tag
 		hip.position = Vector3(0.095 * side, 0.0, 0)
 		hips.add_child(hip)
-		_box(hip, Vector3(0.135, HIP_Y - KNEE_Y, 0.15), Vector3(0, -(HIP_Y - KNEE_Y) * 0.5, 0),
+		_box(hip, Vector3(0.118, HIP_Y - KNEE_Y, 0.135), Vector3(0, -(HIP_Y - KNEE_Y) * 0.5, 0),
 			TROUSERS, "thigh_%s" % tag)
 		var knee := Node3D.new()
 		knee.name = "Knee_%s" % tag
 		knee.position = Vector3(0, KNEE_Y - HIP_Y, 0)
 		hip.add_child(knee)
-		_box(knee, Vector3(0.115, KNEE_Y - ANKLE_Y, 0.13), Vector3(0, -(KNEE_Y - ANKLE_Y) * 0.5, 0),
+		_box(knee, Vector3(0.096, KNEE_Y - ANKLE_Y, 0.11), Vector3(0, -(KNEE_Y - ANKLE_Y) * 0.5, 0),
 			TROUSERS, "shin_%s" % tag)
 		var ankle := Node3D.new()
 		ankle.name = "Ankle_%s" % tag
 		ankle.position = Vector3(0, ANKLE_Y - KNEE_Y, 0)
 		knee.add_child(ankle)
-		_box(ankle, Vector3(0.11, 0.09, 0.26), Vector3(0, -0.045, 0.0), SHOES, "foot_%s" % tag)
+		_box(ankle, Vector3(0.095, 0.085, 0.29), Vector3(0, -0.045, 0.0), SHOES, "foot_%s" % tag)
 
 	root.add_child(_animations())
 	return root
@@ -139,7 +145,7 @@ func _animations() -> AnimationPlayer:
 	# Legs: the left leg swings forward over the first half of the cycle and back over the second,
 	# the right leg half a cycle behind. Positive X on a hip joint swings the leg back, so forward is
 	# negative; the knee only ever bends one way.
-	var swing := 24.0
+	var swing := 26.0
 	for pair in [["l", 0.0], ["r", 0.5]]:
 		var tag: String = pair[0]
 		var phase: float = pair[1]
@@ -165,10 +171,12 @@ func _animations() -> AnimationPlayer:
 
 
 func _key_rotation(anim: Animation, path: String, at: float, degrees: Vector3) -> void:
+	# The track path carries the property as well as the node, or the exporter writes a channel that
+	# drives nothing and the walk arrives as a still pose.
 	var track := anim.find_track(NodePath(path + ":rotation"), Animation.TYPE_ROTATION_3D)
 	if track < 0:
 		track = anim.add_track(Animation.TYPE_ROTATION_3D)
-		anim.track_set_path(track, NodePath(path))
+		anim.track_set_path(track, NodePath(path + ":rotation"))
 	anim.rotation_track_insert_key(track, at, Quaternion.from_euler(degrees * (PI / 180.0)))
 
 
@@ -176,11 +184,12 @@ func _key_position(anim: Animation, path: String, at: float, position: Vector3) 
 	var track := anim.find_track(NodePath(path + ":position"), Animation.TYPE_POSITION_3D)
 	if track < 0:
 		track = anim.add_track(Animation.TYPE_POSITION_3D)
-		anim.track_set_path(track, NodePath(path))
+		anim.track_set_path(track, NodePath(path + ":position"))
 	anim.position_track_insert_key(track, at, position)
 
 
-func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color, name: String) -> void:
+func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color, name: String,
+		rotate_degrees := Vector3.ZERO) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh.material = _mat(colour)
@@ -188,6 +197,7 @@ func _box(parent: Node3D, size: Vector3, at: Vector3, colour: Color, name: Strin
 	instance.name = name
 	instance.mesh = mesh
 	instance.position = at
+	instance.rotation_degrees = rotate_degrees
 	parent.add_child(instance)
 
 

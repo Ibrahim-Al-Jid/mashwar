@@ -12,8 +12,11 @@ const WALK := "walk"
 const CYCLE_S := 1.0
 const STRIDE_M := 1.30
 const CONTACT_TOLERANCE := 0.02
-const SLIDE_TOLERANCE := 0.02
-const SAMPLES := 24
+## Foot slide is a rate, not a distance: the planted foot must travel backwards at the speed the
+## body walks, which is the stride the cycle covers over the cycle's own length. The clip carries no
+## root motion, so this is measured in world space on a standing figure and compared with that rate.
+const SLIDE_PERCENT := 15.0
+const SAMPLES := 60
 
 var checks := 0
 var failures := 0
@@ -82,10 +85,16 @@ func _initialize() -> void:
 
 	player.play(WALK)
 	player.seek(0.0, true)
-	var worst_contact := 0.0
-	var slide := 0.0
+	var lowest_seen := 0.0
+	var highest_low := -INF
+	var worst_percent := 0.0
+	var rate_samples := 0
+	var rate_sum := 0.0
 	var previous: Array = []
-	for i in SAMPLES + 1:
+	var previous_planted := -1
+	var dt := CYCLE_S / float(SAMPLES)
+	var target_rate := STRIDE_M / CYCLE_S
+	for i in SAMPLES:
 		var t := float(i) / float(SAMPLES) * CYCLE_S
 		player.seek(t, true)
 		await process_frame
@@ -95,22 +104,25 @@ func _initialize() -> void:
 			contacts.append(_lowest(ankle, ankle.get_parent().get_global_transform()))
 			places.append(ankle.get_global_transform().origin)
 		# The lower of the two feet is the planted one, and it is the one that has to be on the road.
-		var lowest: float = minf(float(contacts[0]), float(contacts[1]))
-		worst_contact = maxf(worst_contact, absf(lowest))
-		if not previous.is_empty():
-			# The planted foot must move backwards relative to the body at exactly the speed the body
-			# moves forwards. Measured here as the planted foot's own ground travel per frame against
-			# the stride the cycle covers.
-			var planted: int = 0 if float(contacts[0]) <= float(contacts[1]) else 1
-			var moved: float = absf((places[planted] as Vector3).z - (previous[planted] as Vector3).z)
-			var expected: float = STRIDE_M / 2.0 / float(SAMPLES)
-			slide = maxf(slide, absf(moved - expected))
+		var planted: int = 0 if float(contacts[0]) <= float(contacts[1]) else 1
+		var lowest: float = float(contacts[planted])
+		lowest_seen = minf(lowest_seen, lowest)
+		highest_low = maxf(highest_low, lowest)
+		if previous_planted == planted and not previous.is_empty():
+			# World space, the clip carrying no root motion: the planted foot travels backwards at
+			# the rate the body would walk, which is the stride over the cycle.
+			var rate: float = ((previous[planted] as Vector3).z - (places[planted] as Vector3).z) / dt
+			worst_percent = maxf(worst_percent, absf(rate - target_rate) / target_rate * 100.0)
+			rate_sum += rate
+			rate_samples += 1
 		previous = places
+		previous_planted = planted
 
-	print("  lowest foot over the cycle: %.4f m off the road (tolerance %.3f)" % [worst_contact, CONTACT_TOLERANCE])
-	print("  planted foot travel per frame: %.4f m worst error (tolerance %.3f)" % [slide, SLIDE_TOLERANCE])
-	check(worst_contact <= CONTACT_TOLERANCE, "the lower foot stays on the road through the walk (%.4f m)" % worst_contact)
-	check(slide <= SLIDE_TOLERANCE, "the planted foot does not slide (%.4f m per frame)" % slide)
+	print("  lower foot: lowest %.4f m, worst %.4f m above the road (tolerance %.3f)" % [lowest_seen, highest_low, CONTACT_TOLERANCE])
+	print("  planted foot rate: target %.3f m/s, mean %.3f m/s, worst error %.1f%% over %d samples (tolerance %.0f%%)" % [target_rate, rate_sum / maxf(1.0, float(rate_samples)), worst_percent, rate_samples, SLIDE_PERCENT])
+	check(lowest_seen >= -CONTACT_TOLERANCE and highest_low <= CONTACT_TOLERANCE,
+		"the lower foot stays on the road through the walk (%.4f to %.4f m)" % [lowest_seen, highest_low])
+	check(worst_percent <= SLIDE_PERCENT, "the planted foot travels at the stride rate (%.1f%% out)" % worst_percent)
 
 	print("character_rig_test: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
