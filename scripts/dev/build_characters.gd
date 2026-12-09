@@ -148,7 +148,7 @@ func _animations() -> AnimationPlayer:
 ## swings forward again with the foot lifted. The hips ride at whatever height the standing leg can
 ## reach, which is what a walk does and why it bobs.
 func _walk_from_feet(anim: Animation) -> void:
-	var samples := 32
+	var samples := 48
 	# Two cycles are keyed and the middle one is kept, so no track is ever interpolated across the
 	# wrap: a leg keyed only over one cycle has its stance running off the end of the clip, and the
 	# interpolation there is between a pose and a pose half a cycle away.
@@ -175,7 +175,7 @@ func _walk_from_feet(anim: Animation) -> void:
 				if leg_u >= 0.5:
 					toe = 12.0 * sin(PI * (leg_u - 0.5) / 0.5)
 				_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s/Ankle_%s" % [tag, tag, tag], t,
-					Vector3(-rad_to_deg(angles.x + angles.y) + toe, 0.0, 0.0))
+					Vector3(-rad_to_deg(angles.x + angles.y) - 2.0 + toe, 0.0, 0.0))
 			for arm in [["l", 0.0], ["r", 0.5]]:
 				var tag: String = arm[0]
 				var arm_u := fposmod(u + float(arm[1]), 1.0)
