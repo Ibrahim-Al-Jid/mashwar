@@ -27,31 +27,71 @@ var stations: Array = []   # {name, pos, depth, lines: Array[String], entrance, 
 var segments: Array = []   # {line, from, to, depth, length, points: PackedVector2Array, straight}
 var lines: Array = []      # {id, name, colour, stations: Array[String], length}
 
+const STATION_DIR := "res://data/metro/stations"
+
 static var _cache := {}
 static var _arabic := {}
+static var _station_files := {}
 
 
-## A station's Arabic name, read from the geo data by its Latin name. The names are the real ones
-## the network uses, so signage reads the station and nothing generates a name.
+## A station's Arabic name, read from the station's own file. The names are the real ones the
+## network uses, so signage reads the station and nothing generates a name.
 static func arabic_name(station_name: String) -> String:
-	if _arabic.is_empty():
-		var file := FileAccess.open("res://data/metro/stations-geo.json", FileAccess.READ)
+	_load_station_files()
+	return str((_station_files.get(station_name, {}) as Dictionary).get("name_ar", ""))
+
+
+## The station files are the roster: one file per station, derived from the line data and the geo
+## data and checked against both by tests/station_files_test.gd. Read once.
+static func _load_station_files() -> void:
+	if not _station_files.is_empty():
+		return
+	var dir := DirAccess.open(STATION_DIR)
+	if dir == null:
+		push_error("metro: cannot open %s" % STATION_DIR)
+		return
+	for file_name in dir.get_files():
+		if not file_name.ends_with(".json"):
+			continue
+		var file := FileAccess.open("%s/%s" % [STATION_DIR, file_name], FileAccess.READ)
 		if file == null:
-			push_error("metro: cannot open the station geo data")
-			return ""
+			continue
 		var parsed: Variant = JSON.parse_string(file.get_as_text())
 		file.close()
-		if parsed is Dictionary:
-			for line_id in (parsed as Dictionary).get("lines", {}):
-				for station in ((parsed as Dictionary)["lines"][line_id] as Dictionary).get("stations", []):
-					_arabic[str((station as Dictionary).get("name", ""))] = str((station as Dictionary).get("name_ar", ""))
-	return str(_arabic.get(station_name, ""))
+		if parsed is Dictionary and (parsed as Dictionary).has("name"):
+			_station_files[str((parsed as Dictionary).get("name", ""))] = parsed
+
+
+## One line's stations, in line order, read from the station files.
+static func _stations_for(line_id: String) -> Array:
+	_load_station_files()
+	var out: Array = []
+	for station_name in _station_files:
+		var station: Dictionary = _station_files[station_name]
+		for entry in station.get("lines", []):
+			var on_line: Dictionary = entry
+			if str(on_line.get("id", "")) != line_id:
+				continue
+			out.append({
+				"name": str(station["name"]),
+				"index": int(on_line.get("index", 0)),
+				"district": str(on_line.get("district", "")),
+				"depth": str(on_line.get("depth", DEPTH_AT_GRADE)),
+				"at": on_line.get("at", [0.5, 0.5]),
+			})
+	out.sort_custom(func(a, b): return int(a["index"]) < int(b["index"]))
+	return out
 
 
 static func reload() -> void:
 	_cache.clear()
+	_station_files.clear()
+	_arabic.clear()
 
 
+## One line: its name, its colour and its termini from the line file, and its stations from the
+## station files. The line file no longer decides who stands on the line, so the roster has one
+## place to change.
 static func line(line_id: String) -> Dictionary:
 	if _cache.is_empty():
 		for id in LINE_IDS:
@@ -63,15 +103,20 @@ static func line(line_id: String) -> Dictionary:
 			var parsed: Variant = JSON.parse_string(file.get_as_text())
 			if parsed is Dictionary:
 				_cache[id] = parsed
-	return _cache.get(line_id, {})
+	var entry: Dictionary = _cache.get(line_id, {})
+	if entry.is_empty():
+		return {}
+	var out := entry.duplicate(true)
+	out["stations"] = _stations_for(line_id)
+	return out
 
 
 static func all_lines() -> Array:
-	line("line1")
 	var out: Array = []
 	for id in LINE_IDS:
-		if _cache.has(id):
-			out.append(_cache[id])
+		var entry := line(id)
+		if not entry.is_empty():
+			out.append(entry)
 	return out
 
 

@@ -1,0 +1,24 @@
+{
+ "name": "Hadayek El-Maadi",
+ "lines": [
+  {
+   "id": "line1",
+   "index": 24,
+   "district": "hadayek_el_maadi",
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ],
+   "km_from_start": 26.344
+  }
+ ],
+ "name_ar": "حدائق المعادي",
+ "lat": 29.97,
+ "lon": 31.250556,
+ "source_name": "Hadayek El-Maadi",
+ "interchange": false,
+ "layout": "ordinary",
+ "_derivation": "Derived by scripts/dev/derive_stations.py from data/metro/line1.json, line2.json and line3.json (name, index, district, depth, position on the line) and data/metro/stations-geo.json (Arabic name, coordinates, distance from the terminus), read 8 December 2026. The station files are what the alignment reads; the two sources are checked against them by tests/station_files_test.gd.",
+ "id": "hadayek_el_maadi"
+}

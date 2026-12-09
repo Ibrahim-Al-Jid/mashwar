@@ -1,0 +1,24 @@
+{
+ "name": "Koleyet El-Banat",
+ "lines": [
+  {
+   "id": "line3",
+   "index": 23,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.2,
+    0.45
+   ],
+   "km_from_start": 12.759
+  }
+ ],
+ "name_ar": "كلية البنات",
+ "lat": 30.083611,
+ "lon": 31.328889,
+ "source_name": "Koleyet El-Banat",
+ "interchange": false,
+ "layout": "ordinary",
+ "_derivation": "Derived by scripts/dev/derive_stations.py from data/metro/line1.json, line2.json and line3.json (name, index, district, depth, position on the line) and data/metro/stations-geo.json (Arabic name, coordinates, distance from the terminus), read 8 December 2026. The station files are what the alignment reads; the two sources are checked against them by tests/station_files_test.gd.",
+ "id": "koleyet_el_banat"
+}

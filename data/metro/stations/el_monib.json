@@ -1,0 +1,24 @@
+{
+ "name": "El Monib",
+ "lines": [
+  {
+   "id": "line2",
+   "index": 20,
+   "district": null,
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ],
+   "km_from_start": 4.084
+  }
+ ],
+ "name_ar": "المنيب",
+ "lat": 29.981389,
+ "lon": 31.211944,
+ "source_name": "El-Mounib",
+ "interchange": false,
+ "layout": "ordinary",
+ "_derivation": "Derived by scripts/dev/derive_stations.py from data/metro/line1.json, line2.json and line3.json (name, index, district, depth, position on the line) and data/metro/stations-geo.json (Arabic name, coordinates, distance from the terminus), read 8 December 2026. The station files are what the alignment reads; the two sources are checked against them by tests/station_files_test.gd.",
+ "id": "el_monib"
+}

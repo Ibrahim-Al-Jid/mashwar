@@ -1,0 +1,24 @@
+{
+ "name": "Hesham Barakat",
+ "lines": [
+  {
+   "id": "line3",
+   "index": 30,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.35,
+    0.55
+   ],
+   "km_from_start": 20.52
+  }
+ ],
+ "name_ar": "هشام بركات",
+ "lat": 30.131111,
+ "lon": 31.372778,
+ "source_name": "Hesham Barakat",
+ "interchange": false,
+ "layout": "ordinary",
+ "_derivation": "Derived by scripts/dev/derive_stations.py from data/metro/line1.json, line2.json and line3.json (name, index, district, depth, position on the line) and data/metro/stations-geo.json (Arabic name, coordinates, distance from the terminus), read 8 December 2026. The station files are what the alignment reads; the two sources are checked against them by tests/station_files_test.gd.",
+ "id": "hesham_barakat"
+}

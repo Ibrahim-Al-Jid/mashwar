@@ -1,0 +1,24 @@
+{
+ "name": "Stadium EM",
+ "lines": [
+  {
+   "id": "line3",
+   "index": 22,
+   "district": "nasr_city",
+   "depth": "elevated",
+   "at": [
+    0.1,
+    0.3
+   ],
+   "km_from_start": 11.153
+  }
+ ],
+ "name_ar": "الإستاد",
+ "lat": 30.073056,
+ "lon": 31.3175,
+ "source_name": "Stadium",
+ "interchange": false,
+ "layout": "ordinary",
+ "_derivation": "Derived by scripts/dev/derive_stations.py from data/metro/line1.json, line2.json and line3.json (name, index, district, depth, position on the line) and data/metro/stations-geo.json (Arabic name, coordinates, distance from the terminus), read 8 December 2026. The station files are what the alignment reads; the two sources are checked against them by tests/station_files_test.gd.",
+ "id": "stadium_em"
+}
