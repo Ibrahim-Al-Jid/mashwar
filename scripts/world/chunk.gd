@@ -21,6 +21,7 @@ var _boxes: Array = []
 var _details: Array = []
 var _interior: Array = []
 var _signs: Array = []
+var _plates: Array = []
 var _props: Array = []
 var _colliders: Array = []
 ## A hash of every piece this chunk was built from, so a rebuild can be compared against the
@@ -88,6 +89,7 @@ func clear() -> void:
 	_details.clear()
 	_interior.clear()
 	_signs.clear()
+	_plates.clear()
 	_colliders.clear()
 	last_signature = ""
 	level = LEVEL_EMPTY
@@ -157,6 +159,20 @@ func signs() -> Array:
 	return _signs
 
 
+## Where a street name plate stands and what it says. Its own list, not the shop boards': a plate
+## is drawn by its own pool, so street names cannot take a shop's name off the street.
+func add_plate(anchor: Transform3D, width: float, text: String, board_h: float) -> void:
+	_plates.append({"anchor": anchor, "width": width, "text": text, "board_h": board_h})
+
+
+func plates() -> Array:
+	return _plates
+
+
+func plate_count() -> int:
+	return _plates.size()
+
+
 func sign_count() -> int:
 	return _signs.size()
 
@@ -189,6 +205,7 @@ func absorb(pieces: PieceSet) -> void:
 	_details.append_array(pieces.details)
 	_interior.append_array(pieces.interiors)
 	_signs.append_array(pieces.signs)
+	_plates.append_array(pieces.plates)
 	for value in pieces.props:
 		var prop: Dictionary = value
 		_props.append({"kind": String(prop["kind"]), "transform": prop["transform"],

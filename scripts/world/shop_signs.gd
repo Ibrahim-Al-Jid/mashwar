@@ -21,10 +21,21 @@ const FONT_PATH := "res://assets/fonts/Cairo.ttf"
 const FONT_SIZE := 48
 const PIXEL_SIZE := 0.0055
 const INK := Color(0.96, 0.94, 0.89)
+## A street plate is white lettering on blue enamel, and the enamel is the board behind it.
+const PLATE_INK := Color(0.97, 0.97, 0.96)
 const FILL := 0.8
 ## A line of type takes about this much of its point size, and the font's own height metric is
 ## not what a two-line board has to fit: this is the number the board is sized against.
 const LINE_HEIGHT_EM := 1.35
+
+## Which list of anchors this pool draws: the shop boards, or the street name plates. The two run
+## as separate instances, so a street name never takes one of the forty shop names off the street
+## and each pool is bounded by its own cap.
+var source := "signs"
+## The cap on this pool. Forty shop names is what a block's worth of shops needs; a plate pool is
+## smaller because a driver passes a handful of corners in view, not a parade of them.
+var max_visible := MAX_VISIBLE
+var range_m := RANGE
 
 var visible_count := 0
 var refreshes := 0
@@ -39,7 +50,7 @@ func setup() -> void:
 		_font = load(FONT_PATH) as FontFile
 	if not _labels.is_empty():
 		return
-	for i in MAX_VISIBLE:
+	for i in max_visible:
 		var label := Label3D.new()
 		label.name = "Sign_%d" % i
 		if _font != null:
@@ -64,29 +75,33 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 		var chunk := value as Chunk
 		if chunk == null or chunk.level != Chunk.LEVEL_FULL:
 			continue
-		for entry_value in chunk.signs():
+		var entries: Array = chunk.plates() if source == "plates" else chunk.signs()
+		for entry_value in entries:
 			var entry: Dictionary = entry_value
 			var anchor: Transform3D = entry["anchor"]
 			var world: Vector3 = chunk.transform * anchor.origin
 			var distance := world.distance_to(pos)
-			if distance > RANGE:
+			if distance > range_m:
 				continue
 			candidates.append({
 				"d": distance,
 				"pos": world,
 				"basis": anchor.basis,
 				"width": float(entry["width"]),
-				"index": int(entry["index"]),
+				"index": int(entry.get("index", -1)),
+				"text": String(entry.get("text", "")),
+				"board_h": float(entry.get("board_h", Facade.BOARD_H)),
 			})
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["d"]) < float(b["d"]))
-	if candidates.size() > MAX_VISIBLE:
-		candidates = candidates.slice(0, MAX_VISIBLE)
+	if candidates.size() > max_visible:
+		candidates = candidates.slice(0, max_visible)
 
 	var signature := ""
 	for candidate in candidates:
 		var point: Vector3 = candidate["pos"]
-		signature += "%d:%.1f:%.1f:%.1f;" % [int(candidate["index"]), point.x, point.y, point.z]
+		signature += "%d:%s:%.1f:%.1f:%.1f;" % [int(candidate["index"]), String(candidate["text"]),
+			point.x, point.y, point.z]
 	if signature == _signature:
 		return visible_count
 	_signature = signature
@@ -100,12 +115,20 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 			continue
 		var candidate: Dictionary = candidates[i]
 		var index := int(candidate["index"])
-		var arabic := Facade.shop_name(index)
-		var latin := Facade.shop_name_en(index)
-		label.text = arabic if latin == "" else "%s\n%s" % [arabic, latin]
+		var own := String(candidate["text"])
+		if own.is_empty():
+			var arabic := Facade.shop_name(index)
+			var latin := Facade.shop_name_en(index)
+			label.text = arabic if latin == "" else "%s\n%s" % [arabic, latin]
+			label.modulate = INK
+		else:
+			# A plate is one line of white on blue, and its own board height decides how big the
+			# type can be: the plate is sized off the street class, not one size for every street.
+			label.text = own
+			label.modulate = PLATE_INK
 		var basis: Basis = candidate["basis"]
-		label.transform = Transform3D(basis.scaled(Vector3.ONE * _fit(label.text, float(candidate["width"]))),
-			candidate["pos"])
+		label.transform = Transform3D(basis.scaled(Vector3.ONE * _fit(label.text, float(candidate["width"]),
+			float(candidate["board_h"]))), candidate["pos"])
 		label.visible = true
 	visible_count = candidates.size()
 	return visible_count
@@ -114,7 +137,7 @@ func update_from(pos: Vector3, chunks: Dictionary) -> int:
 ## How much the name has to shrink to sit inside its board, measured rather than guessed, in both
 ## directions: a name that is wider than the board and a name whose two lines are taller than it
 ## both run off the paint, and the board is 0.75 m tall whichever name is on it.
-func _fit(text: String, board_width: float) -> float:
+func _fit(text: String, board_width: float, board_h: float = Facade.BOARD_H) -> float:
 	if _font == null or text == "":
 		return 1.0
 	var widest := 0.0
@@ -124,7 +147,7 @@ func _fit(text: String, board_width: float) -> float:
 		widest = maxf(widest, _font.get_string_size(String(line), HORIZONTAL_ALIGNMENT_CENTER, -1, FONT_SIZE).x)
 	var width_scale := 1.0 if widest < 1.0 else board_width * FILL / (widest * PIXEL_SIZE)
 	var height_metres := FONT_SIZE * LINE_HEIGHT_EM * float(maxi(lines, 1)) * PIXEL_SIZE
-	var height_scale := 1.0 if height_metres < 0.001 else Facade.BOARD_H * FILL / height_metres
+	var height_scale := 1.0 if height_metres < 0.001 else board_h * FILL / height_metres
 	return clampf(minf(width_scale, height_scale), 0.2, 1.8)
 
 

@@ -69,6 +69,47 @@ func _initialize() -> void:
 				differs += 1
 		check(same == span, "%s: the same seed names the streets the same way (%d of %d)" % [id, same, span])
 		check(differs > 0, "%s: a different seed renames them (%d of %d differ)" % [id, differs, span])
+		var roads := 0
+		var roads_unnamed := 0
+		var roads_mismatched := 0
+		var classes := {}
+		var road_sample := ""
+		for edge in graph.edges:
+			if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+				continue
+			roads += 1
+			var ar := String(edge.get("road_ar", ""))
+			var en := String(edge.get("road_en", ""))
+			if ar == "" or en == "":
+				roads_unnamed += 1
+				continue
+			classes[StreetNamesLib.road_class(float(edge["width"]))] = true
+			var expected: Dictionary = StreetNamesLib.name_for_edge(
+				int(edge["id"]), float(edge["width"]), 555000111)
+			if ar != String(expected["ar"]) or en != String(expected["en"]):
+				roads_mismatched += 1
+			elif road_sample == "":
+				road_sample = "%s / %s" % [ar, en]
+		check(roads > 0, "%s: the district has road edges to name (%d)" % [id, roads])
+		check(roads_unnamed == 0, "%s: every road edge carries a street name (%d without)" % [id, roads_unnamed])
+		check(roads_mismatched == 0, "%s: the street name is the seed's own, recomputed (%d differed)" % [
+			id, roads_mismatched])
+		check(classes.size() >= 2, "%s: roads fall into more than one class (%d)" % [id, classes.size()])
+		print("      %s: %d road edges named, classes %s, e.g. %s" % [id, roads, str(classes.keys()), road_sample])
+		var again_roads := (again["graph"] as CityGraph).edges
+		var other_roads := (other["graph"] as CityGraph).edges
+		var road_same := 0
+		var road_differs := 0
+		for i in mini(graph.edges.size(), again_roads.size()):
+			var a := String(graph.edges[i].get("road_ar", ""))
+			if a == String(again_roads[i].get("road_ar", "")):
+				road_same += 1
+			if a != String(other_roads[i].get("road_ar", "")):
+				road_differs += 1
+		check(road_same == mini(graph.edges.size(), again_roads.size()),
+			"%s: the same seed names the roads the same way (%d of %d)" % [id, road_same, graph.edges.size()])
+		check(road_differs > 0, "%s: a different seed renames the roads (%d of %d differ)" % [
+			id, road_differs, graph.edges.size()])
 	check(total_named > 100, "the three districts name %d junctions between them" % total_named)
 	print("street_name_test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

@@ -45,6 +45,14 @@ const FORMS := [
 ]
 
 
+## The form a road name takes, by class, Arabic and Latin.
+const ROAD_FORMS := {
+	"arterial": ["شارع", "Street"],
+	"street": ["شارع", "Street"],
+	"lane": ["حارة", "Lane"],
+}
+
+
 ## The name of one junction, as both scripts.
 static func name_for(node_id: int, arms: int, seed_value: int) -> Dictionary:
 	var h := 2166136261
@@ -62,6 +70,31 @@ static func name_for(node_id: int, arms: int, seed_value: int) -> Dictionary:
 	}
 
 
+## What a street is, by the width of its carriageway. A plate is sized off this and the name's
+## form follows it: a wide road is a street, a narrow one is a lane.
+static func road_class(width: float) -> String:
+	if width >= 12.0:
+		return "arterial"
+	if width >= 8.0:
+		return "street"
+	return "lane"
+
+
+## The name of one road edge, as both scripts. A separate salt from the node names, so a street and
+## the square it runs into do not come out with the same stem.
+static func name_for_edge(edge_id: int, width: float, seed_value: int) -> Dictionary:
+	var h := 2166136261
+	h = (h ^ (edge_id + 7919)) * 16777619
+	h = (h ^ seed_value) * 16777619
+	h = h & 0x7fffffff
+	var stem: Array = STEMS[h % STEMS.size()]
+	var form: Array = ROAD_FORMS[road_class(width)]
+	return {
+		"ar": "%s %s" % [String(form[0]), String(stem[0])],
+		"en": "%s %s" % [String(form[1]), String(stem[1])],
+	}
+
+
 ## Write a name onto every junction of the graph. Junctions only: a plate names the street a person
 ## is standing on, and a shop or a home is not a street.
 static func assign(graph: CityGraph, seed_value: int) -> int:
@@ -75,5 +108,14 @@ static func assign(graph: CityGraph, seed_value: int) -> int:
 		tags["street_ar"] = String(name["ar"])
 		tags["street_en"] = String(name["en"])
 		node["tags"] = tags
+		named += 1
+	# A road edge carries the name of the street itself, so a plate on a corner can name the street
+	# it fronts while the junction keeps its own place name for the map and the square signage.
+	for edge in graph.edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var name := name_for_edge(int(edge["id"]), float(edge["width"]), seed_value)
+		edge["road_ar"] = String(name["ar"])
+		edge["road_en"] = String(name["en"])
 		named += 1
 	return named
