@@ -1,6 +1,6 @@
 extends SceneTree
 ## The quality bar in PLAN 10.5, decided by a test rather than by looking: every street-facing
-## elevation of every block in every district carries at least four of the listed facade
+## elevation of every block in every district profile on disk carries at least four of the listed facade
 ## features, and the furniture rule holds in the same districts (that half lives in
 ## tests/furniture_test.gd and is counted here as a cross-check of the same districts).
 ##   godot --headless --path . --script res://tests/quality_test.gd
@@ -31,7 +31,7 @@ func _district_ids() -> Array:
 func _initialize() -> void:
 	print("== quality test")
 	var ids := _district_ids()
-	check(ids.size() >= 7, "the seven districts are on disk (%d)" % ids.size())
+	check(ids.size() >= 7, "every district profile on disk is judged (%d)" % ids.size())
 	var worst := 99
 	var worst_where := ""
 	var thin := 0
@@ -67,7 +67,7 @@ func _initialize() -> void:
 							worst_where = "%s lot %d side %d at %.1f m: %s" % [id, i, side, height, str(features)]
 		check(district_elevations > 50, "%s: street-facing elevations found (%d)" % [id, district_elevations])
 		check(district_thin == 0, "%s: every elevation carries four features or more (shortest %d)" % [id, shortest])
-	check(elevations > 1000, "the seven districts have elevations to judge (%d)" % elevations)
+	check(elevations > 1000, "the districts on disk have elevations to judge (%d)" % elevations)
 	check(thin == 0, "no elevation falls short of four features (%d short, worst %d%s)" % [thin, worst, (", " + worst_where) if worst_where != "" else ""])
 
 	print("== quality test: %d failures" % _failures)
