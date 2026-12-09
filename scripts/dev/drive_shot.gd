@@ -91,9 +91,10 @@ func _initialize() -> void:
 	var spec_data := _vehicle_spec(model_path.get_file().get_basename())
 	var boom_distance := float(spec_data.get("camera_distance_m", ChaseCamera.DISTANCE))
 	var boom_height := float(spec_data.get("camera_height_m", ChaseCamera.HEIGHT))
+	var boom_fov := float(spec_data.get("camera_fov_deg", 68.0))
 
 	var camera := ChaseCamera.new()
-	camera.fov = 70.0
+	camera.fov = boom_fov
 	root.add_child(camera)
 	await process_frame
 	camera.follow(vehicle)
@@ -106,7 +107,7 @@ func _initialize() -> void:
 		await process_frame
 	var image := root.get_texture().get_image()
 	image.save_png(out)
-	print("[drive] %s on a %.1f m street -> %s (%dx%d), camera %.1f m back %.1f m up from the spec" % [
+	print("[drive] %s on a %.1f m street -> %s (%dx%d), camera %.1f m back %.1f m up fov %.0f from the spec" % [
 		model_path.get_file(), best_width, out, image.get_width(), image.get_height(),
-		boom_distance, boom_height])
+		boom_distance, boom_height, boom_fov])
 	quit(0)
