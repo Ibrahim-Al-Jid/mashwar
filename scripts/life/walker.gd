@@ -37,6 +37,10 @@ const SEAT_HEIGHT := 1.15
 const STEP_UP_M := 0.30
 const DOOR_RADIUS_M := 1.8
 const ENTER_RANGE_M := 2.0
+## Rings searched for somewhere to stand when the player steps out, in metres from the door point.
+const CLEAR_RINGS := [1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.9, 4.4, 5.0]
+## Angles tried around the vehicle, in fifteenths of a turn, the door side first.
+const CLEAR_ANGLES := [0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8, -8, 12, -12, 18, -18, 24]
 const ROAD_Y := 0.0
 
 var state: State = State.IN_VEHICLE
@@ -150,6 +154,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if speed > 0.05:
 		_try_step_up()
+		# He faces where he is walking, so the head anchor the camera follows turns with him.
+		rotation.y = heading
 	_pin_to_road()
 	_watch_doors()
 
@@ -198,10 +204,60 @@ func exit_vehicle(at: Vector3) -> void:
 	if _body != null:
 		_body.visible = true
 	_apply_mode()
-	global_position = at
+	# The door point is where he steps out, not always where he can stand: a wall, a kerb or the
+	# vehicle's own box can be there, and a body placed inside geometry cannot walk out of it.
+	# The step-out is searched for a body-sized gap, nearest the door first.
+	global_position = _clear_spot(at)
 	speed = 0.0
 	velocity = Vector3.ZERO
 	left_vehicle.emit()
+
+
+## The first spot where a body fits, tried at the door point first and then in rings around the
+## vehicle, the door side first. A vehicle parked against a wall has its door point inside the wall,
+## so the search walks around the vehicle rather than deeper into the wall. Falls back to the door
+## point when nothing within reach is clear, which is the old behaviour and no worse. Called from the
+## physics step, where the space state is readable.
+func _clear_spot(at: Vector3) -> Vector3:
+	var world := get_world_3d()
+	if world == null:
+		return at
+	var space := world.direct_space_state
+	if space == null:
+		return at
+	if _fits(space, at):
+		return at
+	var centre: Vector3 = vehicle.global_position if vehicle != null else at
+	var door := at - centre
+	door.y = 0.0
+	if door.length() < 0.01:
+		door = Vector3(1.0, 0.0, 0.0)
+	door = door.normalized()
+	for radius in CLEAR_RINGS:
+		for step in CLEAR_ANGLES:
+			var turn := Basis(Vector3.UP, deg_to_rad(float(step) * 15.0))
+			var candidate: Vector3 = centre + (turn * door) * radius
+			candidate.y = at.y
+			if _fits(space, candidate):
+				return candidate
+	return at
+
+
+## Whether a body stands in that spot without touching anything but the ground.
+func _fits(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = BODY_RADIUS + 0.06
+	shape.height = BODY_HEIGHT
+	var exclude: Array[RID] = [get_rid()]
+	if vehicle != null:
+		exclude.append(vehicle.get_rid())
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = shape
+	params.collision_mask = collision_mask
+	# A little clear of the ground, so the road the feet stand on is not read as an obstruction.
+	params.transform = Transform3D(Basis(), at + Vector3(0.0, BODY_HEIGHT * 0.5 + 0.06, 0.0))
+	params.exclude = exclude
+	return space.intersect_shape(params, 1).is_empty()
 
 
 ## Get back in, from anywhere the driver's door can be reached.

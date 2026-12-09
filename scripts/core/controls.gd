@@ -25,6 +25,7 @@ const ACTIONS := {
 	"steer_right": [KEY_D, KEY_RIGHT],
 	"handbrake": [KEY_SPACE],
 	"interact": [KEY_E],
+	"enter_exit": [KEY_F],
 	"reset_vehicle": [KEY_R],
 	"horn": [KEY_H],
 }
@@ -32,6 +33,7 @@ const ACTIONS := {
 const PAD_BUTTONS := {
 	"handbrake": JOY_BUTTON_B,
 	"interact": JOY_BUTTON_A,
+	"enter_exit": JOY_BUTTON_LEFT_SHOULDER,
 	"reset_vehicle": JOY_BUTTON_Y,
 	"horn": JOY_BUTTON_X,
 }

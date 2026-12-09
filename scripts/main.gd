@@ -59,6 +59,11 @@ var _interact_was_down := false
 var _spawn_position := Vector3.ZERO
 var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 var _minimap_marker := Vector2.INF
+## The player on foot. 4.9 wrote the walker and its test proves it, but nothing in the game ever
+## built one, so the character could not get out of the vehicle at all. The walker's own state is
+## the single answer to "is he driving or walking": the camera and the input both read it.
+var walker: Walker = null
+var _on_foot := false
 
 ## The sound of the game, all five parts built and tested by the audio lane and none of which was in
 ## the running game until phase 4: the engine and horn of the vehicle under the player, the
@@ -226,6 +231,7 @@ func _spawn_vehicle() -> void:
 	if view != null and view.streamer != null:
 		view.streamer.target = vehicle
 	vehicle.collided.connect(_on_vehicle_collided)
+	_build_walker()
 
 
 func _build_camera() -> void:
@@ -235,6 +241,55 @@ func _build_camera() -> void:
 	camera.far = 900.0
 	add_child(camera)
 	camera.follow(vehicle)
+
+
+## The player, built once with the vehicle he starts in. He starts inside it, so nothing has to put
+## him there.
+func _build_walker() -> void:
+	walker = Walker.new()
+	walker.name = "Walker"
+	add_child(walker)
+	walker.setup(vehicle)
+	walker.entered_vehicle.connect(_on_entered_vehicle)
+	walker.left_vehicle.connect(_on_left_vehicle)
+
+
+## He is out. The camera moves to his head anchor on the same chase rig the vehicle uses, so it
+## keeps that rig's wall clearance instead of snapping to a second camera with different rules.
+func _on_left_vehicle() -> void:
+	_on_foot = true
+	if camera != null and walker != null:
+		camera.follow(walker.head_anchor)
+
+
+func _on_entered_vehicle() -> void:
+	_on_foot = false
+	if camera != null and vehicle != null:
+		camera.follow(vehicle)
+
+
+## Out of the vehicle on the driver's side, or back in if he is standing at the door.
+func toggle_on_foot() -> void:
+	if walker == null:
+		return
+	if _on_foot:
+		if walker.can_enter():
+			walker.enter_vehicle()
+	else:
+		walker.exit_vehicle(walker.driver_door_point())
+
+
+## On foot the same pad walks him: forward and back on the throttle and brake, sideways on the
+## stick, and the rig yaw is the camera's, so a push walks him the way the picture faces.
+func _walk_input() -> void:
+	var pad := settings.controls()
+	var forward: float = float(pad["throttle"]) - float(pad["brake"])
+	var sideways: float = float(pad["steer"])
+	if touch != null and touch.visible:
+		forward += touch.throttle
+		sideways += touch.steer
+	var rig_yaw: float = camera.global_rotation.y if camera != null else 0.0
+	walker.set_move_input(Vector2(clampf(sideways, -1.0, 1.0), clampf(forward, -1.0, 1.0)), false, rig_yaw)
 
 
 func _build_markers() -> void:
@@ -521,7 +576,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if _autoplay:
 		_autoplay_step()
-	_drive_input(delta)
+	if Input.is_action_just_pressed("enter_exit"):
+		toggle_on_foot()
+	if _on_foot:
+		_walk_input()
+	else:
+		_drive_input(delta)
 	if vehicle_audio != null:
 		# Held state, once a frame: the node sounds on the press and cuts on the release.
 		vehicle_audio.set_horn_held(_horn_held or Input.is_action_pressed("horn"))
