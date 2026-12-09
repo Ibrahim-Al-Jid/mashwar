@@ -65,13 +65,39 @@ func setup(new_vehicle: Vehicle) -> void:
 	_build_voices()
 
 
+## How many times the horn has been started, so a test (or a report) can tell one sound from a
+## sound restarted every frame.
+var horn_starts := 0
+var _horn_held := false
+
+
 ## The horn is the one thing the driver does on purpose, so it is a call and not a state.
 func horn() -> bool:
 	if _horn == null or not enabled:
 		return false
 	_horn.stop()
 	_horn.play()
+	horn_starts += 1
 	return true
+
+
+## The call for a key or a touch button to make every frame with whether it is down. The horn
+## starts on the press and not again while it is held: a held key firing every frame would restart
+## the sound sixty times a second. Releasing and pressing again sounds it again. Returns true on
+## the frame that started it.
+func set_horn_held(held: bool) -> bool:
+	var rising := held and not _horn_held
+	_horn_held = held
+	if rising:
+		return horn()
+	# Letting go cuts the horn: a honk lasts as long as the key, not as long as the file.
+	if not held and _horn != null and _horn.playing:
+		_horn.stop()
+	return false
+
+
+func is_horn_sounding() -> bool:
+	return _horn != null and _horn.playing
 
 
 func is_engine_sounding() -> bool:
