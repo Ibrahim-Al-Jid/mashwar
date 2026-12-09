@@ -19,7 +19,7 @@ A peak, not a loudness unit: nothing leaves `Master` above -1 dBFS, which is wha
 
 ## Compression
 
-Nothing is compressed yet because there are no source files. When 6.1's pack lands, long loops are imported as Ogg Vorbis and short effects as ADPCM WAV, and that convention belongs in the import pipeline (6.1) rather than here.
+The pack is in `assets/audio/`, built by `tools/audio_pack.py` from CC0 sources listed with URL and licence in `data/audio/pack.json` (the source of truth for every file, its measured peak and loudness, and which files are stand-ins). Long loops are Ogg Vorbis and one-shots are 16-bit PCM WAV: Godot 4.7.2 refuses IMA ADPCM WAV at import and at load, so ADPCM is not used. Loops are levelled to about -26 dBFS A-weighted and the decoded peak stays under -1.5 dBFS. Sources are freesound CC0 previews (mp3), re-encoded, not originals. Every file is flagged `stand_in` in pack.json where the sound is not Cairo-specific (traffic, roll, doors, tuk-tuk and microbus engines, horns, both radio stations, and the district beds, which are matched by character not neighbourhood). `call.ogg` and `call_<name>.ogg` (the adhan) are not supplied: that is Ibrahim's decision. vehicle_audio.gd and train_audio.gd do not load pack files yet and still synthesise.
 
 ## The pack
 
