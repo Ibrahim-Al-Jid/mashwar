@@ -18,6 +18,9 @@ const BRAKE_MPS2 := 7.0
 const DEFAULT_STOP_LINE_M := 10.0
 ## Two approaches whose bearings are this far apart do not cross each other and may go together.
 const CLEAR_BEARING_RAD := 1.75
+## Two arms this close to the same axis carry traffic over each other's crossings: the arm
+## itself, and the arm opposite it. A right angle is a crossing a person walks with.
+const WALK_AXIS_RAD := 0.6
 
 enum Light { RED, GREEN, AMBER }
 
@@ -34,6 +37,7 @@ var _bearing: Dictionary = {}     # node -> {edge id: bearing of the arm}
 var _phase: Dictionary = {}       # node -> index into _arms
 var _elapsed: Dictionary = {}     # node -> seconds into the current phase
 var _committed: Dictionary = {}   # car id -> the junction it is committed through
+var _in_box: Dictionary = {}      # car id -> [node, edge_id] while it is inside a junction
 var _previous: Dictionary = {}    # car id -> [edge_id, b_node] from the last step
 var _stop_line := DEFAULT_STOP_LINE_M
 
@@ -148,6 +152,53 @@ func bearing_gap(node: int, a: int, b: int) -> float:
 	return absf(angle_difference(float(bearings[a]), float(bearings[b])))
 
 
+## True when a person may step off the kerb and cross the arm `edge_id` at this junction.
+##
+## The traffic that would drive over that crossing is the traffic on the arm itself and on the
+## arm opposite it: a car coming up the arm drives across the stripes at the kerb, and a car
+## coming the other way drives out over them. Both have the same bearing, so the rule is one
+## line: a crossing is walkable when nothing moving shares its axis. The traffic that runs
+## alongside it, at right angles, is the traffic a person walks with.
+##
+## A person walks with the parallel green and stands on amber and all red, which is when the
+## committed cars clear the box. An uncontrolled junction has no phase to wait for.
+func walkable(node: int, edge_id: int) -> bool:
+	if graph == null:
+		return false
+	if not _arms.has(node):
+		return true
+	if light(node) != Light.GREEN:
+		return false
+	var groups: Array = _groups[node]
+	var group: Array = groups[int(_phase[node]) % groups.size()]
+	for moving in group:
+		if shares_axis(node, edge_id, moving):
+			return false
+	# A car that is already in the box closes the crossing it is driving over, whatever the
+	# light says: it is the one thing that cannot stop for a person.
+	for car_id in _in_box:
+		var where: Array = _in_box[car_id]
+		if int(where[0]) == node and shares_axis(node, edge_id, int(where[1])):
+			return false
+	return true
+
+
+## True when traffic on one of these two arms drives over the other's crossing: same direction,
+## or the opposite one.
+func shares_axis(node: int, a: int, b: int) -> bool:
+	var gap := bearing_gap(node, a, b)
+	return gap < WALK_AXIS_RAD or gap > PI - WALK_AXIS_RAD
+
+
+## The arms a person may cross at this junction right now.
+func walkable_arms(node: int) -> Array:
+	var out: Array = []
+	for edge in approaches(node):
+		if walkable(node, edge):
+			out.append(edge)
+	return out
+
+
 func is_controlled(node: int) -> bool:
 	return _arms.has(node)
 
@@ -171,6 +222,7 @@ func blocks(car: TrafficAgent) -> bool:
 	if to_node <= commit_m:
 		# Close enough that it cannot stop cleanly: it clears the box instead of standing in it.
 		_committed[car.id] = node
+		_in_box[car.id] = [node, car.edge_id]
 		return false
 	if green_edge(node, car.edge_id):
 		return false
@@ -194,6 +246,7 @@ func _observe(car: TrafficAgent) -> void:
 		var committed_node: int = _committed[car.id]
 		if int(car.a_node) != committed_node and int(car.b_node) != committed_node:
 			_committed.erase(car.id)
+			_in_box.erase(car.id)
 
 
 func snapshot() -> Dictionary:

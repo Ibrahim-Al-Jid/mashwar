@@ -38,11 +38,74 @@ func _initialize() -> void:
 	check(lights.junctions.size() > 0, "%d junctions carry lights" % lights.junctions.size())
 
 	_check_cycle(lights)
+	_check_walk(lights)
 	_check_traffic(street, lights)
 	print("== junction test: %d failures" % _failures)
 	if _failures == 0:
 		print("== all green")
 	quit(1 if _failures > 0 else 0)
+
+
+## What a person may cross: a crossing is walkable exactly when nothing moving shares its axis,
+## which is the arm itself and the arm opposite it. Checked against the bearings rather than
+## against the predicate's own arithmetic, at every point of a full cycle.
+func _check_walk(lights: JunctionController) -> void:
+	var graph: CityGraph = lights.graph
+	var agree := 0
+	var disagree := 0
+	var walkable_samples := 0
+	var green_samples := 0
+	var stuck := 0
+	for node in lights.junctions:
+		var record: Dictionary = graph.junction_record(node)
+		var bearings := {}
+		for arm in record["arms"]:
+			if bool(arm["can_enter"]) and int(arm["kind"]) == CityGraph.EdgeKind.ROAD:
+				bearings[int(arm["edge"])] = float(arm["bearing"])
+		var arms := lights.approaches(node)
+		var samples := int(lights.phase_seconds() * float(lights.phases(node).size()) / 0.25)
+		for i in samples:
+			lights.step(0.25)
+			var moving: Array = []
+			for edge in arms:
+				if lights.green_edge(node, edge):
+					moving.append(edge)
+			var open := 0
+			for edge in arms:
+				var expected := lights.light(node) == JunctionController.Light.GREEN
+				if expected:
+					for other in moving:
+						var gap := absf(angle_difference(float(bearings[edge]), float(bearings[other])))
+						if gap < JunctionController.WALK_AXIS_RAD or gap > PI - JunctionController.WALK_AXIS_RAD:
+							expected = false
+							break
+				if lights.walkable(node, edge) == expected:
+					agree += 1
+				else:
+					disagree += 1
+				if lights.walkable(node, edge):
+					open += 1
+			if lights.light(node) == JunctionController.Light.GREEN:
+				green_samples += 1
+				if open > 0:
+					walkable_samples += 1
+				else:
+					stuck += 1
+	check(disagree == 0, "a crossing is walkable exactly when nothing moving shares its axis (%d agreed, %d did not)" % [agree, disagree])
+	check(walkable_samples > 0, "and on green there is always something to cross (%d of %d green samples)" % [walkable_samples, green_samples])
+	check(stuck == 0, "no green phase left every crossing closed (%d)" % stuck)
+	var uncontrolled := -1
+	for node in graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION):
+		if not lights.is_controlled(node):
+			uncontrolled = node
+			break
+	if uncontrolled >= 0:
+		var edges: Array = graph.junction_record(uncontrolled)["arms"]
+		var any_walkable := false
+		for arm in edges:
+			if lights.walkable(uncontrolled, int(arm["edge"])):
+				any_walkable = true
+		check(any_walkable, "a junction without lights is walkable: there is no phase to wait for")
 
 
 ## The cycle: approaches that do not cross each other share a phase, every approach gets its
@@ -84,6 +147,7 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 	var previous := {}
 	var crossings := 0
 	var red_crossings := 0
+	var walked_into := 0
 	var started := Time.get_ticks_msec()
 	for i in steps:
 		street.step(street.step_seconds)
@@ -93,11 +157,17 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 				crossings += 1
 				if not lights.green_edge(int(car.a_node), int(seen[0])) and not lights.is_committed(car.id):
 					red_crossings += 1
+				# A car crossing a junction must never drive over a crossing a person could
+				# have been told to walk on: its own arm and the one opposite it.
+				for arm in lights.approaches(int(car.a_node)):
+					if lights.walkable(int(car.a_node), int(arm)) and lights.shares_axis(int(car.a_node), int(arm), int(seen[0])):
+						walked_into += 1
 			previous[car.id] = [car.edge_id, car.b_node]
 	var elapsed := Time.get_ticks_msec() - started
 	print("      %d steps of %.2f s in %d ms, %d crossings" % [steps, street.step_seconds, elapsed, crossings])
 	check(crossings > 50, "cars crossed controlled junctions %d times" % crossings)
 	check(red_crossings == 0, "not one of them crossed on a light that was not its own (%d)" % red_crossings)
+	check(walked_into == 0, "and none drove over a crossing that was open to people (%d)" % walked_into)
 	check(lights.violations == 0, "the controller counted the same (%d)" % lights.violations)
 	check(lights.held > 0, "cars did wait at a red (%d car steps held)" % lights.held)
 	var closest := INF
