@@ -124,9 +124,18 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
 		# of every lot twice otherwise.
 		var sides := Facade.street_sides(lot, lots)
-		_build_lot(lot, kind, height, colour, host, body, lots, sides)
+		# A building's pieces depend on its own inputs and not on where it sits in the build
+		# order, so they are kept under those inputs and replayed into the next chunk that wants
+		# them. A changed building misses and builds itself; nothing here can serve a stale one.
+		var key := PieceCache.lot_key(lot, kind, height, colour, i, footprint, sides)
+		var pieces := PieceCache.get_pieces(key)
+		if pieces == null:
+			pieces = PieceSet.new()
+			_build_lot(lot, kind, height, colour, pieces, body, lots, sides)
+			Facade.dress_lot(pieces, lot, rect, lots, height, colour, i, footprint, sides)
+			PieceCache.put(key, pieces)
 		if host is Chunk:
-			Facade.dress_lot(host as Chunk, lot, rect, lots, height, colour, i, footprint, sides)
+			(host as Chunk).absorb(pieces)
 	_box(Vector3(rect.size.x, 0.18, rect.size.y),
 		Vector3(rect.get_center().x, 0.09, rect.get_center().y), PAVEMENT, false, host)
 
@@ -188,7 +197,7 @@ func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 
 ## One lot: the building box, then whatever makes that archetype read from the street.
 func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
-		host: Node3D = null, body: StaticBody3D = null, lots: Array = [], sides: Array = []) -> void:
+		host = null, body: StaticBody3D = null, lots: Array = [], sides: Array = []) -> void:
 	var archetype := BuildingArchetypes.get_archetype(kind)
 	var footprint := float(archetype.get("footprint", 0.92))
 	var size := Vector3(lot.size.x * footprint, height, lot.size.y * footprint)
@@ -675,13 +684,20 @@ func _flush_boxes(entries: Array, node_name: String) -> void:
 
 
 func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
-		host: Node3D = null, body: StaticBody3D = null) -> MeshInstance3D:
+		host = null, body: StaticBody3D = null) -> MeshInstance3D:
+	# A building being drawn for the cache is drawn into a set of pieces, not into a chunk.
+	if host is PieceSet:
+		var set := host as PieceSet
+		set.add_box(size, pos, colour)
+		if collide:
+			set.add_collider(size, pos)
+		return null
 	# Inside a chunk the box joins the chunk's MultiMesh instead of becoming its own node:
 	# one draw call for the whole chunk, and the collider lands on the chunk's body.
 	if host is Chunk:
 		(host as Chunk).add_box(size, pos, colour)
 		if collide:
-			_add_collision(size, pos, body)
+			(host as Chunk).add_collider(size, pos)
 		return null
 	var mesh := BoxMesh.new()
 	mesh.size = size

@@ -8,10 +8,10 @@ const SIZE_M := 64.0
 const FULL_RADIUS := 1
 const OUTER_RADIUS := 2
 ## The slice of a frame one rebuild may take. A 60 fps frame is 16.6 ms and the streamer builds
-## at most one chunk per frame, so this is deliberately a quarter of a frame rather than a whole
-## one: the slowest chunk in Nasr City builds in 4.2 ms with the room behind every shopfront in
-## it, which is the number this ceiling was raised to cover. D-033.
-const BUDGET_USEC := 6000
+## at most one chunk per frame, so a rebuild is a slice of a frame rather than the whole of it.
+## The slowest chunk in Nasr City rebuilds in 1.3 ms now that a building's pieces are kept and
+## replayed instead of decided again, so the slice is 2 ms. D-033.
+const BUDGET_USEC := 2000
 ## The budget is a wall-clock number set on the machine the plan was written on, so it is spent
 ## here as a multiple of a fixed workload timed in the same run. A machine twice as slow gets
 ## twice the budget, and a real regression still moves the measurement.

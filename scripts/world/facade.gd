@@ -130,7 +130,7 @@ static func sides_of(lot: Rect2, block_rect: Rect2) -> int:
 
 ## Dress one lot into a chunk. `host` is the chunk, which owns the detail layer, so the pieces
 ## cost the chunk one draw call and stream out with it.
-static func dress_lot(host: Chunk, lot: Rect2, block_rect: Rect2, lots: Array, height: float,
+static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: float,
 		colour: Color, shop_index: int = -1, footprint: float = 0.92, sides_in: Array = []) -> int:
 	var shop_name := shop_name(shop_index)
 	var street := sides_in if not sides_in.is_empty() else street_sides(lot, lots)
@@ -268,7 +268,7 @@ static func _is_street_side(lot: Rect2, lots: Array, side: int) -> bool:
 
 ## One street-facing side: shopfront, awning or shutter, the capped window grid, the parapet and
 ## the roof's one piece of furniture.
-static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colour: Color,
+static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Color,
 		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92) -> int:
 	var along_x := side < 2
 	var face_len := lot.size.y if along_x else lot.size.x

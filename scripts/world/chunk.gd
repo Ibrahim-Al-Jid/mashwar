@@ -18,6 +18,13 @@ var _boxes: Array = []
 var _details: Array = []
 var _interior: Array = []
 var _signs: Array = []
+var _colliders: Array = []
+## A hash of every piece this chunk was built from, so a rebuild can be compared against the
+## build it replaced instead of being taken on trust.
+var last_signature := ""
+## The hash is what a test uses to prove a rebuild from the cache is the same build. It costs a
+## few mixes per piece, so it is asked for rather than paid for on every commit.
+static var record_signature := false
 
 static var _material: StandardMaterial3D = null
 static var _interior_material: StandardMaterial3D = null
@@ -72,6 +79,8 @@ func clear() -> void:
 	_details.clear()
 	_interior.clear()
 	_signs.clear()
+	_colliders.clear()
+	last_signature = ""
 	level = LEVEL_EMPTY
 
 
@@ -94,6 +103,13 @@ func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) 
 func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_check_size(size, pos, "detail")
 	_details.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+
+
+## A solid that also stops the player, recorded so a rebuild from the cache can make it again.
+func add_collider(size: Vector3, pos: Vector3) -> void:
+	_check_size(size, pos, "collider")
+	_colliders.append({"size": size, "pos": pos})
+	_add_collision_shape(size, pos)
 
 
 func detail_count() -> int:
@@ -137,6 +153,69 @@ func build_full(view: CityView) -> void:
 	level = LEVEL_FULL
 
 
+## Take a building's pieces as they were made the first time, instead of making them again.
+func absorb(pieces: PieceSet) -> void:
+	_boxes.append_array(pieces.boxes)
+	_details.append_array(pieces.details)
+	_interior.append_array(pieces.interiors)
+	_signs.append_array(pieces.signs)
+	_colliders.append_array(pieces.colliders)
+	for value in pieces.colliders:
+		var collider: Dictionary = value
+		_add_collision_shape(collider["size"], collider["pos"])
+
+
+func _add_collision_shape(size: Vector3, pos: Vector3) -> void:
+	if body == null:
+		return
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = pos
+	body.add_child(shape)
+
+
+## Every piece in the order it will be drawn, as one number. Integer arithmetic, because this
+## runs on every commit and formatting a few thousand floats to text is not a rebuild cost the
+## player should pay.
+func _piece_signature() -> String:
+	var h := 2166136261
+	h = _mix_pieces(h, _boxes, 1)
+	h = _mix_pieces(h, _details, 2)
+	h = _mix_pieces(h, _interior, 3)
+	for s in _signs:
+		var anchor: Transform3D = s["anchor"]
+		h = _mix(h, roundi(anchor.origin.x * 1000.0))
+		h = _mix(h, roundi(anchor.origin.y * 1000.0))
+		h = _mix(h, roundi(anchor.origin.z * 1000.0))
+		h = _mix(h, int(s["index"]))
+	return "%d,%d,%d,%d,%d" % [h, _boxes.size(), _details.size(), _interior.size(), _colliders.size()]
+
+
+static func _mix_pieces(h: int, list: Array, kind: int) -> int:
+	for b in list:
+		var size: Vector3 = b["size"]
+		var pos: Vector3 = b["pos"]
+		var colour: Color = b["colour"]
+		h = _mix(h, kind)
+		h = _mix(h, roundi(size.x * 1000.0))
+		h = _mix(h, roundi(size.y * 1000.0))
+		h = _mix(h, roundi(size.z * 1000.0))
+		h = _mix(h, roundi(pos.x * 1000.0))
+		h = _mix(h, roundi(pos.y * 1000.0))
+		h = _mix(h, roundi(pos.z * 1000.0))
+		h = _mix(h, roundi(colour.r * 10000.0))
+		h = _mix(h, roundi(colour.g * 10000.0))
+		h = _mix(h, roundi(colour.b * 10000.0))
+		h = _mix(h, roundi(float(b.get("yaw", 0.0)) * 1000.0))
+	return h
+
+
+static func _mix(h: int, value: int) -> int:
+	return ((h ^ value) * 16777619) & 0x7fffffff
+
+
 func box_count() -> int:
 	return _boxes.size()
 
@@ -164,6 +243,7 @@ func stats() -> Dictionary:
 
 
 func _commit() -> void:
+	last_signature = _piece_signature() if record_signature else ""
 	_commit_layer(_boxes, "Geometry")
 	_commit_layer(_details, "Detail")
 	_commit_layer(_interior, "Interior", interior_material())
