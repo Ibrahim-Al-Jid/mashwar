@@ -202,7 +202,22 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
 
-- [~] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
+**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 4.1 | done | `clock_test`, `sky_test`, `lights_test`, `weather_test` | the light has not been looked at in a frame by anyone; the phone-local lock is asserted in `settings_test` and not in a session |
+| 4.2 | done | `street_life_test` (thirty cars and sixty people over ten minutes of game time, no deadlock, no pile-up), `drive_test` | nothing |
+| 4.3 | done | `junction_test` (one approach green at a time, cars wait at a red, no car crosses a light that was not its own in ten minutes) | nothing |
+| 4.4 | done | `street_life_test`, `crossing_test`, `station_crowd_test` | nothing |
+| 4.5 | done | `timetable_test` (headways by band against docs/METRO.md, first and last trains, the 01:00 to 05:00 shutdown) | nothing |
+| 4.6 | done | `train_agent_test` (formation per line, loading and setting down, never catching the set ahead, a held set delaying the queue) | nothing |
+| 4.7 | done | `traffic_reactions_test` (a near miss, a honk and a hit each leave a different mark, and nothing when the player is nowhere near anyone) | the sounds of a honk are 7.1 and are synthesized |
+| 4.8 | done | `agent_pool_test` (the cap comes from the frame budget, the ring takes agents back by distance, a full shift at top speed) | nothing |
+| 4.9 | done | `walker_test` (the walking body against chunk collision, the door states, the handoff in and out of the vehicle; the file says it is this box's done-when) | nothing |
+| 4.10 | done | `station_crowd_test` (the half hour curve, swelling for an arriving set, emptying when it leaves, boarding on the dwell, forty at peak) | nothing |
+
+- [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
   lit windows, with a setting that locks the clock to the phone's local time. Owns:
   `scripts/time/clock.gd`, `scripts/time/sky.gd`, `scripts/time/city_lights.gd`,
@@ -216,7 +231,7 @@ loop.
   posts, lit windows from the facade data, lit shop signs from the shop hours, headlights on
   the player's vehicle, the half-hour density curve, and the clock in the save in both modes.
   Left: the settings-screen toggle and the brightness setting.
-- [~] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
+- [x] **4.2 Lane following and car following.** Deliverable: cars that drive the graph, keep
   gaps and brake for leaders. Owns: `scripts/life/traffic_agent.gd`, `scripts/life/street_life.gd`.
   Done when: 30 cars run for ten minutes with no deadlock and no pile-up.
   Builds: cars on rails over the road graph, one lane per direction, a gap measured in metres of
@@ -224,11 +239,11 @@ loop.
   60 pedestrians on the pavement. Verified headless over ten simulated minutes: closest pair
   4.9 m, worst stop 2.4 s.
   Left: one box per vehicle kind, and the light cycle of 4.3.
-- [ ] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
+- [x] **4.3 Junctions and traffic lights.** Deliverable: yielding and a simple light cycle at
   major junctions. Owns: `scripts/agents/junction_controller.gd`. Done when: no car crosses a
   red light in a 10 minute simulation.
   Builds: traffic light heads, vehicle and pedestrian, that match the light traffic obeys.
-- [ ] **4.4 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
+- [x] **4.4 Pedestrians and station crowds.** Deliverable: people on sidewalks crossing at
   marked points, and a crowd that swells at a station entrance when a train is due. Owns:
   `scripts/life/pedestrian_agent.gd`, `scripts/life/station_crowd.gd`. Done when: 60
   pedestrians run without leaving the pavement except to cross, a crowd peaks within the
@@ -236,7 +251,7 @@ loop.
   `data/time/density.json` rather than a fixed number.
   Builds: pedestrians (men, women in hijab, women without, children, elderly),
   schoolchildren in groups, and station crowds.
-- [~] **4.5 The metro timetable.** Deliverable: services per line, headway by time of day,
+- [x] **4.5 The metro timetable.** Deliverable: services per line, headway by time of day,
   dwell times, first and last trains, and the two western legs of Line 3 at half the trunk
   frequency. Owns: `scripts/metro/timetable.gd`, `data/time/metro_service.json`. Done when: the
   timetable reproduces the headways in `docs/METRO.md` for a full in-game day, first and last
@@ -245,14 +260,14 @@ loop.
   frequency, a full day of departures from the table, and the shutdown as a state the job
   system obeys.
   Left: trains as agents (4.6).
-- [ ] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
+- [x] **4.6 Trains as agents.** Deliverable: the trains that ship in 3.9 given a driver: they
   stop, dwell, load and unload, in the 9-car and 8-car formations of each line, and never
   overtake. Owns: `scripts/metro/train_agent.gd`. Done when: a train cannot catch the one
   ahead, and a blocked train delays the queue behind it.
-- [ ] **4.7 Honks, near misses, collision consequences.** Deliverable: audio and reputation
+- [x] **4.7 Honks, near misses, collision consequences.** Deliverable: audio and reputation
   reactions to how you drive. Owns: `scripts/agents/traffic_reactions.gd`. Done when: a near
   miss and a hit produce different, visible consequences.
-- [ ] **4.8 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
+- [x] **4.8 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
   inside the detail ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done
   when: the agent count stays inside budget for a full shift at top speed.
   Pedestrians keep to one pavement, measured off the street's own direction, and cross only at junctions, walking the carriageway between the kerbs; where a junction has a light they wait for it. The crossing point is a junction of three arms or more, and the walk signal comes from the junction controller.
@@ -261,7 +276,7 @@ Merged to main as 3fa8cb7: the clock, the sky, the city life and the timetable a
 and the branch is gone. What each entry still lists as Left is the work that continues in
 phase 4.
 
-- [ ] **4.9 On foot.** Deliverable: the player out of the vehicle, walking the street and the
+- [x] **4.9 On foot.** Deliverable: the player out of the vehicle, walking the street and the
 station hall, and back in at the driver's door. Owns: `scripts/life/walker.gd`, `scripts/main.gd`
 for the handoff. Done when: the player steps out at the parked position, walks to a door on the
 published list and gets back in at the driver's door, with the camera on the same body throughout.
@@ -270,7 +285,7 @@ published list and gets back in at the driver's door, with the camera on the sam
   rig gives way to a shoulder rig on the same body, and the save carries whether the player is in
   the vehicle or on foot.
 
-- [ ] **4.10 Station crowds.** Deliverable: a crowd that swells at a station entrance when a train
+- [x] **4.10 Station crowds.** Deliverable: a crowd that swells at a station entrance when a train
   is due and empties when it leaves. Owns: `scripts/life/station_crowd.gd`. Done when: the crowd
   peaks within the minute before a scheduled arrival, the count follows the half hour curve in
   `data/time/density.json`, and no station holds more than 40 people at peak inside the 4.8
@@ -283,6 +298,15 @@ published list and gets back in at the driver's door, with the camera on the sam
 ## Phase 5 — Economy, fares and progression
 
 Goal: a reason to keep driving past the first hour, with the metro as a route you pay for.
+
+**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 5.4 | done | `upgrade_levels_test`, `garage_screen_test`, `vehicle_shop_test`, `garage_test` (the spec the game drives is the upgraded one; the motorcycle and the microbus are bought and the yard survives a save) | nothing |
+| 5.5 | done | `fares_test`, `metro_ticket_test`, `two_leg_test`, `journey_planner_test`, `station_parking_test` (a two-leg job pays with the fare taken off and still beats driving it) | nothing |
+| 5.6 | done | `progression_test`, `summary_test` (reputation in both directions, the gates in the metro's own order, the shift and the end of day summary agreeing with the wallet) | nothing |
+| 5.8 | done | `home_test`, `summary_test`, `stats_test` (the rest sequence in the plan's order, the vehicle left at the kerb, the day folded into the lifetime totals) | nothing |
 
 - [x] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
   drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
@@ -313,7 +337,7 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   that cannot be paid in full comes back only as far as it was paid for. The HUD's repair
   quote is the workshop's own price. The tow and repair call sites in `scripts/main.gd` are
   still to be wired.
-- [~] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
+- [x] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
   `data/upgrades.json`, `scripts/progression/upgrades.gd`. Done when: an upgrade measurably
   changes the driving numbers.
@@ -327,7 +351,7 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   [~] until `scripts/main.gd` mounts the screen: it needs the state, one `UpgradeLevels`, the
   vehicle ids and the shift, and its `chosen(vehicle_id)` signal connected to
   `_on_vehicle_chosen`.
-- [~] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
+- [x] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
   gate, parking at the station, and the journey planner the player sees when a job has two legs.
   Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a two-leg job
   completes, pays correctly with the ticket bought and no distance money for the ride, and the
@@ -336,7 +360,7 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   published timetable, the comparison that says whether a fare is worth paying, and the
   journey planner screen (42 checks) that draws that comparison for a two-leg job. Parking at
   the station is world work and is not built.
-- [~] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
+- [x] **5.6 Reputation, district unlocks, shifts.** Deliverable: per-district reputation,
   gates in the order the metro reaches each district, and the shift structure with an end of
   day summary. Owns: `scripts/progression/reputation.gd`, `scripts/progression/shift.gd`,
   `scripts/progression/day_summary.gd`, `scripts/progression/day_summary.tscn`,
@@ -357,7 +381,7 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   Builds: the version 2 payload and its migration, with the wallet, the ticket, the reputation
   ledger, the day's ledger and the vehicles the player owns, and the stats screen that reads
   the ledger for every total.
-- [~] **5.8 The home and the night's rest.** Deliverable: an address the player drives to, parks
+- [x] **5.8 The home and the night's rest.** Deliverable: an address the player drives to, parks
 at, walks into, sleeps in and wakes at, with the vehicle still where he left it. Owns:
 `scripts/life/home.gd`, `scripts/progression/shift.gd` for the rest sequence. Done when: resting
 at home ends the shift, folds the day into the lifetime totals and opens the summary, and the
@@ -439,26 +463,37 @@ Goal: the phone tells you what the vehicle is doing without looking.
 
 **Gate (end of phase).** Every vehicle, station and action has a sound. No clipping on phone speakers. The audio bus costs under 2 ms in the profiler. Announcements and platform ambience are distinguishable with the screen off.
 
-- [ ] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
+**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 7.1 | in progress | `vehicle_audio_test` 33 checks: engine, tyre, skid and horn synthesized from `data/audio/vehicles.json` | no recordings in the tree; "you can hear the load on the engine" is an ear, not a test; needs a device listen |
+| 7.2 | in progress | `ambience_test` 53 checks: the pack mechanism, the seven district beds generated | five calls are silent until recordings land; needs the adhan and the bed decisions |
+| 7.3 | in progress | `train_audio_test` 29 checks | nothing steps the trains in the running game, so "heard before it is seen" is a test and not a session |
+| 7.4 | in progress | `ui_audio_test` 22 checks: every event has a generated tone | `data/audio/ui.json` names eleven WAV files that are not in the tree |
+| 7.5 | in progress | `radio_test` 29 checks: two stations, tellable apart by design | placeholder tones; `data/audio/radio.json` names two Ogg files that are not in the tree; needs a decision on where the music comes from |
+| 7.6 | in progress | `audio_director_test` 45 checks: five buses, compressor and limiter, ducking, `docs/AUDIO.md` | no clipping and the 2 ms bus are phone measurements; the loudness target is a peak because there is no real programme |
+
+- [~] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
   skid, horn, one set per vehicle. Owns: `assets/audio/vehicles/`,
   `scripts/core/vehicle_audio.gd`. Done when: you can hear the load on the engine.
-- [ ] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and
+- [~] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and
   crowd, the shopfront and cafe beds that follow the shop hours, and the five calls at the
   times in `data/time/calls.json`, each a one-shot with a distance falloff and a setting to
   turn it off. Owns: `assets/audio/ambience/`, `scripts/core/ambience.gd`,
   `data/time/calls.json`. Done when: districts sound different, and the city sounds like the
   hour it is.
-- [ ] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving
+- [~] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving
   and leaving, doors, and the announcement chime. Owns: `assets/audio/metro/`,
   `scripts/metro/train_audio.gd`. Done when: a train can be heard approaching before it is
   visible.
-- [ ] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout,
+- [~] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout,
   error, menu. Owns: `assets/audio/ui/`, `scripts/ui/ui_audio.gd`. Done when: every action
   has a sound and none are fatiguing.
-- [ ] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning
+- [~] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning
   UI. Owns: `assets/audio/radio/`, `scripts/ui/radio.gd`. Done when: radio is optional,
   cheap and does not fight the engine.
-- [ ] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
+- [~] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
   compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/AUDIO.md`. Done when:
   no clipping on phone speakers and the audio bus costs under 2 ms.
 
@@ -468,19 +503,31 @@ Goal: a stranger can install it and know what to do without being told.
 
 **Gate (end of phase).** A fresh install completes the guided first delivery with no help. Arabic layout mirrored correctly with no clipped strings. The whole game played on a gamepad. The journey planner sends a two-leg job by the route the player would take.
 
-- [ ] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
+**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 8.1 | in progress | screens exist and are tested one by one: `garage_screen_test`, `settings_test`, `summary_test`, `stats_test`, `map_test`, `metro_map_test`, `journey_planner_test` | no test asserts that every screen is reachable and back-navigable, which is this box's done-when; no main menu |
+| 8.2 | not started | none: `scripts/ui/onboarding.gd` does not exist | the whole sub-phase |
+| 8.3 | done | `metro_map_test`, `journey_planner_test`, `two_leg_test` (the network from the line data, the fare from the one tariff, the planner sending the route the comparison priced) | nothing |
+| 8.4 | not started | none: there is no `data/locale/` and no language switch; the game is Arabic-only | the whole sub-phase |
+| 8.5 | in progress | `settings_test` (the clock's mode and the night's brightness, still there after a reload), `touch_controls.gd` | no gamepad, no steering sensitivity, no invert, no vibration |
+| 8.6 | not started | none | the whole sub-phase |
+| 8.7 | not started | none: there is no `data/content/` | the whole sub-phase |
+
+- [~] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
   summary, settings. Owns: `scripts/ui/`. Done when: every screen is reachable and
   back-navigable.
 - [ ] **8.2 First shift onboarding.** Deliverable: a short guided first delivery. Owns:
   `scripts/ui/onboarding.gd`. Done when: a new save completes the first job with no help.
-- [ ] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line
+- [x] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line
   data, with the interchange and the fare shown for a chosen route. Owns:
   `scripts/ui/metro_map.gd`, `scripts/ui/journey_planner.gd`. Done when: the planner sends a
   two-leg job by the route the player would take.
 - [ ] **8.4 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
   switch at runtime. Owns: `data/locale/*.csv`, `scripts/ui/locale.gd`. Done when: no string
   is cut off in Arabic and the HUD mirrors correctly.
-- [ ] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
+- [~] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
   sensitivity, invert, vibration. Owns: `scripts/ui/settings.gd`. Done when: a gamepad plays
   the whole game.
 - [ ] **8.6 Accessibility.** Deliverable: text scale in three steps, colourblind-safe markers
