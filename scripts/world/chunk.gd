@@ -16,9 +16,11 @@ var body: StaticBody3D = null
 
 var _boxes: Array = []
 var _details: Array = []
+var _interior: Array = []
 var _signs: Array = []
 
 static var _material: StandardMaterial3D = null
+static var _interior_material: StandardMaterial3D = null
 
 
 static func shared_material() -> StandardMaterial3D:
@@ -27,6 +29,18 @@ static func shared_material() -> StandardMaterial3D:
 		_material.vertex_color_use_as_albedo = true
 		_material.roughness = 0.95
 	return _material
+
+
+## The inside of a shop is lit by its own lamps, so it is drawn unshaded: a surface in a cavity
+## only receives the sky that reaches into it, and a room lit that way reads as a shadow however
+## bright it is painted. One extra draw call per chunk, and the room reads from the pavement.
+static func interior_material() -> StandardMaterial3D:
+	if _interior_material == null:
+		_interior_material = StandardMaterial3D.new()
+		_interior_material.vertex_color_use_as_albedo = true
+		_interior_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_interior_material.roughness = 0.9
+	return _interior_material
 
 
 var cell := Vector2i.ZERO
@@ -46,6 +60,7 @@ func clear() -> void:
 	body = null
 	_boxes.clear()
 	_details.clear()
+	_interior.clear()
 	_signs.clear()
 	level = LEVEL_EMPTY
 
@@ -54,6 +69,11 @@ func clear() -> void:
 ## chunk shares one material and one draw call.
 func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_boxes.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+
+
+## Something inside a shop, drawn unshaded because it is lit by the shop's own lamps.
+func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_interior.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 
 ## A piece of facade detail: a shopfront band, an awning, a window, a parapet. Same shape as a
@@ -133,11 +153,13 @@ func stats() -> Dictionary:
 func _commit() -> void:
 	_commit_layer(_boxes, "Geometry")
 	_commit_layer(_details, "Detail")
+	_commit_layer(_interior, "Interior", interior_material())
 	_boxes.clear()
 	_details.clear()
+	_interior.clear()
 
 
-func _commit_layer(list: Array, node_name: String) -> void:
+func _commit_layer(list: Array, node_name: String, material: Material = null) -> void:
 	if list.is_empty():
 		return
 	var box := BoxMesh.new()
@@ -155,7 +177,7 @@ func _commit_layer(list: Array, node_name: String) -> void:
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multimesh
-	instance.material_override = shared_material()
+	instance.material_override = material if material != null else shared_material()
 	add_child(instance)
 
 

@@ -61,6 +61,7 @@ func _initialize() -> void:
 	var eye := Vector3(here.x, CAMERA_HEIGHT, here.y)
 	var target := eye + Vector3(0, 0, -6)
 	var best := INF
+	var face_normal := Vector3(0, 0, 1)
 	for value in streamer.chunks.values():
 		var chunk := value as Chunk
 		if chunk == null or chunk.level != Chunk.LEVEL_FULL:
@@ -73,6 +74,7 @@ func _initialize() -> void:
 			if distance < best:
 				best = distance
 				target = point
+				face_normal = (chunk.transform.basis * anchor.basis).z.normalized()
 	# The game scene carries its own light and sky; this script has to bring its own or the
 	# geometry renders black and the shot proves nothing.
 	var sun := DirectionalLight3D.new()
@@ -95,6 +97,11 @@ func _initialize() -> void:
 		var start := Vector3(here.x, CAMERA_HEIGHT, here.y) - along * standoff
 		camera.global_position = start
 		camera.look_at(start + along * 40.0 + Vector3(0, 1.4, 0), Vector3.UP)
+	elif args.size() > 5 and String(args[5]) == "front":
+		# Straight on at the frontage, at a pedestrian's eye, looking into the opening under the
+		# board: the angle a person on the pavement actually sees a shop from.
+		camera.global_position = target + face_normal * standoff + Vector3(0, 1.7 - target.y, 0)
+		camera.look_at(Vector3(target.x, 1.1, target.z), Vector3.UP)
 	else:
 		var back := Vector3(target.x - here.x, 0.0, target.z - here.y)
 		back = back.normalized() if back.length() > 0.01 else Vector3(0, 0, 1)

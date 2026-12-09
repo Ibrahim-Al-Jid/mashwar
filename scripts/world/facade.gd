@@ -43,6 +43,12 @@ const DARK := 0.72
 ## How deep a shopfront's room is when the lot leaves room for one. The building's own ground floor
 ## is inset by its archetype's footprint, and the room has to fit in that gap or the wall hides it.
 const GROUND_SETBACK := 0.9
+## How deep a shopfront room is, how far its floor stands above the pavement, and the pitch its
+## bays are set out at. The bay width comes from the building's own frontage, so a long block
+## varies the way a real street does instead of marching at one spacing.
+const SHOP_DEPTH := 1.3
+const SHOP_STEP := 0.15
+const TARGET_BAY := 3.8
 const WINDOW := Color(0.16, 0.18, 0.21)
 const METAL := Color(0.55, 0.56, 0.58)
 const TANK := Color(0.13, 0.13, 0.14)
@@ -51,10 +57,15 @@ const OPENING := Color(0.07, 0.07, 0.08)
 ## The inside of a shop is lit by its own lamps, so it is painted bright enough to read as a room
 ## from the pavement even with the awning shadowing the opening. Dark tones inside a recess turn
 ## the opening back into the flat hole the rule exists to prevent.
-const INTERIOR := Color(0.50, 0.45, 0.38)
-const INTERIOR_LIT := Color(0.92, 0.82, 0.62)
-const INTERIOR_FLOOR := Color(0.62, 0.57, 0.49)
-const COUNTER := Color(0.46, 0.39, 0.31)
+## The inside of a shop is drawn unshaded, so its depth has to come from a ramp of values rather
+## than from shading: a dark ceiling and dark side walls framing a bright back wall and a bright
+## floor is what makes a flat-lit room read as a room with depth in it.
+const INTERIOR := Color(0.46, 0.41, 0.34)
+const INTERIOR_LIT := Color(0.95, 0.86, 0.66)
+const INTERIOR_FLOOR := Color(0.74, 0.68, 0.58)
+const INTERIOR_SIDE := Color(0.26, 0.23, 0.20)
+const INTERIOR_CEILING := Color(0.17, 0.15, 0.13)
+const COUNTER := Color(0.56, 0.47, 0.37)
 const PAVEMENT_TONE := Color(0.40, 0.38, 0.35)
 const REBAR := Color(0.42, 0.30, 0.24)
 const LAUNDRY := [Color(0.90, 0.90, 0.86), Color(0.72, 0.24, 0.26), Color(0.28, 0.42, 0.62)]
@@ -126,6 +137,23 @@ static func dress_lot(host: Chunk, lot: Rect2, block_rect: Rect2, lots: Array, h
 		var side := int(side_value)
 		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint)
 	return added
+
+
+## The bays along a frontage: as many as the length asks for at the target pitch, with the pitch
+## nudged by a fixed phase per bay so a long block does not march, then normalised to fill the
+## frontage exactly. Deterministic in the length alone, so a lot is stable across runs.
+static func bays(face_len: float) -> Array:
+	var count := maxi(1, int(round(face_len / TARGET_BAY)))
+	var base := face_len / float(count)
+	var out: Array = []
+	var total := 0.0
+	for i in count:
+		var width := base * (1.0 + sin(float(i) * 2.399) * 0.14)
+		out.append(width)
+		total += width
+	for i in out.size():
+		out[i] = float(out[i]) * face_len / total
+	return out
 
 
 ## Which sides of this lot face the street, as side numbers.
@@ -233,70 +261,80 @@ static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colou
 	# The opening has depth rather than being a hole: a back wall a metre in, two jambs, a soffit
 	# and a threshold, with a dim interior tone behind the glass line and a half-drawn shutter on
 	# the shutter sides. A flat black panel reads as a hole cut in the building at eye level.
-	var open_len := face_len * 0.94
-	# The room sits in the gap between the lot's own frontage and the building's face, which is
-	# inset by the archetype's footprint. A recess deeper than that gap puts the counter and the
-	# back wall inside the building mass, where the wall hides them and the opening reads as a
-	# flat panel with two bars floating in front of it.
-	var inset := (1.0 - footprint) * (lot.size.x if along_x else lot.size.y) * 0.5
-	var depth := minf(GROUND_SETBACK * 0.9, maxf(inset, 0.3))
 	var inward := -outward
-	# The room is built on the lot line for now: the ground floor of the building is still one solid
-	# box, so a room cut behind the opening would have nothing to open into. Splitting that box into
-	# piers and a back slab is what turns this from a lit panel into a recess, and it is the next
-	# step in this sub-phase.
-	var open_face := face
-	var kinds: Array = []
-	# The opening is a room, and every shopfront is built as one: a floor that catches the light, a
-	# ceiling over it, a back wall, and a counter with a shelf above it at the back. A single panel
-	# of any shade reads as a hole cut in the building at eye level, so the rule is applied to every
-	# frontage rather than to the ones that look worst, and the test walks all of them.
-	var shop_floor := Vector3(depth, 0.06, open_len) if along_x else Vector3(open_len, 0.06, depth)
-	host.add_detail(shop_floor, open_face + inward * (depth * 0.5) + Vector3(0, 0.03, 0), INTERIOR_FLOOR)
-	added += 1
-	kinds.append("floor")
-	var soffit := Vector3(depth, 0.12, open_len) if along_x else Vector3(open_len, 0.12, depth)
-	host.add_detail(soffit, open_face + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.06, 0), dark)
-	added += 1
-	kinds.append("ceiling")
-	var back_wall := Vector3(0.08, SHOPFRONT_H, open_len) if along_x else Vector3(open_len, SHOPFRONT_H, 0.08)
-	host.add_detail(back_wall, open_face + inward * depth + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR)
-	added += 1
-	kinds.append("back")
-	var counter_len := open_len * 0.62
-	var counter_deep := minf(0.55, depth * 0.45)
-	var counter := Vector3(counter_deep, 0.95, counter_len) if along_x else Vector3(counter_len, 0.95, counter_deep)
-	host.add_detail(counter, open_face + inward * (depth - counter_deep * 0.6) + Vector3(0, 0.475, 0), COUNTER)
-	added += 1
-	kinds.append("counter")
-	var shelf_deep := minf(0.3, depth * 0.35)
-	var shelf := Vector3(shelf_deep, 0.1, counter_len) if along_x else Vector3(counter_len, 0.1, shelf_deep)
-	host.add_detail(shelf, open_face + inward * (depth - shelf_deep * 0.6) + Vector3(0, 1.9, 0), COUNTER)
-	added += 1
-	kinds.append("shelf")
-	var glow := Vector3(0.05, 0.9, open_len * 0.8) if along_x else Vector3(open_len * 0.8, 0.9, 0.05)
-	host.add_detail(glow, open_face + inward * (depth - 0.06) + Vector3(0, SHOPFRONT_H - 0.85, 0), INTERIOR_LIT)
-	added += 1
-	kinds.append("light")
-	# The lamp itself, a lit panel under the soffit: without it the recess is only as bright as the
-	# sky that reaches past the awning, which is not bright enough to read as a room.
-	var lamp := Vector3(depth * 0.8, 0.08, open_len * 0.7) if along_x else Vector3(open_len * 0.7, 0.08, depth * 0.8)
-	host.add_detail(lamp, open_face + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.14, 0), INTERIOR_LIT)
-	added += 1
-	kinds.append("lamp")
-	var jamb := Vector3(depth, SHOPFRONT_H, 0.12) if along_x else Vector3(0.12, SHOPFRONT_H, depth)
-	for end in [-1.0, 1.0]:
-		host.add_detail(jamb, open_face + inward * (depth * 0.5) + along * (end * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+	# The cavity the room sits in: the ground floor of the building is built as piers and a back
+	# slab, so the opening is a hole in the building rather than a panel on its face.
+	var depth := SHOP_DEPTH
+	var widths := bays(face_len)
+	var cursor := -face_len * 0.5
+	for bay_index in widths.size():
+		var bay := float(widths[bay_index])
+		var open_len := bay * 0.86
+		var open_at := face + along * (cursor + bay * 0.5)
+		var kinds: Array = []
+		# The floor, one step up from the pavement: the cheapest cue there is that a shop is a room
+		# you step into rather than a hole in the wall, and it keeps the cavity from reading as a
+		# pit from a low camera.
+		var shop_floor := Vector3(depth, 0.06, open_len) if along_x else Vector3(open_len, 0.06, depth)
+		host.add_interior(shop_floor, open_at + inward * (depth * 0.5) + Vector3(0, SHOP_STEP, 0), INTERIOR_FLOOR)
 		added += 1
-		kinds.append("jamb")
-	var threshold := Vector3(depth, 0.07, open_len) if along_x else Vector3(open_len, 0.07, depth)
-	host.add_detail(threshold, open_face + inward * (depth * 0.5) + Vector3(0, 0.04, 0), PAVEMENT_TONE)
-	added += 1
-	kinds.append("threshold")
-	openings.append({"name": shop_name, "length": open_len, "depth": depth, "kinds": kinds})
+		kinds.append("floor")
+		var threshold := Vector3(0.2, SHOP_STEP, open_len) if along_x else Vector3(open_len, SHOP_STEP, 0.2)
+		host.add_detail(threshold, open_at + inward * 0.1 + Vector3(0, SHOP_STEP * 0.5, 0), PAVEMENT_TONE)
+		added += 1
+		kinds.append("threshold")
+		var soffit := Vector3(depth, 0.12, open_len) if along_x else Vector3(open_len, 0.12, depth)
+		host.add_interior(soffit, open_at + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H - 0.06, 0), INTERIOR_CEILING)
+		added += 1
+		kinds.append("ceiling")
+		# The back of the room, lit: it is what a person sees when they look into the opening, and a
+		# dark back wall turns the whole cavity back into a shadow.
+		var back_h := SHOPFRONT_H - SHOP_STEP
+		var back := Vector3(0.08, back_h, open_len) if along_x else Vector3(open_len, back_h, 0.08)
+		host.add_interior(back, open_at + inward * (depth - 0.04) + Vector3(0, SHOP_STEP + back_h * 0.5, 0), INTERIOR)
+		added += 1
+		kinds.append("back")
+		var counter_len := open_len * 0.6
+		var counter_deep := minf(0.5, depth * 0.32)
+		var counter := Vector3(counter_deep, 0.95, counter_len) if along_x else Vector3(counter_len, 0.95, counter_deep)
+		host.add_interior(counter, open_at + inward * (depth - counter_deep * 0.6) + Vector3(0, SHOP_STEP + 0.475, 0), COUNTER)
+		added += 1
+		kinds.append("counter")
+		var shelf_deep := minf(0.28, depth * 0.22)
+		var shelf := Vector3(shelf_deep, 0.1, counter_len) if along_x else Vector3(counter_len, 0.1, shelf_deep)
+		host.add_interior(shelf, open_at + inward * (depth - shelf_deep * 0.6) + Vector3(0, SHOP_STEP + 1.75, 0), COUNTER)
+		added += 1
+		kinds.append("shelf")
+		# The light belongs inside the cavity, not on the face of it: a lamp under the soffit set back
+		# into the room is what lights the back wall and the counter and makes the opening read as
+		# depth. On the front plane it only brightens the frontage and the room stays flat.
+		var lamp_inset := depth * 0.62
+		var lamp := Vector3(depth * 0.5, 0.08, open_len * 0.6) if along_x else Vector3(open_len * 0.6, 0.08, depth * 0.5)
+		host.add_interior(lamp, open_at + inward * lamp_inset + Vector3(0, SHOPFRONT_H - 0.2, 0), INTERIOR_LIT)
+		added += 1
+		kinds.append("lamp")
+		var glow := Vector3(0.05, 0.9, open_len * 0.7) if along_x else Vector3(open_len * 0.7, 0.9, 0.05)
+		host.add_interior(glow, open_at + inward * (depth - 0.08) + Vector3(0, SHOPFRONT_H - 0.8, 0), INTERIOR_LIT)
+		added += 1
+		kinds.append("light")
+		var jamb := Vector3(depth, SHOPFRONT_H, 0.1) if along_x else Vector3(0.1, SHOPFRONT_H, depth)
+		for end_of_open in [-1.0, 1.0]:
+			host.add_interior(jamb, open_at + inward * (depth * 0.5) + along * (end_of_open * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR_SIDE)
+			added += 1
+			kinds.append("jamb")
+		# The pier between this bay and the next, on the lot line, so the frontage is a run of
+		# openings rather than one long slot.
+		var pier_w := bay - open_len
+		var pier := Vector3(pier_w, SHOPFRONT_H, depth) if along_x else Vector3(depth, SHOPFRONT_H, pier_w)
+		host.add_detail(pier, face + along * (cursor + bay - pier_w * 0.5) + inward * (depth * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+		added += 1
+		kinds.append("pier")
+		openings.append({"name": shop_name, "length": open_len, "bay": bay, "depth": depth,
+			"step": SHOP_STEP, "lamp_inset": lamp_inset, "kinds": kinds})
+		cursor += bay
 	# a shutter that is half down on the sides that carry one, so a closed shop reads as closed
 	if (side % 2) != 0:
-		var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, open_len * 0.96) if along_x else Vector3(open_len * 0.96, SHOPFRONT_H * 0.55, 0.07)
+		var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, face_len * 0.9) if along_x else Vector3(face_len * 0.9, SHOPFRONT_H * 0.55, 0.07)
 		host.add_detail(shutter, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
 		added += 1
 	var pier := Vector3(0.16, SHOPFRONT_H, face_len * 0.03) if along_x else Vector3(face_len * 0.03, SHOPFRONT_H, 0.16)

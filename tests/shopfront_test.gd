@@ -42,6 +42,9 @@ func _initialize() -> void:
 		var thin: Array = []
 		var flat: Array = []
 		var shallow: Array = []
+		var unstepped: Array = []
+		var frontlit: Array = []
+		var pitches: Dictionary = {}
 		for entry in openings:
 			var o: Dictionary = entry
 			var kinds: Array = o.get("kinds", [])
@@ -52,10 +55,22 @@ func _initialize() -> void:
 				flat.append("%s is %d pieces" % [String(o.get("name", "?")), kinds.size()])
 			if float(o.get("depth", 0.0)) < MIN_DEPTH:
 				shallow.append("%s is %.2f m deep" % [String(o.get("name", "?")), float(o.get("depth", 0.0))])
+			# The floor is a step up from the pavement, and the lamp is set back inside the cavity
+			# rather than sitting on the frontage, where it would light the wall and leave the room
+			# flat.
+			if float(o.get("step", 0.0)) < 0.1:
+				unstepped.append("%s floor is %.3f m up" % [String(o.get("name", "?")), float(o.get("step", 0.0))])
+			if float(o.get("lamp_inset", 0.0)) <= 0.1 or float(o.get("lamp_inset", 0.0)) >= float(o.get("depth", 0.0)):
+				frontlit.append("%s lamp is %.2f m into a %.2f m room" % [String(o.get("name", "?")),
+					float(o.get("lamp_inset", 0.0)), float(o.get("depth", 0.0))])
+			pitches[snappedf(float(o.get("bay", 0.0)), 0.1)] = true
 		check(openings.size() > 0, "%s dresses shopfronts at all (%d)" % [id, openings.size()])
 		check(thin.is_empty(), "%s: every opening has a floor, a ceiling, a back, a counter and a shelf (%s)" % [id, str(thin.slice(0, 3))])
 		check(flat.is_empty(), "%s: no opening is a flat panel (%s)" % [id, str(flat.slice(0, 3))])
 		check(shallow.is_empty(), "%s: every opening is at least %.1f m deep (%s)" % [id, MIN_DEPTH, str(shallow.slice(0, 3))])
+		check(unstepped.is_empty(), "%s: every shop floor is a step above the pavement (%s)" % [id, str(unstepped.slice(0, 3))])
+		check(frontlit.is_empty(), "%s: every lamp is set back inside its own room (%s)" % [id, str(frontlit.slice(0, 3))])
+		check(pitches.size() > 3, "%s: the bays are set out at more than one pitch (%d distinct widths)" % [id, pitches.size()])
 		view.queue_free()
 	check(total > 0, "the two districts dress %d shopfront openings between them" % total)
 	print("== shopfront test: %d failures" % _failures)
