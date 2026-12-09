@@ -54,6 +54,7 @@ var station_signs: Array = []
 var road_counts := {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
 ## Pieces of street furniture placed in the last build, and how many of them carry a light.
 var furniture_pieces := 0
+var furniture_modelled := 0
 var furniture_lit := 0
 ## Every home node's doorway, node id to the point outside the door a player stands on. Main
 ## rests the player at the door of the address the save carries, so a home with no entry here
@@ -198,8 +199,22 @@ func draw_road(edge: Dictionary, host: Node3D) -> void:
 			boxes.append({"size": Vector3(width + 1.6, 0.05, 3.2),
 				"pos": Vector3(mouth.x, 0.05, mouth.y),
 				"yaw": atan2(direction.x, direction.y), "colour": StreetGeometry.ASPHALT})
+	var props := PropBatch.new()
+	var piece_modelled := false
 	for box in boxes:
+		var prop := String(box.get("prop", ""))
+		if not prop.is_empty():
+			piece_modelled = props.add_at(prop,
+				box["pos"] - Vector3(0.0, float(box["size"].y) * 0.5, 0.0),
+				float(box.get("yaw", 0.0)))
+			if piece_modelled:
+				furniture_modelled += 1
+				continue
+		elif bool(box.get("prop_part", false)) and piece_modelled:
+			continue
 		(host as Chunk).add_box(box["size"], box["pos"], box["colour"], float(box.get("yaw", 0.0)))
+	for node in props.build():
+		(host as Chunk).add_child(node)
 
 
 func draw_blockout(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:

@@ -27,6 +27,10 @@ const BIN_BODY := Color(0.30, 0.34, 0.31)
 const SIGN_FACE := Color(0.86, 0.85, 0.80)
 const SIGN_FRAME := Color(0.35, 0.36, 0.38)
 
+## The kinds that have a shipped model, by the cycle position in `pieces_for_edge`. A kind with
+## no model keeps its boxes, which is what the caller falls back to.
+const PROP_KINDS := {0: "lamp", 1: "bin", 2: "lamp", 3: "sign"}
+
 
 ## How many pieces this street carries. The test holds the rule with it.
 static func pieces_for_run(run: float, sidewalk: float) -> int:
@@ -54,6 +58,7 @@ static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, out: Arr
 	var spacing := run / float(count)
 	var lit := 0
 	for i in count:
+		var first := out.size()
 		var along := -run * 0.5 + spacing * (float(i) + 0.5)
 		var side := -1.0 if (i % 2) == 0 else 1.0
 		var base: Vector2 = middle + direction * along + across * (offset * side)
@@ -72,6 +77,10 @@ static func pieces_for_edge(a: Vector2, b: Vector2, total_width: float, out: Arr
 				_add(out, Vector3(0.09, 2.6, 0.09), base, 1.3, yaw, SIGN_FRAME)
 				_add(out, Vector3(0.06, 0.5, 0.7), base, 2.35, yaw, SIGN_FACE)
 				_add(out, Vector3(0.09, 0.56, 0.76), base, 2.35, yaw, SIGN_FRAME)
+		if PROP_KINDS.has(kind):
+			out[first]["prop"] = PROP_KINDS[kind]
+			for j in range(first + 1, out.size()):
+				out[j]["prop_part"] = true
 	return lit
 
 
