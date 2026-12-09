@@ -691,9 +691,28 @@ func _station_signs(reports: Array) -> void:
 				board_text += ("" if i == 0 else " / ") + String(names[i])
 			if board_text.is_empty():
 				continue
+			# The face itself: a lit panel in the board's frame, because a painted panel in the shade
+			# of a platform reads grey and the name stops being legible. A metro board is a light box.
+			var panel := MeshInstance3D.new()
+			var panel_mesh := BoxMesh.new()
+			panel_mesh.size = Vector3(float(board["width"]), float(board["height"]), 0.03)
+			panel.mesh = panel_mesh
+			var panel_material := StandardMaterial3D.new()
+			panel_material.albedo_color = board.get("face", Color(0.95, 0.95, 0.93))
+			panel_material.emission_enabled = true
+			panel_material.emission = board.get("face", Color(0.95, 0.95, 0.93))
+			panel_material.emission_energy_multiplier = 0.62
+			panel.material_override = panel_material
+			panel.position = (board["pos"] as Vector3) - Vector3(sin(float(board["yaw"])), 0.0,
+				cos(float(board["yaw"]))) * 0.02
+			panel.rotation.y = float(board["yaw"])
+			add_child(panel)
+			# Sized to the face less a margin at each end, in the board's own near black: the face
+			# is white and carries the contrast, so the lettering is as dark as the palette allows.
 			_add_station_label("StationBoard_ar_%d_%d" % [station_signs.size(), board_index], board_text,
 				board["pos"] as Vector3, float(board["yaw"]), font, float(board["height"]),
-				float(board["width"]), float(board["height"]), {}, Color(0.10, 0.12, 0.16))
+				float(board["width"]) * 0.88, float(board["height"]) * 0.95, {},
+				board.get("ink", Color(0.05, 0.05, 0.06)))
 			board_index += 1
 		station_signs.append({"name": String(r.get("name", "")), "name_ar": String(r.get("name_ar", "")),
 			"pos": band, "kerb": kerb, "face_width": face_width, "face_height": face_height,

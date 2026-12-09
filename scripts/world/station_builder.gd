@@ -33,6 +33,9 @@ const GLASS := Color(0.34, 0.44, 0.50)
 const STEEL := Color(0.58, 0.60, 0.62)
 const DARK := Color(0.10, 0.10, 0.11)
 const SIGN_FACE := Color(0.95, 0.95, 0.93)
+## The lettering on a direction board. Near black on the white face: a board is read from across a
+## platform, so the face carries the contrast and the line colour is the border around it.
+const BOARD_INK := Color(0.05, 0.05, 0.06)
 const LAMP := Color(1.0, 0.93, 0.74)
 const PAINT := Color(0.92, 0.92, 0.88)
 
@@ -468,7 +471,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			var arabic_name := MetroAlignment.arabic_name(String(terminus))
 			arabic.append(arabic_name if arabic_name != "" else String(terminus))
 		var board_w := minf(platform_len * 0.8, 4.6)
-		var board_h := 0.72
+		# Tall enough that the longest pair of termini on the roster fits the face at a size a
+		# rider reads from the far side of the platform, with a border of the line colour round it.
+		var board_h := 0.9
 		var board_along := float(slots[i]) * long_m * 0.24
 		var board_lateral := (platform_offset - 0.4) * side
 		var board_y := platform_y + kerb + float(platform_kit.get("lamp_m", 1.6)) + 1.2
@@ -480,8 +485,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		# The board hangs parallel to the platform, so its long side runs along the track and its
 		# thin side faces the rider: the station's own yaw would lay it across the platform like a fin.
 		_add(out, Vector3(board_w, board_h, 0.14), board_centre, face_yaw, board_colour)
-		_add(out, Vector3(board_w * 0.93, board_h * 0.74, 0.03),
-			board_centre + Vector3(face_dir.x, 0.0, face_dir.y) * 0.08, face_yaw, SIGN_FACE)
+		# The face is not drawn here: city_view hangs it as its own lit panel, because a sign read
+		# from a shaded platform has to carry its own light or the name is grey on grey. The line
+		# colour stays as the frame around it.
 		# It stands on two posts from the platform deck. There is no ceiling over an at grade
 		# platform for a hanger to hold on to, and a board hanging from nothing reads as a bug.
 		var post_top := board_y - board_h * 0.5
@@ -492,8 +498,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 					(post_top + post_foot) * 0.5), yaw, STEEL)
 		boards.append({"pos": board_centre + Vector3(face_dir.x, 0.0, face_dir.y) * 0.1,
 			"yaw": face_yaw, "line": line_id, "colour": board_colour,
-			"arabic": arabic, "termini": latin,
-			"width": board_w * 0.93, "height": board_h * 0.74})
+			"arabic": arabic, "termini": latin, "face": SIGN_FACE, "ink": BOARD_INK,
+			"width": board_w * 0.88, "height": board_h * 0.74})
 	report["platform_boards"] = boards
 	report["parts"].append("platform_boards")
 
