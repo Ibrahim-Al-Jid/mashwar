@@ -75,5 +75,21 @@ func _initialize() -> void:
 	check(not life.lights.night, "the lights are out at 05:40")
 	check(not life.lights.headlights_on(), "the headlights are out at 05:40")
 
+	# Every kind of building the world can raise has a window profile, and no row names a kind it
+	# cannot raise. A kind with no row lights its windows as painted concrete, silently, which is how
+	# a villa compound came to read like a concrete block at night.
+	var life_data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/time/city_life.json"))
+	var rows: Dictionary = (life_data as Dictionary).get("windows", {})
+	var missing: Array = []
+	for id in BuildingArchetypes.TABLE.keys():
+		if not rows.has(String(id)):
+			missing.append(String(id))
+	check(missing.is_empty(), "every archetype has a window row (missing %s)" % str(missing))
+	var orphans: Array = []
+	for id in rows.keys():
+		if not BuildingArchetypes.TABLE.has(String(id)):
+			orphans.append(String(id))
+	check(orphans.is_empty(), "no window row names a kind the world cannot raise (%s)" % str(orphans))
+
 	print("== lights test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

@@ -261,6 +261,13 @@ static func next_wake(clock_minutes: float, clock_day: int) -> Dictionary:
 
 ## The game minutes between the hour the shift started and the hour the clock shows now, wrapped
 ## into a day. Zero means the clock is standing at the hour the shift started.
+## How old a shift has to be before the door will end it. A chosen number, not a derived one:
+## long enough that a day has a shape, short enough that a player who wants to stop is not held at
+## the door. Read from data/economy.json so the choice is visible where the other prices are.
+static func minimum_rest_hours() -> float:
+	return float(Payout.section("rest").get("min_shift_hours", 4.0))
+
+
 func elapsed_minutes(clock_minutes: float) -> float:
 	return fposmod(fposmod(clock_minutes, MINUTES_PER_DAY) - started_minutes, MINUTES_PER_DAY)
 
@@ -282,8 +289,9 @@ func record_rent(amount: float) -> void:
 ## summary carries it; a negative value leaves whatever the ledger already says.
 ##
 ## The summary comes back for the caller to show, with `ended` and the hour he wakes at. One
-## day cannot be folded twice: a rest with the clock standing at the hour the shift started, on
-## the shift's own day, is the same door used twice, and there is no day behind him to end.
+## day cannot be folded twice: a rest inside the first `minimum_rest_hours` of a shift is the
+## door used too soon, and there is no day behind him to end. The threshold is data, not a
+## number in this function, because it is a chosen one (data/economy.json, rest.min_shift_hours).
 func rest_at_home(clock_minutes: float, clock_day: int, lifetime: Lifetime, rent: float = -1.0) -> Dictionary:
 	var wake := next_wake(clock_minutes, clock_day)
 	var out := {
@@ -295,7 +303,11 @@ func rest_at_home(clock_minutes: float, clock_day: int, lifetime: Lifetime, rent
 		"wake_minutes": float(wake["minutes"]),
 		"wake_day": int(wake["day"]),
 	}
-	if clock_day == day and elapsed_minutes(clock_minutes) <= 0.0:
+	if clock_day == day and elapsed_minutes(clock_minutes) < minimum_rest_hours() * 60.0:
+		out["reason"] = "too_early"
+		out["min_hours"] = minimum_rest_hours()
+		out["message"] = "You have only been out %d minutes. A shift is %d hours: come back when you have driven one." % [
+			int(elapsed_minutes(clock_minutes)), int(minimum_rest_hours())]
 		return out
 	if not has_ended(int(wake["day"])):
 		return out

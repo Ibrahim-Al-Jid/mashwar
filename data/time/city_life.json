@@ -7,6 +7,8 @@
     "painted_concrete": { "columns": 4, "storey_m": 3.1, "lit_night": 0.50, "lit_evening": 0.25, "colour": "#ffd8a8" },
     "tiled_facade": { "columns": 4, "storey_m": 3.2, "lit_night": 0.45, "lit_evening": 0.20, "colour": "#ffe0b8" },
     "villa": { "columns": 3, "storey_m": 3.4, "lit_night": 0.35, "lit_evening": 0.15, "colour": "#ffdca6" },
+    "villa_compound": { "columns": 3, "storey_m": 3.4, "lit_night": 0.28, "lit_evening": 0.12, "colour": "#ffd9a4" },
+    "smallholding": { "columns": 2, "storey_m": 2.8, "lit_night": 0.12, "lit_evening": 0.05, "colour": "#ffcf94" },
     "office": { "columns": 5, "storey_m": 3.6, "lit_night": 0.20, "lit_evening": 0.10, "colour": "#d8ecff" },
     "school": { "columns": 4, "storey_m": 3.4, "lit_night": 0.04, "lit_evening": 0.02, "colour": "#e8f2ff" },
     "mosque": { "columns": 2, "storey_m": 4.0, "lit_night": 0.30, "lit_evening": 0.12, "colour": "#ffe6b0" },
@@ -17,10 +19,12 @@
     "market": { "columns": 3, "storey_m": 2.4, "lit_night": 0.10, "lit_evening": 0.05, "colour": "#ffd9a0" }
   },
   "window_geometry": { "width_m": 0.9, "height_m": 1.3, "ground_floor_m": 3.6, "inset_m": 0.08 },
+  "_windows_choice": "Every archetype in building_archetypes.gd has a row here, and lights_test holds that both ways, because a kind with no row lights its windows as painted concrete without a word. villa_compound and smallholding were the two that had no row. Both numbers are chosen, not derived: villa_compound sits under villa, 0.28 against 0.35, because a compound lights its gate and its own house and leaves the wall and the garden dark; smallholding is 0.12 and 2.8 m storeys because it is one low building among fields, raised without a plan.",
   "shop_types": {
     "bakery": 3, "market_stall": 3, "greengrocer": 3, "kiosk": 4, "cafe": 4,
     "workshop": 4, "pharmacy": 3, "shopfront": 5, "restaurant": 3
   },
+  "_shop_types_fork": "This vocabulary is not the world's vocabulary. Six of these nine kinds are not trades that data/shop_names.json paints - greengrocer, kiosk, market_stall, restaurant, shopfront, workshop - and only bakery, cafe and pharmacy are the same word in both tables. Nothing calls CityLife.shop_type_for() today, so nothing is wrong yet. When shop opening hours are wired, pass the painted trade from data/shop_names.json to ShopHours and not this type: six of these nine would land on the fallback row, and greengrocer and workshop would read as unlisted while the world paints produce and hardware in those shops.",
   "traffic": {
     "kinds": [
       { "id": "car", "share": 34, "speed_mps": 9.5, "length_m": 4.4, "colour": "#c9ccd1" },
