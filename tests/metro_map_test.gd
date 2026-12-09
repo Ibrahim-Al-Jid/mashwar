@@ -21,6 +21,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	if OS.has_environment("MASHWAR_PREVIEW"):
 		root.size = Vector2i(1280, 720)
 		preview = MetroMap.open(root, 480.0)

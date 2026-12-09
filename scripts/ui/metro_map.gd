@@ -123,9 +123,9 @@ static func plan(from_name: String, to_name: String, the_at_minutes: float = 480
 	var lines := network()
 	var at := _index()
 	if not at.has(from_name) or not at.has(to_name):
-		return {"ok": false, "reason": "There is no such station.", "stations": 0, "interchanges": 0, "legs": []}
+		return {"ok": false, "reason": Locale.shared().t("metro.reason.none"), "stations": 0, "interchanges": 0, "legs": []}
 	if from_name == to_name:
-		return {"ok": false, "reason": "That is the station he is already standing in.", "stations": 0, "interchanges": 0, "legs": []}
+		return {"ok": false, "reason": Locale.shared().t("metro.reason.same"), "stations": 0, "interchanges": 0, "legs": []}
 	# Dijkstra over (line, station) pairs. A station travelled costs one; changing trains costs
 	# a hundredth, so the shortest way wins and a way that changes fewer times wins a tie.
 	var best: Dictionary = {}
@@ -179,7 +179,7 @@ static func plan(from_name: String, to_name: String, the_at_minutes: float = 480
 				came[other_key] = key
 				queue.append(other_key)
 	if goal.is_empty():
-		return {"ok": false, "reason": "There is no way between those two on the metro.", "stations": 0, "interchanges": 0, "legs": []}
+		return {"ok": false, "reason": Locale.shared().t("metro.reason.no_way"), "stations": 0, "interchanges": 0, "legs": []}
 	# Walk the way back and turn it into legs, one per line the journey uses.
 	var path: Array = []
 	var walk := goal
@@ -377,12 +377,12 @@ func _build() -> void:
 	head.add_theme_constant_override("separation", 14)
 	column.add_child(head)
 	var title := Label.new()
-	title.text = "Metro"
+	title.text = Locale.shared().t("metro.title")
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", INK)
 	head.add_child(title)
 	var count := Label.new()
-	count.text = "%d stations on %d lines" % [station_list().size(), _lines.size()]
+	count.text = Locale.shared().tf("map.count", [station_list().size(), _lines.size()])
 	count.add_theme_font_size_override("font_size", 18)
 	count.add_theme_color_override("font_color", MUTED)
 	head.add_child(count)
@@ -390,7 +390,7 @@ func _build() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	var close := Button.new()
-	close.text = "Close"
+	close.text = Locale.shared().t("metro.close")
 	close.custom_minimum_size = Vector2(110, 40)
 	close.add_theme_font_size_override("font_size", 16)
 	close.add_theme_stylebox_override("normal", _panel_style(PANEL, Color(0, 0, 0, 0)))
@@ -428,7 +428,7 @@ func _station_picker(parent: Node, which: String) -> OptionButton:
 	button.custom_minimum_size = Vector2(240, 36)
 	button.add_theme_font_size_override("font_size", 15)
 	for station in station_list():
-		button.add_item("%s  (%s)" % [str(station["name"]), str(station["line"])])
+		button.add_item("%s  (%s)" % [Locale.shared().station(str(station["name"])), Locale.shared().station_line(str(station["line"]))])
 	button.item_selected.connect(func(index: int) -> void:
 		var picked := String((station_list()[index] as Dictionary)["name"])
 		if which == "from":
@@ -450,7 +450,7 @@ func _refresh() -> void:
 		child.queue_free()
 	var ok := bool(_route.get("ok", false))
 	var title := Label.new()
-	title.text = "%s to %s" % [_from, _to]
+	title.text = Locale.shared().tf("metro.to", [Locale.shared().station(_from), Locale.shared().station(_to)])
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", INK)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -478,9 +478,9 @@ func _refresh() -> void:
 		var label := _line_label(String(leg_lines()[index]), 16, Color(str(leg["colour"])))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_route_box.add_child(label)
-	_route_box.add_child(_line_label("boarding, then every stop", 14, MUTED))
+	_route_box.add_child(_line_label(Locale.shared().t("metro.boarding"), 14, MUTED))
 	for index in stops.size():
-		_route_box.add_child(_line_label("%d  %s" % [index + 1, String((stops[index] as Dictionary)["name"])], 15, INK))
+		_route_box.add_child(_line_label("%d  %s" % [index + 1, Locale.shared().station(String((stops[index] as Dictionary)["name"]))], 15, INK))
 	queue_redraw()
 
 
@@ -871,10 +871,10 @@ func _draw() -> void:
 		var lit := on_route.has(String(placement["key"]))
 		var width := float(placement["width"])
 		if bool(placement["flat"]):
-			draw_string(_font, anchor + Vector2(-width, 0.0), String(placement["name"]), HORIZONTAL_ALIGNMENT_RIGHT, width, label_px, INK if lit else MUTED)
+			draw_string(_font, anchor + Vector2(-width, 0.0), Locale.shared().station(String(placement["name"])), HORIZONTAL_ALIGNMENT_RIGHT, width, label_px, INK if lit else MUTED)
 			continue
 		draw_set_transform(anchor, NAME_ANGLE if above else -NAME_ANGLE, Vector2.ONE)
-		draw_string(_font, Vector2.ZERO, String(placement["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, INK if lit else MUTED)
+		draw_string(_font, Vector2.ZERO, Locale.shared().station(String(placement["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, label_px, INK if lit else MUTED)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

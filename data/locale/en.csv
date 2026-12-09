@@ -116,6 +116,16 @@ menu.premise,"Deliveries across Cairo, one shift at a time."
 menu.quit,Quit
 menu.settings,Settings
 menu.title,Mashwar
+metro.boarding,"boarding, then every stop"
+metro.close,Close
+metro.line.1,Line 1
+metro.line.2,Line 2
+metro.line.3,Line 3
+metro.reason.no_way,There is no way between those two on the metro.
+metro.reason.none,There is no such station.
+metro.reason.same,That is the station he is already standing in.
+metro.title,Metro
+metro.to,%s to %s
 pause.board,Job board
 pause.map,Map
 pause.note,The game saves on every pickup and delivery.

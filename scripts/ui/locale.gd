@@ -97,6 +97,15 @@ func station(name: String) -> String:
 	return String(_stations.get(name, name))
 
 
+## A line's name ("Line 1") in the language in force, from its id.
+func station_line(id: String) -> String:
+	var key := "metro.line." + id
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return "Line " + id
+
+
 func _load_stations() -> void:
 	_stations[""] = ""
 	var file := FileAccess.open("res://data/metro/stations-geo.json", FileAccess.READ)
@@ -105,8 +114,18 @@ func _load_stations() -> void:
 	var data: Variant = JSON.parse_string(file.get_as_text())
 	if not (data is Dictionary):
 		return
-	for line in (data as Dictionary).get("lines", []):
+	var lines: Variant = (data as Dictionary).get("lines", {})
+	var entries: Array = []
+	if lines is Array:
+		entries = lines
+	elif lines is Dictionary:
+		entries = (lines as Dictionary).values()
+	for line in entries:
+		if not (line is Dictionary):
+			continue
 		for entry in (line as Dictionary).get("stations", []):
+			if not (entry is Dictionary):
+				continue
 			var latin := str((entry as Dictionary).get("name", ""))
 			var arabic := str((entry as Dictionary).get("name_ar", ""))
 			if not latin.is_empty() and not arabic.is_empty():

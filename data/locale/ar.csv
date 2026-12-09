@@ -116,6 +116,16 @@ menu.premise,توصيلات في أنحاء القاهرة، وردية واحد
 menu.quit,خروج
 menu.settings,الإعدادات
 menu.title,مشوار
+metro.boarding,من هنا، ثم كل محطة
+metro.close,إغلاق
+metro.line.1,خط 1
+metro.line.2,خط 2
+metro.line.3,خط 3
+metro.reason.no_way,لا يوجد طريق بينهما بالمترو.
+metro.reason.none,لا توجد محطة بهذا الاسم.
+metro.reason.same,هذه هي المحطة التي يقف فيها بالفعل.
+metro.title,المترو
+metro.to,%s إلى %s
 pause.board,لوحة الطلبات
 pause.map,الخريطة
 pause.note,اللعبة تحفظ عند كل تحميل وتسليم.
