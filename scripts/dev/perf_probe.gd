@@ -6,9 +6,9 @@ extends SceneTree
 ##   MASHWAR_AUTOPLAY=1 xvfb-run -a godot --path . --rendering-driver opengl3 \
 ##       --script res://scripts/dev/perf_probe.gd
 
-const WARMUP := 60
-const SAMPLES := 150
-const SHADOW_SAMPLES := 90
+const WARMUP := 20
+const SAMPLES := 45
+const SHADOW_SAMPLES := 30
 
 
 func _initialize() -> void:
@@ -52,6 +52,8 @@ func _initialize() -> void:
 		for child in node.get_children():
 			stack.append(child)
 
+	print("[perf] window: %d warmup frames, %d sampled frames, %d frames with the shadow off, %.1f s of wall clock" % [
+		WARMUP, SAMPLES, SHADOW_SAMPLES, float(Time.get_ticks_msec()) / 1000.0])
 	print("[perf] frame %.2f ms median, %.2f ms p95, %.2f ms worst over %d frames" % [
 		with_shadow["median_ms"], with_shadow["p95_ms"], with_shadow["worst_ms"], SAMPLES])
 	print("[perf] script %.2f ms process, %.2f ms physics per frame" % [
