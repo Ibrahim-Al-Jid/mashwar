@@ -379,11 +379,7 @@ func _packed(file_name: String) -> AudioStream:
 	var path := pack_dir + file_name
 	if not FileAccess.file_exists(path):
 		return null
-	var stream: AudioStream = null
-	if ResourceLoader.exists(path):
-		stream = load(path) as AudioStream
-	if stream == null and file_name.ends_with(".ogg"):
-		stream = AudioStreamOggVorbis.load_from_file(path)
+	var stream := AudioDirector.pack_stream(path)
 	if stream == null:
 		push_warning("Ambience: %s is not an audio stream, the generated bed plays instead" % path)
 	return stream

@@ -94,10 +94,8 @@ func load_table(path: String = TABLE_PATH) -> bool:
 		var hz := float(entry.get("hz", 660.0))
 		var seconds := float(entry.get("seconds", 0.09))
 		var path_in_pack := String(entry.get("file", ""))
-		var stream: AudioStream = null
-		var packed := path_in_pack != "" and ResourceLoader.exists(path_in_pack)
-		if packed:
-			stream = load(path_in_pack) as AudioStream
+		var stream := AudioDirector.pack_stream(path_in_pack)
+		var packed := stream != null
 		if stream == null:
 			stream = _tone(hz, seconds)
 		var pitch: Array = entry.get("pitch", [1.0, 1.0])
