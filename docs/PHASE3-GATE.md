@@ -52,4 +52,6 @@ errors inside `_initialize` never reaches `quit()`, so Godot keeps a SceneTree w
 turning and prints its header and nothing else. That looks like a hang, costs minutes of CPU, and
 has already been mistaken for one. `scripts/check_suite.sh` runs the whole suite in four batches on
 that rule, and a lane pushes only when `check_assets.sh` and all four batches are green on the exact
-tree it is pushing.
+tree it is pushing. That rule holds from `05e617f`, the commit that put the two frame tests under a
+display: before it, those two hung under `--headless` and a green batch count did not cover them,
+so a "whole suite" claim made through this script before that commit was missing two tests.
