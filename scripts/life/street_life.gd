@@ -52,6 +52,7 @@ var _people_layer: MultiMeshInstance3D
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
+var _person_triangles := 12
 var _next_id := 1
 var _centre := Vector2.ZERO
 
@@ -78,7 +79,9 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 		_kind_weights.append(int(kind.get("share", 1)))
 		_kind_total += int(kind.get("share", 1))
 	_build_kind_layers()
-	_people_layer = _make_layer("People", Vector3(1.0, 1.0, 1.0), PEOPLE_CAPACITY)
+	var person_mesh := _person_mesh()
+	_person_triangles = (person_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	_people_layer = _make_mesh_layer("People", person_mesh, PEOPLE_CAPACITY)
 	_centre = _centre_pos()
 
 
@@ -163,6 +166,17 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
 			]
 	return _merge_boxes(parts)
+
+
+## A person in three boxes: a body, a shoulder line and a head. One box reads as a bollard at
+## eight metres, and people are the thing a player looks at most after the road itself, so the
+## silhouette has to say person before it says anything else.
+func _person_mesh() -> ArrayMesh:
+	return _merge_boxes([
+		{"size": Vector3(0.36, 1.22, 0.24), "centre": Vector3(0.0, 0.61, 0.0)},
+		{"size": Vector3(0.46, 0.20, 0.26), "centre": Vector3(0.0, 1.30, 0.0)},
+		{"size": Vector3(0.20, 0.22, 0.21), "centre": Vector3(0.0, 1.53, 0.0)},
+	])
 
 
 ## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
@@ -488,8 +502,9 @@ func _refresh_meshes() -> void:
 		var person := people[i]
 		var forward := Vector3(person.heading.x, 0.0, person.heading.y)
 		var right := Vector3(-forward.z, 0.0, forward.x)
-		var basis := Basis(right * 0.5, Vector3.UP * 1.7, -forward * 0.35)
-		_people_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(person.pos.x, 0.85, person.pos.y)))
+		# The body is built in metres now, so the instance is turned and placed, not scaled.
+		var basis := Basis(right, Vector3.UP, -forward)
+		_people_layer.multimesh.set_instance_transform(i, Transform3D(basis, Vector3(person.pos.x, 0.0, person.pos.y)))
 		_people_layer.multimesh.set_instance_color(i, person.colour)
 	_people_layer.multimesh.visible_instance_count = walking
 
@@ -556,7 +571,7 @@ func triangles() -> int:
 	for index in _kind_layers.size():
 		var layer: MultiMeshInstance3D = _kind_layers[index]
 		total += int(layer.multimesh.visible_instance_count) * int(_kind_triangles[index])
-	return total + mini(people.size(), PEOPLE_CAPACITY) * 12
+	return total + mini(people.size(), PEOPLE_CAPACITY) * _person_triangles
 
 
 ## The mesh one kind of vehicle is drawn with, for the test that asks whether two kinds read as
