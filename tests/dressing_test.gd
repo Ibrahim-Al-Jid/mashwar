@@ -16,9 +16,10 @@ extends SceneTree
 const Library := preload("res://scripts/import/prop_library.gd")
 const Rules := preload("res://scripts/import/asset_rules.gd")
 
-## The kinds the district data asks for most, with the number of district profiles that name each.
-## These six are what this box built.
-const SHIPPED := ["awning", "ac", "satellite", "crate", "water_tank", "palm"]
+## The kinds the district data asks for, in the order this box built them: the six the data asks for
+## most first, then the ones with a clear shape that the districts name.
+const SHIPPED := ["awning", "ac", "satellite", "crate", "water_tank", "palm", "billboard",
+	"cafe_furniture", "market_stall", "hedge", "tree", "brick_pile", "hand_cart"]
 
 var _checks := 0
 var _failures := 0

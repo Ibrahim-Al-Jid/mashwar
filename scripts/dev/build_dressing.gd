@@ -31,6 +31,17 @@ const TRUNK := Color(0.42, 0.34, 0.24)
 const FROND := Color(0.24, 0.40, 0.20)
 const FROND_DRY := Color(0.38, 0.40, 0.20)
 const DISH := Color(0.80, 0.80, 0.78)
+const HOARDING := Color(0.86, 0.84, 0.76)
+const HOARDING_INK := Color(0.30, 0.22, 0.20)
+const TEAK := Color(0.34, 0.24, 0.18)
+const CAFE_CLOTH := Color(0.72, 0.66, 0.52)
+const STALL_CANVAS := Color(0.30, 0.44, 0.42)
+const LEAF := Color(0.22, 0.38, 0.19)
+const LEAF_PALE := Color(0.34, 0.46, 0.22)
+const BRICK := Color(0.56, 0.28, 0.20)
+const BRICK_PALE := Color(0.62, 0.34, 0.24)
+const STEEL := Color(0.50, 0.52, 0.54)
+const IRON_DARK := Color(0.20, 0.21, 0.22)
 
 
 func _initialize() -> void:
@@ -40,6 +51,13 @@ func _initialize() -> void:
 	_save("crate_01", _crate())
 	_save("palm_01", _palm())
 	_save("satellite_dish_01", _satellite())
+	_save("billboard_01", _billboard())
+	_save("cafe_furniture_01", _cafe())
+	_save("market_stall_01", _stall())
+	_save("hedge_01", _hedge())
+	_save("tree_01", _tree())
+	_save("brick_pile_01", _brick_pile())
+	_save("hand_cart_01", _hand_cart())
 	quit(0)
 
 
@@ -196,6 +214,151 @@ func _satellite() -> Node3D:
 	instance.rotation_degrees = Vector3(-52.0, 0.0, 0.0)
 	root.add_child(instance)
 	_add(root, _box_mesh(Vector3(0.16, 0.03, 0.16), GALVANISED), Vector3(0.0, 0.015, 0.0), "foot")
+	return root
+
+
+## A hoarding on two posts: a 6.0 x 3.0 m panel whose lowest edge is above head height, so the
+## pavement under it stays walkable. The panel is a plain face, because the poster on it is a
+## texture the sign work adds rather than geometry this builder should invent.
+func _billboard() -> Node3D:
+	var root := Node3D.new()
+	root.name = "billboard_01"
+	var width := 6.0
+	var panel_h := 3.0
+	var post := 2.6
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.16, post, 0.16), STEEL),
+			Vector3(width * 0.32 * side, post * 0.5, 0.0), "post_%s" % ("l" if side < 0 else "r"))
+	_add(root, _box_mesh(Vector3(width, panel_h, 0.10), HOARDING),
+		Vector3(0.0, post + panel_h * 0.5, 0.0), "panel")
+	# The frame's own edge, so the panel reads as a board in a frame rather than a floating slab.
+	for edge in [0.0, 1.0]:
+		_add(root, _box_mesh(Vector3(width + 0.10, 0.08, 0.14), HOARDING_INK),
+			Vector3(0.0, post + panel_h * edge, 0.0), "rail_%d" % int(edge))
+	# A walkway's worth of clearance under the panel, and a strut back to each post.
+	_add(root, _box_mesh(Vector3(width * 0.9, 0.06, 0.06), STEEL),
+		Vector3(0.0, post + 0.1, -0.35), "brace")
+	return root
+
+
+## A pavement cafe's table and two chairs: a 0.70 m round top on a pedestal, a cloth over it and
+## two bentwood chairs facing each other. 1.40 m square of pavement in all.
+func _cafe() -> Node3D:
+	var root := Node3D.new()
+	root.name = "cafe_furniture_01"
+	_cylinder(root, 0.35, 0.035, Vector3(0.0, 0.74, 0.0), 12, CAFE_CLOTH, "top")
+	_cylinder(root, 0.05, 0.70, Vector3(0.0, 0.37, 0.0), 8, STEEL, "pedestal")
+	_cylinder(root, 0.22, 0.03, Vector3(0.0, 0.015, 0.0), 10, STEEL, "foot")
+	for side in [-1.0, 1.0]:
+		var at := Vector3(0.0, 0.0, 0.52 * side)
+		_add(root, _box_mesh(Vector3(0.42, 0.04, 0.42), TEAK), at + Vector3(0.0, 0.45, 0.0),
+			"seat_%s" % ("n" if side < 0 else "s"))
+		for leg_x in [-1.0, 1.0]:
+			for leg_z in [-1.0, 1.0]:
+				_add(root, _box_mesh(Vector3(0.035, 0.45, 0.035), TEAK),
+					at + Vector3(0.17 * leg_x, 0.225, 0.17 * leg_z),
+					"leg_%s%d%d" % ["n" if side < 0 else "s", int(leg_x), int(leg_z)])
+		_add(root, _box_mesh(Vector3(0.42, 0.46, 0.04), TEAK),
+			at + Vector3(0.0, 0.70, 0.20 * side), "back_%s" % ("n" if side < 0 else "s"))
+	return root
+
+
+## A market stall: a trestle 2.0 m long with a canvas over it on four poles, the lowest edge of the
+## canvas above head height so people can stand under it, and a crate of stock on the trestle.
+func _stall() -> Node3D:
+	var root := Node3D.new()
+	root.name = "market_stall_01"
+	var length := 2.0
+	var depth := 0.9
+	var pole := 2.15
+	for side_x in [-1.0, 1.0]:
+		for side_z in [-1.0, 1.0]:
+			_add(root, _box_mesh(Vector3(0.05, pole, 0.05), STEEL),
+				Vector3(length * 0.46 * side_x, pole * 0.5, depth * 0.46 * side_z),
+				"pole_%s%s" % ["l" if side_x < 0 else "r", "b" if side_z < 0 else "f"])
+	var canvas := _box(Vector3(length + 0.3, 0.04, depth + 0.4), STALL_CANVAS, "canvas")
+	canvas.position = Vector3(0.0, pole, 0.0)
+	canvas.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
+	root.add_child(canvas)
+	_add(root, _box_mesh(Vector3(length, 0.06, depth), TEAK), Vector3(0.0, 0.80, 0.0), "trestle")
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.06, 0.80, 0.06), TEAK),
+			Vector3(length * 0.42 * side, 0.40, 0.0), "leg_%s" % ("l" if side < 0 else "r"))
+	_add(root, _box_mesh(Vector3(0.45, 0.22, 0.32), WOOD), Vector3(length * 0.22, 0.94, 0.0),
+		"crate")
+	return root
+
+
+## A clipped hedge along a villa wall: 1.8 m long, 0.9 m tall, with a lumpy top rather than a box's
+## straight edge, because a straight edge reads as a wall.
+func _hedge() -> Node3D:
+	var root := Node3D.new()
+	root.name = "hedge_01"
+	var length := 1.8
+	_add(root, _box_mesh(Vector3(length, 0.80, 0.55), LEAF), Vector3(0.0, 0.40, 0.0), "body")
+	for i in 5:
+		var lump := SphereMesh.new()
+		lump.radial_segments = 8
+		lump.rings = 4
+		lump.radius = 0.30
+		lump.height = 0.42
+		lump.material = _mat(LEAF_PALE if i % 2 == 0 else LEAF)
+		var at := Vector3(-length * 0.4 + length * 0.2 * float(i), 0.82, 0.0)
+		_add(root, lump, at, "lump_%d" % i)
+	return root
+
+
+## A street tree: 2.6 m of trunk under a canopy of three spheres, 4.4 m to the top and 2.6 m across.
+func _tree() -> Node3D:
+	var root := Node3D.new()
+	root.name = "tree_01"
+	var trunk_h := 2.6
+	_cylinder(root, 0.13, trunk_h, Vector3(0.0, trunk_h * 0.5, 0.0), 8, TRUNK, "trunk")
+	var canopy := [[0.0, 3.30, 0.0, 0.95], [-0.55, 2.95, 0.30, 0.62], [0.50, 3.05, -0.35, 0.58]]
+	for i in canopy.size():
+		var row: Array = canopy[i]
+		var ball := SphereMesh.new()
+		ball.radial_segments = 10
+		ball.rings = 5
+		ball.radius = float(row[3])
+		ball.height = float(row[3]) * 2.0
+		ball.material = _mat(LEAF if i == 0 else LEAF_PALE)
+		_add(root, ball, Vector3(float(row[0]), float(row[1]), float(row[2])), "canopy_%d" % i)
+	return root
+
+
+## A stack of red bricks on the pavement beside a building site: six courses, two bricks short on
+## the top one, which is what a stack looks like when somebody has been carrying them.
+func _brick_pile() -> Node3D:
+	var root := Node3D.new()
+	root.name = "brick_pile_01"
+	var brick := Vector3(0.24, 0.08, 0.11)
+	var courses := 6
+	for course in courses:
+		var count := 5 if course < courses - 1 else 3
+		for i in count:
+			var colour := BRICK if (course + i) % 2 == 0 else BRICK_PALE
+			_add(root, _box_mesh(brick, colour),
+				Vector3(-0.50 + 0.26 * float(i), 0.04 + 0.08 * float(course), 0.0),
+				"brick_%d_%d" % [course, i])
+	return root
+
+
+## A hand cart: two wheels, a flat bed and two handles, the cart a porter pulls along the pavement.
+func _hand_cart() -> Node3D:
+	var root := Node3D.new()
+	root.name = "hand_cart_01"
+	var bed := 1.0
+	_add(root, _box_mesh(Vector3(bed, 0.05, 0.62), TEAK), Vector3(0.0, 0.42, 0.0), "bed")
+	for side in [-1.0, 1.0]:
+		_cylinder(root, 0.26, 0.06, Vector3(0.0, 0.26, 0.34 * side), 12, IRON_DARK,
+			"wheel_%s" % ("n" if side < 0 else "s"), Vector3(90, 0, 0))
+		_add(root, _box_mesh(Vector3(0.06, 0.06, 0.60), STEEL),
+			Vector3(0.0, 0.28, 0.0), "axle")
+	# The handles run out past the bed, which is the end a porter holds.
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.70, 0.05, 0.05), STEEL),
+			Vector3(bed * 0.5 + 0.35, 0.44, 0.24 * side), "handle_%s" % ("n" if side < 0 else "s"))
 	return root
 
 
