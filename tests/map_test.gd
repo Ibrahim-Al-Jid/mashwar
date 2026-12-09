@@ -33,6 +33,7 @@ func _initialize() -> void:
 
 func _run_checks() -> void:
 	print("== map test")
+	Locale.shared().set_language("en")
 	var city := _city()
 	var graph: CityGraph = city["graph"]
 	test_station_list()
@@ -43,6 +44,8 @@ func _run_checks() -> void:
 	test_station_labels(city)
 	test_pan_and_zoom(city)
 	test_minimap(city, graph)
+	test_next_turn(city)
+	test_hud_minimap(city)
 	print("== map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -339,11 +342,69 @@ func test_minimap(city: Dictionary, graph: CityGraph) -> void:
 	minimap.mode = Minimap.Mode.HEADING_UP
 	var heading := minimap.to_window(player + Vector2(0, -40))
 	check(north.distance_to(heading) > 1.0, "and heading-up turns the window, north-up does not (%s against %s)" % [str(north), str(heading)])
-	minimap.set_next_turn("Turn left", 120.0)
+	minimap.set_next_turn("map.turn.left", 120.0)
 	check(minimap.next_turn_text() == "Turn left in 120 m", "the next turn carries its distance (%s)" % minimap.next_turn_text())
 	minimap.set_route(MapScreen.route_line(graph, graph.nearest_node(player), int(city["shops"][0])))
 	check(minimap.visible_segments(minimap.visible_segments(PackedVector2Array())).is_empty(), "an empty route draws nothing")
 	minimap.free()
+
+
+## The next turn is read off the route's own geometry, and the sign of the cross product is the
+## one thing here that reads backwards if nobody looks: a turn toward the screen's down is the
+## driver's right.
+func test_next_turn(city: Dictionary) -> void:
+	var minimap := Minimap.new()
+	minimap.size = Minimap.SIZE
+	minimap.setup(city)
+	minimap.set_player(Vector2.ZERO, 0.0)
+	minimap.set_route(PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 100)]))
+	check(minimap.turn_key() == "map.turn.right", "a route that turns toward the screen's down is a right turn (%s)" % minimap.turn_key())
+	check(minimap.next_turn_text() == "Turn right in 100 m", "and says so with the distance to the bend (%s)" % minimap.next_turn_text())
+	minimap.set_route(PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, -100)]))
+	check(minimap.turn_key() == "map.turn.left", "and the mirror of it is a left turn (%s)" % minimap.turn_key())
+	minimap.set_route(PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(200, 0)]))
+	check(minimap.next_turn_text() == "", "a straight route has no turn to announce (%s)" % minimap.next_turn_text())
+	minimap.free()
+
+
+## The minimap in the HUD corner (PLAN 5.8). Before this, Minimap was a class with tests and no
+## caller anywhere in the game, and a window that only exists in a test is not a minimap.
+func test_hud_minimap(city: Dictionary) -> void:
+	var hud := Hud.new()
+	check(hud.minimap() == null, "the overlay starts with no minimap until it is handed the city")
+	hud.setup_minimap(city)
+	var minimap := hud.minimap()
+	check(minimap != null and minimap.get_parent() == hud, "the window is a child of the overlay")
+	# The corner is anchors and offsets, not a position measured from a window size: the project
+	# stretches with canvas_items and expand, so the canvas is not the window and a measured
+	# position lands off the page at a screen scale that is not 1.
+	check(minimap.anchor_left == 1.0 and minimap.anchor_right == 1.0, "the window is anchored to the right edge")
+	check(is_equal_approx(minimap.offset_right, -Hud.MARGIN) and is_equal_approx(minimap.offset_left, -(Hud.MINIMAP_SIZE.x + Hud.MARGIN)), "with a fixed width and margin (%.0f..%.0f)" % [minimap.offset_left, minimap.offset_right])
+	check(minimap.offset_top >= 150.0, "and below the lines the overlay writes (%.0f)" % minimap.offset_top)
+	check(is_equal_approx(minimap.offset_bottom - minimap.offset_top, Hud.MINIMAP_SIZE.y), "keeping its fixed height (%.0f)" % (minimap.offset_bottom - minimap.offset_top))
+	var button := hud.map_button()
+	check(button != null and is_equal_approx(button.offset_bottom - button.offset_top, Hud.BUTTON_HEIGHT), "the map button keeps a full touch height (%.0f)" % (button.offset_bottom - button.offset_top if button != null else 0.0))
+	check(button.offset_top >= minimap.offset_bottom, "and stands under the window (%.0f against %.0f)" % [button.offset_top, minimap.offset_bottom])
+	check(button.offset_left == minimap.offset_left and button.offset_right == minimap.offset_right, "the same width and edge as the window")
+	# The shortest screen the game supports still carries the whole corner.
+	check(button.offset_bottom <= 600.0, "the corner fits a 600 tall screen (%.0f)" % button.offset_bottom)
+	check(button.text == "Map", "the button is in the player's language (%s)" % button.text)
+	Locale.shared().set_language("ar")
+	check(button.text == "الخريطة", "and follows a change of language (%s)" % button.text)
+	Locale.shared().set_language("en")
+	var asked := [0]
+	hud.map_requested.connect(func() -> void: asked[0] += 1)
+	button.pressed.emit()
+	check(asked[0] == 1, "pressing it asks for the map screen (%d)" % asked[0])
+	var player: Vector2 = city["spawn"]
+	hud.set_minimap_player(player, 0.7)
+	check(minimap.to_window(player).distance_to(minimap.size * 0.5) < 0.005, "the player is at the centre of the window")
+	var pickup: Vector2 = city["graph"].node_pos(int(city["shops"][0]))
+	hud.set_minimap_markers(pickup, city["spawn"] + Vector2(80, 40))
+	check(minimap.pickup_point() == pickup, "the pickup marker reaches the window")
+	hud.set_minimap_route(MapScreen.route_line(city["graph"], city["graph"].nearest_node(player), int(city["shops"][0])))
+	check(minimap.turn_key().is_empty() or minimap.turn_key().begins_with("map.turn."), "the route's next turn is one the table holds (%s)" % minimap.turn_key())
+	hud.free()
 
 
 # --- rendering -------------------------------------------------------------------------

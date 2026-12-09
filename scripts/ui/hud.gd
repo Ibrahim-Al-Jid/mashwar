@@ -8,12 +8,25 @@ extends CanvasLayer
 
 const MARGIN := 24.0
 const LINE_HEIGHT := 34.0
+## The minimap sits in the corner under the lines, at a fixed size and a fixed scale, with the
+## button that opens the map screen beneath it. It is a window on the same drawing the map screen
+## makes, so the corner and the page cannot show two different cities.
+const MINIMAP_SIZE := Vector2(200, 200)
+const MINIMAP_TOP := 176.0
+const MINIMAP_GAP := 8.0
+const BUTTON_HEIGHT := 44.0
+
+## The map screen was asked for from the HUD. The overlay does not open screens itself: whoever
+## owns the screen stack connects this, the same way the pause menu's own map line works.
+signal map_requested
 
 var _info: Label
 var _job: Label
 var _status: Label
 var _hint: Label
 var _toast: Label
+var _minimap: Minimap
+var _map_button: Button
 var _toast_left := 0.0
 ## The last money and job the overlay drew, so a payout and a new offer can be heard the moment
 ## they happen rather than every time the line is refreshed.
@@ -27,6 +40,12 @@ var _info_values: Array = []
 var _hint_is_default := true
 
 
+## The language is followed from the moment the overlay exists rather than from _ready, so an
+## overlay built before it enters the tree still re-letters its button and its hint.
+func _init() -> void:
+	Locale.shared().changed.connect(_on_language_changed)
+
+
 func _ready() -> void:
 	layer = 3
 	_info = _label(18, 24, Color(1, 1, 1))
@@ -35,7 +54,6 @@ func _ready() -> void:
 	_hint = _label(684, 18, Color(0.85, 0.83, 0.78))
 	_toast = _label(140, 28, Color(0.98, 0.86, 0.45))
 	_toast.visible = false
-	Locale.shared().changed.connect(_on_language_changed)
 	apply_language()
 
 
@@ -63,6 +81,8 @@ func apply_language() -> void:
 	for child in get_children():
 		if child is Label:
 			(child as Label).horizontal_alignment = align
+	if _map_button != null:
+		_map_button.text = Locale.shared().t("hud.map")
 	if _hint != null and _hint_is_default:
 		_hint.text = Locale.shared().t("hud.hint.drive")
 
@@ -70,6 +90,80 @@ func apply_language() -> void:
 func _on_language_changed(_language: String) -> void:
 	apply_language()
 	_draw_info()
+
+
+## The minimap and the button that opens the map, in the corner of the overlay (PLAN 5.8). The
+## city is read once here; nothing on this path rebuilds geometry, so the per-frame calls below
+## are a position, a heading, two points, a route the caller already holds and a redraw.
+func setup_minimap(city: Dictionary) -> void:
+	if _minimap != null:
+		return
+	_minimap = Minimap.create(self, city)
+	_minimap.size = MINIMAP_SIZE
+	_map_button = Button.new()
+	_map_button.name = "MapButton"
+	_map_button.text = Locale.shared().t("hud.map")
+	_map_button.custom_minimum_size = Vector2(MINIMAP_SIZE.x, BUTTON_HEIGHT)
+	_map_button.size = Vector2(MINIMAP_SIZE.x, BUTTON_HEIGHT)
+	Locale.shared().themed(_map_button)
+	_map_button.add_theme_font_size_override("font_size", 18)
+	_map_button.pressed.connect(func() -> void: map_requested.emit())
+	add_child(_map_button)
+	_place_minimap()
+
+
+## The corner is hung off the right edge with anchors and fixed offsets rather than measured from
+## a screen size: the project stretches with `canvas_items` and `expand`, so the canvas is not the
+## window, and a position worked out from the window lands off the page on a screen whose scale
+## is not 1. Anchored, the window keeps its size and its margin at any width.
+func _place_minimap() -> void:
+	if _minimap == null:
+		return
+	_place_at_corner(_minimap, MINIMAP_TOP, MINIMAP_SIZE.y)
+	if _map_button != null:
+		_place_at_corner(_map_button, MINIMAP_TOP + MINIMAP_SIZE.y + MINIMAP_GAP, BUTTON_HEIGHT)
+
+
+## Right edge, fixed width, fixed top: the whole of the placement, in one place for both the
+## window and the button under it.
+func _place_at_corner(control: Control, top: float, height: float) -> void:
+	control.anchor_left = 1.0
+	control.anchor_right = 1.0
+	control.anchor_top = 0.0
+	control.anchor_bottom = 0.0
+	control.offset_left = -(MINIMAP_SIZE.x + MARGIN)
+	control.offset_right = -MARGIN
+	control.offset_top = top
+	control.offset_bottom = top + height
+	control.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	control.grow_vertical = Control.GROW_DIRECTION_END
+
+
+func set_minimap_player(pos: Vector2, heading: float) -> void:
+	if _minimap == null:
+		return
+	_minimap.set_player(pos, heading)
+
+
+func set_minimap_markers(pickup: Vector2, drop: Vector2) -> void:
+	if _minimap == null:
+		return
+	_minimap.set_markers(pickup, drop)
+
+
+func set_minimap_route(points: PackedVector2Array) -> void:
+	if _minimap == null:
+		return
+	_minimap.set_route(points)
+
+
+## The minimap itself and its button, read-only, for the tests and for a frame.
+func minimap() -> Minimap:
+	return _minimap
+
+
+func map_button() -> Button:
+	return _map_button
 
 
 func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> void:

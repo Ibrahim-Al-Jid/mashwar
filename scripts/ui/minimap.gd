@@ -22,6 +22,10 @@ const DROP := Color(0.20, 0.70, 0.72)
 const TEXT := Color(0.92, 0.93, 0.95)
 
 ## What the window shows, in metres from the player to its edge.
+## The next turn is re-read once the player has moved this far, not every frame: the route can be
+## a thousand points long and the answer only changes when the driver does.
+const TURN_STEP_M := 5.0
+
 var radius_m := 160.0
 var mode := Mode.NORTH_UP
 
@@ -34,6 +38,7 @@ var _pickup := Vector2.INF
 var _drop := Vector2.INF
 var _turn := ""
 var _turn_m := 0.0
+var _turn_checked_at := Vector2.INF
 var _font: Font
 
 
@@ -51,7 +56,9 @@ static func create(parent: Node, city: Dictionary, radius: float = 160.0) -> Min
 func setup(city: Dictionary) -> void:
 	_roads = MapScreen.road_segments(city.get("graph", null))
 	if _font == null:
-		_font = ThemeDB.fallback_font
+		# The game's own font, because the turn under the window is Arabic words with a number in
+		# them and the fallback face is not the one the rest of the overlay is set in.
+		_font = Locale.shared().font()
 	queue_redraw()
 
 
@@ -59,6 +66,8 @@ func set_player(pos: Vector2, heading: float) -> void:
 	_player = pos
 	_heading = heading
 	_has_player = true
+	if _turn_checked_at == Vector2.INF or _turn_checked_at.distance_to(pos) > TURN_STEP_M:
+		_update_turn()
 	queue_redraw()
 
 
@@ -73,20 +82,69 @@ func set_markers(pickup: Vector2, drop: Vector2) -> void:
 ## The route to the marker, as the map screen drew it: the planner's own path.
 func set_route(points: PackedVector2Array) -> void:
 	_route = points
+	_update_turn()
 	queue_redraw()
 
 
-## The next turn and how far it is: "Turn left", 120.0.
-func set_next_turn(turn: String, distance_m: float) -> void:
-	_turn = turn
+## The next turn and how far it is: "map.turn.left", 120.0. The words come from the locale table,
+## so a turn is the player's own language rather than an English phrase with a number in it.
+func set_next_turn(turn_key: String, distance_m: float) -> void:
+	_turn = turn_key
 	_turn_m = maxf(distance_m, 0.0)
 	queue_redraw()
+
+
+## The turn on the route ahead of the player, worked out here from the geometry the caller already
+## handed over: the HUD passes a route and a position, and no second place computes a turn.
+func _update_turn() -> void:
+	_turn = ""
+	_turn_m = 0.0
+	_turn_checked_at = _player
+	if not _has_player or _route.size() < 3:
+		return
+	var nearest := 0
+	var best := INF
+	for index in _route.size():
+		var distance := _route[index].distance_to(_player)
+		if distance < best:
+			best = distance
+			nearest = index
+	var travelled := best
+	var index := nearest + 1
+	while index < _route.size():
+		travelled += _route[index].distance_to(_route[index - 1])
+		if index + 1 < _route.size():
+			var incoming := _route[index] - _route[index - 1]
+			var outgoing := _route[index + 1] - _route[index]
+			if incoming.length() > 0.5 and outgoing.length() > 0.5:
+				# A cross product in a plane whose y runs down the screen: positive is a turn to the
+				# driver's right, which is the sign this file would otherwise get backwards.
+				var cross := incoming.normalized().cross(outgoing.normalized())
+				if absf(cross) > 0.35:
+					_turn = "map.turn.right" if cross > 0.0 else "map.turn.left"
+					_turn_m = travelled
+					return
+		index += 1
 
 
 func next_turn_text() -> String:
 	if _turn.is_empty():
 		return ""
-	return "%s in %d m" % [_turn, int(round(_turn_m))]
+	return Locale.shared().tf("map.turn", [Locale.shared().t(_turn), int(round(_turn_m))])
+
+
+## The turn as a locale key, so a caller can tell what it is showing without reading the words.
+func turn_key() -> String:
+	return _turn
+
+
+## The two markers the window is showing, or Vector2.INF where there is none.
+func pickup_point() -> Vector2:
+	return _pickup
+
+
+func drop_point() -> Vector2:
+	return _drop
 
 
 ## Where a world point lands in the window: the same point in both modes, rotated so the vehicle
@@ -124,7 +182,7 @@ func _ready() -> void:
 
 func _draw() -> void:
 	if _font == null:
-		_font = ThemeDB.fallback_font
+		_font = Locale.shared().font()
 	var box := Rect2(Vector2.ZERO, size)
 	draw_rect(box, BACK)
 	draw_rect(box, EDGE, false, 1.5)

@@ -108,6 +108,7 @@ hud.delivery_many,deliveries
 hud.delivery_one,delivery
 hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
 hud.info,%s    %d km/h    EGP %s    %d %s
+hud.map,Map
 journey.changes.many,%d changes
 journey.changes.one,%d change
 journey.changes.two,%d changes
@@ -135,6 +136,9 @@ journey.subtitle,"%s to %s, via %s"
 journey.title,Two legs
 map.count,%d stations on %d lines
 map.route,route %.0f m
+map.turn,%s in %d m
+map.turn.left,Turn left
+map.turn.right,Turn right
 menu.continue,Continue
 menu.new_game,New game
 menu.premise,"Deliveries across Cairo, one shift at a time."
