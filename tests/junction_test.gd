@@ -72,13 +72,18 @@ func _check_walk(lights: JunctionController) -> void:
 					moving.append(edge)
 			var open := 0
 			for edge in arms:
+				# A person may step off the kerb when their own street is the one flowing: the
+				# street they walk across is then the one standing.
 				var expected := lights.light(node) == JunctionController.Light.GREEN
 				if expected:
-					for other in moving:
-						var gap := absf(angle_difference(float(bearings[edge]), float(bearings[other])))
-						if gap < JunctionController.WALK_AXIS_RAD or gap > PI - JunctionController.WALK_AXIS_RAD:
-							expected = false
-							break
+					var flowing := moving.has(edge)
+					if not flowing:
+						for other in moving:
+							var gap := absf(angle_difference(float(bearings[edge]), float(bearings[other])))
+							if gap < JunctionController.WALK_AXIS_RAD or gap > PI - JunctionController.WALK_AXIS_RAD:
+								flowing = true
+								break
+					expected = flowing
 				if lights.walkable(node, edge) == expected:
 					agree += 1
 				else:
@@ -91,7 +96,7 @@ func _check_walk(lights: JunctionController) -> void:
 					walkable_samples += 1
 				else:
 					stuck += 1
-	check(disagree == 0, "a crossing is walkable exactly when nothing moving shares its axis (%d agreed, %d did not)" % [agree, disagree])
+	check(disagree == 0, "a crossing is walkable exactly when the person's own street is the one flowing (%d agreed, %d did not)" % [agree, disagree])
 	check(walkable_samples > 0, "and on green there is always something to cross (%d of %d green samples)" % [walkable_samples, green_samples])
 	check(stuck == 0, "no green phase left every crossing closed (%d)" % stuck)
 	var uncontrolled := -1
@@ -157,10 +162,11 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 				crossings += 1
 				if not lights.green_edge(int(car.a_node), int(seen[0])) and not lights.is_committed(car.id):
 					red_crossings += 1
-				# A car crossing a junction must never drive over a crossing a person could
-				# have been told to walk on: its own arm and the one opposite it.
+				# A car must not drive over a crossing that a person has been told they may walk:
+				# that is the person walking along an arm across this car's street, so the two arms
+				# do not share an axis. The car yields to whoever is already in the road.
 				for arm in lights.approaches(int(car.a_node)):
-					if lights.walkable(int(car.a_node), int(arm)) and lights.shares_axis(int(car.a_node), int(arm), int(seen[0])):
+					if lights.walkable(int(car.a_node), int(arm)) and not lights.shares_axis(int(car.a_node), int(arm), int(seen[0])):
 						walked_into += 1
 			previous[car.id] = [car.edge_id, car.b_node]
 	var elapsed := Time.get_ticks_msec() - started

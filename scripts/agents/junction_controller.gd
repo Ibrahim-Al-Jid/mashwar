@@ -47,6 +47,11 @@ var _committed: Dictionary = {}   # car id -> the junction it is committed throu
 var _in_box: Dictionary = {}      # car id -> [node, edge_id] while it is inside a junction
 var _box_still: Dictionary = {}   # car id -> steps it has been in the box without moving
 var _box_seen: Dictionary = {}     # car ids the fleet offered this step
+## The people walking these streets, set once by CityLife. A car yields to one already in the road.
+var pedestrians: Array = []
+## How far the crossing stands from the junction centre: the pavement offset the people walk on.
+## A car waits behind it, so its front comes to rest outside the crossing rather than on it.
+var crossing_m := 3.4
 var _previous: Dictionary = {}    # car id -> [edge_id, b_node] from the last step
 var _stop_line := DEFAULT_STOP_LINE_M
 
@@ -178,9 +183,11 @@ func bearing_gap(node: int, a: int, b: int) -> float:
 ## line: a crossing is walkable when nothing moving shares its axis. The traffic that runs
 ## alongside it, at right angles, is the traffic a person walks with.
 ##
-## A person walks with the parallel green and stands on amber and all red, which is when the
-## committed cars clear the box. An uncontrolled junction has no phase to wait for.
-func walkable(node: int, edge_id: int) -> bool:
+## A person may step off the kerb when their own street is the one flowing - the street they cross
+## is then red - and when the green left covers the walk they are about to make. They stand on
+## amber and all red, which is when the committed cars clear the box. An uncontrolled junction has
+## no phase to wait for.
+func walkable(node: int, edge_id: int, walk_seconds: float = 0.0) -> bool:
 	if graph == null:
 		return false
 	if not _arms.has(node):
@@ -189,14 +196,26 @@ func walkable(node: int, edge_id: int) -> bool:
 		return false
 	var groups: Array = _groups[node]
 	var group: Array = groups[int(_phase[node]) % groups.size()]
-	for moving in group:
-		if shares_axis(node, edge_id, moving):
-			return false
-	# A car that is already in the box closes the crossing it is driving over, whatever the
-	# light says: it is the one thing that cannot stop for a person.
+	# A person walking along one street steps across the other, so the question is whether their
+	# own street is the one flowing: when it is, the street they cross is red and the traffic that
+	# would drive over them is standing. Ask about the arm they walk along, never the one they cross.
+	var own_flowing := group.has(edge_id)
+	if not own_flowing:
+		for moving in group:
+			if shares_axis(node, edge_id, moving):
+				own_flowing = true
+				break
+	if not own_flowing:
+		return false
+	# Stepping off the kerb is a promise to be across before the other street moves.
+	var left := GREEN_S - float(_elapsed[node])
+	if left < walk_seconds:
+		return false
+	# A car already in the box on the street being crossed is the one thing that cannot stop for a
+	# person, whatever the light says.
 	for car_id in _in_box:
 		var where: Array = _in_box[car_id]
-		if int(where[0]) == node and shares_axis(node, edge_id, int(where[1])):
+		if int(where[0]) == node and not shares_axis(node, edge_id, int(where[1])):
 			return false
 	return true
 
@@ -245,22 +264,39 @@ func blocks(car: TrafficAgent) -> bool:
 			_committed.erase(car.id)
 		return false
 	var commit_m := maxf(BOX_M, car.speed * car.speed / (2.0 * BRAKE_MPS2) + 1.0)
-	if to_node <= commit_m:
+	# A car whose front has reached the crossing has to clear it: it cannot stop behind a kerb it
+	# has already crossed, and the crossing starts where the pavement does.
+	var front := to_node - car.half_length()
+	if to_node <= commit_m or front <= crossing_m:
 		# Close enough that it cannot stop cleanly: it clears the box instead of standing in it,
 		# unless a car already in there is crossing its path and still moving.
-		if not _committed.has(car.id) and _box_blocked(node, car.edge_id, car.id):
+		if not _committed.has(car.id) and (_box_blocked(node, car.edge_id, car.id) or (front > crossing_m and _person_in_road(node, car.edge_id))):
 			held += 1
 			return true
 		_committed[car.id] = node
 		_in_box[car.id] = [node, car.edge_id]
 		return false
 	if green_edge(node, car.edge_id):
-		if _box_blocked(node, car.edge_id, car.id):
+		if _box_blocked(node, car.edge_id, car.id) or (front > crossing_m and _person_in_road(node, car.edge_id)):
 			held += 1
 			return true
 		return false
 	held += 1
 	return true
+
+
+## True when a person is walking a crossing over this car's street at this junction. A car yields
+## to someone already in the road, the same way the box makes it yield to a car: conditional, and
+## it ends by itself when the person reaches the far kerb.
+func _person_in_road(node: int, edge_id: int) -> bool:
+	for person in pedestrians:
+		if person == null or int(person.cross_node) != node:
+			continue
+		if int(person.cross_state) != 2:
+			continue
+		if not shares_axis(node, int(person.edge_id), edge_id):
+			return true
+	return false
 
 
 ## True when a car already inside this junction came in on a different arm and is still going

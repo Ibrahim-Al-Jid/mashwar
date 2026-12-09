@@ -74,6 +74,11 @@ func setup(city: Dictionary, ring_target: Node3D, district: String, saved_clock:
 	street.name = "StreetLife"
 	add_child(street)
 	street.setup(city, density, life_data, clock, ring_target, int(city.get("seed", 1234567)))
+	if street.junctions != null:
+		street.walk_allowed = Callable(street.junctions, "walkable")
+		street.junctions.pedestrians = street.people
+		if not street.people.is_empty():
+			street.junctions.crossing_m = float(street.people[0].offset)
 
 	gate.setup(hours, timetable, clock, Callable(self, "shop_type_of"))
 	return true
