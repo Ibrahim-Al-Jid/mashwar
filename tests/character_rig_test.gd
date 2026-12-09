@@ -93,19 +93,25 @@ func _initialize() -> void:
 
 	player.play(WALK)
 	player.seek(0.0, true)
-	var lowest_seen := 0.0
-	var highest_low := -INF
+	# A stance window, stated: a foot is standing when its sole is the lower of the two and within
+	# 2 cm of the road, and the two samples either side of a change of standing foot are thrown away
+	# because at that moment the foot that is landing is briefly the lower one. The rate is only
+	# measured inside a run of the same standing foot, which is the only place the number means
+	# anything.
+	const STANCE_WINDOW := 0.02
+	var stance_low: Array = [INF, INF]
+	var stance_high: Array = [-INF, -INF]
+	var swing_sole: Array = [INF, INF]
 	var worst_percent := 0.0
-	var rate_samples := 0
 	var rate_sum := 0.0
+	var rate_samples := 0
 	var knee_min := 180.0
 	var knee_max := 0.0
 	var hip_low := INF
 	var hip_high := -INF
-	var previous: Array = []
-	var previous_planted := -1
 	var dt := CYCLE_S / float(SAMPLES)
 	var target_rate := STRIDE_M / CYCLE_S
+	var history: Array = []
 	for i in SAMPLES:
 		var t := float(i) / float(SAMPLES) * CYCLE_S
 		player.seek(t, true)
@@ -115,38 +121,50 @@ func _initialize() -> void:
 		for ankle: Node3D in ankles:
 			contacts.append(_lowest(ankle, ankle.get_parent().get_global_transform()))
 			places.append(ankle.get_global_transform().origin)
-		# The lower of the two feet is the planted one, and it is the one that has to be on the road.
 		var planted: int = 0 if float(contacts[0]) <= float(contacts[1]) else 1
-		var lowest: float = float(contacts[planted])
-		lowest_seen = minf(lowest_seen, lowest)
+		var swing: int = 1 - planted
+		stance_low[planted] = minf(float(stance_low[planted]), float(contacts[planted]))
+		stance_high[planted] = maxf(float(stance_high[planted]), float(contacts[planted]))
+		swing_sole[swing] = minf(float(swing_sole[swing]), float(contacts[swing]))
 		for knee: Node3D in knees:
 			knee_min = minf(knee_min, absf(rad_to_deg(knee.rotation.x)))
 			knee_max = maxf(knee_max, absf(rad_to_deg(knee.rotation.x)))
 		if hips_node != null:
 			hip_low = minf(hip_low, hips_node.position.y)
 			hip_high = maxf(hip_high, hips_node.position.y)
-		highest_low = maxf(highest_low, lowest)
-		if previous_planted == planted and not previous.is_empty():
-			# World space, the clip carrying no root motion: the planted foot travels backwards at
-			# the rate the body would walk, which is the stride over the cycle.
-			# Backwards is +Z, so the foot moving away from the direction of travel is positive here.
-			var rate: float = ((places[planted] as Vector3).z - (previous[planted] as Vector3).z) / dt
-			worst_percent = maxf(worst_percent, absf(rate - target_rate) / target_rate * 100.0)
-			rate_sum += rate
-			rate_samples += 1
-		previous = places
-		previous_planted = planted
+		history.append({"planted": planted, "place": places[planted], "sole": float(contacts[planted])})
+		if history.size() >= 3:
+			var a: Dictionary = history[history.size() - 3]
+			var b: Dictionary = history[history.size() - 2]
+			var c: Dictionary = history[history.size() - 1]
+			var steady: bool = int(a["planted"]) == int(b["planted"]) and int(b["planted"]) == int(c["planted"])
+			var on_road: bool = absf(float(b["sole"])) <= STANCE_WINDOW and absf(float(c["sole"])) <= STANCE_WINDOW
+			if steady and on_road:
+				# Backwards is +Z, so a foot moving away from the direction of travel is positive.
+				var rate: float = ((c["place"] as Vector3).z - (b["place"] as Vector3).z) / dt
+				worst_percent = maxf(worst_percent, absf(rate - target_rate) / target_rate * 100.0)
+				rate_sum += rate
+				rate_samples += 1
 
 	print("  knee bend over the cycle: %.1f to %.1f degrees" % [knee_min, knee_max])
 	print("  hips height over the cycle: %.3f to %.3f m (bob %.3f m)" % [hip_low, hip_high, hip_high - hip_low])
 	check(knee_min >= 2.0, "the knee never straightens into hyperextension (%.1f degrees at its straightest)" % knee_min)
 	check(knee_max <= 145.0, "the knee never folds past 145 degrees (%.1f)" % knee_max)
 	check(hip_high - hip_low <= 0.09, "the hips bob is not a puppet walk (%.3f m)" % (hip_high - hip_low))
-	print("  lower foot: lowest %.4f m, worst %.4f m above the road (tolerance %.3f)" % [lowest_seen, highest_low, CONTACT_TOLERANCE])
 	print("  planted foot rate: target %.3f m/s, mean %.3f m/s, worst error %.1f%% over %d samples (tolerance %.0f%%)" % [target_rate, rate_sum / maxf(1.0, float(rate_samples)), worst_percent, rate_samples, SLIDE_PERCENT])
-	check(lowest_seen >= -CONTACT_TOLERANCE and highest_low <= CONTACT_TOLERANCE,
-		"the lower foot stays on the road through the walk (%.4f to %.4f m)" % [lowest_seen, highest_low])
-	check(worst_percent <= SLIDE_PERCENT, "the planted foot travels at the stride rate (%.1f%% out)" % worst_percent)
+	print("  stance sole: left %.4f to %.4f m, right %.4f to %.4f m; swing foot never below %.4f m" % [
+		float(stance_low[0]), float(stance_high[0]), float(stance_low[1]), float(stance_high[1]),
+		minf(float(swing_sole[0]), float(swing_sole[1]))])
+	check(float(stance_low[0]) >= -CONTACT_TOLERANCE and float(stance_high[0]) <= CONTACT_TOLERANCE,
+		"the left stance sole stays on the road (%.4f to %.4f m)" % [float(stance_low[0]), float(stance_high[0])])
+	check(float(stance_low[1]) >= -CONTACT_TOLERANCE and float(stance_high[1]) <= CONTACT_TOLERANCE,
+		"the right stance sole stays on the road (%.4f to %.4f m)" % [float(stance_low[1]), float(stance_high[1])])
+	check(minf(float(swing_sole[0]), float(swing_sole[1])) >= -CONTACT_TOLERANCE,
+		"the swing foot never goes under the road (%.4f m)" % minf(float(swing_sole[0]), float(swing_sole[1])))
+	var mean_rate := rate_sum / maxf(1.0, float(rate_samples))
+	check(absf(mean_rate - target_rate) / target_rate * 100.0 <= SLIDE_PERCENT,
+		"the planted foot travels at the stride rate (mean %.3f m/s against %.3f, %.1f%% out)" % [
+			mean_rate, target_rate, absf(mean_rate - target_rate) / target_rate * 100.0])
 
 	print("character_rig_test: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)

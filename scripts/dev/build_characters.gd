@@ -148,7 +148,7 @@ func _animations() -> AnimationPlayer:
 ## swings forward again with the foot lifted. The hips ride at whatever height the standing leg can
 ## reach, which is what a walk does and why it bobs.
 func _walk_from_feet(anim: Animation) -> void:
-	var samples := 16
+	var samples := 32
 	for leg in [["l", 0.0], ["r", 0.5]]:
 		var tag: String = leg[0]
 		var phase: float = leg[1]
