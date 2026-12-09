@@ -58,6 +58,7 @@ var _autoplay_press := false
 var _interact_was_down := false
 var _spawn_position := Vector3.ZERO
 var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
+var _minimap_marker := Vector2.INF
 
 
 func _ready() -> void:
@@ -93,6 +94,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "HUD"
 	add_child(hud)
+	# The corner window and the button that opens the map screen: the minimap reads the city once.
+	hud.setup_minimap(city)
+	hud.map_requested.connect(_open_map)
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
@@ -715,6 +719,18 @@ func _update_hud() -> void:
 		repair,
 	]))
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
+	hud.set_minimap_player(pos, vehicle.rotation.y)
+	var pickup_at := jobs.pickup_position() if jobs.state == JobSystem.State.ACCEPTED else Vector2.INF
+	var drop_at := jobs.drop_position() if jobs.state == JobSystem.State.LOADED else Vector2.INF
+	hud.set_minimap_markers(pickup_at, drop_at)
+	var marker := pickup_at if pickup_at != Vector2.INF else drop_at
+	if marker != _minimap_marker:
+		_minimap_marker = marker
+		if marker == Vector2.INF:
+			hud.set_minimap_route(PackedVector2Array())
+		else:
+			var minimap_graph: CityGraph = jobs.graph
+			hud.set_minimap_route(MapScreen.route_line(minimap_graph, minimap_graph.nearest_node(pos), minimap_graph.nearest_node(marker)))
 	match jobs.state:
 		JobSystem.State.OFFERED:
 			var job := jobs.current
