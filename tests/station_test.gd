@@ -35,6 +35,14 @@ func _initialize() -> void:
 		var graph: CityGraph = city["graph"]
 		var reports: Array = view.station_reports
 		check(not reports.is_empty(), "%s: the district has stations built (%d)" % [id, reports.size()])
+		# Every station's entrance is on the road graph: a footpath from the door to a junction the
+		# player can drive to. A station nobody can walk into is not a station.
+		var doors_off := 0
+		for station in view.metro.stations:
+			var entrance := int((station as Dictionary).get("entrance", -1))
+			if entrance < 0 or graph.reachable_nodes(entrance, [CityGraph.NodeKind.JUNCTION]).is_empty():
+				doors_off += 1
+		check(doors_off == 0, "%s: every station entrance reaches the road graph (%d off it)" % [id, doors_off])
 		var missing := ""
 		var in_road := 0
 		var overlapping := 0
