@@ -11,6 +11,12 @@ var checks := 0
 var failures := 0
 const DIR := "user://asset_test"
 
+## Preloaded rather than named, so the test parses without a fresh global class cache. A script that
+## fails to parse prints no summary at all, and a gate that prints nothing reads as a passing gate.
+const Rules := preload("res://scripts/import/asset_rules.gd")
+const Library := preload("res://scripts/import/prop_library.gd")
+const Batch := preload("res://scripts/import/prop_batch.gd")
+
 
 func check(ok: bool, what: String) -> void:
 	checks += 1
@@ -26,27 +32,27 @@ func _initialize() -> void:
 
 	# A crate: 1 x 2 x 1 m standing on the ground, its footprint centred on the pivot.
 	var crate := _write("props/crate.glb", Vector3(1, 2, 1), Vector3(0, 1, 0), Vector3.ONE)
-	var m := AssetRules.measure(crate)
+	var m := Rules.measure(crate)
 	check(bool(m["ok"]), "the loader reads the crate back (%s)" % String(m["error"]))
 	check(absf(m["size"].y - 2.0) < 0.001 and absf(m["size"].x - 1.0) < 0.001,
 		"the crate measures 1 x 2 x 1 m (%.3f x %.3f x %.3f)" % [m["size"].x, m["size"].y, m["size"].z])
 	check(int(m["triangles"]) == 12, "the crate is 12 triangles (%d)" % int(m["triangles"]))
-	check(AssetRules.check(m, "props").is_empty(),
-		"a crate that meets the conventions passes (%s)" % str(AssetRules.check(m, "props")))
+	check(Rules.check(m, "props").is_empty(),
+		"a crate that meets the conventions passes (%s)" % str(Rules.check(m, "props")))
 
 	# The pivot: lifted off the ground, and slid off centre.
-	var lifted := AssetRules.measure(_write("props/lifted.glb", Vector3(1, 2, 1), Vector3(0, 6, 0), Vector3.ONE))
-	var lifted_faults := AssetRules.check(lifted, "props")
+	var lifted := Rules.measure(_write("props/lifted.glb", Vector3(1, 2, 1), Vector3(0, 6, 0), Vector3.ONE))
+	var lifted_faults := Rules.check(lifted, "props")
 	check(lifted_faults.size() == 1 and String(lifted_faults[0]).find("off the ground") >= 0,
 		"a crate floating 5 m up is caught (%s)" % str(lifted_faults))
-	var slid := AssetRules.measure(_write("props/slid.glb", Vector3(1, 2, 1), Vector3(0.4, 1, 0), Vector3.ONE))
-	var slid_faults := AssetRules.check(slid, "props")
+	var slid := Rules.measure(_write("props/slid.glb", Vector3(1, 2, 1), Vector3(0.4, 1, 0), Vector3.ONE))
+	var slid_faults := Rules.check(slid, "props")
 	check(slid_faults.size() == 1 and String(slid_faults[0]).find("off the pivot") >= 0,
 		"a crate 40 cm off its own centre is caught (%s)" % str(slid_faults))
 
 	# The scale: the same crate with a 100x scale on the root.
-	var scaled := AssetRules.measure(_write("props/scaled.glb", Vector3(1, 2, 1), Vector3(0, 1, 0), Vector3(100, 100, 100)))
-	var scaled_faults := AssetRules.check(scaled, "props")
+	var scaled := Rules.measure(_write("props/scaled.glb", Vector3(1, 2, 1), Vector3(0, 1, 0), Vector3(100, 100, 100)))
+	var scaled_faults := Rules.check(scaled, "props")
 	var named_scale := false
 	for fault in scaled_faults:
 		if String(fault).find("scale") >= 0:
@@ -54,23 +60,23 @@ func _initialize() -> void:
 	check(named_scale, "a 100x scale on the root is caught (%s)" % str(scaled_faults))
 
 	# The band: a 1 m crate is not a vehicle, and a 2 m crate is not a person.
-	var as_vehicle := AssetRules.check(m, "vehicles")
+	var as_vehicle := Rules.check(m, "vehicles")
 	check(not as_vehicle.is_empty() and String(as_vehicle[0]).find("length") >= 0,
 		"a 1 m crate read as a vehicle is caught (%s)" % str(as_vehicle))
-	var tall := AssetRules.measure(_write("props/tall.glb", Vector3(0.6, 6.0, 0.6), Vector3(0, 3, 0), Vector3.ONE))
-	check(not AssetRules.check(tall, "characters").is_empty(),
-		"a 6 m crate read as a person is caught (%s)" % str(AssetRules.check(tall, "characters")))
+	var tall := Rules.measure(_write("props/tall.glb", Vector3(0.6, 6.0, 0.6), Vector3(0, 3, 0), Vector3.ONE))
+	check(not Rules.check(tall, "characters").is_empty(),
+		"a 6 m crate read as a person is caught (%s)" % str(Rules.check(tall, "characters")))
 
 	# The level of detail ladder, which is about the pair rather than either file.
 	var lod0 := {"triangles": 600, "size": Vector3(2, 1.5, 4)}
 	var lod1 := {"triangles": 300, "size": Vector3(2, 1.5, 4)}
 	var lod1_fat := {"triangles": 500, "size": Vector3(2, 1.5, 4)}
 	var lod1_wide := {"triangles": 300, "size": Vector3(2, 1.5, 4.6)}
-	check(AssetRules.check_lod(lod1, lod0).is_empty(), "a half-price level 1 passes")
-	check(not AssetRules.check_lod(lod1_fat, lod0).is_empty(),
-		"a level 1 at 83 per cent of the triangles is caught (%s)" % str(AssetRules.check_lod(lod1_fat, lod0)))
-	check(not AssetRules.check_lod(lod1_wide, lod0).is_empty(),
-		"a level 1 whose footprint has moved is caught (%s)" % str(AssetRules.check_lod(lod1_wide, lod0)))
+	check(Rules.check_lod(lod1, lod0).is_empty(), "a half-price level 1 passes")
+	check(not Rules.check_lod(lod1_fat, lod0).is_empty(),
+		"a level 1 at 83 per cent of the triangles is caught (%s)" % str(Rules.check_lod(lod1_fat, lod0)))
+	check(not Rules.check_lod(lod1_wide, lod0).is_empty(),
+		"a level 1 whose footprint has moved is caught (%s)" % str(Rules.check_lod(lod1_wide, lod0)))
 
 	# A Draco mesh: the extension string in the file is what the loader would have to understand.
 	var draco := DIR + "/props/draco.glb"
@@ -79,16 +85,16 @@ func _initialize() -> void:
 	f.store_buffer(PackedByteArray([2, 0, 0, 0]))
 	f.store_string("KHR_draco_mesh_compression")
 	f.close()
-	check(AssetRules.has_draco(FileAccess.get_file_as_bytes(draco)),
+	check(Rules.has_draco(FileAccess.get_file_as_bytes(draco)),
 		"a Draco-compressed file is seen as Draco")
-	check(not AssetRules.has_draco(FileAccess.get_file_as_bytes(crate)),
+	check(not Rules.has_draco(FileAccess.get_file_as_bytes(crate)),
 		"a plain .glb is not read as Draco")
 
 	# A texture over the limit, without building one: the rule reads the sizes it is given.
 	var big := {"ok": true, "path": "x.glb", "size": Vector3(1, 1, 1), "min_y": 0.0,
 		"centre": Vector3.ZERO, "textures": [Vector2i(2048, 1024)], "triangles": 10,
 		"materials": 1, "bytes": 100, "draco": false, "root_scale": Vector3.ONE}
-	var big_faults := AssetRules.check(big, "props")
+	var big_faults := Rules.check(big, "props")
 	check(not big_faults.is_empty() and String(big_faults[0]).find("2048") >= 0,
 		"a 2048 pixel texture is caught (%s)" % str(big_faults))
 
@@ -97,20 +103,20 @@ func _initialize() -> void:
 	var heavy := {"ok": true, "path": "y.glb", "size": Vector3(1, 1, 1), "min_y": 0.0,
 		"centre": Vector3.ZERO, "textures": [], "triangles": 2100, "materials": 1,
 		"bytes": 100, "draco": false, "root_scale": Vector3.ONE}
-	var heavy_near := AssetRules.check(heavy, "props")
+	var heavy_near := Rules.check(heavy, "props")
 	check(not heavy_near.is_empty() and String(heavy_near[0]).find("ceiling") >= 0,
 		"2,100 triangles is over the near ceiling (%s)" % str(heavy_near))
-	check(not AssetRules.check(heavy, "props", 0, {}, 25.0).is_empty(),
+	check(not Rules.check(heavy, "props", 0, {}, 25.0).is_empty(),
 		"at 25 m the same prop is over the 400 ceiling too (%s)" % str(
-			AssetRules.check(heavy, "props", 0, {}, 25.0)))
-	check(AssetRules.ceiling_for("props") == 2000 and AssetRules.ceiling_for("props", 20.1) == 400,
+			Rules.check(heavy, "props", 0, {}, 25.0)))
+	check(Rules.ceiling_for("props") == 2000 and Rules.ceiling_for("props", 20.1) == 400,
 		"the ceiling steps from 2,000 to 400 past 20 m")
 	var thin := {"ok": true, "path": "z.glb", "size": Vector3(1, 1, 1), "min_y": 0.0,
 		"centre": Vector3.ZERO, "textures": [], "triangles": 380, "materials": 1,
 		"bytes": 100, "draco": false, "root_scale": Vector3.ONE}
-	check(AssetRules.check(thin, "props", 0, {}, 30.0).is_empty(),
+	check(Rules.check(thin, "props", 0, {}, 30.0).is_empty(),
 		"a 380 triangle prop passes the far ceiling")
-	check(AssetRules.check(thin, "props").is_empty(),
+	check(Rules.check(thin, "props").is_empty(),
 		"the same 380 triangle prop is under the near ceiling up close")
 
 	# The shipped models, opened the way the game opens them: through the resource loader, which
@@ -128,8 +134,8 @@ func _initialize() -> void:
 				if node is MeshInstance3D and node.mesh != null:
 					meshes += 1
 		check(meshes > 0, "%s opens through the resource loader (%d meshes)" % [path, meshes])
-		var measured := AssetRules.measure(path)
-		var ceiling_faults := AssetRules.check_ceiling(measured, _category_of(path))
+		var measured := Rules.measure(path)
+		var ceiling_faults := Rules.check_ceiling(measured, _category_of(path))
 		check(ceiling_faults.is_empty(), "%s is under the near triangle ceiling: %d (%s)" % [
 			path, int(measured["triangles"]), str(ceiling_faults)])
 		if root != null:
@@ -137,32 +143,32 @@ func _initialize() -> void:
 
 	# The prop library: a kind with a shipped model instances it, a kind without one returns null so
 	# the world keeps its boxes, and every size it advertises matches the file on disk.
-	PropLibrary.clear_cache()
+	Library.clear_cache()
 	var modelled: Array = []
-	for kind in PropLibrary.MODELS.keys():
-		if not PropLibrary.has_model(String(kind)):
+	for kind in Library.MODELS.keys():
+		if not Library.has_model(String(kind)):
 			continue
 		modelled.append(kind)
-		var placed := PropLibrary.instance_for(String(kind))
+		var placed := Library.instance_for(String(kind))
 		var count := 0
 		if placed != null:
 			for node in _walk_nodes(placed):
 				if node is MeshInstance3D and node.mesh != null:
 					count += 1
 		check(count > 0, "prop library instances %s (%d meshes)" % [kind, count])
-		var measured := AssetRules.measure(String(PropLibrary.MODELS[kind]))
-		var advertised: Vector3 = PropLibrary.SIZES.get(kind, Vector3.ZERO)
+		var measured := Rules.measure(String(Library.MODELS[kind]))
+		var advertised: Vector3 = Library.SIZES.get(kind, Vector3.ZERO)
 		check(measured["size"].distance_to(advertised) < 0.05,
 			"the %s size in the library matches the file: %s against %s" % [kind,
 				str(advertised), str(measured["size"])])
 		if placed != null:
 			placed.free()
 	check(modelled.size() >= 4, "the library carries the four shipped props (%s)" % str(modelled))
-	check(PropLibrary.instance_for("no_such_kind") == null,
+	check(Library.instance_for("no_such_kind") == null,
 		"a kind with no model returns null, so the caller draws its boxes")
 
 	# The batch: a street of one kind is one MultiMeshInstance3D per surface, not one node per piece.
-	var batch := PropBatch.new()
+	var batch := Batch.new()
 	var lamps := 0
 	for i in 40:
 		if batch.add_at("lamp", Vector3(float(i) * 20.0, 0.0, 0.0), 0.0):
@@ -204,25 +210,25 @@ func _initialize() -> void:
 		(node as Node).free()
 
 	# The lamp is placed at the height the box piece had, and the gate measures it there.
-	check(absf(PropLibrary.scaled_size("lamp").y - 5.30) < 0.02,
-		"the lamp is placed 5.30 m tall (%s)" % str(PropLibrary.scaled_size("lamp")))
-	check(absf(PropLibrary.scale_for("bin") - 1.0) < 0.001,
+	check(absf(Library.scaled_size("lamp").y - 5.30) < 0.02,
+		"the lamp is placed 5.30 m tall (%s)" % str(Library.scaled_size("lamp")))
+	check(absf(Library.scale_for("bin") - 1.0) < 0.001,
 		"a piece with no scale in the table is placed at its own size")
 
 	# The credits check: the file itself, the folder it sits in, and neither.
 	var credits := "| `assets/models/props/` | Kenney | CC0 | no |\n"
-	check(AssetRules.credits_has(credits, "assets/models/props/crate.glb"),
+	check(Rules.credits_has(credits, "assets/models/props/crate.glb"),
 		"a folder line credits everything under it")
-	check(AssetRules.credits_has("| `assets/models/props/crate.glb` |", "res://assets/models/props/crate.glb"),
+	check(Rules.credits_has("| `assets/models/props/crate.glb` |", "res://assets/models/props/crate.glb"),
 		"a file line credits that file, res:// or not")
-	check(not AssetRules.credits_has(credits, "assets/models/vehicles/tuk_tuk.glb"),
+	check(not Rules.credits_has(credits, "assets/models/vehicles/tuk_tuk.glb"),
 		"a file with no line and no folder line is uncredited")
 
 	# The repository's own credits: the two font files are named, so the gate passes on them today.
 	var repo_credits := FileAccess.get_file_as_string("res://CREDITS.md")
-	check(AssetRules.credits_has(repo_credits, "assets/fonts/Cairo.ttf"), "CREDITS.md names the font")
-	check(AssetRules.credits_has(repo_credits, "assets/fonts/Cairo-OFL.txt"), "CREDITS.md names the licence file")
-	check(not AssetRules.credits_has(repo_credits, "assets/models/props/crate.glb"),
+	check(Rules.credits_has(repo_credits, "assets/fonts/Cairo.ttf"), "CREDITS.md names the font")
+	check(Rules.credits_has(repo_credits, "assets/fonts/Cairo-OFL.txt"), "CREDITS.md names the licence file")
+	check(not Rules.credits_has(repo_credits, "assets/models/props/crate.glb"),
 		"CREDITS.md does not credit a model that is not there")
 
 	print("== asset_import_test: %d checks, %d failed" % [checks, failures])

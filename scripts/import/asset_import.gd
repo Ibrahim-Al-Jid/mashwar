@@ -10,6 +10,9 @@ extends SceneTree
 ## With no model in the tree it still checks the credits of everything under `assets/`, which is the
 ## half of the box that has files to check today.
 
+const Rules := preload("res://scripts/import/asset_rules.gd")
+const Library := preload("res://scripts/import/prop_library.gd")
+
 const MODELS := "res://assets/models"
 const ASSETS := "res://assets"
 const CREDITS := "res://CREDITS.md"
@@ -27,7 +30,7 @@ func _initialize() -> void:
 	var uncredited := 0
 	for entry in credit_files:
 		var path: String = entry
-		if not AssetRules.credits_has(credits_text, path):
+		if not Rules.credits_has(credits_text, path):
 			faults.append("%s has no line in CREDITS.md" % path)
 			uncredited += 1
 
@@ -41,16 +44,16 @@ func _initialize() -> void:
 		var category := _category(path)
 		var lod := _lod(path)
 		var name := path.get_file().get_basename()
-		var m := AssetRules.measure(path, PropLibrary.scale_for_path(path))
-		var found: Array = AssetRules.check(m, category, lod, previous if lod > 0 and
+		var m := Rules.measure(path, Library.scale_for_path(path))
+		var found: Array = Rules.check(m, category, lod, previous if lod > 0 and
 			name.begins_with(previous_name) else {})
 		# A file with no level of detail is the one the game draws up close, so it is judged
 		# against the near ceiling; the ladder itself is judged against the same ceiling.
-		found.append_array(AssetRules.check_ceiling(m, category, 0.0))
+		found.append_array(Rules.check_ceiling(m, category, 0.0))
 		checked += 1
 		print("  %-52s %-11s %5.2f x %5.2f x %5.2f m  %6d/%d tris  %2d mats  %s" % [path, category,
 			m["size"].x, m["size"].y, m["size"].z, int(m["triangles"]),
-			AssetRules.ceiling_for(category), int(m["materials"]),
+			Rules.ceiling_for(category), int(m["materials"]),
 			"ok" if found.is_empty() else "FAULT"])
 		for fault in found:
 			faults.append("%s: %s" % [path, fault])
@@ -62,11 +65,11 @@ func _initialize() -> void:
 	var library_bytes := 0
 	for entry in models:
 		library_bytes += FileAccess.get_file_as_bytes(String(entry)).size()
-	if library_bytes > AssetRules.LIBRARY_MAX_BYTES:
+	if library_bytes > Rules.LIBRARY_MAX_BYTES:
 		faults.append("the model library is %.1f MB, over the %.0f MB the whole prop library may take" % [
-			float(library_bytes) / 1048576.0, float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
+			float(library_bytes) / 1048576.0, float(Rules.LIBRARY_MAX_BYTES) / 1048576.0])
 	print("  library: %.1f MB of %.0f MB" % [float(library_bytes) / 1048576.0,
-		float(AssetRules.LIBRARY_MAX_BYTES) / 1048576.0])
+		float(Rules.LIBRARY_MAX_BYTES) / 1048576.0])
 
 	print("== assets: %d files under assets/, %d models, %d uncredited, %d faults" % [
 		credit_files.size(), checked, uncredited, faults.size()])

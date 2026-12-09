@@ -12,13 +12,17 @@ extends RefCounted
 ## block-out. The one difference from the node-per-piece version is a single `build()` at the end of
 ## the chunk build, which is what makes the batching possible.
 
+## Preloaded rather than named, so this file parses even when Godot's global class cache is stale: a
+## script that only fails to parse prints nothing at all, which reads as a passing gate.
+const Library := preload("res://scripts/import/prop_library.gd")
+
 var _transforms := {}
 var _placed := 0
 
 
 ## Record one piece. False means this kind has no shipped model and the caller keeps its boxes.
 func add(kind: String, at: Transform3D) -> bool:
-	if not PropLibrary.has_model(kind):
+	if not Library.has_model(kind):
 		return false
 	if not _transforms.has(kind):
 		_transforms[kind] = []
@@ -53,11 +57,11 @@ func build() -> Array:
 
 func _instances_for(kind: String, transforms: Array) -> Array:
 	var out: Array = []
-	var scene := PropLibrary.model_for(kind)
+	var scene := Library.model_for(kind)
 	if scene == null:
 		return out
 	var model := scene.instantiate()
-	var scale := PropLibrary.scale_for(kind)
+	var scale := Library.scale_for(kind)
 	var parts: Array = []
 	_collect(model, Transform3D(Basis().scaled(Vector3.ONE * scale), Vector3.ZERO), parts)
 	for entry in parts:
