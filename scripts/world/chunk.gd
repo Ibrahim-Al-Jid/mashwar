@@ -25,6 +25,11 @@ var last_signature := ""
 ## The hash is what a test uses to prove a rebuild from the cache is the same build. It costs a
 ## few mixes per piece, so it is asked for rather than paid for on every commit.
 static var record_signature := false
+## Every piece the view makes, when a test or a measurement asks for it. Off in the game: the arrays
+## cost memory and nothing reads them, and this is the only way to ask what a frame is actually
+## made of instead of guessing from the picture.
+static var record_all := false
+static var recorded: Array = []
 
 static var _material: StandardMaterial3D = null
 static var _interior_material: StandardMaterial3D = null
@@ -89,12 +94,16 @@ func clear() -> void:
 func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_check_size(size, pos, "box")
 	_boxes.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+	if record_all:
+		recorded.append({"size": size, "pos": pos, "colour": colour, "layer": "box"})
 
 
 ## Something inside a shop, drawn unshaded because it is lit by the shop's own lamps.
 func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_check_size(size, pos, "interior")
 	_interior.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+	if record_all:
+		recorded.append({"size": size, "pos": pos, "colour": colour, "layer": "interior"})
 
 
 ## A piece of facade detail: a shopfront band, an awning, a window, a parapet. Same shape as a
@@ -103,6 +112,8 @@ func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) 
 func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
 	_check_size(size, pos, "detail")
 	_details.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
+	if record_all:
+		recorded.append({"size": size, "pos": pos, "colour": colour, "layer": "detail"})
 
 
 ## A solid that also stops the player, recorded so a rebuild from the cache can make it again.
@@ -160,6 +171,12 @@ func absorb(pieces: PieceSet) -> void:
 	_interior.append_array(pieces.interiors)
 	_signs.append_array(pieces.signs)
 	_colliders.append_array(pieces.colliders)
+	if record_all:
+		for pair in [["box", pieces.boxes], ["detail", pieces.details], ["interior", pieces.interiors]]:
+			for value in pair[1]:
+				var piece: Dictionary = value
+				recorded.append({"size": piece["size"], "pos": piece["pos"],
+					"colour": piece["colour"], "layer": String(pair[0])})
 	for value in pieces.colliders:
 		var collider: Dictionary = value
 		_add_collision_shape(collider["size"], collider["pos"])

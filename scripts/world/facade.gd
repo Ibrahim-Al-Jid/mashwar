@@ -47,6 +47,10 @@ const GROUND_SETBACK := 0.9
 ## bays are set out at. The bay width comes from the building's own frontage, so a long block
 ## varies the way a real street does instead of marching at one spacing.
 const SHOP_DEPTH := 1.3
+## A piece that hangs on a wall starts this far outside it. A piece centred on the wall plane has
+## one face exactly in the wall's plane, and two faces in one plane fight for depth in the frame:
+## that is the dashed line that shimmers in motion and looks harmless in a still.
+const SKIN := 0.012
 ## The least room a shopfront can hold behind its opening. A lot too shallow for a frontage and
 ## this much room behind it gets no opening at all: an opening with no room behind it is the flat
 ## panel the cavity exists to replace.
@@ -569,7 +573,9 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 			host.add_interior(glow, open_at + inward * (depth - 0.08) + Vector3(0, SHOPFRONT_H - 0.8, 0), INTERIOR_LIT)
 			added += 1
 			kinds.append("light")
-			var jamb := Vector3(depth, SHOPFRONT_H, 0.1) if along_x else Vector3(0.1, SHOPFRONT_H, depth)
+			# 0.12 thick so it laps into the pier beside it: at 0.1 its face sat in the same plane as
+			# the pier's and the two fought for depth at the edge of every opening.
+			var jamb := Vector3(depth, SHOPFRONT_H, 0.12) if along_x else Vector3(0.12, SHOPFRONT_H, depth)
 			for end_of_open in [-1.0, 1.0]:
 				host.add_interior(jamb, open_at + inward * (depth * 0.5) + along * (end_of_open * open_len * 0.5) + Vector3(0, SHOPFRONT_H * 0.5, 0), INTERIOR_SIDE)
 				added += 1
@@ -587,14 +593,13 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		# a shutter that is half down on the sides that carry one, so a closed shop reads as closed
 		if (side % 2) != 0:
 			var shutter := Vector3(0.07, SHOPFRONT_H * 0.55, face_len * 0.9) if along_x else Vector3(face_len * 0.9, SHOPFRONT_H * 0.55, 0.07)
-			host.add_detail(shutter, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
+			host.add_detail(shutter, face + outward * (0.035 + SKIN) + Vector3(0, SHOPFRONT_H * 0.72, 0), METAL)
 			added += 1
-		var pier := Vector3(0.16, SHOPFRONT_H, face_len * 0.03) if along_x else Vector3(face_len * 0.03, SHOPFRONT_H, 0.16)
-		for end in [-1.0, 1.0]:
-			host.add_detail(pier, face + outward * 0.04 + along * (end * face_len * 0.485) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
-			added += 1
+		# No end pier. It was a panel 3 per cent of the frontage wide standing 0.15 m proud of the
+		# wall, and a player reads it as a slab bolted to the corner rather than as architecture: a
+		# frontage ends at the building's own corner and the last bay pier is what terminates it.
 		var lintel := Vector3(0.14, 0.45, face_len) if along_x else Vector3(face_len, 0.45, 0.14)
-		host.add_detail(lintel, face + outward * 0.05 + Vector3(0, SHOPFRONT_H - 0.1, 0), dark)
+		host.add_detail(lintel, face + outward * (0.07 + SKIN) + Vector3(0, SHOPFRONT_H - 0.1, 0), dark)
 		added += 1
 
 		# the name board above the band, only where a name was drawn for this frontage. Its shape
@@ -610,7 +615,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 			var board_y := underside + board_h * 0.5
 			var board_size := Vector3(project, board_h, board_len) if along_x \
 				else Vector3(board_len, board_h, project)
-			host.add_detail(board_size, face + outward * (project * 0.5) + Vector3(0, board_y, 0),
+			host.add_detail(board_size, face + outward * (project * 0.5 + SKIN) + Vector3(0, board_y, 0),
 				SignShapes.colour_for(trade))
 			added += 1
 			# The shapes that stand off the wall are held by a bracket above them, the way a Cairo
@@ -645,7 +650,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	# 3. awning or shutter, one per side, chosen by which side of the block it is on
 	var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x else Vector3(face_len * 0.8, 0.14, 0.9)
 	var awning := (side % 2) == 0
-	host.add_detail(cover, face + outward * 0.45 + Vector3(0, SHOPFRONT_H - 0.2, 0),
+	host.add_detail(cover, face + outward * (0.45 + SKIN) + Vector3(0, SHOPFRONT_H - 0.2, 0),
 		Color(0.62, 0.30, 0.24) if awning else METAL)
 	added += 1
 
@@ -656,10 +661,10 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	if not shopfront and rich:
 		var plinth := Vector3(0.12, SHOPFRONT_H, face_len) if along_x \
 			else Vector3(face_len, SHOPFRONT_H, 0.12)
-		host.add_detail(plinth, face + outward * 0.02 + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
+		host.add_detail(plinth, face + outward * (0.06 + SKIN) + Vector3(0, SHOPFRONT_H * 0.5, 0), dark)
 		added += 1
 		var door := Vector3(0.1, 2.1, 1.0) if along_x else Vector3(1.0, 2.1, 0.1)
-		host.add_detail(door, face + outward * 0.09 + along * (face_len * 0.22)
+		host.add_detail(door, face + outward * (0.05 + SKIN) + along * (face_len * 0.22)
 			+ Vector3(0, 1.15, 0), OPENING)
 		added += 1
 
@@ -677,13 +682,13 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		# reads as one. The band is also what a Cairo elevation actually has under its windows.
 		var sill_y := y - window_size * 0.65
 		var band := Vector3(0.16, 0.07, face_len) if along_x else Vector3(face_len, 0.07, 0.16)
-		host.add_detail(band, face + outward * 0.02 + Vector3(0, sill_y, 0), dark)
+		host.add_detail(band, face + outward * (0.08 + SKIN) + Vector3(0, sill_y, 0), dark)
 		added += 1
 		sills += 1
 		rows += 1
 		for column in columns:
 			var offset := -face_len * 0.5 + step * (float(column) + 0.5)
-			var pos := face + along * offset + outward * 0.04 + Vector3(0, y, 0)
+			var pos := face + along * offset + outward * (0.04 + SKIN) + Vector3(0, y, 0)
 			var size := Vector3(0.08, window_size * 1.3, window_size) if along_x else Vector3(window_size, window_size * 1.3, 0.08)
 			host.add_detail(size, pos, WINDOW)
 			added += 1
@@ -698,7 +703,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		var floor := int(floor_value)
 		var level_y := SHOPFRONT_H + float(floor) * FLOOR_H + 0.15
 		var slab := Vector3(1.0, 0.16, balcony_width) if along_x else Vector3(balcony_width, 0.16, 1.0)
-		host.add_detail(slab, face + outward * 0.5 + Vector3(0, level_y, 0), dark)
+		host.add_detail(slab, face + outward * (0.5 + SKIN) + Vector3(0, level_y, 0), dark)
 		added += 1
 		var rail := Vector3(0.07, 0.06, balcony_width) if along_x else Vector3(balcony_width, 0.06, 0.07)
 		host.add_detail(rail, face + outward * 0.97 + Vector3(0, level_y + 0.95, 0), METAL)
@@ -733,7 +738,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 
 	# 5. the parapet and the roof's one piece of furniture
 	var parapet := Vector3(0.16, 0.7, face_len) if along_x else Vector3(face_len, 0.7, 0.16)
-	host.add_detail(parapet, face + outward * 0.02 + Vector3(0, height - 0.35, 0), dark)
+	host.add_detail(parapet, face + outward * (0.08 + SKIN) + Vector3(0, height - 0.35, 0), dark)
 	added += 1
 	# exposed rebar on the roofs of the buildings that are still growing, which in Cairo is a
 	# third of them: four rods standing out of the parapet

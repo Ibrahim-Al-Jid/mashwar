@@ -274,7 +274,7 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 			_box(Vector3(size.x * 1.01, height * 0.28, size.z * 1.01),
 				Vector3(centre.x, height * 0.72 + 0.18, centre.y), colour.lightened(0.22))
 			_box(Vector3(size.x * 0.34, 2.0, size.z * 0.34),
-				Vector3(centre.x, top + 1.0, centre.y), colour.darkened(0.15), false, host, body)
+				Vector3(centre.x, top + 0.98, centre.y), colour.darkened(0.15), false, host, body)
 		"mall":
 			_box(Vector3(lot.size.x * 0.95, 0.1, lot.size.y * 0.95),
 				Vector3(centre.x, 0.24, centre.y), Color(0.42, 0.42, 0.44))
