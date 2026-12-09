@@ -463,13 +463,28 @@ static func wide_gap_of(lots: Array, footprints: Array = []) -> float:
 ## walk to.
 static func flank_sides(lot: Rect2, lots: Array, setback: float, footprint: float = 0.92,
 		footprints: Array = [], wide_gap: float = -1.0) -> Array:
+	var index := lots.find(lot)
+	if index < 0:
+		return []
+	return flank_sides_at(index, lots, setback, footprint, footprints, wide_gap)
+
+
+## The flanks of the lot at `index`. The index is passed rather than looked up: this is asked of
+## every lot of every block on every rebuild, and searching the block for the lot's rectangle inside
+## that loop is a scan inside a scan.
+static func flank_sides_at(index: int, lots: Array, setback: float, footprint: float = 0.92,
+		footprints: Array = [], wide_gap: float = -1.0) -> Array:
+	return flank_sides_from(block_analysis(lots, footprints), index, setback, wide_gap)
+
+
+## The same rule read off an analysis the caller already holds, so a rebuild of a block hashes its
+## lots once instead of once per lot.
+static func flank_sides_from(analysis: Dictionary, index: int, setback: float,
+		wide_gap: float = -1.0) -> Array:
 	var out: Array = []
 	var least := maxf(FLANK_MIN, setback * 0.5)
 	var wide := wide_gap if wide_gap >= 0.0 else setback
-	var index := lots.find(lot)
-	if index < 0:
-		return out
-	var row: Array = block_analysis(lots, footprints)["sides"][index]
+	var row: Array = analysis["sides"][index]
 	for side in 4:
 		var entry: Dictionary = row[side]
 		if bool(entry["street"]):

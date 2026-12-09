@@ -43,6 +43,37 @@ func _initialize() -> void:
 				if absf(along - float(end)) > 2.5 or absf(across - line) > 3.0 or pos.y < 0.2:
 					continue
 				print("   %s %s at %s colour %s" % [String(b["layer"]), str(b["size"]), str(pos), str(b["colour"])])
+	# The lot the sign hangs on and what is beyond each of its sides: gap, whether the rule calls
+	# it a street side, and the neighbour's own rectangle.
+	if not board.is_empty():
+		var lot_key := String(board["lot"])
+		for block in city["blocks"]:
+			var lots: Array = block.get("lots", [])
+			var analysis := Facade.block_analysis(lots)
+			for i in lots.size():
+				var lot: Rect2 = lots[i]
+				if "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y] != lot_key:
+					continue
+				print("-- lot %s of block %s" % [str(lot), str(block["rect"])])
+				var row: Array = analysis["sides"][i]
+				for side in 4:
+					var e: Dictionary = row[side]
+					var beyond := Facade._nearest_beyond(lot, lots, side)
+					var other := str(lots[beyond]) if beyond >= 0 else "none"
+					print("   side %d gap %.2f street %s beyond %s" % [side, float(e["gap"]),
+						str(bool(e["street"])), other])
+	# The dressing that ran on the walls either side of the slot beside the sign: what the rule decided
+	# and what it actually built, so a blank panel can be answered with numbers.
+	if not board.is_empty():
+		print("-- dressing on the walls beside the slot")
+		for value in Facade.facades:
+			var f: Dictionary = value
+			var lot_here := String(f["lot"])
+			if lot_here != String(board["lot"]) and lot_here != "544.6,516.4":
+				continue
+			print("   lot %s side %d %s pieces %d windows %d ledges %d frontage %.2f height %.2f" % [
+				lot_here, int(f["side"]), String(f["kind"]), int(f["pieces"]),
+				int(f.get("windows", 0)), int(f.get("sills", 0)), float(f["frontage"]), float(f["height"])])
 	# What occupies the patch in front of the greengrocer's right end: every piece whose extent
 	# reaches that patch, whatever its centre is, so a building box is not missed for being large.
 	if not board.is_empty():

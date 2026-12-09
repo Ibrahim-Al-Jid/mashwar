@@ -163,19 +163,35 @@ func _build(chunk: Chunk, full: bool) -> void:
 	builds += 1
 
 
-## One fixed workload, timed once per run. Cheap enough to sit in a test and stable enough that
-## a slower machine shows up as a larger number rather than as a failed build.
+## One fixed workload, timed once per run, shaped like the thing it gates. A rebuild lays pieces
+## out as dictionaries and replays them into the chunk's arrays, so the calibration allocates and
+## replays the same kinds of dictionaries instead of doing arithmetic. It used to be two hundred
+## thousand square roots, which moves with raw arithmetic speed while the rebuild moves with memory:
+## on 9 December the machine restarted, the arithmetic read faster than its reference (6.31 ms
+## against 8.97) and Nasr City's slowest rebuild read 3.1 ms where it had read 1.8, so the budget
+## divided two numbers that no longer tracked each other.
+const CALIBRATION_PIECES := 5000
+const CALIBRATION_PASSES := 3
+
 static var _calibration_usec := 0.0
 
 static func calibration_usec() -> float:
 	if _calibration_usec > 0.0:
 		return _calibration_usec
 	var started := Time.get_ticks_usec()
-	var acc := 0.0
-	for i in 200000:
-		acc += sqrt(float(i))
-	if acc < 0.0:
-		print("calibration: impossible sum %.3f" % acc)
+	var replayed := 0
+	for pass_index in CALIBRATION_PASSES:
+		var pieces: Array = []
+		pieces.resize(CALIBRATION_PIECES)
+		for i in CALIBRATION_PIECES:
+			var along := float(i % 97) * 0.37
+			pieces[i] = {"size": Vector3(1.0, 2.0, 0.5), "pos": Vector3(along, 1.7, along * 0.5),
+				"colour": Color(0.6, 0.55, 0.5), "yaw": 0.0}
+		var layer: Array = []
+		layer.append_array(pieces)
+		replayed += layer.size()
+	if replayed <= 0:
+		print("calibration: nothing replayed")
 	_calibration_usec = maxf(float(Time.get_ticks_usec() - started), 1.0)
 	return _calibration_usec
 
