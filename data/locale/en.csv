@@ -216,6 +216,14 @@ shop.reason.nobody,There is nobody to pay for it.
 shop.reason.not_sold,That is not a vehicle this garage sells.
 shop.reason.owned,That one is already yours.
 shop.reason.short,You need %.2f more for that.
+stats.across.many,Across %d days
+stats.across.one,Across %d day
+stats.across.two,Across %d days
+stats.best_day,"%s, %s"
+stats.close,Back
+stats.delivered.many,%d delivered
+stats.delivered.one,%d delivered
+stats.delivered.two,%d delivered
 stats.row.best_day,Best day
 stats.row.crashes,Crashes
 stats.row.damage,Damage
@@ -233,6 +241,7 @@ stats.row.repairs,Repairs
 stats.row.reputation,Reputation
 stats.row.spent,Spent
 stats.row.tickets,Metro tickets
+stats.title,So far
 summary.continue,Continue
 summary.header,"Shift %d, %s to %s, %s"
 summary.hours.many,%s game hours
@@ -251,6 +260,14 @@ summary.row.next,Next district
 summary.row.reputation,Reputation
 summary.row.spent,Spent
 summary.title,Day done
+ticket.reason.already_have,You already have a ticket for %d stations.
+ticket.reason.covers,This ticket covers %d stations and that journey is %d.
+ticket.reason.excess,You rode %d stations and this ticket covers %d. The %d extra has to be bought at the window.
+ticket.reason.in_use,This ticket is already in use from %s.
+ticket.reason.no_gate,This ticket has not been through an entry gate.
+ticket.reason.no_ticket,You need a ticket to get through. Buy one at the window.
+ticket.reason.not_journey,That is not a journey.
+ticket.reason.nothing,There is no ticket to forfeit.
 touch.act,E
 touch.go,GO
 touch.stop,STOP

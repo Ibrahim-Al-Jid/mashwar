@@ -50,11 +50,11 @@ func held() -> bool:
 func buy(for_stations: int) -> Dictionary:
 	var fare := price_for(for_stations)
 	if for_stations <= 0 or fare <= 0.0:
-		return {"ok": false, "charged": 0.0, "fare": 0.0, "reason": "That is not a journey."}
+		return {"ok": false, "charged": 0.0, "fare": 0.0, "reason": Locale.shared().t("ticket.reason.not_journey")}
 	if held():
 		return {
 			"ok": false, "charged": 0.0, "fare": fare,
-			"reason": "You already have a ticket for %d stations." % stations,
+			"reason": Locale.shared().tf("ticket.reason.already_have", [stations]),
 		}
 	stations = for_stations
 	paid = fare
@@ -74,7 +74,9 @@ func can_ride(for_stations: int) -> bool:
 ## One situation, one sentence: the player has no ticket. The window is where a ticket is bought,
 ## so the refusal that names the window is the one he reads, at the entry gate, at the exit gate
 ## and from a ride that is asked for without one.
-const NO_TICKET := "You need a ticket to get through. Buy one at the window."
+## The refusal the gates share, kept in the table so all three say the same thing.
+static func no_ticket() -> String:
+	return Locale.shared().t("ticket.reason.no_ticket")
 
 
 ## The entry gate. It takes no money: the ticket was paid for at the window. `for_stations` is the
@@ -84,18 +86,18 @@ func enter(station: String, for_stations: int = -1) -> Dictionary:
 	var cover := stations
 	if not held():
 		return {
-			"ok": false, "reason": NO_TICKET,
+			"ok": false, "reason": no_ticket(),
 			"station": station, "stations": 0, "paid": 0.0,
 		}
 	if entered:
 		return {
-			"ok": false, "reason": "This ticket is already in use from %s." % entry_station,
+			"ok": false, "reason": Locale.shared().tf("ticket.reason.in_use", [Locale.shared().station(entry_station)]),
 			"station": station, "stations": cover, "paid": paid,
 		}
 	if for_stations > 0 and not can_ride(for_stations):
 		return {
 			"ok": false,
-			"reason": "This ticket covers %d stations and that journey is %d." % [cover, for_stations],
+			"reason": Locale.shared().tf("ticket.reason.covers", [cover, for_stations]),
 			"station": station, "stations": cover, "paid": paid,
 		}
 	entered = true
@@ -113,13 +115,13 @@ func exit(travelled_stations: int) -> Dictionary:
 		return {
 			"ok": false, "journey_done": false, "travelled": travelled, "covered": 0,
 			"paid": 0.0, "excess": 0, "excess_fare": 0.0,
-			"reason": NO_TICKET,
+			"reason": no_ticket(),
 		}
 	if not entered:
 		return {
 			"ok": false, "journey_done": false, "travelled": travelled, "covered": stations,
 			"paid": paid, "excess": 0, "excess_fare": 0.0,
-			"reason": "This ticket has not been through an entry gate.",
+			"reason": Locale.shared().t("ticket.reason.no_gate"),
 		}
 	if travelled <= entry_stations:
 		var covered := paid
@@ -136,7 +138,7 @@ func exit(travelled_stations: int) -> Dictionary:
 	return {
 		"ok": false, "journey_done": false, "travelled": travelled, "covered": entry_stations,
 		"paid": paid, "excess": excess, "excess_fare": price_for(travelled),
-		"reason": "You rode %d stations and this ticket covers %d. The %d extra has to be bought at the window." % [travelled, entry_stations, excess],
+		"reason": Locale.shared().tf("ticket.reason.excess", [travelled, entry_stations, excess]),
 	}
 
 
@@ -144,7 +146,7 @@ func exit(travelled_stations: int) -> Dictionary:
 ## not, and the money he paid for it with it. The window sells him another.
 func abandon() -> Dictionary:
 	if not held():
-		return {"ok": false, "forfeited": false, "paid": 0.0, "reason": "There is no ticket to forfeit."}
+		return {"ok": false, "forfeited": false, "paid": 0.0, "reason": Locale.shared().t("ticket.reason.nothing")}
 	var lost := paid
 	stations = 0
 	paid = 0.0
@@ -161,12 +163,12 @@ func ride(for_stations: int) -> Dictionary:
 	if not held():
 		return {
 			"ok": false, "fare": fare, "paid": 0.0,
-			"reason": NO_TICKET,
+			"reason": no_ticket(),
 		}
 	if not can_ride(for_stations):
 		return {
 			"ok": false, "fare": fare, "paid": paid,
-			"reason": "This ticket covers %d stations and that journey is %d." % [stations, maxi(for_stations, 0)],
+			"reason": Locale.shared().tf("ticket.reason.covers", [stations, maxi(for_stations, 0)]),
 		}
 	var covered := paid
 	stations = 0

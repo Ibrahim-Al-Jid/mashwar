@@ -216,6 +216,14 @@ shop.reason.nobody,لا يوجد من يدفع ثمنها.
 shop.reason.not_sold,هذه مركبة لا يبيعها الجراج.
 shop.reason.owned,هذه ملكك بالفعل.
 shop.reason.short,ينقصك %.2f لشرائها.
+stats.across.many,على مدى %d أيام
+stats.across.one,في يوم واحد
+stats.across.two,في يومين
+stats.best_day,%s، %s
+stats.close,رجوع
+stats.delivered.many,%d توصيلات
+stats.delivered.one,توصيلة واحدة
+stats.delivered.two,توصيلتان
 stats.row.best_day,أفضل يوم
 stats.row.crashes,الحوادث
 stats.row.damage,الأضرار
@@ -233,6 +241,7 @@ stats.row.repairs,الإصلاحات
 stats.row.reputation,السمعة
 stats.row.spent,المصروف
 stats.row.tickets,تذاكر المترو
+stats.title,حتى الآن
 summary.continue,متابعة
 summary.header,الوردية %d، من %s إلى %s، %s
 summary.hours.many,%s ساعات لعب
@@ -251,6 +260,14 @@ summary.row.next,الحي التالي
 summary.row.reputation,السمعة
 summary.row.spent,المصروف
 summary.title,انتهى اليوم
+ticket.reason.already_have,معك تذكرة بالفعل تغطي %d محطة.
+ticket.reason.covers,هذه التذكرة تغطي %d محطة والرحلة %d.
+ticket.reason.excess,ركبت %d محطة وهذه التذكرة تغطي %d. الـ%d الزائدة تُشترى من الشباك.
+ticket.reason.in_use,هذه التذكرة مستخدمة بالفعل من %s.
+ticket.reason.no_gate,هذه التذكرة لم تمر على بوابة دخول.
+ticket.reason.no_ticket,تحتاج تذكرة للدخول. اشترِ واحدة من الشباك.
+ticket.reason.not_journey,هذه ليست رحلة.
+ticket.reason.nothing,لا توجد تذكرة لتُفقد.
 touch.act,E
 touch.go,انطلق
 touch.stop,قف

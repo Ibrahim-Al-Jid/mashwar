@@ -6,6 +6,9 @@ extends SceneTree
 const SCENE_PATH := "res://scripts/progression/stats_screen.tscn"
 
 var _checks := 0
+## MASHWAR_PREVIEW=/tmp/stats.png MASHWAR_LANG=ar renders the screen in that language and exits.
+var _preview := false
+var _preview_frames := 0
 var _failures := 0
 
 
@@ -28,7 +31,20 @@ func _initialize() -> void:
 	test_round_trip(game)
 	test_screen(game)
 	print("== stats test: %d checks, %d failures" % [_checks, _failures])
+	if _preview:
+		return
 	quit(1 if _failures > 0 else 0)
+
+
+func _process(_delta: float) -> bool:
+	if not _preview:
+		return false
+	_preview_frames += 1
+	if _preview_frames < 6:
+		return false
+	var image := root.get_texture().get_image()
+	image.save_png(OS.get_environment("MASHWAR_PREVIEW"))
+	return true
 
 
 ## Three real days folded in the order they were played: a good one, a bad one that costs more
@@ -193,6 +209,10 @@ func test_screen(game: Dictionary) -> void:
 	check(again.row_text("kept") == node.row_text("kept"), "showing the same game")
 	again.queue_free()
 	node.queue_free()
+	if OS.has_environment("MASHWAR_PREVIEW"):
+		_preview = true
+		Locale.shared().set_language(OS.get_environment("MASHWAR_LANG") if OS.get_environment("MASHWAR_LANG") != "" else "ar")
+		StatsScreen.open(root, life, rep, state)
 
 
 ## "EGP 930.04", the way the screen prints money, so a row can be compared with a ledger.
