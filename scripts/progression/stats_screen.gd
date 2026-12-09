@@ -185,7 +185,7 @@ func _money(value: float) -> String:
 		whole += 1
 		cents -= 100
 	var sign_text := "-" if value < 0.0 else ""
-	return Locale.shared().tf("summary.money", [sign_text, whole, cents])
+	return Locale.shared().money(sign_text, whole, cents)
 
 
 ## Every row as it reads on screen, top to bottom.

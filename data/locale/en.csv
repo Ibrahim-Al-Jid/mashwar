@@ -248,7 +248,7 @@ summary.hours.many,%s game hours
 summary.hours.one,%s game hour
 summary.hours.two,%s game hours
 summary.km,%.1f km
-summary.money,EGP %s%d.%02d
+summary.money,EGP %s
 summary.next.open,The whole city is open.
 summary.next.remaining,"%s, %d point%s to go"
 summary.next.unknown,Not known for this shift.

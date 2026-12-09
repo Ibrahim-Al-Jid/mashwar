@@ -87,6 +87,16 @@ func t(key: String) -> String:
 	return key
 
 
+## An amount of money with its sign in front of the digits. In Arabic the number is isolated as one
+## left-to-right run, because otherwise the bidi order moves a leading minus to the far side of the
+## digits and "minus 1520.52" reads as a range.
+func money(sign_text: String, whole: int, cents: int) -> String:
+	var number := "%s%d.%02d" % [sign_text, whole, cents]
+	if language == "ar":
+		number = "\u2066" + number + "\u2069"
+	return tf("summary.money", [number])
+
+
 ## A metro station's name in the language in force. The station files carry both spellings, so
 ## this reads them rather than keeping a second list that could drift.
 func station(name: String) -> String:

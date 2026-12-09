@@ -325,7 +325,13 @@ func test_screens(locale: Locale) -> void:
 	check(absf(panel_middle - half) < 8.0, "the day summary's panel is centred on the screen (%.1f against %.1f)" % [panel_middle, half])
 	var day_clipped := _clipped(day)
 	check(day_clipped.is_empty(), "the day summary clips nothing in Arabic (%s)" % ("nothing" if day_clipped.is_empty() else str(day_clipped.slice(0, 6))))
-	check(day.row_text("earned") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
+	check(day.row_text("earned").replace("\u2066", "").replace("\u2069", "") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
+	var owed := locale.money("-", 1520, 52)
+	check(owed.contains("\u2066-1520.52\u2069"), "a negative amount keeps its sign in front of the digits (%s)" % owed)
+	check(locale.t_language("summary.money", "en").contains("%s"), "and the row takes the finished number, so the sign cannot drift")
+	locale.set_language("en")
+	check(locale.money("-", 1520, 52) == "EGP -1520.52", "the English reads the same way (%s)" % locale.money("-", 1520, 52))
+	locale.set_language("ar")
 	check(locale.station("El Marg") == "المرج", "and every metro station it can name comes back in Arabic (%s)" % locale.station("El Marg"))
 	var unnamed: Array[String] = []
 	for name in MetroMap.station_list():

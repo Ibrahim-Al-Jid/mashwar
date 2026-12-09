@@ -248,7 +248,7 @@ summary.hours.many,%s ساعات لعب
 summary.hours.one,%s ساعة لعب
 summary.hours.two,ساعتان
 summary.km,%.1f كم
-summary.money,%s%d.%02d ج.م
+summary.money,%s ج.م
 summary.next.open,المدينة كلها مفتوحة.
 summary.next.remaining,%s، النقاط المتبقية: %d%s
 summary.next.unknown,غير معروف لهذه الوردية.
