@@ -34,6 +34,11 @@ func _initialize() -> void:
 	test_repair_curve(tuk)
 	test_sinks(tuk)
 	test_scripted_hour(tuk, bike, bus)
+	# A section Payout reads and data/economy.json does not carry falls back silently, which would
+	# change every price that depends on it without a single test failing. Every section it reads
+	# has to be there.
+	for name in ["payout", "cargo_base_fee_egp", "repair", "tow", "earnings_band_egp_per_hour"]:
+		check(not Payout.section(name).is_empty(), "data/economy.json carries the %s section Payout reads" % name)
 	print("== economy test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

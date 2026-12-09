@@ -48,6 +48,14 @@ func _initialize() -> void:
 func test_cards(screen: GarageScreen) -> void:
 	var cards := screen.cards()
 	check(cards.size() == 3, "three vehicles on the left (%d)" % cards.size())
+	var on_screen := {}
+	for card in cards:
+		on_screen[String(card["id"])] = true
+	var missing_from_screen: Array = []
+	for id in VehicleSpec.ids():
+		if not on_screen.has(String(id)):
+			missing_from_screen.append(id)
+	check(missing_from_screen.is_empty(), "every vehicle in data/vehicle_specs.json is on the screen, not a list kept by hand: %s" % ("all three" if missing_from_screen.is_empty() else str(missing_from_screen)))
 	var tuk: Dictionary = {}
 	for card in cards:
 		if String(card["id"]) == "tuk_tuk":

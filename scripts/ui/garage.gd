@@ -98,7 +98,7 @@ func open(current_id: String) -> void:
 		child.queue_free()
 	_note.text = "Switching between vehicles you own is free."
 	_note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
-	for id in ["motorcycle", "tuk_tuk", "microbus"]:
+	for id in VehicleSpec.ids():
 		var spec := VehicleSpec.load_one(id)
 		if spec.is_empty():
 			continue

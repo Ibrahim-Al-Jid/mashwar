@@ -48,7 +48,7 @@ var _price_texts: PackedStringArray = []
 ## caller hands it the wallet, the levels and, when there is one, the day's ledger so a purchase
 ## lands in the summary.
 static func open(parent: Node, the_state: GameState, the_levels: UpgradeLevels,
-		vehicle_ids: Array = ["motorcycle", "tuk_tuk", "microbus"], the_shift: Shift = null) -> GarageScreen:
+		vehicle_ids: Array = [], the_shift: Shift = null) -> GarageScreen:
 	var packed: PackedScene = load(SCENE_PATH)
 	if packed == null:
 		push_error("GarageScreen: cannot load %s" % SCENE_PATH)
@@ -59,11 +59,15 @@ static func open(parent: Node, the_state: GameState, the_levels: UpgradeLevels,
 	return node
 
 
-func setup(the_state: GameState, the_levels: UpgradeLevels, vehicle_ids: Array = ["motorcycle", "tuk_tuk", "microbus"], the_shift: Shift = null) -> void:
+func setup(the_state: GameState, the_levels: UpgradeLevels, vehicle_ids: Array = [], the_shift: Shift = null) -> void:
 	state = the_state
 	levels = the_levels
 	shift = the_shift
 	_ids = vehicle_ids.duplicate()
+	# The garage sells what data/vehicle_specs.json has, so a vehicle added to the table appears
+	# here without a second list to keep in step.
+	if _ids.is_empty():
+		_ids = VehicleSpec.ids()
 	if _ids.is_empty():
 		_ids = ["tuk_tuk"]
 	if _selected.is_empty() or not _ids.has(_selected):
