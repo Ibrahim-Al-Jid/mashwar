@@ -61,6 +61,18 @@ func test_font(locale: Locale) -> void:
 		if font == null or not font.has_char(letter.unicode_at(0)):
 			missing.append(letter)
 	check(missing.is_empty(), "the face has the Arabic letters the table uses (%s)" % ("all of them" if missing.is_empty() else str(missing)))
+	# The overlay and the board sit under a CanvasLayer, where the root theme does not reach.
+	var hud := Hud.new()
+	root.add_child(hud)
+	var board := JobBoard.open(root, {"cargo_name": "x"})
+	var stray: Array[String] = []
+	for holder in [hud, board]:
+		for child in holder.get_children():
+			if child is Label and (child as Label).get_theme_font("font").resource_path != Locale.FONT_PATH:
+				stray.append(str(holder.name))
+	check(stray.is_empty(), "and the overlay and the board draw in it too, not the fallback (%s)" % ("all of them" if stray.is_empty() else str(stray)))
+	hud.queue_free()
+	board.queue_free()
 	check(locale.text_width("مشوار", 22) > 0.0, "and an Arabic word measures wider than nothing (%.1f px)" % locale.text_width("مشوار", 22))
 
 

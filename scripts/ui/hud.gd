@@ -41,6 +41,7 @@ func _ready() -> void:
 
 func _label(y: float, font_size: int, colour: Color) -> Label:
 	var label := Label.new()
+	Locale.shared().themed(label)
 	label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	label.offset_left = MARGIN
 	label.offset_right = -MARGIN

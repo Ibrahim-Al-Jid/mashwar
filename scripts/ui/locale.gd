@@ -164,6 +164,16 @@ func install_font() -> bool:
 	return true
 
 
+## A CanvasLayer is not a Control, so the root window's theme stops at it and everything under one
+## (the overlay, the board, the menus) would draw in the engine's built-in face. A screen built
+## on a CanvasLayer passes its top-level controls through here, and the theme travels down.
+func themed(control: Control) -> Control:
+	var theme := Theme.new()
+	theme.default_font = font()
+	control.theme = theme
+	return control
+
+
 ## The font the game draws with, loaded on demand so a caller can measure a string.
 func font() -> Font:
 	if _font == null:

@@ -42,6 +42,7 @@ func _build() -> void:
 
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	Locale.shared().themed(centre)
 	add_child(centre)
 
 	var box := VBoxContainer.new()
