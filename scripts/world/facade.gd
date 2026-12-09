@@ -65,7 +65,10 @@ const INTERIOR_LIT := Color(0.95, 0.86, 0.66)
 const INTERIOR_FLOOR := Color(0.74, 0.68, 0.58)
 const INTERIOR_SIDE := Color(0.26, 0.23, 0.20)
 const INTERIOR_CEILING := Color(0.17, 0.15, 0.13)
-const COUNTER := Color(0.56, 0.47, 0.37)
+## The counter is darker than the wall behind it on purpose: against a lit back wall a dark counter
+## reads as a silhouette, which is what gives the room depth from the pavement. A counter painted
+## brighter than its own wall disappears into it.
+const COUNTER := Color(0.24, 0.20, 0.17)
 const PAVEMENT_TONE := Color(0.40, 0.38, 0.35)
 const REBAR := Color(0.42, 0.30, 0.24)
 const LAUNDRY := [Color(0.90, 0.90, 0.86), Color(0.72, 0.24, 0.26), Color(0.28, 0.42, 0.62)]

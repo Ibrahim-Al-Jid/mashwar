@@ -14,6 +14,10 @@ const BUDGET := {
 	"mesh_bytes": 3 * 1024 * 1024,
 }
 const FRAME_BUDGET := {"draw_calls": 220, "triangles": 800000}
+## The ceiling the dressing work is not allowed to cross without someone deciding to. The frame
+## budget is what the hardware can draw; this is the number left for the rest of phase 3, so the
+## next piece of detail cannot quietly eat it. The measured value is printed every run.
+const RING_CEILING := 700000
 const METRO_TRIANGLE_BUDGET := 160000
 const DISTRICTS := ["ain_shams", "nasr_city", "heliopolis", "matariya", "shubra", "downtown", "el_marg"]
 
@@ -102,6 +106,8 @@ func _initialize() -> void:
 	check(ring_triangles <= int(FRAME_BUDGET["triangles"]),
 		"the worst ring is inside the frame triangle budget (%d of %d)" % [ring_triangles, int(FRAME_BUDGET["triangles"])])
 
+	check(ring_triangles <= RING_CEILING,
+		"the worst ring is under the dressing ceiling (%d of %d triangles)" % [ring_triangles, RING_CEILING])
 	print("      %d chunks measured across %d districts" % [all_full.size(), DISTRICTS.size()])
 	print("== budget test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
