@@ -107,5 +107,14 @@
     "school",
     "pharmacy",
     "mall"
-  ]
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 4,
+    "retail": 5,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "neon and backlit boards over the pavement, shopfronts on two storeys",
+  "tone": "crowds on the pavement, one-way traffic, old buildings with new signs"
 }

@@ -66,5 +66,14 @@
     "school",
     "workshop",
     "pharmacy"
-  ]
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 2,
+    "service": 2,
+    "quiet": 3
+  },
+  "signage": "few signs: painted names on brick, the palm nursery's board",
+  "tone": "palms, smallholdings, unfinished brick and open ground between the streets"
 }

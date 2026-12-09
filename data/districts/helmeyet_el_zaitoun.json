@@ -1,0 +1,79 @@
+{
+  "id": "helmeyet_el_zaitoun",
+  "name": "Helmeyet El-Zaitoun",
+  "name_ar": "حلمية الزيتون",
+  "feel": "a working district on a slope, mixed low-rise with workshops behind the frontage",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 6,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    38,
+    64
+  ],
+  "street_width_m": [
+    6,
+    9
+  ],
+  "main_street_width_m": 13,
+  "building_height_m": [
+    10,
+    21
+  ],
+  "lot_depth_m": [
+    11,
+    20
+  ],
+  "density": 0.78,
+  "palette": [
+    "#c4b295",
+    "#b09274",
+    "#d3c3ab",
+    "#9d8468",
+    "#c9bda6"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 3,
+    "service": 4,
+    "quiet": 2
+  },
+  "signage": "painted shopfronts, few backlit signs, a pharmacy cross and a mosque loudspeaker on the corner",
+  "tone": "dust, washing on the balconies, and a market that spills onto the pavement before noon",
+  "stations": [
+    {
+      "name": "Helmeyet El-Zaitoun",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Helmeyet El-Zaitoun",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 4,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "workshop",
+    "mosque",
+    "pharmacy",
+    "school"
+  ],
+  "_derivation": "Station district, Line 1 index 6 of 35. Density, building heights and street widths come from where the station stands on the line: the ends of a line are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, building heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 6 the district sits near the El Marg end, which is what gives it 0.78, 10-21 m and a 13 m main street. Palette, shop mix and props vary by a stable hash of the station name so two neighbouring districts do not look alike and the same station always looks the same. The Arabic name is the station's own, as the metro data carries it."
+}

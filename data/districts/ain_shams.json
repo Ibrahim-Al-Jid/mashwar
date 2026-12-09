@@ -66,5 +66,14 @@
     "school",
     "pharmacy",
     "office"
-  ]
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 2,
+    "service": 5,
+    "quiet": 2
+  },
+  "signage": "painted boards and workshop plates, a pharmacy cross on the corner",
+  "tone": "dust, machine noise behind the frontage, washing on the balconies"
 }

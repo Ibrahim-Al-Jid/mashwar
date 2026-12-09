@@ -62,5 +62,14 @@
     "school",
     "pharmacy",
     "workshop"
-  ]
+  ],
+  "shop_mix": {
+    "food": 6,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 1
+  },
+  "signage": "hand-painted market boards, hanging plastic signs, a loudspeaker on the corner",
+  "tone": "goods on the pavement and a market that runs past the shopfronts"
 }

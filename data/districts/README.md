@@ -1,0 +1,34 @@
+# District profiles
+
+A district is a file here, not hand-placed geometry. `DistrictSpec` reads one, checks the keys it
+must have, and `CityGenerator` builds the district from it; nothing in the generator knows the name
+of a district.
+
+## What a profile carries
+
+| Key | What it decides |
+|---|---|
+| `size_m`, `block_size_m` | the district's footprint and how it is cut into blocks |
+| `street_width_m`, `main_street_width_m` | the section of the ordinary streets and of the main street |
+| `building_height_m`, `lot_depth_m`, `density` | how tall the buildings are, how deep the lots, how much of the block is built |
+| `palette` | the wall colours, in the order the generator uses them |
+| `props`, `archetypes`, `landmarks` | what stands on the street and what the block is made of |
+| `shop_mix` | how many frontages of each shop family: food, talk, retail, service, quiet |
+| `signage` | how the district signs itself, in one sentence |
+| `tone` | what the district feels like at street level, in one sentence |
+| `stations` | every metro station that stands in this district |
+| `station` | the station the file is named for, when it is a station district |
+
+## The station districts
+
+The districts around the metro are built from the same model. A station district's density, heights
+and street widths come from where its station stands on its line: the ends of a line are the
+low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, building heights
+9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's
+own index. Palette, shop mix and props vary by a stable hash of the station name, so two
+neighbouring districts do not look alike and the same station always looks the same.
+
+Each profile records its own derivation in `_derivation`, so a number in it can be traced to the
+rule that produced it. `tests/station_districts_test.gd` holds the rule: every station of Line 1
+must have a district, every district must generate its blocks and its street graph from its profile,
+and it names the stations still without ground rather than letting them go missing.

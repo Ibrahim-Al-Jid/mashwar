@@ -82,5 +82,14 @@
     "pharmacy",
     "workshop",
     "office"
-  ]
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 4,
+    "retail": 4,
+    "service": 4,
+    "quiet": 1
+  },
+  "signage": "backlit signs over the alley mouths, gold lettering on glass",
+  "tone": "very dense, washing across the street, a shop every few metres"
 }

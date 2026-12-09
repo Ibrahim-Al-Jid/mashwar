@@ -82,5 +82,14 @@
     "church",
     "school",
     "office"
-  ]
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "restrained boards, a few projecting signs, the tram corridor's old plates",
+  "tone": "villas behind trees, wide pavements, quiet between the arterials"
 }
