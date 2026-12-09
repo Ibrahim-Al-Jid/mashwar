@@ -59,8 +59,13 @@ func _initialize() -> void:
 			print("      %s: the slowest chunk is no longer streamed in, so its rebuild is NOT MEASURABLE" % id)
 		else:
 			check(float(median_build) <= budget,
-				"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms budget" % [
+				"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms ceiling" % [
 					id, float(median_build) / 1000.0, budget / 1000.0])
+			var baseline := ChunkManager.baseline_usec()
+			check(float(median_build) <= baseline * (1.0 + ChunkManager.BASELINE_TOLERANCE),
+				"%s: the median rebuild is within %d%% of the %.1f ms baseline (%.1f ms)" % [
+					id, roundi(ChunkManager.BASELINE_TOLERANCE * 100.0),
+					baseline / 1000.0, float(median_build) / 1000.0])
 		print("      %s: worst single build %.2f ms (reported, not asserted), calibration %.2f ms" % [
 			id, float(worst_build) / 1000.0, ChunkManager.calibration_usec() / 1000.0])
 		print("      %s: %d chunks, %d stops, slowest build %.2f ms, %d builds" % [

@@ -18,6 +18,11 @@ const FRAME_BUDGET := {"draw_calls": 220, "triangles": 800000}
 ## budget is what the hardware can draw; this is the number left for the rest of phase 3, so the
 ## next piece of detail cannot quietly eat it. The measured value is printed every run.
 const RING_CEILING := 700000
+## What the ring measured when the flanks landed. The ceiling is what the frame cannot cross; this
+## is what the build is expected to cost, and a change that spends more than RING_TOLERANCE over it
+## fails while the absolute number is still legal, so creep shows up as a ratio. D-033.
+const RING_BASELINE := 478000
+const RING_TOLERANCE := 0.15
 const METRO_TRIANGLE_BUDGET := 160000
 const DISTRICTS := ["ain_shams", "nasr_city", "heliopolis", "matariya", "shubra", "downtown", "el_marg"]
 
@@ -108,6 +113,9 @@ func _initialize() -> void:
 
 	check(ring_triangles <= RING_CEILING,
 		"the worst ring is under the dressing ceiling (%d of %d triangles)" % [ring_triangles, RING_CEILING])
+	check(float(ring_triangles) <= float(RING_BASELINE) * (1.0 + RING_TOLERANCE),
+		"the worst ring is within %d%% of the %d triangle baseline (%d triangles)" % [
+			roundi(RING_TOLERANCE * 100.0), RING_BASELINE, ring_triangles])
 	print("      %d chunks measured across %d districts" % [all_full.size(), DISTRICTS.size()])
 	print("== budget test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

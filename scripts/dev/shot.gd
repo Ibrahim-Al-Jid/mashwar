@@ -58,6 +58,58 @@ func _initialize() -> void:
 		here = best_mid
 		along = Vector3(best_dir.x, 0.0, best_dir.y)
 		print("[shot] main street %.1f m wide" % best_width)
+	# "gap" stands at the mouth of a gap between two buildings and looks down it. A flank is the
+	# wall inside that gap, so it cannot be judged from the street in front of it.
+	var gap_target := Vector3.INF
+	if args.size() > 5 and String(args[5]) == "gap":
+		var best_gap := {}
+		var best_distance := INF
+		for block in city["blocks"]:
+			var lots: Array = block.get("lots", [])
+			var setback := Facade.setback_of(lots)
+			var rect: Rect2 = block["rect"]
+			for value in lots:
+				var lot: Rect2 = value
+				for side_value in Facade.flank_sides(lot, lots, setback):
+					var side := int(side_value)
+					var gap := Facade.neighbour_gap(lot, lots, side)
+					if gap < 0.8:
+						continue
+					# The wall faces along x on sides 0 and 1, so the gap between the two
+					# buildings runs back from the street along y, and the other way round.
+					var across_x := side <= 1
+					var edge := 0.0
+					match side:
+						0: edge = lot.position.x
+						1: edge = lot.end.x
+						2: edge = lot.position.y
+						_: edge = lot.end.y
+					var middle := edge - gap * 0.5 if (side == 0 or side == 2) else edge + gap * 0.5
+					var distance := Vector2(float(lot.get_center().x) - here.x,
+						float(lot.get_center().y) - here.y).length()
+					if distance < best_distance:
+						best_distance = distance
+						best_gap = {"across_x": across_x, "middle": middle, "lot": lot,
+							"rect": rect, "gap": gap}
+		if not best_gap.is_empty():
+			var lot: Rect2 = best_gap["lot"]
+			var rect: Rect2 = best_gap["rect"]
+			var middle := float(best_gap["middle"])
+			if bool(best_gap["across_x"]):
+				# gap along y: stand off the block's y edge and look in
+				var centre_y := lot.get_center().y
+				var near_start := centre_y - rect.position.y < rect.end.y - centre_y
+				var mouth := rect.position.y - 3.0 if near_start else rect.end.y + 3.0
+				here = Vector2(middle, mouth)
+				gap_target = Vector3(middle, 2.6, centre_y)
+			else:
+				# gap along x: stand off the block's x edge and look in
+				var centre_x := lot.get_center().x
+				var near_left := centre_x - rect.position.x < rect.end.x - centre_x
+				var mouth_x := rect.position.x - 3.0 if near_left else rect.end.x + 3.0
+				here = Vector2(mouth_x, middle)
+				gap_target = Vector3(centre_x, 2.6, middle)
+			print("[shot] gap %.2f m wide, looking in from 3.0 m out" % [float(best_gap["gap"])])
 	var eye := Vector3(here.x, CAMERA_HEIGHT, here.y)
 	var target := eye + Vector3(0, 0, -6)
 	var best := INF
@@ -75,6 +127,8 @@ func _initialize() -> void:
 				best = distance
 				target = point
 				face_normal = (chunk.transform.basis * anchor.basis).z.normalized()
+	if gap_target != Vector3.INF:
+		target = gap_target
 	# The game scene carries its own light and sky; this script has to bring its own or the
 	# geometry renders black and the shot proves nothing.
 	var sun := DirectionalLight3D.new()

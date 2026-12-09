@@ -473,7 +473,16 @@ the number at all, so the cost is the fill of the pieces that remain and not the
 are, and those cuts are out again because they cost the elevation and bought nothing.
 
 The ceiling is 3 ms: above the spread the machine shows between runs, because a ceiling a good
-build crosses on its slow run is a flaky test rather than a measurement. It is a slice of a
+build crosses on its slow run is a flaky test rather than a measurement.
+
+A single absolute number cannot do the job on its own, because each feature raises the measured
+cost a little and the ceiling moves up to match until nobody can say what the budget was
+protecting. So each number is asserted twice: against the ceiling the frame cannot cross, and
+against the baseline this build is accepted at, with a tolerance of 15 per cent. The rebuild
+baseline is 2.0 ms and the ring's is 478000 triangles, both measured on the build the flanks landed
+in, both scaled by the same calibration workload as the ceiling. A feature that costs real time
+now shows up as a ratio against the last accepted build, and moving the baseline is a decision with
+a number in it rather than a side effect of the next feature. It is a slice of a
 16.6 ms frame, printed against the measured median by the chunk test, which fails the build if a
 later change pushes a rebuild past it. The number is scaled by a fixed workload timed in the same
 run, so a slower machine gets proportionally more.

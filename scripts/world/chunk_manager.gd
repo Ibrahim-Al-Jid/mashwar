@@ -13,6 +13,13 @@ const OUTER_RADIUS := 2
 ## Shams in 1.1 ms, so the slice is 3 ms: above the spread the machine shows between runs, because a
 ## ceiling a good build crosses on its slow run is a flaky test and not a measurement. D-033.
 const BUDGET_USEC := 3000
+## What this build is accepted at: the median the slowest chunk measured when the flanks landed.
+## The ceiling above is what the frame cannot cross; this is what the build is expected to cost, and
+## a change that spends more than BASELINE_TOLERANCE over it fails while the absolute number is
+## still legal. Creep then shows up as a ratio against the last accepted build instead of as a
+## ceiling that quietly moved, which is what a single absolute number cannot do. D-033.
+const BASELINE_USEC := 2000
+const BASELINE_TOLERANCE := 0.15
 ## The budget is a wall-clock number set on the machine the plan was written on, so it is spent
 ## here as a multiple of a fixed workload timed in the same run. A machine twice as slow gets
 ## twice the budget, and a real regression still moves the measurement.
@@ -177,6 +184,10 @@ static func calibration_usec() -> float:
 ## far from 4 ms, the machine is the thing that differs and the number is worth knowing.
 static func budget_usec() -> float:
 	return BUDGET_USEC * maxf(1.0, calibration_usec() / CALIBRATION_REFERENCE_USEC)
+
+
+static func baseline_usec() -> float:
+	return BASELINE_USEC * maxf(1.0, calibration_usec() / CALIBRATION_REFERENCE_USEC)
 
 
 ## Rebuild the chunk that took longest, three times, and return the middle time. One
