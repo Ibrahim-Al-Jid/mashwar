@@ -126,6 +126,32 @@ func _initialize() -> void:
 		if blocks.size() <= 20 or graph == null or graph.nodes.size() <= 20:
 			broken.append(String(station["name"]))
 	check(broken.is_empty(), "the generated profiles build a city of their own (%d generated, broken %s)" % [generated, str(broken)])
-	check(generated >= 24, "which is the 24 districts the three lines were missing (%d)" % generated)
+	check(generated >= 24, "which covers the 24 districts the three lines were missing (%d)" % generated)
+	# The cross-check, standing: a station whose position falls inside a district that is already
+	# on the map has to name that district in its own file. 24 stations stood inside written
+	# ground with nothing in their file and every run went green, so this is measured here rather
+	# than looked at once: the count of stations inside someone's ground is printed with the
+	# result, and an unnamed one is a failure.
+	var layout := WorldLayout.shared()
+	var named := {}
+	for line_id in MetroAlignment.LINE_IDS:
+		for station_value in MetroAlignment.line(line_id).get("stations", []):
+			var station: Dictionary = station_value
+			named[String(station["name"])] = String(station.get("district", ""))
+	var inside := {}
+	var unnamed: Array = []
+	for district_value in layout.districts:
+		var district: Dictionary = district_value
+		var rect := Rect2((district["centre"] as Vector2) - (district["size"] as Vector2) * 0.5, district["size"])
+		for station_value in layout.stations:
+			var station: Dictionary = station_value
+			if not rect.has_point(station["pos"]):
+				continue
+			var name := String(station["name"])
+			inside[name] = true
+			if String(named.get(name, "")) == "":
+				unnamed.append(name)
+	check(inside.size() > 0, "the cross-check finds stations standing in written ground (%d of %d)" % [inside.size(), layout.stations.size()])
+	check(unnamed.is_empty(), "and every one of them names a district in its own file (%s)" % str(unnamed))
 	print("== station districts test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)
