@@ -206,16 +206,16 @@ loop.
 
 | Box | State | Evidence | What remains |
 | --- | --- | --- | --- |
-| 4.1 | done | `clock_test`, `sky_test`, `lights_test`, `weather_test` | the light has not been looked at in a frame by anyone; the phone-local lock is asserted in `settings_test` and not in a session |
-| 4.2 | done | `street_life_test` (thirty cars and sixty people over ten minutes of game time, no deadlock, no pile-up), `drive_test` | nothing |
-| 4.3 | done | `junction_test` (one approach green at a time, cars wait at a red, no car crosses a light that was not its own in ten minutes) | nothing |
-| 4.4 | done | `street_life_test`, `crossing_test`, `station_crowd_test` | nothing |
-| 4.5 | done | `timetable_test` (headways by band against docs/METRO.md, first and last trains, the 01:00 to 05:00 shutdown) | nothing |
-| 4.6 | done | `train_agent_test` (formation per line, loading and setting down, never catching the set ahead, a held set delaying the queue) | nothing |
-| 4.7 | done | `traffic_reactions_test` (a near miss, a honk and a hit each leave a different mark, and nothing when the player is nowhere near anyone) | the sounds of a honk are 7.1 and are synthesized |
-| 4.8 | done | `agent_pool_test` (the cap comes from the frame budget, the ring takes agents back by distance, a full shift at top speed) | nothing |
-| 4.9 | done | `walker_test` (the walking body against chunk collision, the door states, the handoff in and out of the vehicle; the file says it is this box's done-when) | nothing |
-| 4.10 | done | `station_crowd_test` (the half hour curve, swelling for an arriving set, emptying when it leaves, boarding on the dwell, forty at peak) | nothing |
+| 4.1 | done | `clock_test` (a day is 3600 real seconds, an hour 150, device mode starts at the device's time), `sky_test` (Cairo's 30.04 north, the sun on the horizon at 06:00 and 18:00, noon 59.96 degrees), `lights_test` (lights on at 18:20, headlights off at noon, the night is four draw calls), `weather_test` (four weathers, no rain, the same seed gives the same weather) | nobody has looked at the light in a frame; the phone-local lock is asserted in `settings_test`, not in a session |
+| 4.2 | done | `street_life_test` 69 checks: the morning rush puts 30 cars in the street and 60 people on the pavement, ten minutes of game time, every car covered at least 120 m (worst 1954 m), no deadlock and no pile-up ||nothing |
+| 4.3 | done | `junction_test`: 1603 crossings of a controlled junction, 0 on a light that was not their own, 7356 car-steps held at a red, every car still got somewhere (worst 2655 m in ten minutes) ||nothing |
+| 4.4 | done | `street_life_test` (60 people on the pavement, 190 crossings at junctions, 0 crossings on a red, the wait happens 5.6 m off the centreline), `station_crowd_test` ||nothing |
+| 4.5 | done | `timetable_test`: 3.5 minute headway in the morning rush, no train leaves between 01:00 and 05:00, the last train at or before 01:00, the trunk runs 199 against the west legs' 98, formations 9 / 8 / 8 ||nothing |
+| 4.6 | done | `train_agent_test`: the follower never closes (295.4 m clear, 147.7 m with the leader held), a held set costs the queue behind it 138 s, no set ever passes the one ahead ||nothing |
+| 4.7 | done | `traffic_reactions_test`: a near miss at a metre and a half counted on its own, a hit takes reputation from -5 to -7, a held-up car honks, the report reads 1 hit, 1 near miss, 3 honks, 0.3456 damage | the honk itself belongs to 7.1 and is synthesized |
+| 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
+| 4.9 | done | `walker_test`: in the vehicle the body rides at the seat, walking settles at 1.3 m/s and sprinting at 2.4, a wall stops him at the capsule radius, a 25 cm kerb is a step, the door inside its radius is the one offered, the prompt opens it, and he gets in at the driver's door ||nothing |
+| 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
 
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
@@ -303,10 +303,10 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
 
 | Box | State | Evidence | What remains |
 | --- | --- | --- | --- |
-| 5.4 | done | `upgrade_levels_test`, `garage_screen_test`, `vehicle_shop_test`, `garage_test` (the spec the game drives is the upgraded one; the motorcycle and the microbus are bought and the yard survives a save) | nothing |
-| 5.5 | done | `fares_test`, `metro_ticket_test`, `two_leg_test`, `journey_planner_test`, `station_parking_test` (a two-leg job pays with the fare taken off and still beats driving it) | nothing |
-| 5.6 | done | `progression_test`, `summary_test` (reputation in both directions, the gates in the metro's own order, the shift and the end of day summary agreeing with the wallet) | nothing |
-| 5.8 | done | `home_test`, `summary_test`, `stats_test` (the rest sequence in the plan's order, the vehicle left at the kerb, the day folded into the lifetime totals) | nothing |
+| 5.4 | done | `upgrade_levels_test` 56 checks, `vehicle_shop_test` 41, `garage_screen_test`, `garage_test`: the spec the game drives is the upgraded one (6.000 to 40), a purchase that cannot be paid for changes nothing, an old save loads owning the vehicle it was driving ||nothing |
+| 5.5 | done | `fares_test` 53 checks (the metro ride is worth 2.09 times driving it per hour, inside the 2.5 that would make it the only route; a short job pays better driven, 35.41 against 48.71), `metro_ticket_test`, `two_leg_test`, `journey_planner_test`, `station_parking_test` ||nothing |
+| 5.6 | done | `progression_test` 79 checks (reputation both ways, the gates in the metro's own order, a district nobody authored is locked and named), `summary_test` (the summary's arithmetic agrees with the wallet) ||nothing |
+| 5.8 | done | `home_test` 79 checks (the rest sequence in the plan's order, the vehicle left at the kerb, the save section), `summary_test`, `stats_test` ||nothing |
 
 - [x] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
   drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
@@ -509,7 +509,7 @@ Goal: a stranger can install it and know what to do without being told.
 | --- | --- | --- | --- |
 | 8.1 | in progress | screens exist and are tested one by one: `garage_screen_test`, `settings_test`, `summary_test`, `stats_test`, `map_test`, `metro_map_test`, `journey_planner_test` | no test asserts that every screen is reachable and back-navigable, which is this box's done-when; no main menu |
 | 8.2 | not started | none: `scripts/ui/onboarding.gd` does not exist | the whole sub-phase |
-| 8.3 | done | `metro_map_test`, `journey_planner_test`, `two_leg_test` (the network from the line data, the fare from the one tariff, the planner sending the route the comparison priced) | nothing |
+| 8.3 | done | `metro_map_test` 114 checks (every box covers the run of the name it stands for, no two names touch, none drawn across a numbered dot), `journey_planner_test`, `two_leg_test` ||nothing |
 | 8.4 | not started | none: there is no `data/locale/` and no language switch; the game is Arabic-only | the whole sub-phase |
 | 8.5 | in progress | `settings_test` (the clock's mode and the night's brightness, still there after a reload), `touch_controls.gd` | no gamepad, no steering sensitivity, no invert, no vibration |
 | 8.6 | not started | none | the whole sub-phase |
