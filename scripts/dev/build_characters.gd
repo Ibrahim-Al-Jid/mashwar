@@ -149,41 +149,56 @@ func _animations() -> AnimationPlayer:
 ## reach, which is what a walk does and why it bobs.
 func _walk_from_feet(anim: Animation) -> void:
 	var samples := 32
-	for leg in [["l", 0.0], ["r", 0.5]]:
-		var tag: String = leg[0]
-		var phase: float = leg[1]
+	# Two cycles are keyed and the middle one is kept, so no track is ever interpolated across the
+	# wrap: a leg keyed only over one cycle has its stance running off the end of the clip, and the
+	# interpolation there is between a pose and a pose half a cycle away.
+	for cycle in 2:
 		for i in samples + 1:
 			var u := float(i) / float(samples)
-			var t := fposmod(u + phase, 1.0)
-			var target := _ankle_target(u)
-			var hip := _hip_height_at(fposmod(u + phase, 1.0))
-			var angles := _leg_angles(target.x, target.y - hip)
-			_key_rotation(anim, "Body/Hips/Hip_%s" % tag, t, Vector3(rad_to_deg(angles.x), 0.0, 0.0))
-			_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s" % [tag, tag], t,
-				Vector3(rad_to_deg(angles.y), 0.0, 0.0))
-			# The ankle takes back everything the hip and knee put in, so the sole stays flat on the
-			# road through the stance instead of digging a corner in at the ends of the stride.
-			var toe: float = 0.0
-			if u >= 0.5:
-				toe = 12.0 * sin(PI * (u - 0.5) / 0.5)
-			_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s/Ankle_%s" % [tag, tag, tag], t,
-				Vector3(-rad_to_deg(angles.x + angles.y) + toe, 0.0, 0.0))
-	# The arms swing against the legs, and the elbows keep a constant bend so they are not sticks.
-	for arm in [["l", 0.0], ["r", 0.5]]:
-		var tag: String = arm[0]
-		var phase: float = arm[1]
-		for i in 9:
-			var u := float(i) / 8.0
-			var t := fposmod(u + phase, 1.0)
-			var swing: float = sin(u * TAU) * 18.0
-			_key_rotation(anim, "Body/Hips/Shoulder_%s" % tag, t, Vector3(-swing, 0.0, 0.0))
-			_key_rotation(anim, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], t,
-				Vector3(-16.0, 0.0, 0.0))
-	# The hips follow the standing leg: two bobs a cycle, lowest at the double-support pose.
-	for i in samples + 1:
-		var t := float(i) / float(samples)
-		_key_position(anim, "Body/Hips", t, Vector3(0.0, _hip_height_at(t), 0.0))
-		_key_rotation(anim, "Body/Hips", t, Vector3(2.0, 0.0, 0.0))
+			var t := float(cycle) + u
+			for leg in [["l", 0.0], ["r", 0.5]]:
+				var tag: String = leg[0]
+				var phase: float = leg[1]
+				var leg_u := fposmod(u + phase, 1.0)
+				var target := _ankle_target(leg_u)
+				# The hips ride on the absolute time of the cycle, not on this leg's own phase:
+				# feeding each leg its own phase put the right leg's keys half a cycle out of step
+				# with the hips, which is what drove its foot 2.3 cm under the road.
+				var hip := _hip_height_at(fposmod(t, 1.0))
+				var angles := _leg_angles(target.x, target.y - hip)
+				_key_rotation(anim, "Body/Hips/Hip_%s" % tag, t, Vector3(rad_to_deg(angles.x), 0.0, 0.0))
+				_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s" % [tag, tag], t,
+					Vector3(rad_to_deg(angles.y), 0.0, 0.0))
+				# The ankle takes back everything the hip and knee put in, so the sole stays flat on
+				# the road through the stance instead of digging a corner in at the ends of the stride.
+				var toe: float = 0.0
+				if leg_u >= 0.5:
+					toe = 12.0 * sin(PI * (leg_u - 0.5) / 0.5)
+				_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s/Ankle_%s" % [tag, tag, tag], t,
+					Vector3(-rad_to_deg(angles.x + angles.y) + toe, 0.0, 0.0))
+			for arm in [["l", 0.0], ["r", 0.5]]:
+				var tag: String = arm[0]
+				var arm_u := fposmod(u + float(arm[1]), 1.0)
+				var swing: float = sin(arm_u * TAU) * 18.0
+				_key_rotation(anim, "Body/Hips/Shoulder_%s" % tag, t, Vector3(-swing, 0.0, 0.0))
+				_key_rotation(anim, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], t,
+					Vector3(-16.0, 0.0, 0.0))
+			_key_position(anim, "Body/Hips", t, Vector3(0.0, _hip_height_at(fposmod(t, 1.0)), 0.0))
+			_key_rotation(anim, "Body/Hips", t, Vector3(2.0, 0.0, 0.0))
+	_keep_middle_cycle(anim)
+
+
+## Throw away everything outside the middle cycle and shift what is left back to zero, so the clip
+## is one cycle whose every track has a key either side of its own wrap.
+func _keep_middle_cycle(anim: Animation) -> void:
+	for i in anim.get_track_count():
+		for k in range(anim.track_get_key_count(i) - 1, -1, -1):
+			var at: float = anim.track_get_key_time(i, k)
+			if at < 0.5 - 0.0001 or at > 1.5 + 0.0001:
+				anim.track_remove_key(i, k)
+		for k in anim.track_get_key_count(i):
+			anim.track_set_key_time(i, k, anim.track_get_key_time(i, k) - 0.5)
+	anim.length = WALK_SECONDS
 
 
 ## The ankle's position in the hips' frame at a point in the leg's own cycle: (z, y) in metres,
