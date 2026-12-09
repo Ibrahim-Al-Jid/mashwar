@@ -38,8 +38,11 @@ district, 84 of them built and every entrance on the road graph.
 
 The two frame tests, `district_frames_test` and `metro_frames_test`, need a display: they read
 `get_texture()` off the root viewport, and under `--headless` that is null, so the test errors
-inside `_run` and the tree keeps turning until its wall-clock limit. Run those two under
-`xvfb-run -a` with `--path`, not `--headless`, and the rest headless as usual.
+inside `_run`, never reaches `quit()`, and the tree keeps turning until its wall-clock limit. That
+reads exactly like a hang. `scripts/check_suite.sh` runs those two under `xvfb-run -a` with
+`--path` and everything else headless, and they take about nine seconds each that way. Until that
+fix, any run of this script that called itself complete was not measuring those two tests at all:
+they hung, hit the limit, and the count of tests in the batch did not include them.
 
 ## How a step fails
 
