@@ -43,6 +43,9 @@ const BRICK_PALE := Color(0.62, 0.34, 0.24)
 const STEEL := Color(0.50, 0.52, 0.54)
 const IRON_DARK := Color(0.20, 0.21, 0.22)
 const BENCH_TOP := Color(0.44, 0.32, 0.20)
+## The cart's own timber, paler than a bench top so the bed, the rails and the wheels read apart at
+## the distance a player sees them from.
+const CART_WOOD := Color(0.62, 0.46, 0.28)
 const TOOL_STEEL := Color(0.42, 0.44, 0.46)
 const SIGN_BOARD := Color(0.86, 0.83, 0.74)
 const SIGN_EDGE := Color(0.28, 0.26, 0.24)
@@ -460,50 +463,55 @@ func _laundry() -> Node3D:
 func _donkey_cart() -> Node3D:
 	var root := Node3D.new()
 	root.name = "donkey_cart_01"
+	# Forward is -Z, Godot's own forward, so the shafts run out of the -Z end and a caller that
+	# turns the cart down a street gets the shafts pointing where it is going.
 	var bed_len := 1.90
 	var bed_w := 0.95
 	var bed_y := 0.62
-	_add(root, _box_mesh(Vector3(bed_len, 0.06, bed_w), BENCH_TOP), Vector3(0.0, bed_y, 0.0), "bed")
+	_add(root, _box_mesh(Vector3(bed_w, 0.06, bed_len), CART_WOOD), Vector3(0.0, bed_y, 0.0), "bed")
 	# Side rails: two boards a side on short posts, so the load stays on the bed.
 	for side in [-1.0, 1.0]:
-		_add(root, _box_mesh(Vector3(bed_len, 0.05, 0.05), WOOD_DARK),
-			Vector3(0.0, bed_y + 0.34, bed_w * 0.48 * side), "rail_top_%s" % ("n" if side < 0 else "s"))
-		_add(root, _box_mesh(Vector3(bed_len, 0.05, 0.05), WOOD_DARK),
-			Vector3(0.0, bed_y + 0.17, bed_w * 0.48 * side), "rail_mid_%s" % ("n" if side < 0 else "s"))
+		_add(root, _box_mesh(Vector3(0.05, 0.05, bed_len), WOOD_DARK),
+			Vector3(bed_w * 0.48 * side, bed_y + 0.34, 0.0), "rail_top_%s" % ("l" if side < 0 else "r"))
+		_add(root, _box_mesh(Vector3(0.05, 0.05, bed_len), WOOD_DARK),
+			Vector3(bed_w * 0.48 * side, bed_y + 0.17, 0.0), "rail_mid_%s" % ("l" if side < 0 else "r"))
 		for post in [-0.45, 0.0, 0.45]:
 			_add(root, _box_mesh(Vector3(0.05, 0.36, 0.05), WOOD_DARK),
-				Vector3(bed_len * post, bed_y + 0.18, bed_w * 0.48 * side),
-				"post_%s_%d" % ["n" if side < 0 else "s", int(post * 100)])
-	# The wheels: a rim, a hub and eight spokes, at the axle under the middle of the bed.
+				Vector3(bed_w * 0.48 * side, bed_y + 0.18, bed_len * post),
+				"post_%s_%d" % ["l" if side < 0 else "r", int(post * 100)])
+	# The wheels: a rim, a hub and eight spokes, on the axle under the middle of the bed.
 	for side in [-1.0, 1.0]:
-		var hub_z: float = bed_w * 0.60 * side
-		_cylinder(root, 0.45, 0.07, Vector3(0.0, 0.45, hub_z), 16, WOOD_DARK, "rim_%s" % ("n" if side < 0 else "s"), Vector3(90, 0, 0))
-		_cylinder(root, 0.07, 0.10, Vector3(0.0, 0.45, hub_z), 8, IRON_DARK, "hub_%s" % ("n" if side < 0 else "s"), Vector3(90, 0, 0))
+		var hub_x: float = bed_w * 0.60 * side
+		_cylinder(root, 0.45, 0.07, Vector3(hub_x, 0.45, 0.0), 16, WOOD_DARK,
+			"rim_%s" % ("l" if side < 0 else "r"), Vector3(0, 0, 90))
+		_cylinder(root, 0.07, 0.10, Vector3(hub_x, 0.45, 0.0), 8, IRON_DARK,
+			"hub_%s" % ("l" if side < 0 else "r"), Vector3(0, 0, 90))
 		for spoke in 8:
 			var angle: float = TAU * float(spoke) / 8.0
-			var piece := _box(Vector3(0.04, 0.80, 0.04), BENCH_TOP,
-				"spoke_%s_%d" % ["n" if side < 0 else "s", spoke])
-			piece.position = Vector3(0.0, 0.45, hub_z)
+			var piece := _box(Vector3(0.04, 0.80, 0.04), CART_WOOD,
+				"spoke_%s_%d" % ["l" if side < 0 else "r", spoke])
+			piece.position = Vector3(hub_x, 0.45, 0.0)
 			piece.rotation_degrees = Vector3(0.0, 0.0, rad_to_deg(angle))
 			root.add_child(piece)
 	_add(root, _cylinder_mesh(0.04, bed_w * 1.3, IRON_DARK), Vector3(0.0, 0.45, 0.0), "axle",
-		Vector3(90, 0, 0))
-	# The shafts, running forward from the bed for a donkey to stand between.
+		Vector3(0, 0, 90))
+	# The shafts, running out of the front for a donkey to stand between.
 	for side in [-1.0, 1.0]:
-		var shaft := _box(Vector3(1.20, 0.06, 0.06), BENCH_TOP, "shaft_%s" % ("n" if side < 0 else "s"))
-		shaft.position = Vector3(bed_len * 0.5 + 0.55, bed_y + 0.05, bed_w * 0.30 * side)
-		shaft.rotation_degrees = Vector3(0.0, 6.0 * side, 0.0)
+		var shaft := _box(Vector3(0.06, 0.06, 1.20), CART_WOOD,
+			"shaft_%s" % ("l" if side < 0 else "r"))
+		shaft.position = Vector3(bed_w * 0.30 * side, bed_y + 0.05, -(bed_len * 0.5 + 0.55))
+		shaft.rotation_degrees = Vector3(-6.0 * side, 0.0, 0.0)
 		root.add_child(shaft)
 	# The load: a crate and a sack, so the cart reads as working rather than parked.
-	_add(root, _box_mesh(Vector3(0.60, 0.50, 0.55), BENCH_TOP),
-		Vector3(-0.45, bed_y + 0.28, 0.0), "load_crate")
+	_add(root, _box_mesh(Vector3(0.55, 0.50, 0.60), CART_WOOD),
+		Vector3(0.0, bed_y + 0.28, 0.45), "load_crate")
 	var sack := SphereMesh.new()
 	sack.radial_segments = 10
 	sack.rings = 5
 	sack.radius = 0.30
 	sack.height = 0.55
 	sack.material = _mat(SACK)
-	_add(root, sack, Vector3(0.45, bed_y + 0.30, 0.0), "load_sack")
+	_add(root, sack, Vector3(0.0, bed_y + 0.30, -0.45), "load_sack")
 	return root
 
 
