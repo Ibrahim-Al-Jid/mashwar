@@ -17,6 +17,7 @@ echo "== district test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/district_test.gd
 echo "== camera test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/camera_test.gd
+"$GODOT" --headless --path "$ROOT" --script res://tests/camera_spec_test.gd
 echo "== save test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/save_test.gd
 echo "== damage test"
