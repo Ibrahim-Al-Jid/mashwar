@@ -135,11 +135,16 @@ func half_length() -> float:
 ## The floor under the brake. The gap model brakes for the car ahead, but a leader that stops
 ## dead - at a red light, say - can be closed on faster than a car can stop, and a step is a
 ## fifth of a second. This is the position the car may not pass, whatever the brake managed.
-func hold_behind(limit: float) -> void:
+## The leader's own speed, when the caller knows it, so a car that has merely closed up does not
+## stop dead and then re-accelerate every step: it may keep moving, no faster than the car in
+## front. Stopping it dead was a stutter in a queue and, worse, it inflated stopped_s - the number
+## the stall detector reads - so a long enough jam could take cars off the road that were queued
+## and never stalled.
+func hold_behind(limit: float, leader_speed: float = 0.0) -> void:
 	if progress <= limit:
 		return
 	progress = maxf(limit, 0.0)
-	speed = 0.0
+	speed = minf(speed, maxf(leader_speed, 0.0))
 	var a_pos: Vector2 = graph.node_pos(a_node)
 	pos = a_pos + Vector2(-heading.y, heading.x) * lane_offset + heading * progress
 

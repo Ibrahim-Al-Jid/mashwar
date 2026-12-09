@@ -339,7 +339,7 @@ func step(delta: float) -> void:
 			var follower: TrafficAgent = queue[k]
 			var floor_gap := leader.half_length() + follower.half_length() + QUEUE_GAP_M
 			if follower.progress > leader.progress - floor_gap:
-				follower.hold_behind(leader.progress - floor_gap)
+				follower.hold_behind(leader.progress - floor_gap, leader.speed)
 	for person in people:
 		person.advance(delta)
 		if person.needs_destination:

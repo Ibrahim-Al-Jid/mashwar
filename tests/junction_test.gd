@@ -175,6 +175,20 @@ func _check_traffic(street: StreetLife, lights: JunctionController) -> void:
 		for j in range(i + 1, street.cars.size()):
 			closest = minf(closest, street.cars[i].pos.distance_to(street.cars[j].pos))
 	check(closest > 2.0, "and no two cars are inside each other (closest %.1f m)" % closest)
+	# The floor's own guarantee: two cars on one edge never share the metres between them.
+	var lanes := {}
+	for car in street.cars:
+		if not lanes.has(car.edge_id):
+			lanes[car.edge_id] = []
+		(lanes[car.edge_id] as Array).append(car)
+	var queued := INF
+	for lane in lanes.values():
+		var queue: Array = lane
+		queue.sort_custom(func(first: TrafficAgent, second: TrafficAgent) -> bool:
+			return first.progress > second.progress)
+		for k in range(1, queue.size()):
+			queued = minf(queued, float(queue[k - 1].progress) - float(queue[k].progress))
+	check(queued == INF or queued > 3.5, "and no car on one edge is inside the queue gap (closest %.1f m)" % queued)
 	var slowest := INF
 	var worst_stop := 0.0
 	for car in street.cars:
