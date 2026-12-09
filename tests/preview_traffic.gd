@@ -55,11 +55,13 @@ func _initialize() -> void:
 		_add_body(_side_group, street, id, colour, Vector3(at_x, 0.0, 0.0), 90.0)
 		_label(_side_group, id, Vector3(at_x, -0.55, 0.9))
 		cursor += float(lengths[index]) + 1.6
-		# the chase view: the same nine down the road, seen from behind
-		# two lanes, so the long bodies do not hide the short ones behind them
-		var lane := -2.6 if index % 2 == 0 else 2.6
-		_add_body(_chase_group, street, id, colour, Vector3(lane, 0.0, -CHASE_SPACING * float(index)), 0.0)
-		_label(_chase_group, id, Vector3(lane + 2.4, 0.4, -CHASE_SPACING * float(index)))
+		# The chase view is the player's own problem, not a line-up. The bus is in the lane ahead
+		# and fills the view from behind, which is what a player spends most of the day looking at;
+		# the other eight are read side-on, crossing the junction ahead, which is where a player
+		# actually meets a bicycle.
+		var spot := _chase_spot(id)
+		_add_body(_chase_group, street, id, colour, spot["pos"], spot["turn"])
+		_label(_chase_group, id, spot["pos"] + Vector3(0.0, spot["label_y"], 0.0), true)
 
 	# the ground the bodies stand on, and the metre they are measured against
 	var ground := MeshInstance3D.new()
@@ -82,6 +84,36 @@ func _initialize() -> void:
 	_side_group.add_child(metre)
 	_label(_side_group, "1 m", Vector3(-width * 0.5 - 1.9, -0.55, 0.9))
 
+	# The road the chase view looks down, so the bodies stand on something: a wide apron, the lane
+	# the player is in marked darker, and the crossing strip the small kinds are read on.
+	var apron := MeshInstance3D.new()
+	var apron_mesh := BoxMesh.new()
+	apron_mesh.size = Vector3(90.0, 0.06, 80.0)
+	apron.mesh = apron_mesh
+	apron.position = Vector3(0.0, -0.03, -18.0)
+	var apron_material := StandardMaterial3D.new()
+	apron_material.albedo_color = Color(0.34, 0.34, 0.36)
+	apron.material_override = apron_material
+	_chase_group.add_child(apron)
+	var lane_mark := MeshInstance3D.new()
+	var lane_mesh := BoxMesh.new()
+	lane_mesh.size = Vector3(7.6, 0.07, 80.0)
+	lane_mark.mesh = lane_mesh
+	lane_mark.position = Vector3(0.0, -0.025, -18.0)
+	var lane_material := StandardMaterial3D.new()
+	lane_material.albedo_color = Color(0.26, 0.26, 0.28)
+	lane_mark.material_override = lane_material
+	_chase_group.add_child(lane_mark)
+	var crossing_strip := MeshInstance3D.new()
+	var strip_mesh := BoxMesh.new()
+	strip_mesh.size = Vector3(56.0, 0.08, 14.0)
+	crossing_strip.mesh = strip_mesh
+	crossing_strip.position = Vector3(0.0, -0.02, -26.0)
+	var strip_material := StandardMaterial3D.new()
+	strip_material.albedo_color = Color(0.30, 0.30, 0.32)
+	crossing_strip.material_override = strip_material
+	_chase_group.add_child(crossing_strip)
+
 	_side = Camera3D.new()
 	_side.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_side.size = 18.0
@@ -94,7 +126,7 @@ func _initialize() -> void:
 	_chase.near = 0.2
 	_chase.far = 400.0
 	root.add_child(_chase)
-	_chase.look_at_from_position(Vector3(-3.2, 5.6, 15.0), Vector3(0.0, 1.0, -24.0), Vector3.UP)
+	_chase.look_at_from_position(Vector3(-3.2, 5.6, 14.0), Vector3(0.0, 1.4, -24.0), Vector3.UP)
 	# The chase view is a second run of the same script, one camera per run: switching cameras
 	# between frames did not take in the movie-maker path.
 	if OS.has_environment("MASHWAR_CHASE"):
@@ -124,15 +156,46 @@ func _add_body(parent: Node3D, street: StreetLife, id: String, colour: Color, at
 	parent.add_child(node)
 
 
-func _label(parent: Node3D, text: String, at: Vector3) -> void:
+func _label(parent: Node3D, text: String, at: Vector3, fixed := false) -> void:
 	var label := Label3D.new()
 	label.text = text
-	label.font_size = 96
-	label.pixel_size = 0.0045
 	label.modulate = Color(0.94, 0.94, 0.96)
 	label.no_depth_test = true
 	label.position = at
+	if fixed:
+		# Screen space, one size for every label however far down the road it stands: a label
+		# whose size is in metres shrinks exactly where the player needs to read it.
+		label.fixed_size = true
+		label.font_size = 22
+		label.pixel_size = 0.0006
+		label.outline_size = 10
+	else:
+		label.font_size = 96
+		label.pixel_size = 0.0045
 	parent.add_child(label)
+
+
+## Where each body stands in the chase view. The bus is the one in the player's lane, ahead and
+## seen from behind, which is most of what a player looks at all day. The other eight are on the
+## crossing strip, side-on, four to a row so no label has to fight its neighbour for room.
+const CHASE_ROWS := [
+	["car", "taxi", "tuk_tuk", "bicycle"],
+	["pickup", "lorry", "microbus", "motorcycle"],
+]
+const CHASE_X := [-20.0, -10.0, 10.0, 20.0]
+const CHASE_Z := [-22.0, -30.0]
+## The far row's labels stand higher, so a label never sits on the one behind it.
+const CHASE_LABEL_Y := [3.0, 5.6]
+
+
+func _chase_spot(id: String) -> Dictionary:
+	if id == "bus":
+		return {"pos": Vector3(-2.6, 0.0, -13.0), "turn": 0.0, "label_y": 3.6}
+	for row in CHASE_ROWS.size():
+		var column: int = (CHASE_ROWS[row] as Array).find(id)
+		if column >= 0:
+			return {"pos": Vector3(CHASE_X[column], 0.0, CHASE_Z[row]), "turn": 90.0, "label_y": CHASE_LABEL_Y[row]}
+	return {"pos": Vector3(0.0, 0.0, -40.0), "turn": 0.0, "label_y": 2.4}
 
 
 func _process(_delta: float) -> bool:
