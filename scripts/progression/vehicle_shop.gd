@@ -35,18 +35,18 @@ static func buy(state: GameState, vehicle_id: String, shift: Shift = null) -> Di
 		"money": state.money if state != null else 0.0, "reason": "",
 	}
 	if not VehicleSpec.ids().has(vehicle_id):
-		out["reason"] = "That is not a vehicle this garage sells."
+		out["reason"] = Locale.shared().t("shop.reason.not_sold")
 		return out
 	var cost := price(vehicle_id)
 	out["price"] = cost
 	if state == null:
-		out["reason"] = "There is nobody to pay for it."
+		out["reason"] = Locale.shared().t("shop.reason.nobody")
 		return out
 	if state.owned.has(vehicle_id):
-		out["reason"] = "That one is already yours."
+		out["reason"] = Locale.shared().t("shop.reason.owned")
 		return out
 	if state.money < cost:
-		out["reason"] = "You need %.2f more for that." % Payout.money(cost - state.money)
+		out["reason"] = Locale.shared().tf("shop.reason.short", [Payout.money(cost - state.money)])
 		return out
 	state.money = Payout.money(state.money - cost)
 	state.owned.append(vehicle_id)

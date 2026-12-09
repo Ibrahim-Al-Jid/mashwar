@@ -297,12 +297,12 @@ func _build() -> void:
 	Locale.shared().changed.connect(_on_language_changed)
 	var page := ColorRect.new()
 	page.color = BACKGROUND
-	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	page.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(page)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 48)
 	for side in ["top", "bottom"]:

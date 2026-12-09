@@ -32,6 +32,7 @@ var language := DEFAULT
 var _strings := {}
 ## Every key asked for that the table could not answer, as "key (language)".
 var _missed: Array[String] = []
+var _stations: Dictionary = {}
 var _font: Font = null
 
 
@@ -84,6 +85,109 @@ func t(key: String) -> String:
 	if entry.has(FALLBACK):
 		return String(entry[FALLBACK])
 	return key
+
+
+## An amount of money with its sign in front of the digits. In Arabic the number is isolated as one
+## left-to-right run, because otherwise the bidi order moves a leading minus to the far side of the
+## digits and "minus 1520.52" reads as a range.
+func money(sign_text: String, whole: int, cents: int) -> String:
+	var number := "%s%d.%02d" % [sign_text, whole, cents]
+	if language == "ar":
+		number = "\u2066" + number + "\u2069"
+	return tf("summary.money", [number])
+
+
+## A metro station's name in the language in force. The station files carry both spellings, so
+## this reads them rather than keeping a second list that could drift.
+func station(name: String) -> String:
+	if _stations.is_empty():
+		_load_stations()
+	if language != "ar":
+		return name
+	return String(_stations.get(name, name))
+
+
+## A line's name ("Line 1") in the language in force, from its id.
+func station_line(id: String) -> String:
+	# The line files key their lines "line1" and the map keys them "1"; both name the same row.
+	var key := "metro.line." + id.trim_prefix("line")
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return "Line " + id
+
+
+func _load_stations() -> void:
+	_stations[""] = ""
+	var file := FileAccess.open("res://data/metro/stations-geo.json", FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if not (data is Dictionary):
+		return
+	var lines: Variant = (data as Dictionary).get("lines", {})
+	var entries: Array = []
+	if lines is Array:
+		entries = lines
+	elif lines is Dictionary:
+		entries = (lines as Dictionary).values()
+	for line in entries:
+		if not (line is Dictionary):
+			continue
+		for entry in (line as Dictionary).get("stations", []):
+			if not (entry is Dictionary):
+				continue
+			var latin := str((entry as Dictionary).get("name", ""))
+			var arabic := str((entry as Dictionary).get("name_ar", ""))
+			if not latin.is_empty() and not arabic.is_empty():
+				_stations[latin] = arabic
+
+
+## Which of a counted row's forms a number takes: `<prefix>one`, `<prefix>two`, `<prefix>many`, so
+## the prefix ends in a dot ("summary.hours."). English has two
+## forms; Arabic counts 1 alone, 2 in the dual, 3 to 10 with the plural, and 11 and up with the
+## singular, which is why the choice belongs here and not in the screen.
+func count_key(prefix: String, count: float) -> String:
+	var whole := is_equal_approx(count, roundf(count))
+	if is_equal_approx(count, 1.0):
+		return prefix + "one"
+	if language != "ar":
+		return prefix + "many"
+	if is_equal_approx(count, 2.0):
+		return prefix + "two"
+	if whole and count >= 3.0 and count <= 10.0:
+		return prefix + "many"
+	return prefix + "one"
+
+
+## A named thing from the data files (a vehicle, an upgrade) in the language in force, falling back
+## to the name the file carries so a new entry with no row yet reads as itself.
+func named(prefix: String, id: String, fallback: String = "") -> String:
+	var key := "%s.%s" % [prefix, id]
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return fallback if fallback != "" else id
+
+
+## "one place", "two places", "5 places": the count words the cargo lines share.
+func slots(count: int) -> String:
+	if count == 1:
+		return t("board.value.slot_one").replace("%d", str(count))
+	if count == 2:
+		return t("board.value.slot_two").replace("%d", str(count))
+	return t("board.value.slot_many").replace("%d", str(count))
+
+
+## A district's name in the language in force. The id is the data file's; `fallback` is the name
+## the file carries, so a district added to data/districts before it has a row here reads as its
+## English name rather than as a key.
+func district(id: String, fallback: String = "") -> String:
+	var key := "district." + id
+	if has(key):
+		return t(key)
+	_missed.append("%s (%s)" % [key, language])
+	return fallback if fallback != "" else id.capitalize()
 
 
 ## A key's words in a named language, which is how a test walks both columns of the table rather

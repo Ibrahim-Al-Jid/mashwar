@@ -28,11 +28,12 @@ func _ready() -> void:
 func _build() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0.04, 0.05, 0.06, 0.66)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	Locale.shared().themed(centre)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centre)
 
 	_panel = PanelContainer.new()
@@ -54,7 +55,7 @@ func _build() -> void:
 	padding.add_child(box)
 
 	var title := Label.new()
-	title.text = "Garage"
+	title.text = Locale.shared().t("yard.title")
 	title.add_theme_font_size_override("font_size", 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -64,7 +65,7 @@ func _build() -> void:
 	box.add_child(_rows)
 
 	_note = Label.new()
-	_note.text = "Switching between vehicles you own is free."
+	_note.text = Locale.shared().t("yard.note")
 	_note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
 	_note.add_theme_font_size_override("font_size", 15)
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -72,7 +73,7 @@ func _build() -> void:
 	box.add_child(_note)
 
 	var close := Button.new()
-	close.text = "Back to the street"
+	close.text = Locale.shared().t("yard.back")
 	close.custom_minimum_size = Vector2(0, 48)
 	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(close_garage)
@@ -96,7 +97,7 @@ func open(current_id: String) -> void:
 	_status = ""
 	for child in _rows.get_children():
 		child.queue_free()
-	_note.text = "Switching between vehicles you own is free."
+	_note.text = Locale.shared().t("yard.note")
 	_note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
 	for id in VehicleSpec.ids():
 		var spec := VehicleSpec.load_one(id)
@@ -115,22 +116,25 @@ func _row(id: String, spec: Dictionary) -> Control:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(520, 64)
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.alignment = HORIZONTAL_ALIGNMENT_RIGHT if Locale.shared().is_rtl() else HORIZONTAL_ALIGNMENT_LEFT
 	var slots := int(spec.get("cargo_slots", 1))
 	var price := int(spec.get("price", 0))
 	var owned := state == null or state.owned.has(id)
-	button.text = "%s%s    %d km/h    %d %s    body %d    %s" % [
-		String(spec.get("name", id)),
-		"   (driving)" if id == _current_id else ("   (yours)" if state != null and owned else ""),
+	var locale := Locale.shared()
+	button.text = locale.tf("yard.row", [
+		locale.named("vehicle", id, String(spec.get("name", id))),
+		locale.t("yard.driving") if id == _current_id else (locale.t("yard.yours_tag") if state != null and owned else ""),
 		int(spec.get("top_speed_kmh", 0)),
-		slots,
-		"slot" if slots == 1 else "slots",
+		locale.slots(slots),
 		int(spec.get("body_strength", 0)),
-		"included" if price == 0 else ("yours" if owned and state != null else "EGP %d" % price),
-	]
+		locale.t("yard.included") if price == 0 else (locale.t("yard.yours") if owned and state != null else locale.tf("yard.price", [price])),
+	])
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
 	normal.set_corner_radius_all(10)
+	# The row's words keep clear of its own edge, as the other screens' rows do.
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
 	if id == _current_id:
 		normal.bg_color = Color(0.20, 0.28, 0.22, 1.0)
 	var hover := normal.duplicate() as StyleBoxFlat
@@ -156,7 +160,7 @@ func _press(id: String) -> void:
 		return
 	var result := VehicleShop.buy(state, id, shift)
 	if bool(result.get("ok", false)):
-		var sentence := "Bought for %.0f EGP. Press it again to drive it." % float(result.get("charged", 0.0))
+		var sentence := Locale.shared().tf("yard.bought", [float(result.get("charged", 0.0))])
 		open(state.vehicle_id)
 		# After the reopen, so the list redraws and the line still says what just happened.
 		_status = sentence

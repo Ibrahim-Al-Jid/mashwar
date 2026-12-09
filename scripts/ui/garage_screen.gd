@@ -42,6 +42,8 @@ var _status_label: Label
 var _money_label: Label
 var _footer: Label
 var _price_texts: PackedStringArray = []
+var _head: BoxContainer
+var _body: BoxContainer
 
 
 ## Put the garage on screen under `parent` and hand it back. Nothing is wired into the game: the
@@ -107,7 +109,7 @@ func cards() -> Array:
 		var spec := _spec(vehicle_id)
 		out.append({
 			"id": vehicle_id,
-			"name": String(spec.get("name", vehicle_id)),
+			"name": Locale.shared().named("vehicle", vehicle_id, String(spec.get("name", vehicle_id))),
 			"top_speed_kmh": float(spec.get("top_speed_kmh", 0.0)),
 			"accel_0_40_s": float(spec.get("accel_0_40_s", 0.0)),
 			"cargo_slots": int(spec.get("cargo_slots", 0)),
@@ -133,7 +135,7 @@ func rows() -> Dictionary:
 		var price := levels.next_price(vehicle_id, id)
 		var top := levels.at_top(vehicle_id, id)
 		var row := {
-			"name": String(entry.get("name", id)),
+			"name": Locale.shared().named("upgrade", id, String(entry.get("name", id))),
 			"level": level,
 			"levels": Upgrades.levels(id).size(),
 			"price": price,
@@ -155,7 +157,7 @@ func status_text() -> String:
 func press(upgrade_id: String, expected_level: int = -1) -> Dictionary:
 	if not VehicleShop.owned(state, _selected):
 		# Fitting parts to a vehicle that is not his would be paying for somebody else's car.
-		_status = "Buy the vehicle first."
+		_status = Locale.shared().t("garage.buy_first")
 		var refused := {"ok": false, "level": 0, "price": 0.0, "charged": 0.0, "money": state.money, "reason": _status}
 		var beep := UiAudio.shared()
 		if beep != null:
@@ -195,7 +197,7 @@ func press_vehicle(vehicle_id: String) -> Dictionary:
 ## which one.
 func drive(vehicle_id: String) -> bool:
 	if not VehicleShop.owned(state, vehicle_id):
-		_status = "Buy the vehicle first."
+		_status = Locale.shared().t("garage.buy_first")
 		return false
 	chosen.emit(vehicle_id)
 	return true
@@ -205,7 +207,7 @@ func drive(vehicle_id: String) -> bool:
 ## is the difference between two specs that Upgrades.apply produced.
 func _change_text(vehicle_id: String, upgrade_id: String, level: int) -> String:
 	if level >= Upgrades.levels(upgrade_id).size():
-		return "as far as it goes"
+		return Locale.shared().t("garage.change.top")
 	# Both sides start from the vehicle's own spec: a level is a state, so applying it to an
 	# already upgraded spec would multiply the upgrade by itself.
 	var plain := VehicleSpec.load_one(vehicle_id)
@@ -215,20 +217,20 @@ func _change_text(vehicle_id: String, upgrade_id: String, level: int) -> String:
 	var upgraded := Upgrades.apply(plain, next)
 	var parts: Array = []
 	if absf(float(upgraded["accel_0_40_s"]) - float(base["accel_0_40_s"])) > 0.0005:
-		parts.append("0-40 %.2f to %.2f s" % [float(base["accel_0_40_s"]), float(upgraded["accel_0_40_s"])])
+		parts.append(Locale.shared().tf("garage.change.accel", [float(base["accel_0_40_s"]), float(upgraded["accel_0_40_s"])]))
 	if absf(float(upgraded["top_speed_kmh"]) - float(base["top_speed_kmh"])) > 0.0005:
-		parts.append("top %.0f to %.0f km/h" % [float(base["top_speed_kmh"]), float(upgraded["top_speed_kmh"])])
+		parts.append(Locale.shared().tf("garage.change.speed", [float(base["top_speed_kmh"]), float(upgraded["top_speed_kmh"])]))
 	if absf(float(upgraded["grip"]) - float(base["grip"])) > 0.0005:
-		parts.append("grip %.2f to %.2f" % [float(base["grip"]), float(upgraded["grip"])])
+		parts.append(Locale.shared().tf("garage.change.grip", [float(base["grip"]), float(upgraded["grip"])]))
 	if absf(float(upgraded["braking_mps2"]) - float(base["braking_mps2"])) > 0.0005:
-		parts.append("brakes %.2f to %.2f m/s2" % [float(base["braking_mps2"]), float(upgraded["braking_mps2"])])
+		parts.append(Locale.shared().tf("garage.change.brakes", [float(base["braking_mps2"]), float(upgraded["braking_mps2"])]))
 	if int(upgraded["cargo_slots"]) != int(base["cargo_slots"]):
-		parts.append("slots %d to %d" % [int(base["cargo_slots"]), int(upgraded["cargo_slots"])])
+		parts.append(Locale.shared().tf("garage.change.slots", [int(base["cargo_slots"]), int(upgraded["cargo_slots"])]))
 	if absf(float(upgraded["body_strength"]) - float(base["body_strength"])) > 0.0005:
-		parts.append("body %.0f to %.0f" % [float(base["body_strength"]), float(upgraded["body_strength"])])
+		parts.append(Locale.shared().tf("garage.change.body", [float(base["body_strength"]), float(upgraded["body_strength"])]))
 	if parts.is_empty():
-		return "no change on this vehicle"
-	return ", ".join(parts)
+		return Locale.shared().t("garage.change.none")
+	return Locale.shared().t("board.list_sep").join(parts)
 
 
 ## The order PLAN 8 lists the four in, with anything the data file adds after them.
@@ -257,9 +259,38 @@ func _next_hint() -> String:
 			best_price = price
 			best_id = id
 	if best_id.is_empty():
-		return "nothing he can pay for next"
+		return Locale.shared().t("garage.next_none")
 	var row := rows().get(best_id, {}) as Dictionary
-	return "next: %s, %s, %.0f EGP" % [String(row.get("name", best_id)), String(row.get("change", "")), best_price]
+	return Locale.shared().tf("garage.next", [String(row.get("name", best_id)), String(row.get("change", "")), best_price])
+
+
+## Whether the two columns are stacked, which is what the largest text step does to them.
+func is_stacked() -> bool:
+	return _body != null and _body.vertical
+
+
+## Re-decide the layout after the text step or the screen size changed.
+func fit() -> void:
+	_stack_if_needed()
+
+
+## Two columns side by side, unless they no longer fit: at the largest text step the garage stacks
+## them, because a column pushed off the edge is a column the player cannot use.
+func _stack_if_needed() -> void:
+	var room := get_viewport_rect().size.x - 56.0
+	for box in [_head, _body]:
+		if box == null:
+			continue
+		box.vertical = would_stack(room)
+
+
+## Whether the two columns need stacking in `room` pixels of width. Split out from the layout so a
+## test can ask the question at a phone's width without needing a phone.
+func would_stack(room: float) -> bool:
+	if _body == null:
+		return false
+	var wide: float = _body.get_combined_minimum_size().x
+	return wide > room
 
 
 func _spec(vehicle_id: String) -> Dictionary:
@@ -274,23 +305,28 @@ func _build() -> void:
 		child.queue_free()
 	var background := ColorRect.new()
 	background.color = BACKGROUND
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_%s" % side, 28)
 	add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	margin.add_child(column)
-	var head := HBoxContainer.new()
+	_head = BoxContainer.new()
+	var head := _head
 	head.add_theme_constant_override("separation", 18)
 	column.add_child(head)
 	_title = Label.new()
-	_title.text = "Garage"
+	_title.text = Locale.shared().t("garage.title")
 	_title.add_theme_font_size_override("font_size", 30)
 	_title.add_theme_color_override("font_color", INK)
+	# The title gives up its width before the wallet or the close button leaves the screen: at the
+	# largest text step there is not room for all three at their own size.
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_title)
 	_money_label = Label.new()
 	_money_label.add_theme_font_size_override("font_size", 20)
@@ -300,7 +336,7 @@ func _build() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
 	var close := Button.new()
-	close.text = "Close"
+	close.text = Locale.shared().t("garage.close")
 	close.custom_minimum_size = Vector2(110, 40)
 	close.add_theme_font_size_override("font_size", 16)
 	close.add_theme_stylebox_override("normal", _panel_style(PANEL, Color(0, 0, 0, 0)))
@@ -308,10 +344,19 @@ func _build() -> void:
 	close.add_theme_stylebox_override("pressed", _panel_style(PANEL_SELECTED, ACCENT))
 	close.pressed.connect(func() -> void: close())
 	head.add_child(close)
-	var body := HBoxContainer.new()
+	# The two columns scroll together: at the largest text step the list is taller than a phone
+	# screen, and a list that runs off the bottom is a list the player cannot reach.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_body = BoxContainer.new()
+	var body := _body
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
+	scroll.add_child(body)
 	_vehicle_box = VBoxContainer.new()
 	_vehicle_box.custom_minimum_size = Vector2(280, 0)
 	_vehicle_box.add_theme_constant_override("separation", 10)
@@ -342,10 +387,10 @@ func _refresh() -> void:
 		child.queue_free()
 	for child in _upgrade_box.get_children():
 		child.queue_free()
-	_title.text = "Garage"
-	_money_label.text = "%.2f EGP" % (state.money if state != null else 0.0)
+	_title.text = Locale.shared().t("garage.title")
+	_money_label.text = Locale.shared().tf("garage.money", [state.money if state != null else 0.0])
 	if _footer != null:
-		_footer.text = "spent on upgrades: %.2f EGP" % levels.spent
+		_footer.text = Locale.shared().tf("garage.spent", [levels.spent])
 	_status_label.text = _status
 	_status_label.add_theme_color_override("font_color", GOOD if _status.is_empty() else BAD)
 	for card in cards():
@@ -365,30 +410,30 @@ func _refresh() -> void:
 		box.add_child(name_button)
 		var stats := Label.new()
 		var slots := int(card["cargo_slots"])
-		stats.text = "top %.0f km/h    0-40 %.2f s    %d slot%s" % [float(card["top_speed_kmh"]), float(card["accel_0_40_s"]), slots, "" if slots == 1 else "s"]
+		stats.text = Locale.shared().tf("garage.stats", [float(card["top_speed_kmh"]), float(card["accel_0_40_s"]), Locale.shared().slots(slots)])
 		stats.add_theme_font_size_override("font_size", 14)
 		stats.add_theme_color_override("font_color", MUTED)
 		box.add_child(stats)
 		var owned := bool(card["owned"])
 		var price_line := Label.new()
 		if owned:
-			price_line.text = "yours" if id != state.vehicle_id else "yours, and it is what you drive"
+			price_line.text = Locale.shared().t("garage.yours" if id != state.vehicle_id else "garage.yours_driving")
 		elif bool(card["affordable"]):
-			price_line.text = "%.0f EGP" % float(card["price"])
+			price_line.text = Locale.shared().tf("garage.price", [float(card["price"])])
 		else:
-			price_line.text = "%.0f EGP, you need %.0f more" % [float(card["price"]), float(card["short_by"])]
+			price_line.text = Locale.shared().tf("garage.price_short", [float(card["price"]), float(card["short_by"])])
 		price_line.add_theme_font_size_override("font_size", 15)
 		price_line.add_theme_color_override("font_color", MUTED if owned else (GOOD if bool(card["affordable"]) else BAD))
 		box.add_child(price_line)
 		if owned and id != state.vehicle_id:
 			var drive_button := Button.new()
-			drive_button.text = "Drive"
+			drive_button.text = Locale.shared().t("garage.drive")
 			drive_button.custom_minimum_size = Vector2(90, 34)
 			drive_button.pressed.connect(func() -> void: drive(id))
 			box.add_child(drive_button)
 		if not owned:
 			var buy_vehicle := Button.new()
-			buy_vehicle.text = "Buy"
+			buy_vehicle.text = Locale.shared().t("garage.buy")
 			buy_vehicle.custom_minimum_size = Vector2(90, 34)
 			buy_vehicle.pressed.connect(func() -> void: press_vehicle(id))
 			box.add_child(buy_vehicle)
@@ -403,6 +448,7 @@ func _refresh() -> void:
 		_cards[id] = card
 	if _footer != null:
 		_vehicle_box.move_child(_footer, -1)
+	_stack_if_needed()
 	_price_texts.clear()
 	var listing := rows()
 	for upgrade_id in listing.keys():
@@ -434,7 +480,7 @@ func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	var level_label := Label.new()
 	var level := int(row["level"])
 	var top := bool(row["top"])
-	level_label.text = "level %d of %d" % [level, int(row["levels"])] if level > 0 else "not bought yet"
+	level_label.text = Locale.shared().tf("garage.level", [level, int(row["levels"])]) if level > 0 else Locale.shared().t("garage.unbought")
 	level_label.add_theme_font_size_override("font_size", 14)
 	level_label.add_theme_color_override("font_color", MUTED)
 	left.add_child(level_label)
@@ -451,14 +497,14 @@ func _row_panel(upgrade_id: String, row: Dictionary) -> PanelContainer:
 	var locked := bool(row.get("locked", false))
 	# The number beside "level 1 of 3" is the price of the level he would buy next, so it says so:
 	# a bare price next to a level number reads as that level's price.
-	price.text = "buy the vehicle first" if locked else ("top level" if top else "next level: %.0f EGP" % float(row["price"]))
+	price.text = Locale.shared().t("garage.price_lock") if locked else (Locale.shared().t("garage.price_top") if top else Locale.shared().tf("garage.price_next", [float(row["price"])]))
 	_price_texts.append(price.text)
 	price.add_theme_font_size_override("font_size", 17)
 	price.add_theme_color_override("font_color", MUTED if (top or locked) else (GOOD if can_pay else BAD))
 	price.custom_minimum_size = Vector2(170, 0)
 	line.add_child(price)
 	var buy := Button.new()
-	buy.text = "Bought" if top else "Buy"
+	buy.text = Locale.shared().t("garage.bought" if top else "garage.buy")
 	buy.disabled = top or locked
 	buy.custom_minimum_size = Vector2(110, 40)
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER

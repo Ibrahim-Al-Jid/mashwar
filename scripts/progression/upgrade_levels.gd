@@ -65,21 +65,21 @@ func buy(state: GameState, vehicle_id: String, upgrade_id: String, shift: Shift 
 		"money": state.money if state != null else 0.0, "reason": "",
 	}
 	if not Upgrades.all().has(upgrade_id):
-		out["reason"] = "That is not an upgrade this garage sells."
+		out["reason"] = Locale.shared().t("upgrade.reason.not_sold")
 		return out
 	if expected_level > 0 and bought >= expected_level:
-		out["reason"] = "That level is already on the vehicle."
+		out["reason"] = Locale.shared().t("upgrade.reason.owned")
 		return out
 	if at_top(vehicle_id, upgrade_id):
-		out["reason"] = "That is as far as this upgrade goes."
+		out["reason"] = Locale.shared().t("upgrade.reason.top")
 		return out
 	var price := next_price(vehicle_id, upgrade_id)
 	out["price"] = price
 	if state == null:
-		out["reason"] = "There is nobody to pay for it."
+		out["reason"] = Locale.shared().t("shop.reason.nobody")
 		return out
 	if state.money < price:
-		out["reason"] = "You need %.2f more for that." % Payout.money(price - state.money)
+		out["reason"] = Locale.shared().tf("shop.reason.short", [Payout.money(price - state.money)])
 		return out
 	state.money = Payout.money(state.money - price)
 	spent = Payout.money(spent + price)

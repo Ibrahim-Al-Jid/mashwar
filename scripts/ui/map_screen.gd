@@ -292,7 +292,7 @@ func _draw() -> void:
 	for station in _stations:
 		draw_circle(to_screen(station["pos"]), 3.5, INK)
 	for label in place_station_labels():
-		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), String(label["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
+		draw_string(_font, (label["at"] as Vector2) + Vector2(6, -4), Locale.shared().station(String(label["name"])), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size(), INK)
 	for marker in _markers:
 		var at := to_screen(marker.get("pos", Vector2.ZERO))
 		draw_circle(at, 6.0, Color(str(marker.get("colour", "#d99a1f"))))
@@ -303,7 +303,7 @@ func _draw() -> void:
 	if not name.is_empty():
 		draw_string(_font, area.position + Vector2(14, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
 	if _route.size() > 1:
-		draw_string(_font, area.position + Vector2(14, 52), "route %.0f m" % _route_m, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
+		draw_string(_font, area.position + Vector2(14, 52), Locale.shared().tf("map.route", [_route_m]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
 	_draw_network_panel()
 
 
@@ -408,7 +408,7 @@ func _draw_network_panel() -> void:
 	var total := 0
 	for line in _network:
 		total += (line["stations"] as Array).size()
-	draw_string(_font, panel.position + Vector2(12, 22), "%d stations on %d lines" % [total, _network.size()], HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 14, PANEL_TEXT)
+	draw_string(_font, panel.position + Vector2(12, 22), Locale.shared().tf("map.count", [total, _network.size()]), HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 14, PANEL_TEXT)
 	var columns := maxi(_network.size(), 1)
 	var column_w := (panel.size.x - 24.0) / float(columns)
 	for index in _network.size():
@@ -425,7 +425,7 @@ func _draw_network_panel() -> void:
 		for row in names.size():
 			var y := top + step * float(row)
 			draw_circle(Vector2(x + 4.0, y), 1.6, colour)
-			draw_string(_font, Vector2(x + 10.0, y + 3.0), str(names[row]), HORIZONTAL_ALIGNMENT_LEFT, column_w - 12.0, 9, PANEL_TEXT)
+			draw_string(_font, Vector2(x + 10.0, y + 3.0), Locale.shared().station(str(names[row])), HORIZONTAL_ALIGNMENT_LEFT, column_w - 12.0, 9, PANEL_TEXT)
 
 
 func close() -> void:

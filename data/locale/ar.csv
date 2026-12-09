@@ -21,6 +21,37 @@ board.value.minutes,%d دقيقة
 board.value.slot_many,%d أماكن
 board.value.slot_one,مكان
 board.value.slot_two,مكانين
+district.ain_helwan,عين حلوان
+district.ain_shams,عين شمس
+district.dar_el_salam,دار السلام
+district.downtown,وسط البلد
+district.el_demerdash,الدمرداش
+district.el_malek_el_saleh,الملك الصالح
+district.el_marg,المرج والمرج الجديدة
+district.el_zahraa,الزهراء
+district.elmasraa,المسرة
+district.ghamra,غمرة
+district.hadayek_el_maadi,حدائق المعادي
+district.hadayek_helwan,حدائق حلوان
+district.hadayeq_el_zaitoun,حدائق الزيتون
+district.hammamat_el_qobba,حمامات القبة
+district.heliopolis,مصر الجديدة
+district.helmeyet_el_zaitoun,حلمية الزيتون
+district.helwan,حلوان
+district.helwan_university,جامعة حلوان
+district.kobri_el_qobba,كوبري القبة
+district.kozzika,كوتسيكا
+district.maadi,المعادي
+district.manshiet_el_sadr,منشية الصدر
+district.mar_girgis,مار جرجس
+district.matariya,المطرية
+district.nasr_city,مدينة نصر
+district.sakanat_el_maadi,ثكنات المعادي
+district.saray_el_qobba,سراي القبة
+district.shubra,شبرا
+district.tora_el_balad,طرة البلد
+district.tura_el_esmant,طرة الأسمنت
+district.wadi_hof,وادي حوف
 game.delivered,تم التسليم: +%d ج.م
 game.job.collect,استلم %s عند العلامة البرتقالية، على بعد %d م. %s
 game.job.deliver,سلّم عند العلامة الفيروزية، على بعد %d م. %s
@@ -39,6 +70,34 @@ game.time_left,باقي %d:%02d
 game.tow,تم السحب إلى %s: -%d ج.م
 game.tow.station,محطة البنزين
 game.tow.workshop,الورشة
+garage.bought,تم الشراء
+garage.buy,اشترِ
+garage.buy_first,اشترِ المركبة أولًا.
+garage.change.accel,0-40: من %.2f إلى %.2f ث
+garage.change.body,الهيكل: من %.0f إلى %.0f
+garage.change.brakes,الفرامل: من %.2f إلى %.2f م/ث²
+garage.change.grip,التماسك: من %.2f إلى %.2f
+garage.change.none,لا تغيير على هذه المركبة
+garage.change.slots,الأماكن: من %d إلى %d
+garage.change.speed,أقصى سرعة: من %.0f إلى %.0f كم/س
+garage.change.top,وصل إلى أقصى حد
+garage.close,إغلاق
+garage.drive,قُد
+garage.level,المستوى %d من %d
+garage.money,%.2f ج.م
+garage.next,التالي: %s، %s، %.0f ج.م
+garage.next_none,لا شيء تقدر عليه الآن
+garage.price,%.0f ج.م
+garage.price_lock,اشترِ المركبة أولًا
+garage.price_next,المستوى التالي: %.0f ج.م
+garage.price_short,%.0f ج.م، ينقصك %.0f
+garage.price_top,أعلى مستوى
+garage.spent,المصروف على التحسينات: %.2f ج.م
+garage.stats,أقصى %.0f كم/س    0-40 %.2f ث    %s
+garage.title,الجراج
+garage.unbought,لم يُشترَ بعد
+garage.yours,ملكك
+garage.yours_driving,ملكك، وهي التي تقودها
 guide.done,هذه توصيلة: الأجرة ومكافأة الوقت وأي تلف تظهر في الملخص آخر الوردية.
 guide.hand_over,أنت عند نقطة التسليم. اضغط E لتسليمها.
 guide.load,أنت عند المحل. اضغط E لتحميل الحمولة.
@@ -49,12 +108,61 @@ hud.delivery_many,توصيلات
 hud.delivery_one,توصيلة
 hud.hint.drive,للقيادة: W أو أعلى. للرجوع: S. للتوجيه: A و D. للفرملة: مسافة. للقبول والتحميل والتسليم: E. للورشة: G. لإعادة الضبط: R. للإيقاف: Esc.
 hud.info,%s    %d كم/س    %s ج.م    %d %s
+journey.changes.many,%d تغييرات
+journey.changes.one,تغيير واحد
+journey.changes.two,تغييران
+journey.close,إغلاق
+journey.no_change,بدون تغيير
+journey.route,%s في الرحلة، %s
+journey.row.drive_from,السواقة منها
+journey.row.drive_to,السواقة إليها
+journey.row.driven_net,صافي السواقة
+journey.row.driven_rate,السواقة في الساعة
+journey.row.driven_time,زمن السواقة
+journey.row.ridden_net,صافي المترو
+journey.row.ridden_rate,المترو في الساعة
+journey.row.ridden_time,زمن المترو
+journey.row.ride,الركوب
+journey.row.route,المسار
+journey.row.ticket,التذكرة
+journey.row.verdict,الأفضل
+journey.row.wait,الانتظار
+journey.row.walk,المشي
+journey.stations.many,%d محطات
+journey.stations.one,%d محطة
+journey.stations.two,محطتان
+journey.subtitle,%s إلى %s، عبر %s
+journey.title,رحلتان
+map.count,%d محطة على %d خطوط
+map.route,المسار %.0f م
 menu.continue,متابعة
 menu.new_game,لعبة جديدة
 menu.premise,توصيلات في أنحاء القاهرة، وردية واحدة في كل مرة.
 menu.quit,خروج
 menu.settings,الإعدادات
 menu.title,مشوار
+metro.boarding,من هنا، ثم كل محطة
+metro.changes.many,%d تغييرات في %s
+metro.changes.one,تغيير واحد في %s
+metro.changes.two,تغييران في %s
+metro.close,إغلاق
+metro.fare,التذكرة %.0f ج.م
+metro.leg,%s، %d %s
+metro.leg_more,%s، %d %s إضافية
+metro.line.1,خط 1
+metro.line.2,خط 2
+metro.line.3,خط 3
+metro.minutes,%d دقيقة: %.1f في المترو، %.1f انتظار، %.1f مشي
+metro.no_change,بدون تغيير قطار
+metro.noun.many,محطات
+metro.noun.one,محطة
+metro.noun.two,محطتان
+metro.reason.no_way,لا يوجد طريق بينهما بالمترو.
+metro.reason.none,لا توجد محطة بهذا الاسم.
+metro.reason.same,هذه هي المحطة التي يقف فيها بالفعل.
+metro.stations_count,%d %s
+metro.title,المترو
+metro.to,%s إلى %s
 pause.board,لوحة الطلبات
 pause.map,الخريطة
 pause.note,اللعبة تحفظ عند كل تحميل وتسليم.
@@ -104,3 +212,82 @@ settings.title,الإعدادات
 settings.vibration.button,الاهتزاز: %s
 settings.vibration.off,متوقف
 settings.vibration.on,مفعّل
+shop.reason.nobody,لا يوجد من يدفع ثمنها.
+shop.reason.not_sold,هذه مركبة لا يبيعها الجراج.
+shop.reason.owned,هذه ملكك بالفعل.
+shop.reason.short,ينقصك %.2f لشرائها.
+stats.across.many,على مدى %d أيام
+stats.across.one,في يوم واحد
+stats.across.two,في يومين
+stats.best_day,%s، %s
+stats.close,رجوع
+stats.delivered.many,%d توصيلات
+stats.delivered.one,توصيلة واحدة
+stats.delivered.two,توصيلتان
+stats.row.best_day,أفضل يوم
+stats.row.crashes,الحوادث
+stats.row.damage,الأضرار
+stats.row.days,أيام العمل
+stats.row.deliveries,التوصيلات
+stats.row.distance,المسافة
+stats.row.earned,الدخل
+stats.row.expired,شغل اتساب
+stats.row.fuel,البنزين
+stats.row.kept,الصافي
+stats.row.per_day,الصافي في اليوم
+stats.row.purchases,التحسينات
+stats.row.rent,إيجار الجراج
+stats.row.repairs,الإصلاحات
+stats.row.reputation,السمعة
+stats.row.spent,المصروف
+stats.row.tickets,تذاكر المترو
+stats.title,حتى الآن
+summary.continue,متابعة
+summary.header,الوردية %d، من %s إلى %s، %s
+summary.hours.many,%s ساعات لعب
+summary.hours.one,%s ساعة لعب
+summary.hours.two,ساعتان
+summary.km,%.1f كم
+summary.money,%s ج.م
+summary.next.open,المدينة كلها مفتوحة.
+summary.next.remaining,%s، النقاط المتبقية: %d%s
+summary.next.unknown,غير معروف لهذه الوردية.
+summary.row.deliveries,التوصيلات
+summary.row.distance,المسافة
+summary.row.earned,الدخل
+summary.row.kept,الصافي
+summary.row.next,الحي التالي
+summary.row.reputation,السمعة
+summary.row.spent,المصروف
+summary.title,انتهى اليوم
+ticket.reason.already_have,معك تذكرة بالفعل تغطي %d محطة.
+ticket.reason.covers,هذه التذكرة تغطي %d محطة والرحلة %d.
+ticket.reason.excess,ركبت %d محطة وهذه التذكرة تغطي %d. الـ%d الزائدة تُشترى من الشباك.
+ticket.reason.in_use,هذه التذكرة مستخدمة بالفعل من %s.
+ticket.reason.no_gate,هذه التذكرة لم تمر على بوابة دخول.
+ticket.reason.no_ticket,تحتاج تذكرة للدخول. اشترِ واحدة من الشباك.
+ticket.reason.not_journey,هذه ليست رحلة.
+ticket.reason.nothing,لا توجد تذكرة لتُفقد.
+touch.act,E
+touch.go,انطلق
+touch.stop,قف
+upgrade.engine,ضبط المحرك
+upgrade.rack,حامل الحمولة
+upgrade.reason.not_sold,هذا تحسين لا يبيعه الجراج.
+upgrade.reason.owned,هذا المستوى مركّب على المركبة بالفعل.
+upgrade.reason.top,هذا أقصى ما يصل إليه هذا التحسين.
+upgrade.suspension,التعليق
+upgrade.tyres,الإطارات
+vehicle.microbus,ميكروباص
+vehicle.motorcycle,موتوسيكل
+vehicle.tuk_tuk,توك توك
+yard.back,عودة إلى الشارع
+yard.bought,تم الشراء بـ %.0f ج.م. اضغط عليها مرة أخرى لتقودها.
+yard.driving,   (تقودها)
+yard.included,مشمولة
+yard.note,التنقل بين المركبات التي تملكها مجاني.
+yard.price,%d ج.م
+yard.row,%s%s    %d كم/س    %s    الهيكل %d    %s
+yard.title,الجراج
+yard.yours,ملكك
+yard.yours_tag,   (ملكك)

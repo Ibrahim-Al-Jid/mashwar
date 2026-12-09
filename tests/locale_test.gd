@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["stats.row.", "stats.across.", "stats.delivered.", "summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language."]
 
 var _checks := 0
 var _failures := 0
@@ -98,6 +98,7 @@ func test_table(locale: Locale) -> void:
 
 ## The code asks for keys the table has, and the table holds no row nothing asks for.
 func test_asks(locale: Locale) -> void:
+	var bad_names: Array[String] = []
 	var code := _all_scripts()
 	var asked := _asked_keys(code)
 	check(asked.size() >= 40, "the scripts ask for their words by key (%d of them)" % asked.size())
@@ -113,6 +114,19 @@ func test_asks(locale: Locale) -> void:
 	var generated: Array[String] = []
 	for row in JobBoard.ROW_ORDER:
 		generated.append("board.row." + String(row))
+	for key in JourneyPlanner.ROW_ORDER:
+		generated.append("journey.row." + String(key))
+	for family in ["journey.changes.", "journey.stations.", "metro.changes.", "metro.noun.", "stats.across.", "stats.delivered."]:
+		for form in ["one", "two", "many"]:
+			generated.append(family + form)
+	for line_id in ["1", "2", "3"]:
+		generated.append("metro.line." + line_id)
+	for form in ["one", "two", "many"]:
+		generated.append("summary.hours." + form)
+	for row in StatsScreen.ROW_ORDER:
+		generated.append("stats.row." + String(row))
+	for row in DaySummary.ROW_ORDER:
+		generated.append("summary.row." + String(row))
 	for step in Onboarding.STEPS:
 		generated.append("guide." + String(step))
 	for name in Settings.QUALITY_NAMES:
@@ -125,6 +139,22 @@ func test_asks(locale: Locale) -> void:
 			gaps.append(key)
 	check(gaps.is_empty(), "and the rows it builds at run time all exist (%d checked, %s)" % [generated.size(), "none missing" if gaps.is_empty() else str(gaps)])
 
+	# Every district the game has a data file for has a name in both languages.
+	for vehicle_id in ["motorcycle", "tuk_tuk", "microbus"]:
+		if locale.languages_for("vehicle." + vehicle_id).size() != Locale.LANGUAGES.size():
+			bad_names.append("vehicle." + vehicle_id)
+	for upgrade_id in Upgrades.ids():
+		if locale.languages_for("upgrade." + String(upgrade_id)).size() != Locale.LANGUAGES.size():
+			bad_names.append("upgrade." + String(upgrade_id))
+	check(bad_names.is_empty(), "every vehicle and every upgrade has a name in both languages (%s)" % ("all of them" if bad_names.is_empty() else str(bad_names)))
+	var nameless: Array[String] = []
+	var dir := DirAccess.open("res://data/districts")
+	for file in dir.get_files():
+		if file.ends_with(".json"):
+			var id := file.trim_suffix(".json")
+			if locale.languages_for("district." + id).size() != Locale.LANGUAGES.size():
+				nameless.append(id)
+	check(nameless.is_empty(), "every district has a name in both languages (%s)" % ("all of them" if nameless.is_empty() else str(nameless)))
 	var unused: Array[String] = []
 	var waiting := 0
 	for key in locale.keys():
@@ -132,6 +162,8 @@ func test_asks(locale: Locale) -> void:
 			continue
 		# The in-game lines are asked for by scripts/main.gd, which lane A owns and has not yet
 		# switched over; they are counted, not hidden, and the format check below still runs them.
+		if key.begins_with("district.") or key.begins_with("vehicle.") or key.begins_with("upgrade."):
+			continue
 		if key.begins_with("game."):
 			waiting += 1
 			continue
@@ -276,6 +308,58 @@ func test_screens(locale: Locale) -> void:
 	check(board.row_text("fee") == "85 ج.م", "and its money reads in Arabic (%s)" % board.row_text("fee"))
 	check(board.row_text("cargo_hold") == "مكانين، قابل للكسر", "and the cargo line too (%s)" % board.row_text("cargo_hold"))
 	board.close()
+	await process_frame
+
+	locale.set_language("ar")
+	var day := DaySummary.new()
+	root.add_child(day)
+	day.show_summary({"day": 2, "started_at": "07:00", "ended_at": "00:00", "game_hours": 17.0,
+		"deliveries": 6, "distance_km": 21.4, "earned": 930.04, "spent": 168.72, "net": 761.32,
+		"reputation_change": 3, "reputation_by_district": {"matariya": 3}},
+		{"next": "el_marg", "remaining": 4})
+	await process_frame
+	await process_frame
+	check(day.get_rect().size == root.get_visible_rect().size, "the day summary fills the screen in Arabic (%s against %s)" % [day.get_rect().size, root.get_visible_rect().size])
+	var half := root.get_visible_rect().size.x * 0.5
+	var panel_middle := day.get_panel_rect().get_center().x
+	check(absf(panel_middle - half) < 8.0, "the day summary's panel is centred on the screen (%.1f against %.1f)" % [panel_middle, half])
+	var day_clipped := _clipped(day)
+	check(day_clipped.is_empty(), "the day summary clips nothing in Arabic (%s)" % ("nothing" if day_clipped.is_empty() else str(day_clipped.slice(0, 6))))
+	check(day.row_text("earned").replace("\u2066", "").replace("\u2069", "") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
+	var owed := locale.money("-", 1520, 52)
+	check(owed.contains("\u2066-1520.52\u2069"), "a negative amount keeps its sign in front of the digits (%s)" % owed)
+	check(locale.t_language("summary.money", "en").contains("%s"), "and the row takes the finished number, so the sign cannot drift")
+	locale.set_language("en")
+	check(locale.money("-", 1520, 52) == "EGP -1520.52", "the English reads the same way (%s)" % locale.money("-", 1520, 52))
+	locale.set_language("ar")
+	check(locale.station("El Marg") == "المرج", "and every metro station it can name comes back in Arabic (%s)" % locale.station("El Marg"))
+	var unnamed: Array[String] = []
+	for name in MetroMap.station_list():
+		if locale.station(String(name["name"])) == String(name["name"]):
+			unnamed.append(String(name["name"]))
+	check(unnamed.is_empty(), "and none of the 89 stations is left in Latin (%s)" % ("none" if unnamed.is_empty() else str(unnamed.slice(0, 5))))
+	check(locale.tf(locale.count_key("summary.hours.", 3.0), ["3"]) == "3 ساعات لعب", "and three hours takes the plural (%s)" % locale.tf(locale.count_key("summary.hours.", 3.0), ["3"]))
+	check(locale.tf(locale.count_key("summary.hours.", 17.0), ["17"]) == "17 ساعة لعب", "and seventeen the singular (%s)" % locale.tf(locale.count_key("summary.hours.", 17.0), ["17"]))
+	check(locale.tf(locale.count_key("summary.hours.", 2.0), ["2"]) == "ساعتان", "and two the dual (%s)" % locale.tf(locale.count_key("summary.hours.", 2.0), ["2"]))
+	check(day.row_text("next") == "المرج والمرج الجديدة، النقاط المتبقية: 4", "and the next district line is in Arabic (%s)" % day.row_text("next"))
+	day.queue_free()
+	await process_frame
+
+	locale.set_language("ar")
+	var shop_state := GameState.new()
+	shop_state.money = 5000.0
+	var garage := GarageScreen.open(root, shop_state, UpgradeLevels.new(), ["motorcycle", "tuk_tuk", "microbus"])
+	await process_frame
+	await process_frame
+	check(garage.get_rect().size == root.get_visible_rect().size, "the garage fills the screen in Arabic (%s against %s)" % [garage.get_rect().size, root.get_visible_rect().size])
+	var garage_clipped := _clipped(garage)
+	check(garage_clipped.is_empty(), "the garage clips nothing in Arabic (%s)" % ("nothing" if garage_clipped.is_empty() else str(garage_clipped.slice(0, 6))))
+	var names: Array[String] = []
+	for card in garage.cards():
+		names.append(String(card["name"]))
+	check(names == ["موتوسيكل", "توك توك", "ميكروباص"], "and its vehicles are named in Arabic (%s)" % str(names))
+	check(garage.rows()["engine"]["name"] == "ضبط المحرك", "and its upgrades too (%s)" % str(garage.rows()["engine"]["name"]))
+	garage.queue_free()
 	await process_frame
 
 

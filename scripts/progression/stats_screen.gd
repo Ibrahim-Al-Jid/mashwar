@@ -52,17 +52,17 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 
@@ -82,7 +82,7 @@ func _build() -> void:
 	_panel.add_child(column)
 
 	_title = Label.new()
-	_title.text = "So far"
+	_title.text = Locale.shared().t("stats.title")
 	_title.add_theme_font_size_override("font_size", 24)
 	column.add_child(_title)
 
@@ -95,11 +95,16 @@ func _build() -> void:
 	var rule := HSeparator.new()
 	column.add_child(rule)
 
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(560, 460)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
 	_grid = GridContainer.new()
 	_grid.columns = 2
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 26)
 	_grid.add_theme_constant_override("v_separation", 4)
-	column.add_child(_grid)
+	scroll.add_child(_grid)
 
 	for key in ROW_ORDER:
 		var name_label := Label.new()
@@ -117,7 +122,7 @@ func _build() -> void:
 	column.add_child(spacer)
 
 	_button = Button.new()
-	_button.text = "Back"
+	_button.text = Locale.shared().t("stats.close")
 	_button.custom_minimum_size = Vector2(0, 44)
 	_button.add_theme_stylebox_override("normal", _button_style(Color(0.20, 0.21, 0.23)))
 	_button.add_theme_stylebox_override("hover", _button_style(Color(0.27, 0.28, 0.30)))
@@ -137,25 +142,7 @@ func _button_style(colour: Color) -> StyleBoxFlat:
 
 
 func _row_name(key: String) -> String:
-	match key:
-		"days": return "Days worked"
-		"deliveries": return "Deliveries"
-		"distance": return "Distance"
-		"earned": return "Earned"
-		"spent": return "Spent"
-		"kept": return "Kept"
-		"fuel": return "Fuel"
-		"damage": return "Damage"
-		"tickets": return "Metro tickets"
-		"repairs": return "Repairs"
-		"purchases": return "Upgrades"
-		"rent": return "Garage rent"
-		"expired": return "Jobs abandoned"
-		"crashes": return "Crashes"
-		"reputation": return "Reputation"
-		"best_day": return "Best day"
-		"per_day": return "Kept a day"
-		_: return key.capitalize()
+	return Locale.shared().t("stats.row." + key)
 
 
 ## Fill the screen from the ledgers and show it. `lifetime` is the sum of the finished days,
@@ -163,10 +150,10 @@ func _row_name(key: String) -> String:
 func show_stats(lifetime: Lifetime, reputation: Reputation, state: GameState) -> void:
 	if not _built:
 		_build()
-	_subtitle.text = "Across %d day%s" % [lifetime.days, "" if lifetime.days == 1 else "s"]
+	_subtitle.text = Locale.shared().tf(Locale.shared().count_key("stats.across.", float(lifetime.days)), [lifetime.days])
 	_set_row("days", "%d" % lifetime.days)
 	_set_row("deliveries", "%d" % state.deliveries)
-	_set_row("distance", "%.1f km" % (lifetime.distance_m / 1000.0))
+	_set_row("distance", Locale.shared().tf("summary.km", [lifetime.distance_m / 1000.0]))
 	_set_row("earned", _money(lifetime.earned))
 	_set_row("spent", _money(lifetime.spent))
 	_set_row("kept", _money(lifetime.kept()))
@@ -179,7 +166,7 @@ func show_stats(lifetime: Lifetime, reputation: Reputation, state: GameState) ->
 	_set_row("expired", "%d" % lifetime.expired)
 	_set_row("crashes", "%d" % lifetime.crashes)
 	_set_row("reputation", "%d" % reputation.total())
-	_set_row("best_day", "%s, %d delivered" % [_money(lifetime.best_day_net), lifetime.best_day_deliveries])
+	_set_row("best_day", Locale.shared().tf("stats.best_day", [_money(lifetime.best_day_net), Locale.shared().tf(Locale.shared().count_key("stats.delivered.", float(lifetime.best_day_deliveries)), [lifetime.best_day_deliveries])]))
 	_set_row("per_day", _money(lifetime.kept_per_day()))
 	show()
 
@@ -198,7 +185,7 @@ func _money(value: float) -> String:
 		whole += 1
 		cents -= 100
 	var sign_text := "-" if value < 0.0 else ""
-	return "EGP %s%d.%02d" % [sign_text, whole, cents]
+	return Locale.shared().money(sign_text, whole, cents)
 
 
 ## Every row as it reads on screen, top to bottom.

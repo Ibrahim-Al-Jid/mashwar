@@ -17,6 +17,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	print("== metro ticket test")
 	test_prices()
 	test_every_station_count()

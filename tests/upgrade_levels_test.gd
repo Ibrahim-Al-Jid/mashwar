@@ -18,6 +18,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	print("== upgrade levels test")
 	test_charging()
 	test_refusing_what_he_cannot_afford()

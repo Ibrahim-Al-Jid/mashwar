@@ -46,17 +46,18 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	Locale.shared().themed(centre)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
 
@@ -76,13 +77,13 @@ func _build() -> void:
 	_panel.add_child(column)
 
 	_title = Label.new()
-	_title.text = "Day done"
+	_title.text = Locale.shared().t("summary.title")
 	_title.add_theme_font_size_override("font_size", 26)
 	column.add_child(_title)
 
 	_subtitle = Label.new()
 	_subtitle.text = ""
-	_subtitle.add_theme_font_size_override("font_size", 15)
+	_subtitle.add_theme_font_size_override("font_size", 17)
 	_subtitle.add_theme_color_override("font_color", Color(0.78, 0.78, 0.78))
 	column.add_child(_subtitle)
 
@@ -111,7 +112,7 @@ func _build() -> void:
 	column.add_child(spacer)
 
 	_button = Button.new()
-	_button.text = "Continue"
+	_button.text = Locale.shared().t("summary.continue")
 	_button.custom_minimum_size = Vector2(0, 46)
 	_button.add_theme_stylebox_override("normal", _button_style(Color(0.20, 0.21, 0.23)))
 	_button.add_theme_stylebox_override("hover", _button_style(Color(0.27, 0.28, 0.30)))
@@ -131,15 +132,7 @@ func _button_style(colour: Color) -> StyleBoxFlat:
 
 
 func _row_name(key: String) -> String:
-	match key:
-		"deliveries": return "Deliveries"
-		"distance": return "Distance"
-		"earned": return "Earned"
-		"spent": return "Spent"
-		"kept": return "Kept"
-		"reputation": return "Reputation"
-		"next": return "Next district"
-		_: return key.capitalize()
+	return Locale.shared().t("summary.row." + key)
 
 
 ## Fill the screen from a Shift.summary() and show it. `progress` is Reputation.progress(), for
@@ -153,12 +146,12 @@ func show_summary(summary: Dictionary, progress: Dictionary = {}) -> void:
 	# A shift ends when the clock's day rolls, which is midnight, so the header has to say how
 	# long the day was: "07:00 to 07:00" on its own reads as a bug, and the first shift of a new
 	# game (07:00 to 00:00) is 17 game hours, not 24.
-	_subtitle.text = "Shift %d, %s to %s, %s" % [
+	_subtitle.text = Locale.shared().tf("summary.header", [
 		day, String(summary.get("started_at", "")), String(summary.get("ended_at", "")),
 		_hours_text(float(summary.get("game_hours", 0.0))),
-	]
+	])
 	_set_row("deliveries", "%d" % int(summary.get("deliveries", 0)))
-	_set_row("distance", "%.1f km" % float(summary.get("distance_km", 0.0)))
+	_set_row("distance", Locale.shared().tf("summary.km", [float(summary.get("distance_km", 0.0))]))
 	_set_row("earned", _money(float(summary.get("earned", 0.0))))
 	_set_row("spent", _money(float(summary.get("spent", 0.0))))
 	_set_row("kept", _money(float(summary.get("net", 0.0))))
@@ -171,8 +164,8 @@ func show_summary(summary: Dictionary, progress: Dictionary = {}) -> void:
 ## reads as 24 and not 24.0, and the singular is there so a one hour day does not read as a typo.
 func _hours_text(hours: float) -> String:
 	var number := "%.0f" % hours if is_equal_approx(hours, roundf(hours)) else "%.1f" % hours
-	var plural := "" if is_equal_approx(hours, 1.0) else "s"
-	return "%s game hour%s" % [number, plural]
+	var locale := Locale.shared()
+	return locale.tf(locale.count_key("summary.hours.", hours), [number])
 
 
 func _set_row(key: String, text: String) -> void:
@@ -190,7 +183,7 @@ func _money(value: float) -> String:
 		whole += 1
 		cents -= 100
 	var sign_text := "-" if value < 0.0 else ""
-	return "EGP %s%d.%02d" % [sign_text, whole, cents]
+	return Locale.shared().money(sign_text, whole, cents)
 
 
 func _reputation_text(summary: Dictionary) -> String:
@@ -201,7 +194,7 @@ func _reputation_text(summary: Dictionary) -> String:
 	for district in by_district.keys():
 		var delta := int(by_district[district])
 		if delta != 0:
-			parts.append("%s %+d" % [String(district).capitalize(), delta])
+			parts.append("%s %+d" % [Locale.shared().district(String(district)), delta])
 	if parts.is_empty():
 		return head
 	return "%s (%s)" % [head, ", ".join(parts)]
@@ -212,12 +205,12 @@ func _reputation_text(summary: Dictionary) -> String:
 ## map is finished.
 func _next_text(progress: Dictionary) -> String:
 	if progress.is_empty():
-		return "Not known for this shift."
+		return Locale.shared().t("summary.next.unknown")
 	var next := String(progress.get("next", ""))
 	if next.is_empty():
-		return "The whole city is open."
+		return Locale.shared().t("summary.next.open")
 	var remaining := int(progress.get("remaining", 0))
-	return "%s, %d point%s to go" % [next.capitalize(), remaining, "" if remaining == 1 else "s"]
+	return Locale.shared().tf("summary.next.remaining", [Locale.shared().district(next), remaining, "" if (remaining == 1 or Locale.shared().language == "ar") else "s"])
 
 
 ## Every row as it reads on screen, top to bottom. What the test checks the screen against.
@@ -232,6 +225,11 @@ func lines() -> Array:
 ## The line under the title: which shift it was, the hours it ran and how long it was.
 func header() -> String:
 	return _subtitle.text
+
+
+## Where the panel sits, for the check that it is centred whatever the language's line widths are.
+func get_panel_rect() -> Rect2:
+	return _panel.get_global_rect()
 
 
 func row_text(key: String) -> String:

@@ -21,6 +21,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	Locale.shared().set_language("en")
 	if OS.has_environment("MASHWAR_PREVIEW"):
 		_preview()
 		return
