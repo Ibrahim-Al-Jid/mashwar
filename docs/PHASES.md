@@ -500,6 +500,13 @@ vehicle is at the same kerb when the next day starts.
   calls for tuk-tuk, microbus and motorcycle, the vehicle's own meshes 10, 12 and 7; and at the
   rush beside the station 125 / 132 / 89. The merge takes the worst case from 195 to 132 of the
   220, and the headroom at the rush station from 25 to 88.
+  With `StationCrowdView` instantiated inside the probe, since it has no call site in the game,
+  the same three read on `420130e`: microbus 132 without the crowd and 136 with it, the crowd
+  being 2 views at the district's 2 stations drawing 80 people in 4 draw calls; the tuk-tuk and
+  the motorcycle are unchanged at 125 and 89 because the station falls outside their frustum.
+  So the worst frame this district produces is 136 of the 220, and the headroom at the rush
+  station is 84. This is a probe scene holding one district's stations, not the 89 the game
+  holds, so it bounds the crowd's cost per station rather than proving the whole network's.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a

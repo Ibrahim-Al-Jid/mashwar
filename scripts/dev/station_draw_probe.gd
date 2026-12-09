@@ -90,7 +90,62 @@ func _initialize() -> void:
 	camera.look_at(vehicle.global_position + Vector3(0, ChaseCamera.LOOK_HEIGHT, 0), Vector3.UP)
 	camera.current = true
 
-	for frame in 12:
+	var model := vehicle.get_node_or_null("Model")
+	var tag := "%s (%s) beside the station at %.0f minutes, %d cars and %d people in the street, %.1f m from the entrance" % [
+		vehicle_id, "hero model" if model != null else "placeholder boxes", life.clock.minutes,
+		street.car_count(), street.people_count(), best]
+
+	var without := await _measure(12)
+	print("[station-draws] %s: frame %d draw calls, %d objects, %d triangles" % [
+		tag, without["calls"], without["objects"], without["primitives"]])
+
+	# The crowd is in this scene and in no other: StationCrowdView has no call site in the game, so
+	# the busiest frame the game could have cannot be seen in a session until it has one. Measuring
+	# it here is the closest honest thing to that frame.
+	var density := DensityCurve.new()
+	var timetable := Timetable.new()
+	var service := TrainService.new()
+	var crowd := StationCrowd.new()
+	var stations: Array = []
+	for station in view.metro.stations:
+		var p: Vector2 = station["pos"]
+		var lines: Array = station["lines"]
+		stations.append({
+			"name": String(station["name"]),
+			"line": String(lines[0]) if not lines.is_empty() else "",
+			"street": p,
+			"gate": p + Vector2(4.0, 0.0),
+			"platform": p + Vector2(10.0, 0.0),
+		})
+	var ready: bool = density.load_file() and timetable.load_file() and service.setup(timetable)
+	var views: Array = []
+	if ready and crowd.setup(stations, density, service, timetable):
+		for i in 60:
+			crowd.step(1.0, life.clock.minutes)
+		for station in stations:
+			var crowd_view := StationCrowdView.new()
+			if crowd_view.setup(crowd, String(station["name"])):
+				root.add_child(crowd_view)
+				crowd_view.refresh()
+				views.append(crowd_view)
+	if views.is_empty():
+		print("[station-draws] the crowd did not build, so there is no crowd-included figure")
+		quit(0)
+	var shown := 0
+	var crowd_calls := 0
+	for crowd_view in views:
+		shown += int(crowd_view.visible_people())
+		crowd_calls += int(crowd_view.draw_calls())
+	var with_crowd := await _measure(12)
+	print("[station-draws] %s, %d crowd views at %d stations drawing %d people in %d calls: frame %d draw calls, %d objects, %d triangles" % [
+		tag, views.size(), stations.size(), shown, crowd_calls,
+		with_crowd["calls"], with_crowd["objects"], with_crowd["primitives"]])
+	quit(0)
+
+
+## The renderer's own counters over ten frames, averaged: one frame can catch it mid-sort.
+func _measure(settle_frames: int) -> Dictionary:
+	for frame in settle_frames:
 		await process_frame
 	var calls := 0
 	var objects := 0
@@ -100,12 +155,4 @@ func _initialize() -> void:
 		calls += int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		objects += int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
 		primitives += int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
-	calls /= 10
-	objects /= 10
-	primitives /= 10
-
-	var model := vehicle.get_node_or_null("Model")
-	print("[station-draws] %s (%s) beside the station at %.0f minutes, %d cars and %d people in the street, %.1f m from the entrance: frame %d draw calls, %d objects, %d triangles" % [
-		vehicle_id, "hero model" if model != null else "placeholder boxes", life.clock.minutes,
-		street.car_count(), street.people_count(), best, calls, objects, primitives])
-	quit(0)
+	return {"calls": calls / 10, "objects": objects / 10, "primitives": primitives / 10}
