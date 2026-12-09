@@ -119,6 +119,9 @@ echo "== walker test"
 echo "== agent pool test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/agent_pool_test.gd
 
+echo "== two leg test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/two_leg_test.gd
+
 echo "== smoke test (boots the real scene and delivers a job)"
 LOG="$(mktemp)"
 MASHWAR_AUTOPLAY=1 "$GODOT" --headless --path "$ROOT" --quit-after 600 >"$LOG" 2>&1 || true

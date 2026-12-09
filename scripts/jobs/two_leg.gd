@@ -3,10 +3,12 @@ extends RefCounted
 ## The two-leg metro order: a job written as pickup, ride, drop-off.
 ##
 ## PLAN 3 and PHASES 5.1: a two-leg job is offered only when the two legs together beat driving
-## the whole way, so the metro is a real choice and not decoration. The route is built here from
-## the published line data, the timetable and the world layout. The fare, the ride time and the
-## comparison are the economy's (scripts/economy/fares.gd), reached through exactly one call,
-## so the two lanes meet in one place and nowhere else.
+## the whole way, so the metro is a real choice and not decoration. The route is not built here:
+## MetroMap.metro_leg owns it, the same call the map screen makes, so there is one planner and
+## one answer. What this file owns is which destinations are worth asking about, the drive to the
+## station, and the comparison. The fare, the ride time and the comparison are the economy's
+## (scripts/economy/fares.gd), reached through exactly one call, so the two lanes meet in one
+## place and nowhere else.
 ##
 ## What a two-leg order is, in this build: collect at a shop in this district, drive to the
 ## district's own station, park, ride the line to a station in another district, and the last
@@ -15,11 +17,6 @@ extends RefCounted
 ## built in memory, so the drive the whole way is measured on the layout: the straight distance
 ## between the two stations, times the road factor a real street grid adds.
 
-const LINE_PATHS := [
-	"res://data/metro/line1.json",
-	"res://data/metro/line2.json",
-	"res://data/metro/line3.json",
-]
 ## The one place this lane meets the economy's fare and ride model.
 const FARES_PATH := "res://scripts/economy/fares.gd"
 ## Measured on the generated grid: a street route between two points is this much longer than
@@ -41,10 +38,9 @@ var city: Dictionary = {}
 var timetable: Timetable = null
 
 var _fares: Script = null
-var _lines: Dictionary = {}          # line_id -> {stations: Array[{name, index, district}], count: int}
 var _station_pos: Dictionary = {}    # station name -> Vector2 in the world layout
-var _station_lines: Dictionary = {}  # station name -> Array[String] line ids
 var _district_stations: Dictionary = {}  # district id -> Array[String]
+var _leg_cache: Dictionary = {}      # station name and half hour -> what MetroMap answered
 var _station_in := ""
 
 
@@ -52,32 +48,10 @@ var _station_in := ""
 func setup(city_data: Dictionary, timetable_data: Timetable) -> bool:
 	city = city_data
 	timetable = timetable_data
-	_lines.clear()
 	_station_pos.clear()
-	_station_lines.clear()
 	_district_stations.clear()
+	_leg_cache.clear()
 	_station_in = ""
-	for path in LINE_PATHS:
-		if not FileAccess.file_exists(path):
-			continue
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if typeof(parsed) != TYPE_DICTIONARY:
-			continue
-		var data: Dictionary = parsed
-		var id := str(data.get("id", ""))
-		if id.is_empty():
-			continue
-		_lines[id] = {"stations": data.get("stations", []), "count": int(data.get("station_count", 0))}
-		for row in data.get("stations", []):
-			if typeof(row) != TYPE_DICTIONARY:
-				continue
-			var station: Dictionary = row
-			var name := str(station.get("name", ""))
-			if name.is_empty():
-				continue
-			if not _station_lines.has(name):
-				_station_lines[name] = []
-			(_station_lines[name] as Array).append(id)
 	var layout := WorldLayout.shared()
 	for station in layout.stations:
 		_station_pos[str(station["name"])] = station["pos"]
@@ -96,7 +70,7 @@ func setup(city_data: Dictionary, timetable_data: Timetable) -> bool:
 ## are all here. Until the fare module is in this tree the generator offers one-leg jobs only,
 ## which is why this is asked rather than assumed.
 func available() -> bool:
-	return _fares != null and timetable != null and not _lines.is_empty() \
+	return _fares != null and timetable != null and not _station_pos.is_empty() \
 		and not _station_in.is_empty() and city.has("station")
 
 
@@ -104,37 +78,40 @@ func station_in() -> String:
 	return _station_in
 
 
-## The destinations this district's line reaches, nearest hop count first.
+## The stations a ride from here could reach, longest ride first. The distance is the world
+## layout's, which is what decides whether the ride is worth the walk down to the platform; what
+## the line does between the two stations is MetroMap's answer, asked for in plan().
 func destinations() -> Array:
 	var out: Array = []
 	if _station_in.is_empty():
 		return out
-	var home_index := -1
-	for line in _station_lines.get(_station_in, []):
-		var row: Dictionary = _lines.get(str(line), {})
-		for station in row.get("stations", []):
-			if str(station.get("name", "")) == _station_in:
-				home_index = int(station.get("index", 0))
-				break
-		if home_index < 0:
+	for row in WorldLayout.shared().stations:
+		var name := str(row.get("name", ""))
+		if name.is_empty() or name == _station_in:
 			continue
-		for station in row.get("stations", []):
-			var name := str(station.get("name", ""))
-			if name.is_empty() or name == _station_in:
-				continue
-			var hops := absi(int(station.get("index", 0)) - home_index)
-			if hops < MIN_HOPS:
-				continue
-			out.append({
-				"name": name,
-				"line": str(line),
-				"hops": hops,
-				"district": str(station.get("district", "")),
-				"world_m": _world_distance(_station_in, name),
-			})
+		var world_m := _world_distance(_station_in, name)
+		if world_m <= 0.0:
+			continue
+		out.append({
+			"name": name,
+			"district": str(row.get("district", "")),
+			"world_m": world_m,
+		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return float(a["world_m"]) > float(b["world_m"]))
 	return out
+
+
+## What MetroMap says about riding from this district's station to a named one, asked once per
+## station and half hour: the timetable it plans against does not change inside half an hour.
+func leg(to_name: String, at_minutes: float) -> Dictionary:
+	var bucket := int(floor(at_minutes / 30.0)) * 30
+	var key := "%s|%d" % [to_name, bucket]
+	if _leg_cache.has(key):
+		return _leg_cache[key]
+	var planned: Dictionary = MetroMap.metro_leg(_station_in, to_name, float(bucket))
+	_leg_cache[key] = planned
+	return planned
 
 
 ## Try to turn a one-leg job into a two-leg one. Returns an empty dictionary when no destination
@@ -144,6 +121,8 @@ func plan(job: Job, at_minutes: float, vehicle: Dictionary, rng: RandomNumberGen
 	if not available() or job == null:
 		return {}
 	if not timetable.is_system_running(at_minutes):
+		return {}
+	if not available():
 		return {}
 	var station_node := int((city["station"] as Dictionary).get("node", -1))
 	if station_node < 0:
@@ -159,7 +138,14 @@ func plan(job: Job, at_minutes: float, vehicle: Dictionary, rng: RandomNumberGen
 	var best_net := -INF
 	for step in mini(CANDIDATES_PER_OFFER, all.size()):
 		var candidate: Dictionary = all[(start + step) % all.size()]
-		var built := _build(job, candidate, to_station, at_minutes, vehicle)
+		# A station MetroMap will not route to is not a destination: no second route builder,
+		# and no offer with half a route on it.
+		var planned := leg(str(candidate["name"]), at_minutes)
+		if not String(planned.get("reason", "")).is_empty():
+			continue
+		if int(planned.get("stations", 0)) < MIN_HOPS:
+			continue
+		var built := _build(job, candidate, planned, to_station, at_minutes, vehicle)
 		if built.is_empty():
 			continue
 		var compare: Dictionary = built["compare"]
@@ -174,31 +160,25 @@ func plan(job: Job, at_minutes: float, vehicle: Dictionary, rng: RandomNumberGen
 
 
 ## One destination, priced both ways.
-func _build(job: Job, candidate: Dictionary, to_station: float, at_minutes: float, vehicle: Dictionary) -> Dictionary:
-	var line := str(candidate["line"])
-	var hops := int(candidate["hops"])
-	var row: Dictionary = _lines.get(line, {})
-	var station_count := int(row.get("count", 0))
+func _build(job: Job, candidate: Dictionary, planned: Dictionary, to_station: float,
+		at_minutes: float, vehicle: Dictionary) -> Dictionary:
 	var out_name := str(candidate["name"])
 	var world_m := float(candidate["world_m"])
-	if station_count < 2 or world_m <= 0.0:
+	var hops := int(planned.get("hops", 0))
+	var station_count := int(planned.get("station_count", 0))
+	if station_count < 2 or world_m <= 0.0 or hops < MIN_HOPS:
 		return {}
 	var ride_m := world_m
 	var whole_way_m := to_station + road_factor() * world_m
 	# The drive the ride replaces has to be long enough to be worth the choice.
 	if whole_way_m < MIN_REPLACED_DRIVE_M:
 		return {}
-	var metro_leg := {
-		"drive_to_station_m": to_station,
-		"drive_from_station_m": 0.0,
-		"jumps": hops,
-		"interchanges": 0,
-		"hops": hops,
-		"headway_min": timetable.headway_minutes(line, at_minutes),
-		"run_min": timetable.run_minutes(line),
-		"station_count": station_count,
-		"dwell_s": timetable.dwell_seconds(line),
-	}
+	# MetroMap's own answer, with the one thing it cannot know: how far the player drives to
+	# reach the platform.
+	var metro_leg: Dictionary = planned.duplicate()
+	metro_leg["drive_to_station_m"] = to_station
+	metro_leg["drive_from_station_m"] = 0.0
+	metro_leg["jumps"] = hops
 	var quoted := {
 		"base_fee": job.base_fee,
 		"distance_m": to_station + ride_m,
@@ -211,7 +191,7 @@ func _build(job: Job, candidate: Dictionary, to_station: float, at_minutes: floa
 	return {
 		"station_in": _station_in,
 		"station_out": out_name,
-		"line": line,
+		"line": String(planned.get("line", "")),
 		"hops": hops,
 		"world_m": world_m,
 		"ride_m": ride_m,
