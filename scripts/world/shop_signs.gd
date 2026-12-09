@@ -12,7 +12,10 @@ extends Node3D
 ## The name comes from the board's own index into `data/shop_names.json`, so the same shop keeps
 ## the same name across runs and the district reads the same way twice.
 
-const MAX_VISIBLE := 14
+## The pool is sized to what the street can hold in view at once rather than to the cheapest
+## thing that worked: forty names inside RANGE, which is a block's worth of shops either side of
+## the player. The cost is forty labels, and it is bounded by the pool and not by the city.
+const MAX_VISIBLE := 40
 const RANGE := 55.0
 const FONT_PATH := "res://assets/fonts/Cairo.ttf"
 const FONT_SIZE := 48
