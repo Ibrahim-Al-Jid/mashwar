@@ -21,6 +21,16 @@ var _signs: Array = []
 
 static var _material: StandardMaterial3D = null
 static var _interior_material: StandardMaterial3D = null
+## Every solid the world builds passes through a chunk. A piece with a negative side is an
+## inverted solid: it draws inside out and its collider refuses the size, so the built world
+## counts them and the furniture test fails on the count instead of letting them stand.
+static var negative_sides: Array = []
+
+
+static func _check_size(size: Vector3, pos: Vector3, what: String) -> void:
+	if size.x < -0.001 or size.y < -0.001 or size.z < -0.001:
+		if negative_sides.size() < 20:
+			negative_sides.append({"what": what, "size": size, "pos": pos})
 
 
 static func shared_material() -> StandardMaterial3D:
@@ -68,11 +78,13 @@ func clear() -> void:
 ## A box the view wants drawn here. Colour rides on the instance, so every box in the
 ## chunk shares one material and one draw call.
 func add_box(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_check_size(size, pos, "box")
 	_boxes.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 
 ## Something inside a shop, drawn unshaded because it is lit by the shop's own lamps.
 func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_check_size(size, pos, "interior")
 	_interior.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 
@@ -80,6 +92,7 @@ func add_interior(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) 
 ## box, drawn from its own MultiMesh so the chunk costs one more draw call and no more, and so
 ## detail can be dropped without touching the mass of the building.
 func add_detail(size: Vector3, pos: Vector3, colour: Color, yaw: float = 0.0) -> void:
+	_check_size(size, pos, "detail")
 	_details.append({"size": size, "pos": pos, "colour": colour, "yaw": yaw})
 
 

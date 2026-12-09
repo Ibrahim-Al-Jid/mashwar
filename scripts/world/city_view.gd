@@ -205,12 +205,16 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 				2: cut_top = Facade.SHOP_DEPTH
 				3: cut_bottom = Facade.SHOP_DEPTH
 	var core := lot.grow_individual(-cut_left, -cut_top, -cut_right, -cut_bottom)
-	var core_size := Vector3(core.size.x * footprint, Facade.SHOPFRONT_H, core.size.y * footprint)
+	# A building no taller than its own shopfront storey is one storey: the core runs to the
+	# building's own height and there is nothing above it to build.
+	var ground_h := minf(Facade.SHOPFRONT_H, height)
+	var core_size := Vector3(core.size.x * footprint, ground_h, core.size.y * footprint)
 	var core_centre := core.get_center()
-	_box(core_size, Vector3(core_centre.x, Facade.SHOPFRONT_H * 0.5 + 0.18, core_centre.y), colour, true, host, body)
-	var upper := height - Facade.SHOPFRONT_H
-	_box(Vector3(size.x, upper, size.z),
-		Vector3(centre.x, Facade.SHOPFRONT_H + upper * 0.5 + 0.18, centre.y), colour, true, host, body)
+	_box(core_size, Vector3(core_centre.x, ground_h * 0.5 + 0.18, core_centre.y), colour, true, host, body)
+	var upper := height - ground_h
+	if upper > 0.05:
+		_box(Vector3(size.x, upper, size.z),
+			Vector3(centre.x, ground_h + upper * 0.5 + 0.18, centre.y), colour, true, host, body)
 
 	var top := height + 0.18
 	match kind:

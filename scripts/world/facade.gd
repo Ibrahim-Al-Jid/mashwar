@@ -47,6 +47,10 @@ const GROUND_SETBACK := 0.9
 ## bays are set out at. The bay width comes from the building's own frontage, so a long block
 ## varies the way a real street does instead of marching at one spacing.
 const SHOP_DEPTH := 1.3
+## The least room a shopfront can hold behind its opening. A lot too shallow for a frontage and
+## this much room behind it gets no opening at all: an opening with no room behind it is the flat
+## panel the cavity exists to replace.
+const MIN_ROOM := 1.0
 const SHOP_STEP := 0.15
 const TARGET_BAY := 3.8
 const WINDOW := Color(0.16, 0.18, 0.21)
@@ -165,6 +169,19 @@ static func street_sides(lot: Rect2, lots: Array) -> Array:
 	for side in 4:
 		if _is_street_side(lot, lots, side):
 			out.append(side)
+	# A side only counts if the lot is deep enough to hold the room behind it, and both sides of
+	# an axis can face a street, so the room has to fit behind however many of them there are.
+	var across_x := 0
+	var across_y := 0
+	for side_value in out:
+		if int(side_value) <= 1:
+			across_x += 1
+		else:
+			across_y += 1
+	if lot.size.x < float(across_x) * SHOP_DEPTH + MIN_ROOM:
+		out = out.filter(func(side_value): return int(side_value) > 1)
+	if lot.size.y < float(across_y) * SHOP_DEPTH + MIN_ROOM:
+		out = out.filter(func(side_value): return int(side_value) <= 1)
 	return out
 
 
