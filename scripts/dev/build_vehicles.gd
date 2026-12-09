@@ -107,6 +107,12 @@ func _tuk_tuk() -> Node3D:
 		_box(body, Vector3(0.30, 0.50, 0.07), Vector3(0.50 * side, 0.62, -1.18), body_colour,
 			"nose_bevel_%s" % ("r" if side > 0.0 else "l"), Vector3(0, 34.0 * side, 0))
 	_box(body, Vector3(0.82, 0.48, 0.07), Vector3(0, 0.62, -1.32), body_colour, "nose_face")
+	# The slab: the flat front the real thing has, carried across the full width and up to the screen
+	# base, so the nose reads as a face with the lamp set into it rather than as a box with its corners
+	# cut off. It stands 1 cm proud of the face and no further, which is inside the 6 cm the bounds
+	# test allows the model to overhang the collision box.
+	_box(body, Vector3(1.14, 0.62, 0.06), Vector3(0, 0.63, -1.345), body_colour, "nose_slab")
+	_box(body, Vector3(1.14, 0.05, 0.07), Vector3(0, 0.955, -1.345), body_colour.darkened(0.18), "nose_slab_lip")
 	# the posts carrying the back of the roof, and the rail along the open side
 	for side in [-1.0, 1.0]:
 		_box(body, Vector3(0.06, 0.80, 0.06), Vector3(0.60 * side, 1.28, 0.94), TRIM,
