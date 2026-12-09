@@ -16,6 +16,8 @@ source of truth for progress; the repo history is the record of how it got there
 
 ## Phase 1 — Playable core (tuk-tuk, one district, one job)
 
+**Boxes: 6, of which 6 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
+
 Goal: a build you can install, drive a tuk-tuk through one Ain Shams block-out, take an
 order, deliver it, and find the money still there when you reopen the game.
 
@@ -54,6 +56,8 @@ order, deliver it, and find the money still there when you reopen the game.
 
 ## Phase 2 — Three vehicles and cargo
 
+**Boxes: 6, of which 6 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
+
 Goal: the same job feels like three different games.
 
 **Gate (end of phase).** One job driven end to end in all three vehicles. 0 to 40 times and braking distances within 10 percent of the spec table. The microbus refuses a 3.5 m alley. The same crash costs three different amounts. APK installs.
@@ -79,6 +83,8 @@ Goal: the same job feels like three different games.
   Done when: a wrecked vehicle visibly costs more to run than a clean one.
 
 ## Phase 3 — The city and the metro, on the map
+
+**Boxes: 10, of which 7 done, 0 open and 3 not started (3.8, 3.9, 3.10).** Counted from the boxes below, not typed beside them.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -199,6 +205,8 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
+**Boxes: 11, of which 10 done, 0 open and 1 not started (4.11).** Counted from the boxes below, not typed beside them.
+
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
 
@@ -296,7 +304,15 @@ published list and gets back in at the driver's door, with the camera on the sam
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
+- [ ] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
+  metres is at most one screen pixel. Owns: `scripts/time/sky.gd`, `project.godot`. Done when: at
+  10 m from the camera on a sunlit pavement the edge's stair step is at most one screen pixel,
+  measured the same way the 2.7 was, with a before and after frame at the same camera and the same
+  game hour. The measurement is the done-when, not the picture.
+
 ## Phase 5 — Economy, fares and progression
+
+**Boxes: 8, of which 8 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
 
 Goal: a reason to keep driving past the first hour, with the metro as a route you pay for.
 
@@ -308,12 +324,6 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
 | 5.5 | done | `fares_test` 53 checks (the metro ride is worth 2.09 times driving it per hour, inside the 2.5 that would make it the only route; a short job pays better driven, 35.41 against 48.71), `metro_ticket_test`, `two_leg_test`, `journey_planner_test`, `station_parking_test` ||nothing |
 | 5.6 | done | `progression_test` 79 checks (reputation both ways, the gates in the metro's own order, a district nobody authored is locked and named), `summary_test` (the summary's arithmetic agrees with the wallet) ||nothing |
 | 5.8 | done | `home_test` 79 checks (the rest sequence in the plan's order, the vehicle left at the kerb, the save section), `summary_test`, `stats_test` ||nothing |
-
-- [ ] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
-  metres is at most one screen pixel. Owns: `scripts/time/sky.gd`, `project.godot`. Done when: at
-  10 m from the camera on a sunlit pavement the edge's stair step is at most one screen pixel,
-  measured the same way the 2.7 was, with a before and after frame at the same camera and the same
-  game hour. The measurement is the done-when, not the picture.
 
 - [x] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
   drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
@@ -401,6 +411,8 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
+**Boxes: 10, of which 0 done, 0 open and 10 not started (6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+
 - [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
   `scripts/check_assets.sh`, `CREDITS.md`. Done when: dropping a `.glb` in produces a
@@ -466,6 +478,8 @@ reach the walker as a published list.
 
 ## Phase 7 — Audio
 
+**Boxes: 6, of which 0 done, 6 open and 0 not started (7.1, 7.2, 7.3, 7.4, 7.5, 7.6).** Counted from the boxes below, not typed beside them.
+
 Goal: the phone tells you what the vehicle is doing without looking.
 
 **Gate (end of phase).** Every vehicle, station and action has a sound. No clipping on phone speakers. The audio bus costs under 2 ms in the profiler. Announcements and platform ambience are distinguishable with the screen off.
@@ -505,6 +519,8 @@ Goal: the phone tells you what the vehicle is doing without looking.
   no clipping on phone speakers and the audio bus costs under 2 ms.
 
 ## Phase 8 — UI, onboarding, localisation
+
+**Boxes: 7, of which 1 done, 2 open and 4 not started (8.1, 8.2, 8.4, 8.5, 8.6, 8.7).** Counted from the boxes below, not typed beside them.
 
 Goal: a stranger can install it and know what to do without being told.
 
@@ -548,6 +564,8 @@ Goal: a stranger can install it and know what to do without being told.
 
 ## Phase 9 — Performance and device hardening
 
+**Boxes: 6, of which 0 done, 0 open and 6 not started (9.1, 9.2, 9.3, 9.4, 9.5, 9.6).** Counted from the boxes below, not typed beside them.
+
 Goal: it runs on the phone it will actually be installed on.
 
 **Gate (end of phase).** Measured on your phone and written into the repo: frame time in a busy station, cold start to menu, APK size, memory ceiling, a 20 minute session with no thermal throttle, and the offline audit reproduced from the built APK.
@@ -572,6 +590,8 @@ Goal: it runs on the phone it will actually be installed on.
   is reproducible from the built APK.
 
 ## Phase 10 — Polish, balance, release
+
+**Boxes: 6, of which 0 done, 0 open and 6 not started (10.1, 10.2, 10.3, 10.4, 10.5, 10.6).** Counted from the boxes below, not typed beside them.
 
 Goal: v1.0.
 
