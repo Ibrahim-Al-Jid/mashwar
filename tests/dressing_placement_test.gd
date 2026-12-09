@@ -129,33 +129,80 @@ func _initialize() -> void:
 		print("      %s: asks for %s, places %s, %.1f pieces per 100 m" % [
 			id, str(placeable), str(counts), per_100])
 
-	# The loop closed in the built world: a district whose streets were dressed has the pieces
-	# batched into the chunk as models, not dropped on the way from the list to the street.
-	var spec := DistrictSpec.load_id("downtown")
-	var city := CityGenerator.generate(spec, 555000111)
-	var view := CityView.new()
-	root.add_child(view)
-	view.build(city)
-	var streamer: ChunkManager = view.streamer
-	var size: Vector2 = city["size"]
-	for frame in 60:
-		streamer.update_for(Vector2(size.x * 0.5, size.y * 0.5))
-	var batched := 0
-	for value in streamer.chunks.values():
-		var chunk := value as Chunk
-		if chunk == null:
-			continue
-		for child in chunk.get_children():
-			var multi := child as MultiMeshInstance3D
-			if multi == null or multi.multimesh == null:
+	# The loop closed in the built world. For every chunk the world actually built, the pieces it
+	# draws as models must equal the pieces the graph says stand on that chunk's own streets,
+	# counted per kind. "More than zero" was the earlier check and it was worthless: it passed while
+	# a chunk holding two streets reported one street's worth, because both batches were named
+	# Prop_<kind>_<surface> and Godot renamed the second one out of sight.
+	#
+	# The readback is a count of MultiMesh instances, not of transforms: under the headless renderer
+	# get_instance_transform returns zero, so nothing here can assert where a piece stands, only that
+	# the piece the graph placed is in the batch. Positions are asserted above, from the piece list.
+	var built_expected := 0
+	var built_drawn := 0
+	var built_mismatched := 0
+	var duplicated := 0
+	for id in DISTRICTS:
+		var spec := DistrictSpec.load_id(id)
+		var city := CityGenerator.generate(spec, 555000111)
+		var view := CityView.new()
+		root.add_child(view)
+		view.build(city)
+		var streamer: ChunkManager = view.streamer
+		streamer.build_all_full()
+		var props: Array = spec.get("props", [])
+		var kinds := Dressing.kinds_for(props)
+		var district_expected := 0
+		var district_drawn := 0
+		for value in streamer.chunks.values():
+			var chunk := value as Chunk
+			if chunk == null or chunk.roads.is_empty():
 				continue
-			for kind in ["crate", "cafe_furniture", "market_stall", "palm", "tree", "hedge"]:
-				if String(child.name).begins_with("Prop_%s_" % kind):
-					batched += multi.multimesh.instance_count
-					break
-	check(batched > 0, "the built world draws the dressing as models (%d instances in the ring)" % batched)
-	check(Dressing.placed_total > 0, "the build placed dressing pieces (%d)" % Dressing.placed_total)
-	view.queue_free()
+			var expected := {}
+			for edge in chunk.roads:
+				var a: Vector2 = city["graph"].node_pos(int(edge["a"]))
+				var b: Vector2 = city["graph"].node_pos(int(edge["b"]))
+				var out: Array = []
+				Furniture.pieces_for_edge(a, b, float(edge["width"]), out, props)
+				for piece in out:
+					if bool(piece.get("dressing", false)):
+						var kind := String(piece["prop"])
+						expected[kind] = int(expected.get(kind, 0)) + 1
+			# Every surface of a kind carries the same instances, so the count is the largest of
+			# them rather than their sum.
+			var drawn := {}
+			for child in chunk.get_children():
+				if String(child.name).begins_with("@"):
+					duplicated += 1
+				var multi := child as MultiMeshInstance3D
+				if multi == null or multi.multimesh == null:
+					continue
+				var node_name := String(child.name)
+				for kind in kinds:
+					if node_name.begins_with("Prop_%s_" % kind):
+						drawn[kind] = maxi(int(drawn.get(kind, 0)), multi.multimesh.instance_count)
+						break
+			for kind in expected:
+				district_expected += int(expected[kind])
+				district_drawn += int(drawn.get(kind, 0))
+				if int(drawn.get(kind, 0)) != int(expected[kind]):
+					built_mismatched += 1
+					print("      %s chunk %s: %s expected %d, drawn %d" % [
+						id, str(chunk.cell), kind, int(expected[kind]), int(drawn.get(kind, 0))])
+		check(district_expected > 0, "%s: the built world has dressing to check (%d pieces)" % [id, district_expected])
+		check(Dressing.placed_total > 0, "%s: the build placed dressing pieces (%d)" % [id, Dressing.placed_total])
+		check(district_drawn == district_expected,
+			"%s: the built world draws every piece the graph placed (%d of %d)" % [
+				id, district_drawn, district_expected])
+		built_expected += district_expected
+		built_drawn += district_drawn
+		view.queue_free()
+		Dressing.placed_total = 0
+	check(built_mismatched == 0, "no chunk draws a different count than its own streets carry (%d did)" % built_mismatched)
+	check(duplicated == 0, "no chunk holds two batches of one kind, which would hide one behind a renamed node (%d did)" % duplicated)
+	check(built_drawn == built_expected and built_expected > 0,
+		"the built world across three districts draws the graph's dressing exactly (%d of %d)" % [
+			built_drawn, built_expected])
 
 	print("dressing_placement_test: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

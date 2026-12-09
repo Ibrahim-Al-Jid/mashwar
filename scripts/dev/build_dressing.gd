@@ -51,6 +51,9 @@ const SIGN_BOARD := Color(0.86, 0.83, 0.74)
 const SIGN_EDGE := Color(0.28, 0.26, 0.24)
 const LINEN := [Color(0.90, 0.90, 0.86), Color(0.72, 0.26, 0.28), Color(0.30, 0.44, 0.62)]
 const SACK := Color(0.62, 0.56, 0.42)
+## The one bright thing on a workshop's pavement: an abrasive wheel and a toolbox, pale enough to
+## catch the sun from across the street.
+const BRIGHT := Color(0.86, 0.84, 0.76)
 
 
 func _initialize() -> void:
@@ -381,37 +384,66 @@ func _hand_cart() -> Node3D:
 func _workshop() -> Node3D:
 	var root := Node3D.new()
 	root.name = "workshop_01"
-	var length := 1.80
+	# A workshop says itself with silhouette and clutter rather than with detail: something tall
+	# standing against the wall, something stacked on the ground, and one bright thing catching the
+	# light. The first build was a bench with planks, which read as a bench.
+	var length := 1.90
 	var height := 0.85
-	var depth := 0.60
-	_add(root, _box_mesh(Vector3(length, 0.07, depth), BENCH_TOP), Vector3(0.0, height, 0.0), "top")
+	var depth := 0.75
+	_add(root, _box_mesh(Vector3(length, 0.09, depth), WOOD), Vector3(0.0, height, 0.0), "top")
+	# A lower shelf, so the bench reads as a working bench from the side and not as a table.
+	_add(root, _box_mesh(Vector3(length * 0.94, 0.05, depth * 0.8), WOOD),
+		Vector3(0.0, 0.28, 0.0), "shelf")
 	for side_x in [-1.0, 1.0]:
 		for side_z in [-1.0, 1.0]:
-			_add(root, _box_mesh(Vector3(0.07, height, 0.07), WOOD_DARK),
-				Vector3(length * 0.44 * side_x, height * 0.5, depth * 0.40 * side_z),
+			_add(root, _box_mesh(Vector3(0.08, height, 0.08), WOOD_DARK),
+				Vector3(length * 0.44 * side_x, height * 0.5, depth * 0.42 * side_z),
 				"leg_%s%s" % ["l" if side_x < 0 else "r", "b" if side_z < 0 else "f"])
-	# The vice: a body and two jaws, on the bench's end where a hand would work it.
-	_add(root, _box_mesh(Vector3(0.22, 0.16, 0.18), TOOL_STEEL),
-		Vector3(length * 0.36, height + 0.11, 0.0), "vice")
-	_add(root, _box_mesh(Vector3(0.26, 0.05, 0.05), IRON_DARK),
-		Vector3(length * 0.36, height + 0.21, 0.0), "vice_jaw")
-	# A grinder on its own stand, which is what is running when you hear a workshop from the street.
-	_cylinder(root, 0.03, 0.75, Vector3(-length * 0.42, 0.375, 0.0), 6, TOOL_STEEL, "stand")
-	_add(root, _box_mesh(Vector3(0.30, 0.18, 0.18), TOOL_STEEL),
-		Vector3(-length * 0.42, 0.84, 0.0), "grinder")
-	_cylinder(root, 0.11, 0.04, Vector3(-length * 0.42 + 0.17, 0.84, 0.0), 10, IRON_DARK,
-		"wheel", Vector3(0, 0, 90))
-	# Timber leaning on the bench's back edge, which is how a workshop keeps its stock.
+	# The vice on the bench's end, with its jaws.
+	_add(root, _box_mesh(Vector3(0.26, 0.20, 0.22), TOOL_STEEL),
+		Vector3(length * 0.34, height + 0.14, 0.0), "vice")
+	_add(root, _box_mesh(Vector3(0.32, 0.06, 0.07), TOOL_STEEL),
+		Vector3(length * 0.34, height + 0.26, 0.0), "vice_jaw")
+	# The grinder: a pedestal with the body and two pale abrasive wheels on a spindle, at chest
+	# height, which is the bright thing on a workshop's pavement.
+	_cylinder(root, 0.05, 0.95, Vector3(-length * 0.36, 0.475, 0.0), 8, TOOL_STEEL, "stand")
+	_add(root, _box_mesh(Vector3(0.34, 0.26, 0.24), TOOL_STEEL),
+		Vector3(-length * 0.36, 1.08, 0.0), "grinder")
+	for side in [-1.0, 1.0]:
+		_cylinder(root, 0.20, 0.06, Vector3(-length * 0.36 + 0.24 * side, 1.08, 0.0), 14, BRIGHT,
+			"wheel_%s" % ("l" if side < 0 else "r"), Vector3(0, 0, 90))
+	# A ladder leaning on the wall, which is the tallest thing on a workshop's pavement and the
+	# silhouette that reads as "workshop" from across the street. The steel roll behind it is the
+	# second thing.
+	var ladder := Node3D.new()
+	ladder.name = "ladder"
+	# A hand's width up, so the leaning rail's foot does not dip below the pavement.
+	ladder.position = Vector3(length * 0.34, 0.02, -depth * 0.42)
+	ladder.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
+	root.add_child(ladder)
+	for side in [-1.0, 1.0]:
+		_add(ladder, _box_mesh(Vector3(0.06, 2.30, 0.06), WOOD_DARK),
+			Vector3(0.23 * side, 1.15, 0.0), "rail_%s" % ("l" if side < 0 else "r"))
+	for rung in 6:
+		_add(ladder, _box_mesh(Vector3(0.46, 0.045, 0.05), WOOD),
+			Vector3(0.0, 0.30 + 0.34 * float(rung), 0.0), "rung_%d" % rung)
+	_cylinder(root, 0.32, 1.55, Vector3(length * 0.14, 0.775, -depth * 0.34), 14, TOOL_STEEL,
+		"steel_roll")
+	# A stack of tyres on the ground at the other end, and a toolbox on the bench.
 	for i in 3:
-		var plank := _box(Vector3(0.14, 1.30, 0.05), BENCH_TOP, "plank_%d" % i)
-		plank.position = Vector3(-0.35 + 0.18 * float(i), 0.65, -depth * 0.42)
-		plank.rotation_degrees = Vector3(12.0, 0.0, 0.0)
+		_cylinder(root, 0.30, 0.16, Vector3(-length * 0.10, 0.08 + 0.17 * float(i), depth * 0.30),
+			12, WOOD_DARK, "tyre_%d" % i)
+	_add(root, _box_mesh(Vector3(0.44, 0.20, 0.24), BRIGHT),
+		Vector3(length * 0.06, height + 0.15, depth * 0.18), "toolbox")
+	# Planks leaning on the bench's back edge, the thing the first build had on its own.
+	for i in 3:
+		var plank := _box(Vector3(0.15, 1.45, 0.05), WOOD, "plank_%d" % i)
+		plank.position = Vector3(-length * 0.30 + 0.19 * float(i), 0.72, -depth * 0.44)
+		plank.rotation_degrees = Vector3(11.0, 0.0, 0.0)
 		root.add_child(plank)
 	return root
 
 
-## A wall board for a shop's name: 2.4 m wide, 0.75 m tall, a frame round a plain face. The name on
-## it is drawn by the sign pool's own labels, so the board carries no text of its own.
 func _shop_sign() -> Node3D:
 	var root := Node3D.new()
 	root.name = "shop_sign_01"
@@ -580,24 +612,46 @@ func _mat(colour: Color) -> StandardMaterial3D:
 ## assumed: a palm's fronds are not symmetric and a box of louvres sits off its casing's centre, so
 ## "the pieces were laid out symmetrically" is not a fact a builder can rely on.
 func _centre_footprint(root: Node3D) -> void:
-	var lo := Vector3(INF, INF, INF)
-	var hi := Vector3(-INF, -INF, -INF)
-	for child in root.get_children():
-		var instance := child as MeshInstance3D
-		if instance == null:
-			continue
-		var aabb := instance.mesh.get_aabb()
-		for corner in 8:
-			var point: Vector3 = instance.transform * aabb.get_endpoint(corner)
-			lo = Vector3(minf(lo.x, point.x), minf(lo.y, point.y), minf(lo.z, point.z))
-			hi = Vector3(maxf(hi.x, point.x), maxf(hi.y, point.y), maxf(hi.z, point.z))
-	if lo.x == INF:
+	var bounds := _bounds(root, Transform3D.IDENTITY)
+	if not bounds.has("lo"):
 		return
+	var lo: Vector3 = bounds["lo"]
+	var hi: Vector3 = bounds["hi"]
 	var shift := Vector3(-(lo.x + hi.x) * 0.5, 0.0, -(lo.z + hi.z) * 0.5)
 	for child in root.get_children():
-		var instance := child as MeshInstance3D
-		if instance != null:
-			instance.position += shift
+		var node := child as Node3D
+		if node != null:
+			node.position += shift
+
+
+## The bounds of every mesh under `node`, at any depth: a ladder is a node of its own and a walk
+## that only looked at the root's children measured a workshop that had no ladder.
+func _bounds(node: Node, parent: Transform3D) -> Dictionary:
+	var here := parent
+	if node is Node3D:
+		here = parent * (node as Node3D).transform
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	var found := false
+	var instance := node as MeshInstance3D
+	if instance != null and instance.mesh != null:
+		var aabb := instance.mesh.get_aabb()
+		for corner in 8:
+			var point: Vector3 = here * aabb.get_endpoint(corner)
+			lo = Vector3(minf(lo.x, point.x), minf(lo.y, point.y), minf(lo.z, point.z))
+			hi = Vector3(maxf(hi.x, point.x), maxf(hi.y, point.y), maxf(hi.z, point.z))
+		found = true
+	for child in node.get_children():
+		var sub := _bounds(child, here)
+		if sub.has("lo"):
+			found = true
+			var sub_lo: Vector3 = sub["lo"]
+			var sub_hi: Vector3 = sub["hi"]
+			lo = Vector3(minf(lo.x, sub_lo.x), minf(lo.y, sub_lo.y), minf(lo.z, sub_lo.z))
+			hi = Vector3(maxf(hi.x, sub_hi.x), maxf(hi.y, sub_hi.y), maxf(hi.z, sub_hi.z))
+	if not found:
+		return {}
+	return {"lo": lo, "hi": hi}
 
 
 func _save(name: String, root: Node3D) -> void:

@@ -71,6 +71,16 @@ const SHOP_DEPTH := 1.3
 ## one face exactly in the wall's plane, and two faces in one plane fight for depth in the frame:
 ## that is the dashed line that shimmers in motion and looks harmless in a still.
 const SKIN := 0.012
+## The shipped awning, and how it hangs: its valance's underside sits this far below the shopfront
+## head, which keeps the walk under it above the 2.1 m clearance the sign rule uses, and its wall
+## edge is set on the wall by its own half projection.
+const AWNING_KIND := "awning"
+const AWNING_DROP := 0.75
+const AWNING_HALF_PROJECT := 0.55
+const AWNING_WIDTH := 2.40
+
+## Preloaded by path so a stale class cache cannot silence the library.
+const Library := preload("res://scripts/import/prop_library.gd")
 ## The least room a shopfront can hold behind its opening. A lot too shallow for a frontage and
 ## this much room behind it gets no opening at all: an opening with no room behind it is the flat
 ## panel the cavity exists to replace.
@@ -311,6 +321,23 @@ static func features_for(side: int, face_len: float, height: float, index: int) 
 	if index >= 0:
 		features.append("sign_band")
 	return features
+
+
+## A shopfront's awnings, as shipped models, one per 2.4 m of frontage: the model is a real size and
+## stretching it along a frontage would break the asset's own scale, so a wide shop gets a run of
+## them the way a real parade does. Returns how many were placed.
+static func _add_awnings(host, face: Vector3, outward: Vector3, along: Vector3, face_len: float) -> int:
+	var width := face_len * 0.8
+	var count := maxi(1, int(round(width / AWNING_WIDTH)))
+	var step := width / float(count)
+	var yaw := atan2(outward.x, outward.z)
+	var basis := Basis(Vector3.UP, yaw)
+	for i in count:
+		var offset := -width * 0.5 + step * (float(i) + 0.5)
+		var at: Vector3 = face + outward * (SKIN + AWNING_HALF_PROJECT) + along * offset \
+			+ Vector3(0.0, SHOPFRONT_H - AWNING_DROP, 0.0)
+		host.add_prop(AWNING_KIND, Transform3D(basis, at))
+	return count
 
 
 ## True when nothing in the block stands further out than this lot's own edge on that side.
@@ -711,12 +738,18 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 				"at": centre.y if along_x else centre.x,
 				"line": ("%d|%.2f" % [side, face.x]) if along_x else ("%d|%.2f" % [side, face.z])})
 
-	# 3. awning or shutter, one per side, chosen by which side of the block it is on
-	var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x else Vector3(face_len * 0.8, 0.14, 0.9)
+	# 3. awning or shutter, one per side, chosen by which side of the block it is on. An awning is
+	# a shipped model now: the box it used to be is only the fallback for a build whose prop library
+	# has no awning in it, which is a build that would draw a bare slab over the shopfront.
 	var awning := (side % 2) == 0
-	host.add_detail(cover, face + outward * (0.45 + SKIN) + Vector3(0, SHOPFRONT_H - 0.2, 0),
-		Color(0.62, 0.30, 0.24) if awning else METAL)
-	added += 1
+	if awning and Library.has_model(AWNING_KIND):
+		added += _add_awnings(host, face, outward, along, face_len)
+	else:
+		var cover := Vector3(0.9, 0.14, face_len * 0.8) if along_x \
+			else Vector3(face_len * 0.8, 0.14, 0.9)
+		host.add_detail(cover, face + outward * (0.45 + SKIN) + Vector3(0, SHOPFRONT_H - 0.2, 0),
+			Color(0.62, 0.30, 0.24) if awning else METAL)
+		added += 1
 
 	# A flank has no shop in it, so its ground floor is a plinth that carries the building to its
 	# first floor, with a door in it. A blank wall there is what a player looks at around a corner.
