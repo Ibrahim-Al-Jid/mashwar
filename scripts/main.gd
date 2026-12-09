@@ -697,7 +697,7 @@ func _update_markers() -> void:
 
 
 func _update_hud() -> void:
-	hud.set_info(city["spec"]["name"], int(round(vehicle.speed_kmh())), int(round(state.money)), state.deliveries)
+	hud.set_info(Locale.shared().district(str(city["spec"]["id"])), int(round(vehicle.speed_kmh())), int(round(state.money)), state.deliveries)
 	# A repair quote at full health reads as a bill for nothing, so it only appears once the
 	# body has taken a hit.
 	var repair := ""
