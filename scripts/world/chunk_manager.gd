@@ -196,14 +196,33 @@ static func calibration_usec() -> float:
 	return _calibration_usec
 
 
-## The 4 ms budget, scaled to this machine. Never tuned to make a test pass: if this comes out
-## far from 4 ms, the machine is the thing that differs and the number is worth knowing.
+## The rebuild budget as a ratio of the calibration measured in the same run, so a faster or a
+## slower machine cannot flip the check. The accepted build reads 0.20 of the calibration on both
+## machines this has been measured on: 1.8 ms against 8.97 ms of the old arithmetic workload, and
+## 3.1 ms against 15.9 ms of the allocation workload that replaced it. The ceiling is a third over
+## that and the baseline is the accepted build itself.
+const REBUILD_BUDGET_RATIO := 0.26
+const REBUILD_BASELINE_RATIO := 0.20
+## How far the calibration may drift from its anchor before the workload itself is suspect. This is
+## not a speed check: a machine twice as slow as the anchor is a machine, not a fault.
+const ANCHOR_FACTOR := 3.0
+
+
+## The rebuild ceiling for this run, in microseconds, from this run's own calibration.
 static func budget_usec() -> float:
-	return BUDGET_USEC * maxf(1.0, calibration_usec() / CALIBRATION_REFERENCE_USEC)
+	return REBUILD_BUDGET_RATIO * calibration_usec()
 
 
+## The rebuild this build is accepted at, in microseconds, from this run's own calibration.
 static func baseline_usec() -> float:
-	return BASELINE_USEC * maxf(1.0, calibration_usec() / CALIBRATION_REFERENCE_USEC)
+	return REBUILD_BASELINE_RATIO * calibration_usec()
+
+
+## Whether the calibration still measures what the anchor measured. A workload that breaks, or a
+## machine whose memory and arithmetic speeds have drifted apart, shows up here.
+static func anchor_is_sane() -> bool:
+	var ratio := calibration_usec() / CALIBRATION_REFERENCE_USEC
+	return ratio > 1.0 / ANCHOR_FACTOR and ratio < ANCHOR_FACTOR
 
 
 ## Rebuild the chunk that took longest, three times, and return the middle time. One

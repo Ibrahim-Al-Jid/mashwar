@@ -15,6 +15,7 @@ names what is missing rather than what would be nice.
 | Every station sits in the right district | `tests/station_positions_test.gd` | partly met | true for the 40 placed stations; the remaining 49 have no ground yet |
 | The metro alignment and the road graph agree at every station entrance | `tests/metro_test.gd`, `tests/station_test.gd` | partly met | holds for the stations that are placed; the same 49 are unbuilt |
 | Trains run on all three lines at the published counts | `tests/metro_driver_test.gd` | partly met | Line 1 runs its published count: 100 sets at frame 0, 88 moving, none at 2 AM because the city clock drives them. Lines 2 and 3 wait on their districts |
+| The slowest chunk rebuilds in 3 ms on the phone the game ships to | a device measurement on that phone, recorded in `docs/PERF.md` | not measured | this is a device number and the virtual machine cannot stand in for it: the reading here is Nasr City's slowest chunk at 2.8 to 3.1 ms, inside the same-run ratio the suite asserts, and that is not the measurement this row asks for. No release tag is cut until it exists |
 | Every district driven end to end at top speed with the frame budget held and no holes | `tests/chunk_test.gd`, `tests/drive_test.gd` | partly met | the ring is asserted complete with nothing left beyond it at 16 stops in two districts, and the drive test drives the vehicle, but no test yet drives all seven districts end to end at top speed in one run |
 
 ## What the partly met rows need

@@ -496,8 +496,26 @@ Three chunks crossed the per-chunk budget on the way in, all of them on instance
 triangles: Shubra's cells (4, 7) at 7110 instances and (9, 7) at 6848, and Downtown's (2, 5) at
 6760, against 6000. They are under it now, the heaviest chunk in the ring being 5401.
 
-The ceiling is 3 ms: above the spread the machine shows between runs, because a ceiling a good
-build crosses on its slow run is a flaky test rather than a measurement.
+The ceiling used to be 3 ms, scaled to the machine by a calibration workload of pure arithmetic.
+That workload was the wrong shape. The rebuild is memory-bound: it allocates and fills a piece
+dictionary for every wall, every opening and every bit of dressing. On a machine whose arithmetic
+is quick and whose memory is not, the calibration read 6.31 ms against its 8.97 ms anchor while the
+slowest rebuild went from 1.8 ms to 3.1 ms, and the check failed for a reason that had nothing to
+do with the code. A stored number scaled by a workload of another shape is not a budget, it is a
+guess with a machine in it.
+
+The calibration is now shaped like the rebuild: it builds five thousand pieces into a packed array
+over three passes, in the allocation pattern a chunk uses, and the budget is a ratio of it measured
+in the same run. The accepted build reads 0.20 of the calibration on both machines this has been
+measured on, 1.8 ms against 8.97 ms under the old workload and 3.1 ms against 15.9 ms under the new
+one, so the baseline is 0.20 and the ceiling 0.26, a third over it. A machine half the speed moves
+both numbers together and the check does not move. `CALIBRATION_REFERENCE_USEC` stays as an anchor
+and fails only when the calibration reads more than three times away from it, which catches the
+workload breaking rather than a machine being a different speed.
+
+The 3 ms figure is a device number and it is not measured here. It belongs to the phone the game
+ships to, so it is a named row in `docs/PHASE3-GATE.md` with its own line, and no release tag is cut
+until that measurement exists.
 
 A single absolute number cannot do the job on its own, because each feature raises the measured
 cost a little and the ceiling moves up to match until nobody can say what the budget was

@@ -54,13 +54,20 @@ func _initialize() -> void:
 		check(leftovers == 0, "%s: nothing is left built beyond the outer ring (%d chunks)" % [id, leftovers])
 		check(max_per_frame <= 1, "%s: at most one chunk is built per frame (worst %d)" % [id, max_per_frame])
 		var median_build := streamer.median_rebuild_usec()
+		# The budget is a same-run ratio, not a stored number: if the workload itself has stopped
+		# measuring the kind of work the rebuild does, the ratio means nothing and this says so.
+		check(ChunkManager.anchor_is_sane(),
+			"%s: the calibration still reads within %.0fx of its anchor (%.2f ms against %.2f ms)" % [
+				id, ChunkManager.ANCHOR_FACTOR, ChunkManager.calibration_usec() / 1000.0,
+				ChunkManager.CALIBRATION_REFERENCE_USEC / 1000.0])
 		var budget := ChunkManager.budget_usec()
 		if median_build < 0:
 			print("      %s: the slowest chunk is no longer streamed in, so its rebuild is NOT MEASURABLE" % id)
 		else:
 			check(float(median_build) <= budget,
-				"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms ceiling" % [
-					id, float(median_build) / 1000.0, budget / 1000.0])
+				"%s: the median rebuild of the slowest chunk is %.1f ms, inside the %.1f ms ceiling (%.2f of calibration)" % [
+					id, float(median_build) / 1000.0, budget / 1000.0,
+					float(median_build) / ChunkManager.calibration_usec()])
 			var baseline := ChunkManager.baseline_usec()
 			check(float(median_build) <= baseline * (1.0 + ChunkManager.BASELINE_TOLERANCE),
 				"%s: the median rebuild is within %d%% of the %.1f ms baseline (%.1f ms)" % [
