@@ -45,6 +45,11 @@ func _add_button(node_name: String, label_text: String, from_left: Vector2, from
 	button.set_meta("from_bottom", from_bottom)
 	button.name = node_name
 	button.text = label_text
+	# "<" and ">" are direction marks, not words: in Arabic the text layout mirrors them, which
+	# turned steer left into a right-pointing chevron. They are drawn left to right in every
+	# language, so the arrow always points the way the button steers.
+	if node_name.begins_with("Steer"):
+		button.text_direction = Control.TEXT_DIRECTION_LTR
 	button.custom_minimum_size = BUTTON_SIZE
 	button.size = BUTTON_SIZE
 	button.focus_mode = Control.FOCUS_NONE

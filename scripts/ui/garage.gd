@@ -132,6 +132,9 @@ func _row(id: String, spec: Dictionary) -> Control:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
 	normal.set_corner_radius_all(10)
+	# The row's words keep clear of its own edge, as the other screens' rows do.
+	normal.content_margin_left = 14
+	normal.content_margin_right = 14
 	if id == _current_id:
 		normal.bg_color = Color(0.20, 0.28, 0.22, 1.0)
 	var hover := normal.duplicate() as StyleBoxFlat

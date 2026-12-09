@@ -83,7 +83,7 @@ func _build() -> void:
 
 	_subtitle = Label.new()
 	_subtitle.text = ""
-	_subtitle.add_theme_font_size_override("font_size", 15)
+	_subtitle.add_theme_font_size_override("font_size", 17)
 	_subtitle.add_theme_color_override("font_color", Color(0.78, 0.78, 0.78))
 	column.add_child(_subtitle)
 
