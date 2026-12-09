@@ -12,6 +12,17 @@ extends SceneTree
 const SETTLE_FRAMES := 40
 
 
+## The vehicle's row in data/vehicle_specs.json, by the model's file name, which is its id.
+func _vehicle_spec(id: String) -> Dictionary:
+	var file := FileAccess.open("res://data/vehicle_specs.json", FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary) or not (parsed as Dictionary).has(id):
+		return {}
+	return (parsed as Dictionary)[id]
+
+
 func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
@@ -74,18 +85,29 @@ func _initialize() -> void:
 	world.environment.ambient_light_energy = 0.7
 	root.add_child(world)
 
+	# The boom is the vehicle's own, from data/vehicle_specs.json, mirroring the ChaseCamera patch
+	# that reads camera_distance_m and camera_height_m. Until that patch lands the camera would pull
+	# itself back to the built-in 7.2 m, so its own follow is switched off after the first placement.
+	var spec_data := _vehicle_spec(model_path.get_file().get_basename())
+	var boom_distance := float(spec_data.get("camera_distance_m", ChaseCamera.DISTANCE))
+	var boom_height := float(spec_data.get("camera_height_m", ChaseCamera.HEIGHT))
+	var boom_fov := float(spec_data.get("camera_fov_deg", 68.0))
+
 	var camera := ChaseCamera.new()
-	camera.fov = 70.0
+	camera.fov = boom_fov
 	root.add_child(camera)
 	await process_frame
 	camera.follow(vehicle)
+	camera.set_physics_process(false)
+	camera.global_position = vehicle.global_position + vehicle.global_transform.basis.z * boom_distance + Vector3(0, boom_height, 0)
+	camera.look_at(vehicle.global_position + Vector3(0, ChaseCamera.LOOK_HEIGHT, 0), Vector3.UP)
 	camera.current = true
 
 	for frame in 12:
 		await process_frame
 	var image := root.get_texture().get_image()
 	image.save_png(out)
-	print("[drive] %s on a %.1f m street -> %s (%dx%d), chase camera %.1f m back %.1f m up" % [
+	print("[drive] %s on a %.1f m street -> %s (%dx%d), camera %.1f m back %.1f m up fov %.0f from the spec" % [
 		model_path.get_file(), best_width, out, image.get_width(), image.get_height(),
-		ChaseCamera.DISTANCE, ChaseCamera.HEIGHT])
+		boom_distance, boom_height, boom_fov])
 	quit(0)
