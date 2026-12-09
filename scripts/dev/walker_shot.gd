@@ -54,6 +54,30 @@ func _initialize() -> void:
 		door.x, door.z, game.walker.global_position.distance_to(vehicle_pos),
 		game.camera.global_position.distance_to(game.walker.head_anchor.global_position)])
 
+	# What is above and below him? A small sphere at five heights, and the size and place of every
+	# box it touches, so the answer is the geometry rather than a guess.
+	var sp2: PhysicsDirectSpaceState3D = game.walker.get_world_3d().direct_space_state
+	for h in [0.2, 0.9, 1.6, 2.4, 3.5]:
+		var ball := SphereShape3D.new()
+		ball.radius = 0.1
+		var qq := PhysicsShapeQueryParameters3D.new()
+		qq.shape = ball
+		qq.collision_mask = 0xFFFFFFFF
+		qq.transform = Transform3D(Basis(), game.walker.global_position + Vector3(0, h, 0))
+		var got: Array[Dictionary] = sp2.intersect_shape(qq, 6)
+		var out := []
+		for g in got:
+			var co = g.collider
+			var si: int = g.shape
+			var line := String(co.name)
+			if co is StaticBody3D:
+				var owner_id: int = co.find_shape_owner(co.shape_owner_get_owner(co.shape_owner_get_owner(0).get_index()) if false else null) if false else -1
+				var sh = co.shape_owner_get_shape(0, si)
+				if sh is BoxShape3D:
+					line += " box size %s centre %s" % [sh.size, co.shape_owner_get_transform(0, si).origin]
+			out.append(line)
+		print("[walker] at y+%.1f: %s" % [h, out])
+
 	# Where can he stand and walk at all? Four points around the vehicle, each tried with the pad's
 	# own forward action, so a "cannot walk" answer names the spot rather than the walker.
 	var dirs := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
