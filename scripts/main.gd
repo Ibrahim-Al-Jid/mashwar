@@ -546,7 +546,7 @@ func _interact(delta: float) -> void:
 		if _hold >= JobSystem.HOLD_SECONDS:
 			_hold = 0.0
 			vehicle.refuel()
-			hud.toast("Tank full")
+			hud.toast(Locale.shared().t("game.tank_full"))
 		return
 
 	if down and _in_home_range(pos):
@@ -564,9 +564,9 @@ func _interact(delta: float) -> void:
 			if bool(bill.get("repaired", false)):
 				var left := int(round(float(bill["health"]) * 100.0))
 				if bool(bill.get("short", false)):
-					hud.toast("Paid what you had: -EGP %d, body %d%%" % [int(round(float(bill["cost"]))), left])
+					hud.toast(Locale.shared().tf("game.repair.short", [int(round(float(bill["cost"]))), left]))
 				else:
-					hud.toast("Repaired: -EGP %d" % int(round(float(bill["cost"]))))
+					hud.toast(Locale.shared().tf("game.repair.done", [int(round(float(bill["cost"])))]))
 		return
 
 	var holding := false
@@ -628,7 +628,7 @@ func _rest() -> void:
 	var clock_minutes: float = float(life.clock.minute_of_day()) if life != null else float(shift.started_minutes)
 	var night := home.rest(state, shift, lifetime, clock_minutes, shift.day)
 	if not bool(night.get("ended", false)):
-		var why := String(night.get("message", "There is no day behind you yet: you have just woken up."))
+		var why := String(night.get("message", Locale.shared().t("game.rest.none")))
 		if _rest_refused_day != shift.day:
 			_rest_refused_day = shift.day
 			hud.toast(why)
@@ -675,8 +675,8 @@ func _towed_if_stranded() -> void:
 		return
 	var result := VehicleCondition.tow(vehicle, state, best, life.clock if life != null else null)
 	if bool(result.get("towed", false)):
-		var where := "the petrol station" if trouble == VehicleCondition.Trouble.DRY else "the workshop"
-		hud.toast("Towed to %s: -EGP %d" % [where, int(round(float(result["fee"])))])
+		var where := Locale.shared().t("game.tow.station" if trouble == VehicleCondition.Trouble.DRY else "game.tow.workshop")
+		hud.toast(Locale.shared().tf("game.tow", [where, int(round(float(result["fee"])))]))
 
 
 func _update_markers() -> void:
@@ -698,36 +698,33 @@ func _update_hud() -> void:
 	# body has taken a hit.
 	var repair := ""
 	if vehicle.body_health < 0.999:
-		repair = "    repair about EGP %d" % int(Balance.repair_cost(vehicle.body_health, vehicle.spec))
-	hud.set_status("%s    %s    fuel %.0f%%    body %.0f%%%s%s" % [
+		repair = Locale.shared().tf("game.status.repair", [int(Balance.repair_cost(vehicle.body_health, vehicle.spec))])
+	hud.set_status(Locale.shared().tf("game.status", [
 		life.clock.clock_text() if life != null else "--:--",
 		String(vehicle.spec.get("name", "")),
 		vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1) * 100.0,
 		vehicle.body_health * 100.0,
-		"" if jobs.loaded_cargo == null else "    cargo %.0f%%" % (jobs.loaded_cargo.condition * 100.0),
+		"" if jobs.loaded_cargo == null else Locale.shared().tf("game.status.cargo", [jobs.loaded_cargo.condition * 100.0]),
 		repair,
-	])
+	]))
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 	match jobs.state:
 		JobSystem.State.OFFERED:
 			var job := jobs.current
-			hud.set_job("Job: %s, %d m, about EGP %d. E to accept." % [
-				job.cargo_name(), int(job.distance_m), int(Balance.quote(job.base_fee, job.distance_m, vehicle.spec, 0.0, 0.0)["net"])])
+			hud.set_job(Locale.shared().tf("game.job.offer", [job.cargo_name(), int(job.distance_m), int(Balance.quote(job.base_fee, job.distance_m, vehicle.spec, 0.0, 0.0)["net"])]))
 		JobSystem.State.ACCEPTED:
-			hud.set_job("Collect %s at the orange marker, %d m away. %s" % [
-				jobs.current.cargo_name(), int(pos.distance_to(jobs.pickup_position())), _clock_text()])
+			hud.set_job(Locale.shared().tf("game.job.collect", [jobs.current.cargo_name(), int(pos.distance_to(jobs.pickup_position())), _clock_text()]))
 		JobSystem.State.LOADED:
-			hud.set_job("Deliver to the teal marker, %d m away. %s" % [
-				int(pos.distance_to(jobs.drop_position())), _clock_text()])
+			hud.set_job(Locale.shared().tf("game.job.deliver", [int(pos.distance_to(jobs.drop_position())), _clock_text()]))
 		_:
-			hud.set_job("No job. E for another.")
+			hud.set_job(Locale.shared().t("game.job.none"))
 
 
 func _clock_text() -> String:
 	var left := jobs.time_left()
 	if left < 0.0:
 		return ""
-	return "%d:%02d left" % [int(left) / 60, int(left) % 60]
+	return Locale.shared().tf("game.time_left", [int(left) / 60, int(left) % 60])
 
 
 func _reset_vehicle() -> void:
@@ -808,7 +805,7 @@ func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 		shift.record_delivery(quote, float(quote.get("driven_distance_m", 0.0)), rep_change)
 		print("[mashwar] %s rep %d, now %d" % [district, int(rep_change["delta"]), int(rep_change["after"])])
 	vehicle.load_fraction = 0.0
-	hud.toast("Delivered: +EGP %d" % int(round(float(quote["net"]))))
+	hud.toast(Locale.shared().tf("game.delivered", [int(round(float(quote["net"])))]))
 	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
 		job.cargo_name(), float(quote["net"]), float(quote["base"]), float(quote["bonus"]), float(quote["fuel"])])
 	_save_now()

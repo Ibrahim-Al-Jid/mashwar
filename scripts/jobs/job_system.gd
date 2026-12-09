@@ -355,7 +355,7 @@ func load_cargo(vehicle_pos: Vector2) -> bool:
 	var slots := int(current.cargo.get("slots", 1))
 	var capacity := int(vehicle_spec.get("cargo_slots", 1))
 	if slots > capacity:
-		cargo_refused.emit("%s needs %d slots and this vehicle has %d" % [current.cargo_name(), slots, capacity])
+		cargo_refused.emit(Locale.shared().tf("game.refused.slots", [current.cargo_name(), slots, capacity]))
 		return false
 	loaded_cargo = Cargo.from_data(current.cargo)
 	state = State.LOADED
