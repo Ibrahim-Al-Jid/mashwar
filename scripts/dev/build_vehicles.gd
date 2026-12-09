@@ -209,9 +209,9 @@ func _microbus() -> Node3D:
 	_box(body, Vector3(0.90, 0.20, 0.04), Vector3(0, 0.98, -2.385), TRIM, "grille_surround")
 	# The door line on the kerb side, where the sliding door meets the panel ahead of it, plus the
 	# handle: a seam alone reads as a panel gap, the handle is what makes it a door.
-	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.945, 0.92, -0.86), TRIM.darkened(0.3), "door_seam_front")
-	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.945, 0.92, 1.72), TRIM.darkened(0.3), "door_seam_back")
-	_box(body, Vector3(0.05, 0.05, 0.18), Vector3(0.965, 1.02, -0.60), METAL, "door_handle")
+	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.930, 0.92, -0.86), TRIM.darkened(0.3), "door_seam_front")
+	_box(body, Vector3(0.035, 1.24, 0.03), Vector3(0.930, 0.92, 1.72), TRIM.darkened(0.3), "door_seam_back")
+	_box(body, Vector3(0.04, 0.05, 0.18), Vector3(0.925, 1.02, -0.60), METAL, "door_handle")
 
 	# The back window, proud of the flat rear panel.
 	_box(body, Vector3(1.34, 0.56, 0.03), Vector3(0, 1.60, 2.42), GLASS, "rear_glass")
@@ -250,10 +250,21 @@ func _motorcycle() -> Node3D:
 	for side in [-1.0, 1.0]:
 		_cylinder(body, 0.030, 0.60, Vector3(0.06 * side, 0.58, -0.62), 10, METAL,
 			"fork_%s" % ("r" if side > 0.0 else "l"), Vector3(20, 0, 0))
-		_box(body, Vector3(0.05, 0.12, 0.04), Vector3(0.30 * side, 1.08, -0.46), METAL,
+		# A mirror is a head on a stalk off the bar end, not a block floating above it.
+		_cylinder(body, 0.012, 0.16, Vector3(0.265 * side, 0.99, -0.50), 6, METAL,
+			"mirror_stalk_%s" % ("r" if side > 0.0 else "l"), Vector3(0, 0, 0))
+		_box(body, Vector3(0.09, 0.06, 0.03), Vector3(0.265 * side, 1.07, -0.50), METAL,
 			"mirror_%s" % ("r" if side > 0.0 else "l"))
-	_cylinder(body, 0.022, 0.70, Vector3(0, 1.00, -0.50), 8, METAL, "bars", Vector3(0, 0, 90))
+	# The bars: a tube with a grip on each end, narrower than the old plank and thick enough to
+	# read as a handlebar from ten metres rather than as a wire laid across the bike.
+	_cylinder(body, 0.028, 0.58, Vector3(0, 0.93, -0.52), 8, METAL, "bars", Vector3(0, 0, 90))
+	for side in [-1.0, 1.0]:
+		_cylinder(body, 0.034, 0.11, Vector3(0.255 * side, 0.93, -0.52), 8, TRIM,
+			"grip_%s" % ("r" if side > 0.0 else "l"), Vector3(0, 0, 90))
 	_cylinder(body, 0.090, 0.06, Vector3(0, 0.84, -0.64), 12, METAL, "headlight", Vector3(90, 0, 0))
+	# A tail light and the plate under it: the back of a Cairo bike always carries both.
+	_box(body, Vector3(0.13, 0.07, 0.03), Vector3(0, 0.855, 0.57), TRIM.darkened(0.2), "tail_light")
+	_box(body, Vector3(0.15, 0.10, 0.02), Vector3(0, 0.745, 0.60), Color("#d8d2c0"), "plate")
 	_cylinder(body, 0.030, 0.40, Vector3(0.14, 0.40, 0.42), 8, METAL, "exhaust", Vector3(90, 0, 0))
 	_box(body, Vector3(0.32, 0.06, 0.55), Vector3(0, 0.80, 0.22), TRIM, "seat")
 	# The mudguards wrap the wheels instead of sitting over them like shelves: an arc band at the
