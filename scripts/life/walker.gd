@@ -220,8 +220,8 @@ func driver_door_point() -> Vector3:
 	if vehicle == null:
 		return global_position
 	var spec: Dictionary = vehicle.spec
-	var lateral := float(spec.get("width_m", 1.4)) * 0.5 + 0.55
-	var forward := float(spec.get("length_m", 2.7)) * 0.2
+	var lateral := VehicleSpec.dimension(spec, "width_m") * 0.5 + 0.55
+	var forward := VehicleSpec.dimension(spec, "length_m") * 0.2
 	var basis := Basis(Vector3.UP, vehicle.rotation.y)
 	return vehicle.global_position + basis * Vector3(lateral, 0.0, -forward)
 
