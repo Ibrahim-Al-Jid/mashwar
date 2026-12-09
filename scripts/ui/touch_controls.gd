@@ -28,7 +28,7 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.name = "Root"
 	Locale.shared().themed(_root)
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	_add_button("SteerLeft", "<", Vector2(28, 0), Vector2(0, -150), Color(0.24, 0.26, 0.30), _on_left)

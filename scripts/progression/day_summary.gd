@@ -46,17 +46,17 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
 	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Locale.shared().themed(centre)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
@@ -225,6 +225,11 @@ func lines() -> Array:
 ## The line under the title: which shift it was, the hours it ran and how long it was.
 func header() -> String:
 	return _subtitle.text
+
+
+## Where the panel sits, for the check that it is centred whatever the language's line widths are.
+func get_panel_rect() -> Rect2:
+	return _panel.get_global_rect()
 
 
 func row_text(key: String) -> String:

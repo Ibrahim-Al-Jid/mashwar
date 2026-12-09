@@ -310,6 +310,10 @@ func test_screens(locale: Locale) -> void:
 		{"next": "el_marg", "remaining": 4})
 	await process_frame
 	await process_frame
+	check(day.get_rect().size == root.get_visible_rect().size, "the day summary fills the screen in Arabic (%s against %s)" % [day.get_rect().size, root.get_visible_rect().size])
+	var half := root.get_visible_rect().size.x * 0.5
+	var panel_middle := day.get_panel_rect().get_center().x
+	check(absf(panel_middle - half) < 8.0, "the day summary's panel is centred on the screen (%.1f against %.1f)" % [panel_middle, half])
 	var day_clipped := _clipped(day)
 	check(day_clipped.is_empty(), "the day summary clips nothing in Arabic (%s)" % ("nothing" if day_clipped.is_empty() else str(day_clipped.slice(0, 6))))
 	check(day.row_text("earned") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
@@ -326,6 +330,7 @@ func test_screens(locale: Locale) -> void:
 	var garage := GarageScreen.open(root, shop_state, UpgradeLevels.new(), ["motorcycle", "tuk_tuk", "microbus"])
 	await process_frame
 	await process_frame
+	check(garage.get_rect().size == root.get_visible_rect().size, "the garage fills the screen in Arabic (%s against %s)" % [garage.get_rect().size, root.get_visible_rect().size])
 	var garage_clipped := _clipped(garage)
 	check(garage_clipped.is_empty(), "the garage clips nothing in Arabic (%s)" % ("nothing" if garage_clipped.is_empty() else str(garage_clipped.slice(0, 6))))
 	var names: Array[String] = []
