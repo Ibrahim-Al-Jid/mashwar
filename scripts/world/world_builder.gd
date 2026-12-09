@@ -11,6 +11,8 @@ var graph: CityGraph = null
 var blocks: Array = []          # every block, carrying the district that owns it
 var size := Vector2.ZERO
 var district_junctions := {}    # district id -> Array[int] of junction node ids
+## district id -> the junctions of its largest connected component, worked out once per build.
+var _main_components := {}
 var connectors: Array = []      # {a: district, b: district, length}
 
 
@@ -20,6 +22,7 @@ func build(seed_value: int) -> void:
 	graph.district_id = "world"
 	blocks.clear()
 	district_junctions.clear()
+	_main_components.clear()
 	connectors.clear()
 
 	for d in world.districts:
@@ -109,13 +112,72 @@ func _connect_districts() -> void:
 		connectors.append({"a": best_a, "b": best_b, "length": best_distance})
 		joined.append(best_b)
 		waiting.erase(best_b)
+	_join_stray_components()
+
+
+## Every junction has to be on the road network a driver can reach, including the ones a
+## district's own graph left on their own. The nearest pair between the network and a stray piece
+## is joined, once per piece, until nothing is left off it. No junction is dropped and no
+## distance is invented: the pair chosen is the shortest one that exists.
+func _join_stray_components() -> void:
+	for pass_index in 64:
+		var junctions: Array = graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION)
+		if junctions.size() < 2:
+			return
+		var reached: Array = graph.reachable_nodes(int(junctions[0]), [CityGraph.NodeKind.JUNCTION])
+		var inside := {}
+		for node in reached:
+			inside[int(node)] = true
+		var best_a := -1
+		var best_b := -1
+		var best_distance := INF
+		for na in reached:
+			for nb in junctions:
+				if inside.has(int(nb)):
+					continue
+				var distance: float = graph.node_pos(int(na)).distance_to(graph.node_pos(int(nb)))
+				if distance < best_distance:
+					best_distance = distance
+					best_a = int(na)
+					best_b = int(nb)
+		if best_b < 0:
+			return
+		graph.add_edge(best_a, best_b, CityGraph.EdgeKind.ROAD, CONNECTOR_WIDTH_M)
+		connectors.append({"a": "stray", "b": "stray", "length": best_distance})
+
+
+## A connector may only attach where the district can actually drive to it. Attaching to a
+## junction the rest of the district cannot reach joins nothing, and the loop used to count that
+## as the district joining, which is how four districts ended up in the world and off the map.
+func _main_component(id: String) -> Array:
+	if _main_components.has(id):
+		return _main_components[id]
+	var junctions: Array = district_junctions.get(id, [])
+	var best: Array = []
+	var seen := {}
+	for node in junctions:
+		if seen.has(int(node)):
+			continue
+		var reached: Array = graph.reachable_nodes(int(node), [CityGraph.NodeKind.JUNCTION])
+		var mine: Array = []
+		for other in junctions:
+			if reached.has(int(other)):
+				mine.append(int(other))
+				seen[int(other)] = true
+		if mine.size() > best.size():
+			best = mine
+	if best.is_empty():
+		for node in junctions:
+			best.append(int(node))
+	_main_components[id] = best
+	return best
 
 
 func _nearest_junctions(a: String, b: String) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var best_distance := INF
-	for na in district_junctions.get(a, []):
-		for nb in district_junctions.get(b, []):
+	for na in _main_component(a):
+		for nb in _main_component(b):
 			var distance: float = graph.node_pos(int(na)).distance_to(graph.node_pos(int(nb)))
 			if distance < best_distance:
 				best_distance = distance

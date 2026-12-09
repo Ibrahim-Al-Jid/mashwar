@@ -11,14 +11,14 @@
     600
   ],
   "block_size_m": [
-    46,
-    74
+    38,
+    63
   ],
   "street_width_m": [
-    7.5,
-    11.2
+    6.5,
+    9.7
   ],
-  "main_street_width_m": 14.5,
+  "main_street_width_m": 13.4,
   "building_height_m": [
     7.5,
     16.0

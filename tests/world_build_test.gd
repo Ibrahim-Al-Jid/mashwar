@@ -26,7 +26,11 @@ func _initialize() -> void:
 	check(a.blocks.size() == b.blocks.size(), "the same seed builds the same blocks (%d)" % a.blocks.size())
 	var district_count := DistrictSpec.all_ids().size()
 	check(a.district_junctions.size() == district_count, "every district is in the world (%d of %d)" % [a.district_junctions.size(), district_count])
-	check(a.connectors.size() == district_count - 1, "a connector joins each district to the next (%d for %d districts)" % [a.connectors.size(), district_count])
+	var district_connectors := 0
+	for connector in a.connectors:
+		if String(connector["a"]) != "stray":
+			district_connectors += 1
+	check(district_connectors == district_count - 1, "a connector joins each district to the next (%d for %d districts)" % [district_connectors, district_count])
 
 	var start := -1
 	for id in a.district_junctions:
@@ -34,6 +38,20 @@ func _initialize() -> void:
 			start = int((a.district_junctions[id] as Array)[0])
 	var ratio := a.graph.reachable_ratio(start)
 	check(ratio > 0.999, "every junction in the world is reachable from the first district (%.3f)" % ratio)
+	# Named, per district: a single global ratio is what let twelve percent hide behind a decimal.
+	var on_network := {}
+	for node in a.graph.reachable_nodes(start, [CityGraph.NodeKind.JUNCTION]):
+		on_network[int(node)] = true
+	var islands: Array = []
+	for id in a.district_junctions:
+		var junctions: Array = a.district_junctions[id]
+		var reachable := 0
+		for node in junctions:
+			if on_network.has(int(node)):
+				reachable += 1
+		if reachable < junctions.size():
+			islands.append("%s %d/%d" % [id, reachable, junctions.size()])
+	check(islands.is_empty(), "and every district's junctions are on it (%s)" % str(islands))
 
 	var owned := true
 	var outside := 0

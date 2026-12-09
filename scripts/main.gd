@@ -31,6 +31,9 @@ var life: CityLife
 var shift: Shift = null
 var lifetime: Lifetime = null
 var home: Home = null
+## The ladder the player has climbed. It is the save's own object, never a new one: a fresh
+## Reputation has an empty ledger and would wipe what the save restored.
+var reputation: Reputation = null
 var _rest_refused_day := -2
 var settings := Settings.new()
 var settings_screen: SettingsScreen
@@ -551,6 +554,7 @@ func _build_session(saved: Dictionary) -> void:
 	shift = session[SaveV2.KEY_SHIFT]
 	lifetime = session[SaveV2.KEY_LIFETIME]
 	home = session[SaveV2.KEY_HOME]
+	reputation = session[SaveV2.KEY_REPUTATION]
 	if home.has_address() or (city["homes"] as Array).is_empty():
 		return
 	var node := int((city["homes"] as Array)[0])
@@ -585,7 +589,7 @@ func _rest() -> void:
 		life.clock.day = int(night["wake_day"])
 	# The day is over: the summary is the screen the player reads it on, filled from the dict the
 	# rest just took. The toast above is the refusal path and nothing else.
-	DaySummary.open(self, night.get("summary", {}), {})
+	DaySummary.open(self, night.get("summary", {}), reputation.progress() if reputation != null else {})
 	_save_now()
 
 
@@ -703,6 +707,8 @@ func _save_now() -> void:
 		payload["lifetime"] = lifetime.to_dict()
 	if home != null:
 		payload["home"] = home.to_dict()
+	if reputation != null:
+		payload["reputation"] = reputation.to_dict()
 	SaveSystem.save_game(payload)
 
 
