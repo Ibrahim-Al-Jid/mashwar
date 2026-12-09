@@ -84,7 +84,7 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 11, of which 7 done, 2 partly met, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
+**Boxes: 11, of which 8 done, 1 partly met, 1 in progress and 1 not started (3.5, 3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -222,7 +222,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 | Box | State | Evidence | What remains |
 | --- | --- | --- | --- |
-| 3.1 | partly met | `district_test`: no two of the 55 profiles share a look signature; `blocks_test`: four or more landmark kinds per district | the visual half: distinctness is asserted from the profile signature, not from a rendered frame of seven districts |
+| 3.1 | done | `district_test`: no two of the 55 profiles share a look signature; `blocks_test`: four or more landmark kinds per district; `district_frames_test`: one rendered frame of each of the seven districts from the same camera height, the closest pair a colour distance of 0.0237 apart and the closest edge structure 0.0766 of the busier frame's | nothing |
 | 3.2 | done | `graph_test`: 100 percent of junctions and of shops and homes reachable from the garage, 92 one-way streets and 0 routes up one; `strong_connectivity_test` catches the pocket a reachability test passes | nothing |
 | 3.3 | done | `blocks_test`: four or more landmark kinds, every lot inside its block, no overlap, no two touching lots the same kind or the same height and colour (0 of 397 pairs in Fair Zone, 0 of 490 in el_marg) | nothing |
 | 3.4 | done | `budget_test`, `chunk_test`, `hole_test`: the seven districts driven corner to corner at 23.6 m a second for 275 s, the full ring never missing a chunk for more than 4 frames, nothing built beyond the outer ring | the device rebuild number is still a phone measurement nobody has taken |
