@@ -97,6 +97,16 @@ func _instances_for(kind: String, transforms: Array) -> Array:
 	return [node]
 
 
+## How big one prop of this kind stands, in metres: the merged mesh's own bounds. A chunk records
+## it with each prop so every record the world hands a test carries a size, whether it was drawn as
+## a box or as a shipped model.
+func size_of(kind: String) -> Vector3:
+	var mesh := _merged_mesh(kind)
+	if mesh == null:
+		return Vector3.ZERO
+	return mesh.get_aabb().size
+
+
 ## The whole model as one surface in its own space, each part's colour baked onto its vertices.
 ## Built once per kind and kept: every chunk that draws a crate draws the same mesh.
 func _merged_mesh(kind: String) -> ArrayMesh:

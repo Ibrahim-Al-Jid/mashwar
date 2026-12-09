@@ -334,7 +334,7 @@ func _commit_props() -> void:
 		# ask whether the street's awnings are more than one canvas.
 		if record_all:
 			recorded.append({"kind": String(entry["kind"]), "pos": (entry["transform"] as Transform3D).origin,
-				"colour": colour, "layer": "prop"})
+				"size": batch.size_of(String(entry["kind"])), "colour": colour, "layer": "prop"})
 	for node in batch.build():
 		add_child(node)
 	_props.clear()

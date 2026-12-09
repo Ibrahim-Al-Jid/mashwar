@@ -28,10 +28,20 @@ the suite is green after it.
 
 ## What is left
 
-Two rows are not met and neither is a district question. The slowest chunk rebuild on the phone
-the game ships to is a device measurement nobody has taken, and no virtual machine can stand in
-for it: the release that carries this phase is tagged when that number exists.
+One row is not met and it is not a district question. The slowest chunk rebuild on the phone the
+game ships to is a device measurement nobody has taken, and no virtual machine can stand in for
+it. The release that carries this phase is tagged when every row reads met, not before.
 
 Every other row is met against a named check at `92eb31a`. The rows that read "partly met" before
 the station districts landed were waiting on ground, and the ground is there: 89 stations with a
 district, 84 of them built and every entrance on the road graph.
+
+## How a step fails
+
+Every step runs under a wall-clock limit, and a step fails the run when it exits non-zero, when it
+prints no summary line, or when it exceeds its limit. The middle rule is not pedantry: a test that
+errors inside `_initialize` never reaches `quit()`, so Godot keeps a SceneTree with an empty loop
+turning and prints its header and nothing else. That looks like a hang, costs minutes of CPU, and
+has already been mistaken for one. `scripts/check_suite.sh` runs the whole suite in four batches on
+that rule, and a lane pushes only when `check_assets.sh` and all four batches are green on the exact
+tree it is pushing.

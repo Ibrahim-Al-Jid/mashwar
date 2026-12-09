@@ -26,7 +26,12 @@ func _initialize() -> void:
 	root.add_child(view)
 	view.build(city)
 	view.streamer.build_all_full()
-	var boxes: Array = Chunk.recorded
+	# Boxes only: a shipped model recorded as a prop is not a box, and its bounding size is not a
+	# face, so a coplanar count over the props would be counting something the world never draws.
+	var boxes: Array = []
+	for value in Chunk.recorded:
+		if String((value as Dictionary).get("layer", "")) != "prop":
+			boxes.append(value)
 	var returns := 0
 	var returns_with_base := 0
 	var flanks := 0
