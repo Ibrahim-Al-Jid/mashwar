@@ -255,7 +255,7 @@ func _initialize() -> void:
 	var walker := _crossing_walker(city["graph"])
 	check(walker != null, "a person can be put on a route that passes a junction")
 	if walker != null:
-		walker.light_query = func(_node: int) -> bool: return false
+		walker.light_query = func(_node: int, _edge: int) -> bool: return false
 		var at_kerb := false
 		for i in 4000:
 			walker.advance(0.2)
@@ -270,7 +270,7 @@ func _initialize() -> void:
 		walker.advance(0.2)
 		check(walker.waited_s > waited_before, "the wait is counted while it lasts (%.1f s)" % walker.waited_s)
 		check(walker.side == 1, "and the person has not changed pavement yet")
-		walker.light_query = func(_node: int) -> bool: return true
+		walker.light_query = func(_node: int, _edge: int) -> bool: return true
 		var guard := 0
 		while walker.crossings_made == 0 and guard < 400:
 			walker.advance(0.1)

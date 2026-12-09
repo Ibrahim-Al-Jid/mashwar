@@ -114,7 +114,9 @@ func advance(delta: float) -> void:
 		waited_s += delta
 		var allowed := true
 		if light_query.is_valid():
-			allowed = bool(light_query.call(cross_node))
+			var arm := cross_arm()
+			if arm >= 0:
+				allowed = bool(light_query.call(cross_node, arm))
 		if allowed or waited_s >= CROSS_WAIT_MAX_S:
 			_start_across()
 		return
@@ -192,6 +194,27 @@ func _begin_crossing(node: int) -> void:
 	heading = (cross_to - cross_from).normalized()
 	cross_state = Cross.WAITING
 	waiting_for_light = light_query.is_valid()
+
+
+## The arm whose carriageway this crossing walks over: the street at the junction running across
+## the person's direction of travel. Their own `edge_id` is the street they walked in on, and the
+## arm straight ahead is the one that flows when the light is green, so neither is the arm to ask
+## about - the perpendicular one is the traffic that can actually hit them.
+func cross_arm() -> int:
+	if cross_node < 0 or graph == null:
+		return -1
+	var best := -1
+	var best_off := 2.0
+	for other in graph.neighbours(cross_node):
+		var edge := graph.edge_between(cross_node, other)
+		if edge.is_empty():
+			continue
+		var dir := (graph.node_pos(other) - graph.node_pos(cross_node)).normalized()
+		var off := absf(dir.dot(heading))
+		if off < best_off:
+			best_off = off
+			best = int(edge["id"])
+	return best
 
 
 func _start_across() -> void:
