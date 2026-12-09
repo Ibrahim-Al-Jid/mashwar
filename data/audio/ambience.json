@@ -4,8 +4,30 @@
   "fade_seconds": 2.5,
   "near_m": 60.0,
   "hours": [
-    0.18, 0.12, 0.10, 0.10, 0.12, 0.20, 0.30, 0.45, 0.62, 0.70, 0.72, 0.74,
-    0.78, 0.76, 0.74, 0.78, 0.80, 0.82, 0.80, 0.74, 0.66, 0.55, 0.40, 0.26
+    0.18,
+    0.12,
+    0.1,
+    0.1,
+    0.12,
+    0.2,
+    0.3,
+    0.45,
+    0.62,
+    0.7,
+    0.72,
+    0.74,
+    0.78,
+    0.76,
+    0.74,
+    0.78,
+    0.8,
+    0.82,
+    0.8,
+    0.74,
+    0.66,
+    0.55,
+    0.4,
+    0.26
   ],
   "traffic": {
     "min_db": -30.0,
@@ -14,21 +36,193 @@
   "crowd": {
     "max_db": -18.0
   },
-  "districts": {
-    "downtown": { "bed_hz": 58.0, "bed_db": -17.0, "crowd_scale": 1.0 },
-    "nasr_city": { "bed_hz": 66.0, "bed_db": -19.0, "crowd_scale": 0.9 },
-    "heliopolis": { "bed_hz": 72.0, "bed_db": -20.0, "crowd_scale": 0.8 },
-    "ain_shams": { "bed_hz": 78.0, "bed_db": -18.0, "crowd_scale": 1.0 },
-    "matariya": { "bed_hz": 82.0, "bed_db": -19.0, "crowd_scale": 0.95 },
-    "shubra": { "bed_hz": 88.0, "bed_db": -18.0, "crowd_scale": 1.05 },
-    "el_marg": { "bed_hz": 96.0, "bed_db": -22.0, "crowd_scale": 0.6 }
+  "unlisted": {
+    "_what": "What a district the table does not name plays. The average of the seven authored rows, so a district the world builds and nobody has authored for sounds like an ordinary Cairo street rather than like downtown, and Ambience.unlisted_districts says which districts are on it.",
+    "bed_hz": 77.0,
+    "bed_db": -19.0,
+    "crowd_scale": 0.9
   },
+  "districts": {
+    "downtown": {
+      "bed_hz": 58.0,
+      "bed_db": -17.0,
+      "crowd_scale": 1.0
+    },
+    "nasr_city": {
+      "bed_hz": 66.0,
+      "bed_db": -19.0,
+      "crowd_scale": 0.9
+    },
+    "heliopolis": {
+      "bed_hz": 72.0,
+      "bed_db": -20.0,
+      "crowd_scale": 0.8
+    },
+    "ain_shams": {
+      "bed_hz": 78.0,
+      "bed_db": -18.0,
+      "crowd_scale": 1.0
+    },
+    "matariya": {
+      "bed_hz": 82.0,
+      "bed_db": -19.0,
+      "crowd_scale": 0.95
+    },
+    "shubra": {
+      "bed_hz": 88.0,
+      "bed_db": -18.0,
+      "crowd_scale": 1.05
+    },
+    "el_marg": {
+      "bed_hz": 96.0,
+      "bed_db": -22.0,
+      "crowd_scale": 0.6
+    }
+  },
+  "shopfront_families": [
+    "food",
+    "talk",
+    "retail",
+    "quiet",
+    "service"
+  ],
   "shopfronts": {
-    "cafe": { "hz": 300.0, "db": -20.0 },
-    "restaurant": { "hz": 260.0, "db": -20.0 },
-    "bakery": { "hz": 180.0, "db": -22.0 },
-    "market_stall": { "hz": 240.0, "db": -22.0 },
-    "kiosk": { "hz": 420.0, "db": -24.0 }
+    "bakery": {
+      "family": "food",
+      "hz": 180.0,
+      "db": -22.0
+    },
+    "koshary": {
+      "family": "food",
+      "hz": 200.0,
+      "db": -20.0
+    },
+    "foul": {
+      "family": "food",
+      "hz": 190.0,
+      "db": -20.0
+    },
+    "sandwich": {
+      "family": "food",
+      "hz": 220.0,
+      "db": -21.0
+    },
+    "fries": {
+      "family": "food",
+      "hz": 240.0,
+      "db": -21.0
+    },
+    "sweets": {
+      "family": "food",
+      "hz": 260.0,
+      "db": -22.0
+    },
+    "pastry": {
+      "family": "food",
+      "hz": 230.0,
+      "db": -22.0
+    },
+    "cafe": {
+      "family": "talk",
+      "hz": 300.0,
+      "db": -20.0
+    },
+    "restaurant": {
+      "family": "talk",
+      "hz": 260.0,
+      "db": -20.0
+    },
+    "juice": {
+      "family": "talk",
+      "hz": 320.0,
+      "db": -20.0
+    },
+    "kiosk": {
+      "family": "talk",
+      "hz": 420.0,
+      "db": -24.0
+    },
+    "market_stall": {
+      "family": "talk",
+      "hz": 240.0,
+      "db": -22.0
+    },
+    "grocery": {
+      "family": "retail",
+      "hz": 150.0,
+      "db": -24.0
+    },
+    "produce": {
+      "family": "retail",
+      "hz": 170.0,
+      "db": -23.0
+    },
+    "butcher": {
+      "family": "retail",
+      "hz": 140.0,
+      "db": -23.0
+    },
+    "fish": {
+      "family": "retail",
+      "hz": 130.0,
+      "db": -24.0
+    },
+    "hardware": {
+      "family": "retail",
+      "hz": 120.0,
+      "db": -23.0
+    },
+    "houseware": {
+      "family": "retail",
+      "hz": 160.0,
+      "db": -24.0
+    },
+    "herbs": {
+      "family": "retail",
+      "hz": 280.0,
+      "db": -24.0
+    },
+    "pharmacy": {
+      "family": "quiet",
+      "hz": 350.0,
+      "db": -25.0
+    },
+    "optician": {
+      "family": "quiet",
+      "hz": 400.0,
+      "db": -27.0
+    },
+    "stationery": {
+      "family": "quiet",
+      "hz": 380.0,
+      "db": -25.0
+    },
+    "clothes": {
+      "family": "quiet",
+      "hz": 330.0,
+      "db": -26.0
+    },
+    "shoes": {
+      "family": "quiet",
+      "hz": 340.0,
+      "db": -26.0
+    },
+    "mobiles": {
+      "family": "quiet",
+      "hz": 500.0,
+      "db": -26.0
+    },
+    "barber": {
+      "family": "service",
+      "hz": 450.0,
+      "db": -22.0
+    }
+  },
+  "shopfront_unlisted": {
+    "_what": "What a shopfront the table does not name sounds like. The same shape as the unlisted district row: an ordinary shop, at the level of the quietest retail, rather than silence or the first row in the table. Ambience.unlisted_shopfronts names the trades that land here.",
+    "family": "retail",
+    "hz": 240.0,
+    "db": -23.0
   },
   "calls": {
     "db": -12.0,

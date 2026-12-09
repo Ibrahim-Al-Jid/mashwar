@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_what_he_cannot_afford(screen, state, levels)
 	test_the_top_level(screen, state, levels)
 	test_another_vehicle(screen, levels)
+	test_buying_a_vehicle()
 	print("== garage screen test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -47,6 +48,14 @@ func _initialize() -> void:
 func test_cards(screen: GarageScreen) -> void:
 	var cards := screen.cards()
 	check(cards.size() == 3, "three vehicles on the left (%d)" % cards.size())
+	var on_screen := {}
+	for card in cards:
+		on_screen[String(card["id"])] = true
+	var missing_from_screen: Array = []
+	for id in VehicleSpec.ids():
+		if not on_screen.has(String(id)):
+			missing_from_screen.append(id)
+	check(missing_from_screen.is_empty(), "every vehicle in data/vehicle_specs.json is on the screen, not a list kept by hand: %s" % ("all three" if missing_from_screen.is_empty() else str(missing_from_screen)))
 	var tuk: Dictionary = {}
 	for card in cards:
 		if String(card["id"]) == "tuk_tuk":
@@ -178,3 +187,49 @@ func _process(_delta: float) -> bool:
 	print("saved %dx%d, error %d, draw calls %d" % [image.get_width(), image.get_height(), error, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 	quit(0)
 	return false
+
+
+## Buying a vehicle on the same screen (PLAN 5.4): the card carries the price, the balance is
+## checked at the press, a refusal says what is missing, and an upgrade on a vehicle he does not
+## own is refused rather than paid for.
+func test_buying_a_vehicle() -> void:
+	var state := GameState.new()
+	state.money = 5000.0
+	var levels := UpgradeLevels.new()
+	var shift := Shift.new()
+	shift.start(Shift.WAKE_MINUTES, 0)
+	var screen := GarageScreen.open(root, state, levels, ["motorcycle", "tuk_tuk", "microbus"], shift)
+	var by_id := {}
+	for card in screen.cards():
+		by_id[String(card["id"])] = card
+	check(bool((by_id["tuk_tuk"] as Dictionary)["owned"]), "the tuk-tuk is his from the first frame")
+	check(not bool((by_id["motorcycle"] as Dictionary)["owned"]), "the motorcycle is not his yet")
+	var microbus: Dictionary = by_id["microbus"]
+	check(absf(float(microbus["price"]) - 26000.0) < 0.005, "the microbus card carries its price (%.0f)" % float(microbus["price"]))
+	check(not bool(microbus["affordable"]), "and he cannot afford it with 5,000")
+	check(absf(float(microbus["short_by"]) - 21000.0) < 0.005, "the card knows what is missing (%.0f)" % float(microbus["short_by"]))
+	screen.select("microbus")
+	var refused := screen.press("engine")
+	check(not bool(refused["ok"]), "an upgrade on a vehicle he does not own is refused")
+	check(screen.status_text() == "Buy the vehicle first.", "and the screen says why (%s)" % screen.status_text())
+	check(is_equal_approx(state.money, 5000.0), "and takes nothing")
+	check(bool((screen.rows()["engine"] as Dictionary)["locked"]), "the row is drawn as locked")
+	var short := screen.press_vehicle("microbus")
+	check(not bool(short["ok"]), "the microbus is refused at 5,000 in the wallet")
+	check(screen.status_text() == "You need 21000.00 more for that.", "and the screen says what is missing (%s)" % screen.status_text())
+	check(is_equal_approx(state.money, 5000.0), "and the wallet is untouched")
+	check(not state.owned.has("microbus"), "and nothing was added to the yard")
+	var bought := screen.press_vehicle("motorcycle")
+	check(not bool(bought["ok"]), "the motorcycle is refused at 5,000 too, one thousand short")
+	state.money = 6000.0
+	bought = screen.press_vehicle("motorcycle")
+	check(bool(bought["ok"]), "at exactly 6,000 the motorcycle is bought")
+	check(is_equal_approx(state.money, 0.0), "the wallet is empty after the price (%.2f)" % state.money)
+	check(state.owned.has("motorcycle"), "the motorcycle is in the yard")
+	check(String(screen.selected_vehicle()) == "motorcycle", "and the screen is on it (%s)" % screen.selected_vehicle())
+	var after := {}
+	for card in screen.cards():
+		after[String(card["id"])] = card
+	check(bool((after["motorcycle"] as Dictionary)["owned"]), "its card now reads as his")
+	check(is_equal_approx(shift.purchases, 6000.0), "and the day's ledger has the purchase (%.2f)" % shift.purchases)
+	check(not bool((screen.rows()["engine"] as Dictionary)["locked"]), "and its upgrades can be bought now")

@@ -8,7 +8,14 @@ signal closed
 
 var _panel: PanelContainer
 var _rows: VBoxContainer
+var _note: Label
 var _current_id := "tuk_tuk"
+## The wallet and the yard, when the world hands them over. Without them this is the phase 2
+## picker it used to be, where every vehicle is free to sit in; with them, a vehicle that is not
+## in the yard has to be bought first.
+var state: GameState = null
+var shift: Shift = null
+var _status := ""
 
 
 func _ready() -> void:
@@ -56,11 +63,13 @@ func _build() -> void:
 	_rows.add_theme_constant_override("separation", 10)
 	box.add_child(_rows)
 
-	var note := Label.new()
-	note.text = "Switching is free until the economy arrives in phase 5."
-	note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
-	note.add_theme_font_size_override("font_size", 15)
-	box.add_child(note)
+	_note = Label.new()
+	_note.text = "Switching between vehicles you own is free."
+	_note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
+	_note.add_theme_font_size_override("font_size", 15)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size = Vector2(520, 0)
+	box.add_child(_note)
 
 	var close := Button.new()
 	close.text = "Back to the street"
@@ -70,11 +79,26 @@ func _build() -> void:
 	box.add_child(close)
 
 
+## Open the garage with the wallet behind it: a vehicle that is not in the yard is sold here, and
+## one that is gets driven. The world calls this; without it the picker stays free.
+func open_for(game_state: GameState, day_shift: Shift = null) -> void:
+	state = game_state
+	shift = day_shift
+	open(game_state.vehicle_id if game_state != null else _current_id)
+
+
+func status_text() -> String:
+	return _status
+
+
 func open(current_id: String) -> void:
 	_current_id = current_id
+	_status = ""
 	for child in _rows.get_children():
 		child.queue_free()
-	for id in ["motorcycle", "tuk_tuk", "microbus"]:
+	_note.text = "Switching between vehicles you own is free."
+	_note.add_theme_color_override("font_color", Color(0.70, 0.69, 0.65))
+	for id in VehicleSpec.ids():
 		var spec := VehicleSpec.load_one(id)
 		if spec.is_empty():
 			continue
@@ -94,14 +118,15 @@ func _row(id: String, spec: Dictionary) -> Control:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var slots := int(spec.get("cargo_slots", 1))
 	var price := int(spec.get("price", 0))
+	var owned := state == null or state.owned.has(id)
 	button.text = "%s%s    %d km/h    %d %s    body %d    %s" % [
 		String(spec.get("name", id)),
-		"   (driving)" if id == _current_id else "",
+		"   (driving)" if id == _current_id else ("   (yours)" if state != null and owned else ""),
 		int(spec.get("top_speed_kmh", 0)),
 		slots,
 		"slot" if slots == 1 else "slots",
 		int(spec.get("body_strength", 0)),
-		"included" if price == 0 else "EGP %d" % price,
+		"included" if price == 0 else ("yours" if owned and state != null else "EGP %d" % price),
 	]
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
@@ -113,8 +138,31 @@ func _row(id: String, spec: Dictionary) -> Control:
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
 	button.add_theme_stylebox_override("pressed", hover)
-	button.pressed.connect(func() -> void:
+	button.pressed.connect(func() -> void: _press(id))
+	return button
+
+
+## One row's press, for the world and for tests: the same path the button takes.
+func press(id: String) -> void:
+	_press(id)
+
+
+## A press either drives a vehicle from the yard or buys one. A purchase that cannot be paid for
+## changes nothing and says what is missing, in the line under the list.
+func _press(id: String) -> void:
+	if state == null or state.owned.has(id):
 		chosen.emit(id)
 		close_garage()
-	)
-	return button
+		return
+	var result := VehicleShop.buy(state, id, shift)
+	if bool(result.get("ok", false)):
+		var sentence := "Bought for %.0f EGP. Press it again to drive it." % float(result.get("charged", 0.0))
+		open(state.vehicle_id)
+		# After the reopen, so the list redraws and the line still says what just happened.
+		_status = sentence
+		_note.text = sentence
+		_note.add_theme_color_override("font_color", Color(0.55, 0.85, 0.60))
+		return
+	_status = String(result.get("reason", ""))
+	_note.text = _status
+	_note.add_theme_color_override("font_color", Color(0.95, 0.55, 0.45))

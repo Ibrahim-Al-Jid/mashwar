@@ -25,6 +25,10 @@ class FakeHours:
 				return at_minutes >= 300.0 and at_minutes < 1260.0
 			"cafe":
 				return at_minutes >= 420.0 or at_minutes < 120.0
+			"grocery":
+				return at_minutes >= 420.0 and at_minutes < 1380.0
+			"atm":
+				return true
 			_:
 				return false
 
@@ -127,6 +131,92 @@ func _run() -> void:
 	_settle(6.0)
 	check(_ambience.shop_db() > -30.0, "and it comes up to %.1f dB" % _ambience.shop_db())
 
+	# A trade the table never used to name is heard, not skipped: the shopfront rows cover every
+	# trade the street paints, and the scan plays one instead of walking past it in silence.
+	var here := Vector2(_target.position.x, _target.position.z)
+	_life.graph["nodes"] = [{"id": 0, "kind": 0, "pos": here + Vector2(6.0, 0.0)}]
+	_life.types = {0: "grocery"}
+	_life.clock.minutes = 600.0
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(8.0)
+	check(_ambience.shopfront_type() == "grocery", "a grocery is heard, not skipped: %s" % _ambience.shopfront_type())
+	check(absf(_ambience.shop_db() - float(_ambience.table["shopfronts"]["grocery"]["db"])) < 0.5, "at its own row's level %.1f dB" % _ambience.shop_db())
+	# A kind the table does not name plays the unlisted row and is named in the list.
+	_life.types = {0: "atm"}
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(8.0)
+	check(_ambience.shopfront_type() == "atm", "a kind the table does not name is still heard: %s" % _ambience.shopfront_type())
+	check("atm" in _ambience.unlisted_shopfronts, "and named in unlisted_shopfronts (%s)" % str(_ambience.unlisted_shopfronts))
+	check(absf(_ambience.shop_db() - float(_ambience.table["shopfront_unlisted"]["db"])) < 0.5, "at the unlisted row's level %.1f dB" % _ambience.shop_db())
+	# Every trade the street paints has a row, and every row names a family the pack records.
+	var painted: Array = []
+	var names_file := FileAccess.open("res://data/shop_names.json", FileAccess.READ)
+	if names_file != null:
+		var names: Variant = JSON.parse_string(names_file.get_as_text())
+		if typeof(names) == TYPE_DICTIONARY:
+			painted = (names as Dictionary).get("trades", [])
+	var no_row: Array = []
+	var no_family: Array = []
+	for trade in painted:
+		if not _ambience.table.get("shopfronts", {}).has(String(trade)):
+			no_row.append(trade)
+		elif not _ambience.table.get("shopfront_families", []).has(_ambience.shopfront_family(String(trade))):
+			no_family.append(trade)
+	check(painted.size() == 23, "the street paints twenty-three trades (%d)" % painted.size())
+	check(no_row.is_empty(), "and every one has a shopfront row: %s" % ("none missing" if no_row.is_empty() else str(no_row)))
+	check(no_family.is_empty(), "and names a family a pack can record: %s" % ("all five" if no_family.is_empty() else str(no_family)))
+	# A district with no authored row gets one from its own profile, so the station districts lane A
+	# is publishing sound like themselves instead of all sharing one row. A synthetic profile is
+	# written where a district file would go, because every district in the tree today is authored.
+	var probe := Ambience.new()
+	root.add_child(probe)
+	probe.load_table()
+	probe.district_dir = "user://districts/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://districts"))
+	var made := FileAccess.open("user://districts/helwan.json", FileAccess.WRITE)
+	if made != null:
+		made.store_string(JSON.stringify({"id": "helwan", "density": 0.95, "building_height_m": [12, 30]}))
+		made.close()
+	var derived := probe.district_row("helwan")
+	check(not derived.is_empty(), "a district with a profile and no authored row gets a row of its own")
+	check(float(derived.get("bed_hz", 0.0)) >= 52.0 and float(derived.get("bed_hz", 0.0)) <= 108.0, "with a bed in the table's own range (%.1f Hz)" % float(derived.get("bed_hz", 0.0)))
+	check(float(derived.get("bed_db", 0.0)) >= -24.0 and float(derived.get("bed_db", 0.0)) <= -17.0, "and a level in range (%.1f dB)" % float(derived.get("bed_db", 0.0)))
+	check("helwan" in probe.derived_districts, "and it is named in derived_districts (%s)" % str(probe.derived_districts))
+	var quiet_profile := FileAccess.open("user://districts/edge.json", FileAccess.WRITE)
+	if quiet_profile != null:
+		quiet_profile.store_string(JSON.stringify({"id": "edge", "density": 0.1, "building_height_m": [4, 8]}))
+		quiet_profile.close()
+	var edge := probe.district_row("edge")
+	check(float(edge.get("bed_hz", 0.0)) > float(derived.get("bed_hz", 0.0)), "a sparse low district sits higher than a dense tall one (%.1f against %.1f Hz)" % [float(edge.get("bed_hz", 0.0)), float(derived.get("bed_hz", 0.0))])
+	check(float(edge.get("bed_db", 0.0)) < float(derived.get("bed_db", 0.0)), "and quieter (%.1f against %.1f dB)" % [float(edge.get("bed_db", 0.0)), float(derived.get("bed_db", 0.0))])
+	check(probe.district_row("nowhere_at_all").get("bed_hz", null) == probe.table["unlisted"]["bed_hz"], "a district with nothing at all still plays the unlisted row")
+	# Every profile in the tree derives a row, and the authored rows still win where they exist.
+	var derived_hz := {}
+	var authored_kept := true
+	for district in _ambience.table.get("districts", {}):
+		var row := _ambience.district_row(str(district))
+		authored_kept = authored_kept and row == _ambience.table["districts"][district]
+	for file_path in DirAccess.get_files_at("res://data/districts"):
+		var id := str(file_path.get_basename())
+		var row: Dictionary = _ambience._derived_row(id)
+		check(not row.is_empty(), "the profile for %s derives a row" % id)
+		derived_hz[float(row.get("bed_hz", 0.0))] = true
+	check(authored_kept, "an authored district keeps the row the mix gives it")
+	check(derived_hz.size() >= 4, "and the profiles derive different beds rather than one (%d distinct across %d files)" % [derived_hz.size(), DirAccess.get_files_at("res://data/districts").size()])
+	for file_name in ["helwan.json", "edge.json"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://districts/" + file_name))
+	probe.queue_free()
+
+	# Back to the cafe and the bakery for the pack checks below.
+	_life.graph["nodes"] = [
+		{"id": 0, "kind": 0, "pos": here + Vector2(5.0, 0.0)},
+		{"id": 1, "kind": 0, "pos": here + Vector2(0.0, 40.0)},
+	]
+	_life.types = {0: "cafe", 1: "bakery"}
+	_life.clock.minutes = 600.0
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(1.0)
+
 	# The pack: nothing has been recorded yet, so every stream is generated, and the list of what a
 	# full pack would need is the asset work made concrete rather than a sentence about it. A file
 	# that does arrive replaces the one stream it names and leaves the rest generated, which is
@@ -227,6 +317,21 @@ func _run() -> void:
 	_settle(6.0)
 	var shubra_db := float(_ambience.table["districts"]["shubra"]["bed_db"])
 	check(absf(_ambience.bed_db() - shubra_db) < 0.5, "then settles at shubra's own %.1f dB" % _ambience.bed_db())
+
+	# A district the table does not name is a district the world built and nobody has authored a row
+	# for: it plays the unlisted row, which is the average of the authored ones, rather than whichever
+	# district happens to be first in the table, and it is named rather than hidden.
+	var unlisted: Dictionary = _ambience.table.get("unlisted", {})
+	check(not unlisted.is_empty(), "the table carries a row for the districts it does not name")
+	_ambience._switch_district("hadayek_el_zeitoun")
+	check(_ambience.current_district() == "hadayek_el_zeitoun", "a station district with no row is the current district: %s" % _ambience.current_district())
+	check(_ambience.unlisted_districts.has("hadayek_el_zeitoun"), "and is counted as unlisted rather than hidden")
+	check(absf(_ambience._bed_level("hadayek_el_zeitoun") - float(unlisted.get("bed_db", 0.0))) < 0.01, "it plays the unlisted row's %.1f dB" % _ambience._bed_level("hadayek_el_zeitoun"))
+	var downtown_level := float(_ambience.table["districts"]["downtown"]["bed_db"])
+	check(absf(_ambience._bed_level("hadayek_el_zeitoun") - downtown_level) > 0.5, "not downtown's %.1f dB" % downtown_level)
+	check(_ambience._bed_streams.has("hadayek_el_zeitoun") and _ambience._bed_streams["hadayek_el_zeitoun"] != null, "and it has a bed of its own to play")
+	_ambience._switch_district("downtown")
+	check(_ambience.current_district() == "downtown" and not _ambience.unlisted_districts.has("downtown"), "a district the table names is not counted as unlisted")
 
 	print("== ambience test: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)

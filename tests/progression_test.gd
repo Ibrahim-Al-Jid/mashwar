@@ -195,3 +195,39 @@ func test_upgrades() -> void:
 	var cost := Upgrades.total_price(everything)
 	print("      a fully upgraded tuk-tuk costs %.0f EGP, which is %.1f clean hours at the band's target" % [cost, cost / float(Payout.band()["target"])])
 	check(cost > Payout.band()["target"] * 10.0, "the whole upgrade ladder is a long term goal, not a shopping trip (%.0f EGP)" % cost)
+
+	# A district the progression table does not name is not the same thing as the first district,
+	# even though both read a threshold of zero: one is open from the start and the other has no row
+	# yet, and a caller that cannot tell them apart cannot say which districts are unauthored.
+	check(Reputation.listed("ain_shams"), "the table names ain_shams")
+	check(not Reputation.listed("hadayek_el_zeitoun"), "and does not name a station district that has no row yet")
+	check(Reputation.threshold("ain_shams") == 0, "ain_shams opens at nothing: it is the first shift")
+	check(not Reputation.gated("hadayek_el_zeitoun"), "a district with no authored row and no station has no gate")
+	check(Reputation.threshold("hadayek_el_zeitoun") == Reputation.last_threshold(), "so it is held at the highest authored gate (%d) rather than let in" % Reputation.last_threshold())
+	# The ladder: the seven authored districts keep their numbers and their order, the line's
+	# districts fill in around them, and it never runs backwards.
+	var order := Reputation.unlock_order()
+	var authored: Array = Reputation.progression()["unlock_order"]
+	var kept := 0
+	var falling := 0
+	var previous := -1
+	var ladder_open := true
+	for i in order.size():
+		var id := String(order[i])
+		var gate := Reputation.threshold(id)
+		if authored.has(id):
+			kept += 1
+			check(gate == int(Reputation.progression()["unlock_threshold"][id]), "%s keeps its authored gate %d" % [id, gate])
+		if gate < previous:
+			falling += 1
+		previous = gate
+		ladder_open = ladder_open and gate >= 0
+	check(kept == authored.size(), "every authored district is in the order (%d of %d)" % [kept, authored.size()])
+	check(falling == 0, "and the ladder never runs backwards (%d drops)" % falling)
+	check(order.size() >= authored.size(), "the order is the authored ladder plus whatever the lines have built (%d districts)" % order.size())
+	var station_count := Reputation.station_sequence().size()
+	check(station_count > 0 and order.size() >= station_count, "and every station district has a place in it (%d station districts)" % station_count)
+	var rep := Reputation.new()
+	check(not rep.is_unlocked("nowhere_at_all"), "a district nobody has authored and no line reaches is locked")
+	check("nowhere_at_all" in rep.unlisted_districts, "and named in unlisted_districts (%s)" % str(rep.unlisted_districts))
+	check(rep.is_unlocked("ain_shams"), "while the opening district is open from the first minute")

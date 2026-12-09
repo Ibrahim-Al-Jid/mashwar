@@ -8,6 +8,10 @@ extends RefCounted
 const PATH := "res://data/time/shop_hours.json"
 
 var types: Dictionary = {}
+## What a kind of shop the table does not name runs on: an ordinary shop day, shut at night.
+var fallback: Dictionary = {}
+## The kinds that have landed on the fallback, named the way the unlisted districts are.
+var unlisted_kinds: Array[String] = []
 
 
 func load_file(path: String = PATH) -> bool:
@@ -20,6 +24,7 @@ func load_file(path: String = PATH) -> bool:
 		return false
 	var data: Dictionary = parsed
 	types = data.get("types", {})
+	fallback = data.get("fallback", {})
 	return not types.is_empty()
 
 
@@ -27,14 +32,25 @@ func has_type(shop_type: String) -> bool:
 	return types.has(shop_type)
 
 
+## The row a kind runs on: its own, or the fallback when the table does not name it. A kind nobody
+## authored used to count as open around the clock, which lit and sounded a shop at three in the
+## morning; it now runs an ordinary shop day and is named in `unlisted_kinds`.
+func row_for(shop_type: String) -> Dictionary:
+	if types.has(shop_type):
+		return types[shop_type]
+	if not unlisted_kinds.has(shop_type):
+		unlisted_kinds.append(shop_type)
+	return fallback
+
+
 func open_minutes(shop_type: String) -> float:
-	var row: Dictionary = types.get(shop_type, {})
-	return SkyLight.minutes_of(String(row.get("open", "00:00")))
+	var row: Dictionary = row_for(shop_type)
+	return SkyLight.minutes_of(String(row.get("open", "06:00")))
 
 
 func close_minutes(shop_type: String) -> float:
-	var row: Dictionary = types.get(shop_type, {})
-	return SkyLight.minutes_of(String(row.get("close", "24:00")))
+	var row: Dictionary = row_for(shop_type)
+	return SkyLight.minutes_of(String(row.get("close", "23:00")))
 
 
 ## `all_night` is the one late pharmacy a district names: it stays open through the night
@@ -42,7 +58,7 @@ func close_minutes(shop_type: String) -> float:
 func is_open(shop_type: String, at_minutes: float, all_night: bool = false) -> bool:
 	if all_night:
 		return true
-	if not types.has(shop_type):
+	if not types.has(shop_type) and fallback.is_empty():
 		return true
 	var opens := open_minutes(shop_type)
 	var closes := close_minutes(shop_type)
@@ -54,7 +70,7 @@ func is_open(shop_type: String, at_minutes: float, all_night: bool = false) -> b
 
 ## The next minute the shop changes state, which is what a scheduler needs instead of polling.
 func next_change(shop_type: String, at_minutes: float) -> float:
-	if not types.has(shop_type):
+	if not types.has(shop_type) and fallback.is_empty():
 		return -1.0
 	var probe := fposmod(at_minutes, 1440.0)
 	var opens := open_minutes(shop_type)
