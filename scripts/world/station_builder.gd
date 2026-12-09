@@ -33,6 +33,9 @@ const GLASS := Color(0.34, 0.44, 0.50)
 const STEEL := Color(0.58, 0.60, 0.62)
 const DARK := Color(0.10, 0.10, 0.11)
 const SIGN_FACE := Color(0.95, 0.95, 0.93)
+## The lettering on a direction board. Near black on the white face: a board is read from across a
+## platform, so the face carries the contrast and the line colour is the border around it.
+const BOARD_INK := Color(0.05, 0.05, 0.06)
 const LAMP := Color(1.0, 0.93, 0.74)
 const PAINT := Color(0.92, 0.92, 0.88)
 
@@ -447,6 +450,61 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		platform_centres.append(platform_centre)
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
+
+	# Direction boards. A rider standing on a platform has to know which line this platform serves
+	# and where that line goes, so one board hangs over each platform in the line's own colour,
+	# naming the termini the line file names, in the Arabic those termini carry in the roster.
+	var line_ids: Array = station.get("lines", [])
+	var boards: Array = []
+	for i in slots.size():
+		if line_ids.is_empty():
+			break
+		var line_id := String(line_ids[mini(i, line_ids.size() - 1)])
+		var line: Dictionary = MetroAlignment.line(line_id)
+		if line.is_empty():
+			continue
+		var board_colour := Color(str(line.get("colour", "#888888")))
+		var arabic: Array = []
+		var latin: Array = []
+		for terminus in (line.get("termini", []) as Array):
+			latin.append(String(terminus))
+			var arabic_name := MetroAlignment.arabic_name(String(terminus))
+			arabic.append(arabic_name if arabic_name != "" else String(terminus))
+		var board_w := minf(platform_len * 0.8, 4.6)
+		# Tall enough that the longest pair of termini on the roster fits the face at a size a
+		# rider reads from the far side of the platform, with a border of the line colour round it.
+		var board_h := 0.9
+		var board_along := float(slots[i]) * long_m * 0.24
+		var board_lateral := (platform_offset - 0.4) * side
+		var board_y := platform_y + kerb + float(platform_kit.get("lamp_m", 1.6)) + 1.2
+		# Facing the platform, not the wall: the board hangs on the building side of the platform, so
+		# the rider reading it stands on the platform and looks back toward the station.
+		var face_dir := across * side
+		var face_yaw := atan2(face_dir.x, face_dir.y)
+		var board_centre := _place(centre, direction, across, board_along, board_lateral, board_y)
+		# The board hangs parallel to the platform, so its long side runs along the track and its
+		# thin side faces the rider. In the batched box pipeline a yaw of a quarter turn puts the
+		# size's first component on the face normal and its third along the platform, so the long
+		# side is the third one here: passing it first stands the board up like a fin pointing at
+		# the platform, which is what the frame caught.
+		_add(out, Vector3(0.14, board_h, board_w), board_centre, face_yaw, board_colour)
+		# The face is not drawn here: city_view hangs it as its own lit panel, because a sign read
+		# from a shaded platform has to carry its own light or the name is grey on grey. The line
+		# colour stays as the frame around it.
+		# It stands on two posts from the platform deck. There is no ceiling over an at grade
+		# platform for a hanger to hold on to, and a board hanging from nothing reads as a bug.
+		var post_top := board_y - board_h * 0.5
+		var post_foot := platform_y + kerb
+		for post in [-1.0, 1.0]:
+			_add(out, Vector3(0.07, post_top - post_foot, 0.07),
+				_place(centre, direction, across, board_along + post * board_w * 0.32, board_lateral,
+					(post_top + post_foot) * 0.5), yaw, STEEL)
+		boards.append({"pos": board_centre + Vector3(face_dir.x, 0.0, face_dir.y) * 0.1,
+			"yaw": face_yaw, "line": line_id, "colour": board_colour,
+			"arabic": arabic, "termini": latin, "face": SIGN_FACE, "ink": BOARD_INK,
+			"width": board_w * 0.88, "height": board_h * 0.74})
+	report["platform_boards"] = boards
+	report["parts"].append("platform_boards")
 
 	if bool(layout.get("change_hall", false)):
 		var hall: Dictionary = kit_parts.get("change_hall", {})
