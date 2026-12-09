@@ -226,6 +226,11 @@ loop.
 | 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
 | 4.11 | not started | measured on 9 December: the sun's directional shadow takes Godot's default 4096 map over a 120 m max distance, which is 29.3 mm per shadow texel on the ground, and at 10 m a screen pixel covers 10.9 mm, so one texel is 2.7 pixels of stair step and it deepens with distance | the box itself: cascades or a larger map or a blend, its measured cost, and the before and after frame at the same camera and hour |
 
+- [ ] **3.11 A top edge that reads as a line, not a staircase.** Deliverable: the top edge of a
+  plinth in the still frame stops breaking into single-pixel steps where it runs at a shallow angle
+  to the pixel grid. Owns: `scripts/world/facade.gd`, the plinth's top course. Done when: in the 6 m
+  frame at 4x, no run of the edge more than two pixels wide shows a tonal step of more than two
+  levels between one column and the next, measured on the rendered frame and not on the geometry.
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
   lit windows, with a setting that locks the clock to the phone's local time. Owns:
