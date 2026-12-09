@@ -216,6 +216,7 @@ loop.
 | 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
 | 4.9 | done | `walker_test`: in the vehicle the body rides at the seat, walking settles at 1.3 m/s and sprinting at 2.4, a wall stops him at the capsule radius, a 25 cm kerb is a step, the door inside its radius is the one offered, the prompt opens it, and he gets in at the driver's door ||nothing |
 | 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
+| 4.11 | not started | measured on 9 December: the sun's directional shadow takes Godot's default 4096 map over a 120 m max distance, which is 29.3 mm per shadow texel on the ground, and at 10 m a screen pixel covers 10.9 mm, so one texel is 2.7 pixels of stair step and it deepens with distance | the box itself: cascades or a larger map or a blend, its measured cost, and the before and after frame at the same camera and hour |
 
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
@@ -307,6 +308,12 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
 | 5.5 | done | `fares_test` 53 checks (the metro ride is worth 2.09 times driving it per hour, inside the 2.5 that would make it the only route; a short job pays better driven, 35.41 against 48.71), `metro_ticket_test`, `two_leg_test`, `journey_planner_test`, `station_parking_test` ||nothing |
 | 5.6 | done | `progression_test` 79 checks (reputation both ways, the gates in the metro's own order, a district nobody authored is locked and named), `summary_test` (the summary's arithmetic agrees with the wallet) ||nothing |
 | 5.8 | done | `home_test` 79 checks (the rest sequence in the plan's order, the vehicle left at the kerb, the save section), `summary_test`, `stats_test` ||nothing |
+
+- [ ] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
+  metres is at most one screen pixel. Owns: `scripts/time/sky.gd`, `project.godot`. Done when: at
+  10 m from the camera on a sunlit pavement the edge's stair step is at most one screen pixel,
+  measured the same way the 2.7 was, with a before and after frame at the same camera and the same
+  game hour. The measurement is the done-when, not the picture.
 
 - [x] **5.1 Job generator v2.** Deliverable: cargo types, distances, time windows, multi
   drop, orders that fit or do not fit a given vehicle, and two-leg orders written as pickup,
