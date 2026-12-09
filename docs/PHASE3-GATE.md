@@ -26,6 +26,15 @@ load and every test that loads a district failing on `Identifier StreetNames not
 reads like a broken world and is only a missing import step. The import costs a few seconds and
 the suite is green after it.
 
+## What was run where
+
+`world_build_test` builds the whole world twice to prove determinism and needs more than two minutes
+of CPU, which is more than one command gets on the one-core gate box. It was run on `6342266` from a
+clean worktree with nothing else on the machine: exit 0, 0 failures, 10 checks, 1866 blocks, 55 of
+55 districts, 54 connectors, strong connectivity with 0 pocket junctions, 0 blocks outside their own
+district, every district keeping its garage and station. Every other test in the suite was run on the
+same head here.
+
 ## What is left
 
 One row is not met and it is not a district question. The slowest chunk rebuild on the phone the
