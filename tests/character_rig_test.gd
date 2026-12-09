@@ -35,7 +35,15 @@ func _lowest(node: Node, parent_xf: Transform3D) -> float:
 		here = parent_xf * (node as Node3D).transform
 	var lowest := INF
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
-		lowest = (here * (node as MeshInstance3D).get_aabb()).position.y
+		# The corners are transformed, not the box: a rotated mesh's transformed AABB is bigger than
+		# the mesh, and reading its floor reports a foot below the road that is not below the road.
+		var box: AABB = (node as MeshInstance3D).get_aabb()
+		for corner in 8:
+			var point := box.position + Vector3(
+				box.size.x if corner & 1 else 0.0,
+				box.size.y if corner & 2 else 0.0,
+				box.size.z if corner & 4 else 0.0)
+			lowest = minf(lowest, (here * point).y)
 	for child in node.get_children():
 		lowest = minf(lowest, _lowest(child, here))
 	return lowest

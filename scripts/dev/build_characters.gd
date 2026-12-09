@@ -28,6 +28,9 @@ const HIP_Y := 0.95
 const KNEE_Y := 0.52
 const ANKLE_Y := 0.09
 const SHOULDER_Y := 1.42
+## The foot's height, with the sole a full ANKLE_Y below the joint so the IK's ankle target and the
+## sole's resting height are the same number.
+const FOOT_HEIGHT := 0.085
 const CROWN_Y := 1.70
 
 ## One walk cycle at 1.0 s, and the stride it covers. The test measures the feet against these.
@@ -101,7 +104,12 @@ func _pedestrian() -> Node3D:
 		ankle.name = "Ankle_%s" % tag
 		ankle.position = Vector3(0, ANKLE_Y - KNEE_Y, 0)
 		knee.add_child(ankle)
-		_box(ankle, Vector3(0.095, 0.085, 0.29), Vector3(0, -0.045, 0.0), SHOES, "foot_%s" % tag)
+		# The sole sits exactly ANKLE_Y below the ankle joint, the same number the IK aims the joint
+		# at, so the sole lands on the road by construction instead of by luck. The joint is above
+		# the box rather than at its middle for the same reason: a joint at the box's centre makes
+		# the sole's height a property of the box's height, which nothing else knows about.
+		_box(ankle, Vector3(0.095, FOOT_HEIGHT, 0.29),
+			Vector3(0, -(ANKLE_Y - FOOT_HEIGHT * 0.5), 0.0), SHOES, "foot_%s" % tag)
 
 	root.add_child(_animations())
 	return root
@@ -148,7 +156,7 @@ func _animations() -> AnimationPlayer:
 ## swings forward again with the foot lifted. The hips ride at whatever height the standing leg can
 ## reach, which is what a walk does and why it bobs.
 func _walk_from_feet(anim: Animation) -> void:
-	var samples := 48
+	var samples := 96
 	# Two cycles are keyed and the middle one is kept, so no track is ever interpolated across the
 	# wrap: a leg keyed only over one cycle has its stance running off the end of the clip, and the
 	# interpolation there is between a pose and a pose half a cycle away.
@@ -175,7 +183,7 @@ func _walk_from_feet(anim: Animation) -> void:
 				if leg_u >= 0.5:
 					toe = 12.0 * sin(PI * (leg_u - 0.5) / 0.5)
 				_key_rotation(anim, "Body/Hips/Hip_%s/Knee_%s/Ankle_%s" % [tag, tag, tag], t,
-					Vector3(-rad_to_deg(angles.x + angles.y) - 2.0 + toe, 0.0, 0.0))
+					Vector3(-rad_to_deg(angles.x + angles.y) + toe, 0.0, 0.0))
 			for arm in [["l", 0.0], ["r", 0.5]]:
 				var tag: String = arm[0]
 				var arm_u := fposmod(u + float(arm[1]), 1.0)
@@ -184,7 +192,7 @@ func _walk_from_feet(anim: Animation) -> void:
 				_key_rotation(anim, "Body/Hips/Shoulder_%s/Elbow_%s" % [tag, tag], t,
 					Vector3(-16.0, 0.0, 0.0))
 			_key_position(anim, "Body/Hips", t, Vector3(0.0, _hip_height_at(fposmod(t, 1.0)), 0.0))
-			_key_rotation(anim, "Body/Hips", t, Vector3(2.0, 0.0, 0.0))
+			_key_rotation(anim, "Body/Hips", t, Vector3(0.0, 0.0, 0.0))
 	_keep_middle_cycle(anim)
 
 
@@ -222,8 +230,10 @@ func _hip_height_at(t: float) -> float:
 	var z := absf(-STRIDE_M * 0.25 + 2.0 * STRIDE_M * 0.25 * (stance / 0.5))
 	# Two percent short of a straight leg, so the IK never runs out of reach at the ends of the
 	# stride: a leg keyed to exactly its own length lands the foot short and reads as a slide.
-	var reach := ((HIP_Y - KNEE_Y) + (KNEE_Y - ANKLE_Y)) * 0.98
-	return ANKLE_Y + sqrt(maxf(0.0004, reach * reach - z * z))
+	var reach := ((HIP_Y - KNEE_Y) + (KNEE_Y - ANKLE_Y)) * 0.995
+	# Six millimetres of bend kept in the standing leg at every phase, so the IK is never at the edge
+	# of its reach: a leg solved exactly at full extension lands on its target only by coincidence.
+	return ANKLE_Y + sqrt(maxf(0.0004, reach * reach - z * z)) - 0.006
 
 
 ## Two-link IK for the leg: the hip angle that puts the knee on the way to the ankle, and the knee

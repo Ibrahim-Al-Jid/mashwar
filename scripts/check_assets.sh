@@ -85,6 +85,10 @@ run_step "wheel_contact_test" "wheel_contact_test: " \
 # other, so the gate measures it on the file the game loads.
 run_step "character_rig_test" "character_rig_test: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/character_rig_test.gd
+# Shaped Arabic is the point of the signage box and it fails silently, so the pipeline is proven on
+# every gate: the text server, the font's coverage, and that a joined letter is not the isolated one.
+run_step "arabic_shaping_test" "arabic_shaping_test: " \
+	timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/arabic_shaping_test.gd
 run_step "asset_import" "== assets: " \
 	timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict
