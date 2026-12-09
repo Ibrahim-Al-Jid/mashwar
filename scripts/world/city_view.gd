@@ -143,7 +143,8 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# narrow gap is not the wall that belongs in a wide one.
 		var flank_key: Array = []
 		for entry in flanks:
-			flank_key.append(int(entry["side"]) * 10 + (1 if bool(entry["rich"]) else 0))
+			flank_key.append(int(entry["side"]) * 10 + (1 if bool(entry["rich"]) else 0)
+				+ (2 if bool(entry.get("opens", false)) else 0))
 		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides + flank_key)
 		var pieces := PieceCache.get_pieces(key)
 		if pieces == null:

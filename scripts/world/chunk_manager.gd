@@ -199,10 +199,11 @@ static func calibration_usec() -> float:
 ## The rebuild budget as a ratio of the calibration measured in the same run, so a faster or a
 ## slower machine cannot flip the check. The accepted build reads 0.20 of the calibration on both
 ## machines this has been measured on: 1.8 ms against 8.97 ms of the old arithmetic workload, and
-## 3.1 ms against 15.9 ms of the allocation workload that replaced it. The ceiling is a third over
-## that and the baseline is the accepted build itself.
-const REBUILD_BUDGET_RATIO := 0.26
-const REBUILD_BASELINE_RATIO := 0.20
+## 3.1 ms against 15.9 ms of the allocation workload that replaced it. Nominal is what the accepted
+## build costs and the ceiling is a third over it. The gate is one-sided on purpose: only the
+## ceiling can fail, because a build that gets faster should never fail a check.
+const REBUILD_CEILING_RATIO := 0.26
+const REBUILD_NOMINAL_RATIO := 0.20
 ## How far the calibration may drift from its anchor before the workload itself is suspect. This is
 ## not a speed check: a machine twice as slow as the anchor is a machine, not a fault.
 const ANCHOR_FACTOR := 3.0
@@ -210,12 +211,13 @@ const ANCHOR_FACTOR := 3.0
 
 ## The rebuild ceiling for this run, in microseconds, from this run's own calibration.
 static func budget_usec() -> float:
-	return REBUILD_BUDGET_RATIO * calibration_usec()
+	return REBUILD_CEILING_RATIO * calibration_usec()
 
 
-## The rebuild this build is accepted at, in microseconds, from this run's own calibration.
+## What the accepted build costs, in microseconds, from this run's own calibration. Reported and
+## never asserted: it is a nominal, not a floor.
 static func baseline_usec() -> float:
-	return REBUILD_BASELINE_RATIO * calibration_usec()
+	return REBUILD_NOMINAL_RATIO * calibration_usec()
 
 
 ## Whether the calibration still measures what the anchor measured. A workload that breaks, or a

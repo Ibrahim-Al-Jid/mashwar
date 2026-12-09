@@ -85,6 +85,7 @@ echo "== shop sign test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/shop_sign_test.gd
 echo "== flank test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/flank_test.gd
+"$GODOT" --headless --path "$ROOT" --script res://tests/return_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
 echo "== clock test"

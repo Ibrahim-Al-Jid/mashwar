@@ -34,6 +34,9 @@ extends RefCounted
 const MAX_COLUMNS := 6
 const MAX_FLOORS := 12
 const SHOPFRONT_H := 3.4
+## The base line under a return that opens onto the street: high enough to read as a plinth from
+## the pavement, low enough that it is a base and not a storey.
+const PLINTH_H := 1.2
 const FLOOR_H := 3.0
 ## A side is street-facing when it sits in the outer band of its block. Lots are inset from the
 ## block's own rectangle, so the test is a band and not an equality: the outer ring of lots is
@@ -187,7 +190,7 @@ static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: 
 		var side := int(entry["side"]) if entry is Dictionary else int(entry)
 		var rich := bool(entry.get("rich", true)) if entry is Dictionary else true
 		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index,
-			footprint, false, rich)
+			footprint, false, rich, bool(entry.get("opens", false)) if entry is Dictionary else false)
 	return added
 
 
@@ -415,10 +418,28 @@ static func block_analysis(lots: Array, footprints: Array = []) -> Dictionary:
 		for side in 4:
 			var gap := building_gap(lot, lots, side, fp, footprints)
 			var street := _is_street_side(lot, lots, side)
-			row.append({"street": street, "gap": gap})
+			row.append({"street": street, "gap": gap, "opens": false})
 			if gap < INF and gap < 20.0:
 				gaps.append(gap)
 		sides.append(row)
+	# A return between two frontages on the same street is a wall the player walks past, not a wall
+	# behind another building: the slot it faces runs out to the street both buildings front, so it
+	# is seen from the pavement at a metre and a quarter. It is still a flank, because there is no
+	# shop in it, but it is a flank that needs a base line at ground level.
+	for i in lots.size():
+		var row: Array = sides[i]
+		for side in 4:
+			var entry: Dictionary = row[side]
+			if bool(entry["street"]) or float(entry["gap"]) >= 20.0:
+				continue
+			var beyond := _nearest_beyond(lots[i], lots, side)
+			if beyond < 0 or beyond >= sides.size():
+				continue
+			var other_row: Array = sides[beyond]
+			for other_side in 4:
+				if bool(row[other_side]["street"]) and bool(other_row[other_side]["street"]):
+					entry["opens"] = true
+					break
 	gaps.sort()
 	var out := {
 		"sides": sides,
@@ -492,7 +513,8 @@ static func flank_sides_from(analysis: Dictionary, index: int, setback: float,
 		var gap := float(entry["gap"])
 		if gap < least:
 			continue
-		out.append({"side": side, "rich": gap >= wide})
+		out.append({"side": side, "rich": gap >= wide,
+			"opens": bool(entry.get("opens", false))})
 	return out
 
 
@@ -501,7 +523,7 @@ static func flank_sides_from(analysis: Dictionary, index: int, setback: float,
 ## flank.
 static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Color,
 		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92,
-		shopfront: bool = true, rich: bool = true) -> int:
+		shopfront: bool = true, rich: bool = true, corner_band: bool = false) -> int:
 	# The building stands inside its lot by its own footprint, so the wall a player sees is inset
 	# from the lot line by half of what the footprint takes off each axis. Every piece goes on that
 	# wall and not on the lot line: on the long side of a lot the difference is nearly a metre, and
@@ -681,6 +703,15 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 		var door := Vector3(0.1, 2.1, 1.0) if along_x else Vector3(1.0, 2.1, 0.1)
 		host.add_detail(door, face + outward * (0.05 + SKIN) + along * (face_len * 0.22)
 			+ Vector3(0, 1.15, 0), OPENING)
+		added += 1
+	elif not shopfront and corner_band:
+		# A return that opens onto the street: the player walks past it and reads it from the
+		# pavement, and four metres of bare wall from the kerb reads as unfinished. One base line
+		# in the wall's own material, one box, no opening and no door, because a door onto a slot a
+		# metre and a quarter wide is a lie and the openings on this side already carry the wall.
+		var base := Vector3(0.12, PLINTH_H, face_len) if along_x \
+			else Vector3(face_len, PLINTH_H, 0.12)
+		host.add_detail(base, face + outward * (0.06 + SKIN) + Vector3(0, PLINTH_H * 0.5, 0), colour)
 		added += 1
 
 	# 4. the capped window grid: the openings are the one thing a narrow flank keeps, so a slot

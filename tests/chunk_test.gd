@@ -70,7 +70,7 @@ func _initialize() -> void:
 					float(median_build) / ChunkManager.calibration_usec()])
 			var baseline := ChunkManager.baseline_usec()
 			check(float(median_build) <= baseline * (1.0 + ChunkManager.BASELINE_TOLERANCE),
-				"%s: the median rebuild is within %d%% of the %.1f ms baseline (%.1f ms)" % [
+				"%s: the median rebuild is within %d%% of the %.1f ms nominal (%.1f ms)" % [
 					id, roundi(ChunkManager.BASELINE_TOLERANCE * 100.0),
 					baseline / 1000.0, float(median_build) / 1000.0])
 		print("      %s: worst single build %.2f ms (reported, not asserted), calibration %.2f ms" % [
