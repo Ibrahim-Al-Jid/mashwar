@@ -143,7 +143,12 @@ func _join_stray_components() -> void:
 		if best_b < 0:
 			return
 		graph.add_edge(best_a, best_b, CityGraph.EdgeKind.ROAD, CONNECTOR_WIDTH_M)
-		connectors.append({"a": "stray", "b": "stray", "length": best_distance})
+		# Named, so a repair of the join rule's blind spot reads as one in the build log instead of
+		# being a number that appeared out of nowhere.
+		var from_id := world.district_of(graph.node_pos(best_a))
+		var to_id := world.district_of(graph.node_pos(best_b))
+		connectors.append({"a": "stray", "b": "stray", "length": best_distance, "from": from_id, "to": to_id})
+		print("[mashwar] stray join %s -> %s, %.1f m" % [from_id, to_id, best_distance])
 
 
 ## A connector may only attach where the district can actually drive to it. Attaching to a
