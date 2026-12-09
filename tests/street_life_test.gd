@@ -107,6 +107,14 @@ func _initialize() -> void:
 		check(pool.reused > 0, "and the store handed the same objects out again (%d reused)" % pool.reused)
 		check(pool.released > 0, "and took them back when they left the ring (%d taken back)" % pool.released)
 		check(pool.over_budget == 0, "every frame was inside the agent budget (%d over)" % pool.over_budget)
+		# The cap is on what an instance costs, so the pool's numbers are the meshes the street
+		# actually built, not the conservative default it falls back to.
+		var heaviest := 0
+		for id in street.kind_ids():
+			var mesh: Mesh = street.kind_mesh(String(id))
+			heaviest = maxi(heaviest, mesh.get_faces().size() / 3)
+		check(pool.car_triangles == heaviest, "the pool caps on the heaviest body the street built (%d of %d)" % [pool.car_triangles, heaviest])
+		check(pool.person_triangles == 36, "and on the person's three boxes (%d triangles)" % pool.person_triangles)
 		print("      %d objects built, %d reused, %d taken back, %d spawns" % [pool.allocated, pool.reused, pool.released, street.spawns])
 
 	# Every kind carries its own body. Two kinds share a silhouette only when they are the same

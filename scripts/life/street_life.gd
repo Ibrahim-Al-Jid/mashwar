@@ -84,8 +84,17 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 		_kind_total += int(kind.get("share", 1))
 	_build_kind_layers()
 	var person_mesh := _person_mesh()
-	_person_triangles = (person_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	_person_triangles = _mesh_triangles(person_mesh)
 	_people_layer = _make_mesh_layer("People", person_mesh, PEOPLE_CAPACITY)
+	# The pool caps on what an instance costs to draw, and only the street knows that: the
+	# heaviest kind of vehicle and the person it has just built. Until this call the pool assumes
+	# the heavier of the two, which is conservative on purpose, because an optimistic constant in
+	# a budget check stops being harmless quietly. This replaces the guess with the measurement.
+	if pool != null:
+		var heaviest_car := 0
+		for count in _kind_triangles:
+			heaviest_car = maxi(heaviest_car, int(count))
+		pool.set_instance_cost(heaviest_car, _person_triangles)
 	_centre = _centre_pos()
 
 
@@ -103,7 +112,7 @@ func _build_kind_layers() -> void:
 		var layer := _make_mesh_layer("Traffic_%s" % id, mesh, CAR_CAPACITY)
 		_kind_layers.append(layer)
 		_kind_index[id] = index
-		_kind_triangles.append((mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3)
+		_kind_triangles.append(_mesh_triangles(mesh))
 
 
 ## The body of one kind, in metres, standing on the road with its length along the local Z axis.
@@ -170,6 +179,13 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
 			]
 	return _merge_boxes(parts)
+
+
+## How many triangles a mesh really draws. The vertex count is not that number: a merged mesh is
+## indexed, so a box has twenty-four vertices and twelve triangles, and counting vertices would
+## report a third of what the frame pays.
+func _mesh_triangles(mesh: Mesh) -> int:
+	return mesh.get_faces().size() / 3
 
 
 ## A person in three boxes: a body, a shoulder line and a head. One box reads as a bollard at
