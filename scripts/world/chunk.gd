@@ -8,6 +8,9 @@ const LEVEL_EMPTY := 0
 const LEVEL_BLOCKOUT := 1
 const LEVEL_FULL := 2
 
+## Preloaded by path so a stale class cache cannot silence the batching.
+const PropBatch := preload("res://scripts/import/prop_batch.gd")
+
 var coord := Vector2i.ZERO
 var blocks: Array = []
 var roads: Array = []
@@ -18,6 +21,7 @@ var _boxes: Array = []
 var _details: Array = []
 var _interior: Array = []
 var _signs: Array = []
+var _props: Array = []
 var _colliders: Array = []
 ## A hash of every piece this chunk was built from, so a rebuild can be compared against the
 ## build it replaced instead of being taken on trust.
@@ -170,6 +174,7 @@ func absorb(pieces: PieceSet) -> void:
 	_details.append_array(pieces.details)
 	_interior.append_array(pieces.interiors)
 	_signs.append_array(pieces.signs)
+	_props.append_array(pieces.props)
 	_colliders.append_array(pieces.colliders)
 	if record_all:
 		for pair in [["box", pieces.boxes], ["detail", pieces.details], ["interior", pieces.interiors]]:
@@ -201,13 +206,22 @@ func _piece_signature() -> String:
 	h = _mix_pieces(h, _boxes, 1)
 	h = _mix_pieces(h, _details, 2)
 	h = _mix_pieces(h, _interior, 3)
+	for p in _props:
+		var at: Transform3D = p["transform"]
+		h = _mix(h, 4)
+		h = _mix(h, String(p["kind"]).hash())
+		h = _mix(h, roundi(at.origin.x * 1000.0))
+		h = _mix(h, roundi(at.origin.y * 1000.0))
+		h = _mix(h, roundi(at.origin.z * 1000.0))
+		h = _mix(h, roundi(rad_to_deg(atan2(at.basis.z.x, at.basis.z.z)) * 10.0))
 	for s in _signs:
 		var anchor: Transform3D = s["anchor"]
 		h = _mix(h, roundi(anchor.origin.x * 1000.0))
 		h = _mix(h, roundi(anchor.origin.y * 1000.0))
 		h = _mix(h, roundi(anchor.origin.z * 1000.0))
 		h = _mix(h, int(s["index"]))
-	return "%d,%d,%d,%d,%d" % [h, _boxes.size(), _details.size(), _interior.size(), _colliders.size()]
+	return "%d,%d,%d,%d,%d,%d" % [h, _boxes.size(), _details.size(), _interior.size(),
+		_colliders.size(), _props.size()]
 
 
 static func _mix_pieces(h: int, list: Array, kind: int) -> int:
@@ -264,9 +278,24 @@ func _commit() -> void:
 	_commit_layer(_boxes, "Geometry")
 	_commit_layer(_details, "Detail")
 	_commit_layer(_interior, "Interior", interior_material())
+	_commit_props()
 	_boxes.clear()
 	_details.clear()
 	_interior.clear()
+
+
+## The models a building carries, one MultiMesh per kind, the same batching the street's dressing
+## goes through: a district's roofs would otherwise be one draw call per tank.
+func _commit_props() -> void:
+	if _props.is_empty():
+		return
+	var batch := PropBatch.new()
+	for value in _props:
+		var entry: Dictionary = value
+		batch.add(String(entry["kind"]), entry["transform"])
+	for node in batch.build():
+		add_child(node)
+	_props.clear()
 
 
 func _commit_layer(list: Array, node_name: String, material: Material = null) -> void:

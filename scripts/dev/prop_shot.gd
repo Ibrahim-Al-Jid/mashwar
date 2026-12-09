@@ -55,13 +55,16 @@ func _initialize() -> void:
 	var offset := kerb + float(parts["sidewalk"]) * Dressing.SIDEWALK_FRACTION
 	var at := Vector3(best_mid.x, 0.0, best_mid.y) + across * offset
 
-	var model: PackedScene = load(model_path)
-	var prop: Node3D = model.instantiate()
-	prop.position = at
-	# Side-on to the street: the side of a cart, a bench or a sign is where its shape reads, and a
-	# piece seen end-on is a box on legs whatever is modelled into it.
-	prop.rotation.y = atan2(-along.x, -along.z)
-	root.add_child(prop)
+	# An empty model path shoots the street as the world built it, which is what a facade's own
+	# dressing needs: the awnings are placed by the buildings, not by this script.
+	if not model_path.is_empty():
+		var model: PackedScene = load(model_path)
+		var prop: Node3D = model.instantiate()
+		prop.position = at
+		# Side-on to the street: the side of a cart, a bench or a sign is where its shape reads, and
+		# a piece seen end-on is a box on legs whatever is modelled into it.
+		prop.rotation.y = atan2(-along.x, -along.z)
+		root.add_child(prop)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
