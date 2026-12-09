@@ -78,8 +78,23 @@ func test_floor_and_cap() -> void:
 
 func test_gates() -> void:
 	var order := Reputation.unlock_order()
-	check(order == ["ain_shams", "matariya", "el_marg", "shubra", "downtown", "heliopolis", "nasr_city"],
-		"the unlock order is the order the metro reaches the districts (%s)" % str(order))
+	# The ladder is the authored anchors with the districts the line reaches between them, so the
+	# anchors have to keep their own order and every district a station stands in has to be in it.
+	var anchors: Array = Reputation.progression().get("unlock_order", [])
+	var in_order := true
+	var last := -1
+	for id in anchors:
+		var at := order.find(String(id))
+		if at < 0 or at < last:
+			in_order = false
+		last = at
+	check(in_order, "the authored anchors keep their own order in the ladder (%d of %d placed)" % [anchors.size(), order.size()])
+	var sequence := Reputation.station_sequence()
+	var missing: Array = []
+	for id in sequence:
+		if not order.has(String(id)):
+			missing.append(id)
+	check(missing.is_empty(), "and every district a station stands in is on it (%d districts, %d missing)" % [sequence.size(), missing.size()])
 	var expected := {"ain_shams": 0, "matariya": 20, "el_marg": 30, "shubra": 50, "downtown": 70, "heliopolis": 85, "nasr_city": 100}
 	var thresholds_ok := true
 	for district in expected.keys():
