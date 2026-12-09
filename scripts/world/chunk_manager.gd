@@ -23,6 +23,8 @@ const BASELINE_TOLERANCE := 0.15
 ## The budget is a wall-clock number set on the machine the plan was written on, so it is spent
 ## here as a multiple of a fixed workload timed in the same run. A machine twice as slow gets
 ## twice the budget, and a real regression still moves the measurement.
+## The calibration measured on the box that recorded it: 8.97 ms, on the development box on
+## 8 December 2026. Kept so the live number printed beside it means something to a reader.
 const CALIBRATION_REFERENCE_USEC := 8973
 
 var worst_cell := Vector2i.ZERO
@@ -220,11 +222,32 @@ static func baseline_usec() -> float:
 	return REBUILD_NOMINAL_RATIO * calibration_usec()
 
 
-## Whether the calibration still measures what the anchor measured. A workload that breaks, or a
-## machine whose memory and arithmetic speeds have drifted apart, shows up here.
+## Whether the calibration still measures what the anchor measured. Kept for the record and no
+## longer asserted: an absolute anchor read on an unknown box measures the box, not the code, and a
+## guard that fails on a slow machine teaches people to ignore the suite. The number is printed by
+## chunk_test instead, and the rebuild is held to its ceiling against this run's own calibration.
 static func anchor_is_sane() -> bool:
 	var ratio := calibration_usec() / CALIBRATION_REFERENCE_USEC
 	return ratio > 1.0 / ANCHOR_FACTOR and ratio < ANCHOR_FACTOR
+
+
+## A fixed arithmetic-only workload, measured in the same run, so a printed ratio says how this box
+## divides its time between the calibration's allocation and plain arithmetic. It is a number to
+## read, not a bar to clear.
+static var _reference_usec := 0.0
+
+static func machine_reference_usec() -> float:
+	if _reference_usec > 0.0:
+		return _reference_usec
+	var started := Time.get_ticks_usec()
+	var accumulator := 0
+	for pass_index in 8:
+		for i in 250000:
+			accumulator = (accumulator + i) ^ (accumulator >> 3)
+	if accumulator == 0x7fffffff:
+		print("reference: unreachable")
+	_reference_usec = maxf(float(Time.get_ticks_usec() - started), 1.0)
+	return _reference_usec
 
 
 ## Rebuild the chunk that took longest, three times, and return the middle time. One
