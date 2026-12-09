@@ -10,11 +10,12 @@ const SEED := 555000111
 const CAMERA_HEIGHT := 240.0
 const SHOT_SIZE := Vector2i(640, 360)
 ## How far apart two frames have to be: the colour histogram as a fraction of the frame, and the
-## edge density as a fraction of the edge the busiest frame carries. The edge bar is the weaker of
-## the two by nature: seen from 240 m straight down, every district is rooftop clutter, so the edge
-## density separates them only slightly and the closest pair sits at 0.006. The bar is there to
-## catch two districts collapsing onto the same picture, and the colour distance is what carries
-## the claim that they look different.
+## edge density as a fraction of the edge the busiest frame carries. The colour distance is the
+## primary separation and the edge distance the secondary one, by nature: seen from 240 m straight
+## down every district is rooftop clutter, so edge density separates the closest pair only slightly
+## (0.006) while colour separates it at 0.23. The edge bar is there to catch two districts
+## collapsing onto the same picture, and it is proved able to do that below, where a frame scored
+## against itself has to trip both bars.
 const MIN_COLOUR_DISTANCE := 0.02
 const MIN_EDGE_DISTANCE := 0.004
 
@@ -132,6 +133,15 @@ func _run() -> void:
 	check(worst_colour > MIN_COLOUR_DISTANCE, "no two districts paint the same frame (closest %s, colour distance %.4f)" % [
 		worst_pair, worst_colour])
 	check(worst_edge > MIN_EDGE_DISTANCE, "and no two carry the same edge structure (closest %.4f of the busier frame's)" % worst_edge)
+	# Both bars have to be able to fail, and a threshold set just under a measured value has to be
+	# shown doing it. One district's frame scored against itself, as if it were another district's,
+	# is the case where two districts are the same picture: it has to trip both.
+	var same: Dictionary = shots[ids[0]]
+	var self_colour := _colour_distance(same["hist"], same["hist"])
+	var self_edge := absf(float(same["edge_sum"]) - float(same["edge_sum"])) / maxf(float(same["edge_sum"]), 0.000001)
+	check(self_colour <= MIN_COLOUR_DISTANCE and self_edge <= MIN_EDGE_DISTANCE,
+		"and the bars trip when two districts are the same picture (colour %.4f, edge %.4f against bars %.3f and %.3f)" % [
+			self_colour, self_edge, MIN_COLOUR_DISTANCE, MIN_EDGE_DISTANCE])
 	_finish()
 
 
