@@ -441,12 +441,34 @@ in the lifetime figures, because a day that was never summarised was never finis
 screen reads the lifetime ledger for distance and for every total, so it can never show a day the
 player did not finish, and `GameState` carries no distance of its own to disagree with it.
 
-## D-033 The rebuild budget is a quarter of a frame, and it grew when the shopfronts grew rooms
+## D-033 The rebuild budget is a quarter of a frame, and the rooms behind the shopfronts are next to cache
 
 Every frontage now builds the room behind its opening: floor, ceiling, back, counter, shelf, lamp,
 jambs and piers. That is real geometry, and the slowest chunk in Nasr City went from inside 4 ms to
-build to 4.2 ms. The streamer builds at most one chunk per frame, so a rebuild is a slice of a
-16.6 ms frame rather than the whole of it, and the slice is set at 6 ms: a quarter of the frame,
-printed against the measured median by the chunk test, which fails the build if a later change
-pushes a rebuild past it. The number is scaled by a fixed workload timed in the same run, so a
-slower machine gets proportionally more and a real regression still moves the measurement.
+build to 4.2 ms.
+
+That geometry is rebuilt from scratch every time a chunk streams back in. The chunk's lists are
+cleared and every lot is drawn again: the bays are laid out, the archetype is asked for its
+features, the shop's name is looked up, and every piece is made as a new dictionary. The city's
+lots and heights are generated once, but nothing about a building's pieces is kept, so the cost is
+paid again at every chunk boundary the player crosses, not once per district.
+
+The streamer builds at most one chunk per frame, so a rebuild is a slice of a 16.6 ms frame rather
+than the whole of it, and the slice is 6 ms: a quarter of the frame, printed against the measured
+median by the chunk test, which fails the build if a later change pushes a rebuild past it. The
+number is scaled by a fixed workload timed in the same run, so a slower machine gets proportionally
+more and a real regression still moves the measurement.
+
+Six milliseconds is a stopgap and not the answer to a cost that recurs. The levers, in the order
+they are taken if a later piece of dressing does not fit:
+
+1. Cache each block's piece lists the first time it is built, and let a rebuild replay them into the
+   new chunk instead of deciding them again. The pieces are immutable once made and the whole
+   world's dressing is 12202 pieces, so the cache is cheap; the rebuild keeps only the MultiMesh
+   fill, which is the part that has to happen.
+2. Draw the repeated pieces of an archetype from one instanced mesh instead of a box per piece,
+   which is the lever that also brings the triangle and draw-call counts down.
+3. Cut interior pieces that the frontage's own jambs and piers hide from the street, which spends
+   the budget on what the player can see.
+
+The ceiling does not move again until those three have been measured.
