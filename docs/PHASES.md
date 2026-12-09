@@ -331,6 +331,13 @@ published list and gets back in at the driver's door, with the camera on the sam
   budget. Builds: origins and destinations at street, concourse and platform, the gate line as the
   way through, boarding on dwell, two MultiMeshes and no bodies but the player's.
   The crowd owns the people inside a station and the street owns the people on the pavement, and neither computes the other's number: both read `data/time/density.json` through `DensityCurve`, so there is one curve in the game and never a second.
+  Finding, 9 December: `StationCrowdView` is written, tested and built by nothing in the game.
+  `station_crowd_test` constructs it directly, so the box's numbers are true of the node and not
+  of a session, and the game's busiest street has no station crowd in it at all. That is the shape
+  of a guarantee only the test suite holds, and it is the shape the `life.graph` and the train
+  route index had before it: the node works against the fake and nothing has put it in the running
+  scene. Wiring it needs a call site in `main.gd` that the plan does not have yet, and the
+  draw-call budget cannot be judged until it is there.
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
@@ -478,11 +485,16 @@ vehicle is at the same kerb when the next day starts.
   State today: the three models are built by `scripts/dev/build_vehicles.gd` and the game
   draws them (`3934c01`), so what the player drives is no longer a placeholder box. They do
   not yet read at a glance, because the shapes are crude and the body pass is what fixes
-  that. Measured in the real scene by `scripts/dev/draw_call_probe.gd`, the same district and
+  that. Measured on `3e24cfd` by `scripts/dev/draw_call_probe.gd`, the same district and
   the same chase camera with and without the models: tuk-tuk 95 to 145 draw calls, microbus
   106 to 183, motorcycle 89 to 109, the vehicle's own meshes 5 to 30, 35 and 15. The worst
   case, 183, is inside the 220 the frame budget allows and leaves 37 of headroom, so a
   station at the rush is measured before the body pass adds more.
+  Measured at the rush beside a station entrance, 30 cars and 60 people in the street and the
+  camera at the spec's distance: tuk-tuk 113 to 173 draw calls, microbus 113 to 195,
+  motorcycle 85 to 105, so the worst case is 195 of the 220 and the headroom there is 25.
+  The station crowd is not in that scene, so this is not the worst case, and no figure for it
+  is written here until one is measured.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
