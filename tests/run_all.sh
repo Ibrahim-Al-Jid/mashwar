@@ -31,6 +31,8 @@ echo "== world build test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/world_build_test.gd
 echo "== chunk test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/chunk_test.gd
+echo "== garage mount test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/garage_mount_test.gd
 echo "== station districts test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_districts_test.gd
 echo "== quality test"

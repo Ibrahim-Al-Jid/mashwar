@@ -19,6 +19,12 @@ var pause_menu: PauseMenu
 var touch: TouchControls
 var hud: Hud
 var garage: Garage
+## The rich garage screen, mounted on G: the phase 5 garage rather than the picker. The picker
+## stays behind MASHWAR_SHOW_GARAGE as a debug door.
+var garage_screen: GarageScreen = null
+## The levels the player has bought, per vehicle. It is the only place an upgrade is paid for, so
+## it is created once for the session and handed to the screen that sells them.
+var upgrade_levels := UpgradeLevels.new()
 var life: CityLife
 var settings := Settings.new()
 var settings_screen: SettingsScreen
@@ -80,6 +86,8 @@ func _ready() -> void:
 	_start_jobs(saved)
 	_build_pause_menu()
 	_build_garage()
+	if saved.has("upgrades"):
+		upgrade_levels.from_dict(saved.get("upgrades", {}))
 	_build_touch_controls()
 	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
 		pause_menu.open()
@@ -226,6 +234,24 @@ func _build_garage() -> void:
 	garage.chosen.connect(_on_vehicle_chosen)
 
 
+## Mount the phase 5 garage. The screen owns the purchase and the upgrades; this only hands it the
+## state, the levels and the vehicle ids, and listens for the same chosen() signal the picker emits.
+func _open_garage() -> void:
+	if garage_screen != null:
+		return
+	garage_screen = GarageScreen.open(self, state, upgrade_levels, VehicleSpec.ids())
+	if garage_screen == null:
+		return
+	garage_screen.chosen.connect(_on_vehicle_chosen)
+	garage_screen.tree_exited.connect(func() -> void: garage_screen = null)
+
+
+func _close_garage() -> void:
+	if garage_screen != null:
+		garage_screen.queue_free()
+		garage_screen = null
+
+
 ## Swap the vehicle under the player without losing where they are or what the camera was
 ## following.
 func _on_vehicle_chosen(vehicle_id: String) -> void:
@@ -248,6 +274,7 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	vehicle.collided.connect(_on_vehicle_collided)
 	old.queue_free()
 	camera.follow(vehicle)
+	_close_garage()
 	view.streamer.target = vehicle
 	if life != null:
 		life.lights.attach(vehicle)
@@ -327,7 +354,9 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if garage.visible:
+			if garage_screen != null:
+				_close_garage()
+			elif garage.visible:
 				garage.close_garage()
 			elif pause_menu.visible:
 				pause_menu.close()
@@ -338,10 +367,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_clock_mode()
 			print("[mashwar] clock mode: %s, %s" % [life.clock.mode_name(), life.clock.clock_text()])
 		if event.keycode == KEY_G:
-			if garage.visible:
+			if garage_screen != null:
+				_close_garage()
+			elif garage.visible:
 				garage.close_garage()
 			elif not pause_menu.visible:
-				garage.open(state.vehicle_id)
+				_open_garage()
 
 
 func _drive_input(delta: float) -> void:
@@ -550,6 +581,7 @@ func _save_now() -> void:
 		"job_state": int(jobs.state),
 		"job_accepted_at": jobs.current.accepted_at if jobs.current != null else -1.0,
 		"vehicle": {"pos": [vehicle.position.x, Vehicle.ROAD_Y, vehicle.position.z], "rot_y": vehicle.rotation.y},
+		"upgrades": upgrade_levels.to_dict(),
 	}
 	SaveSystem.save_game(payload)
 
