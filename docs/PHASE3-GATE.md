@@ -15,8 +15,16 @@ names what is missing rather than what would be nice.
 | Every station sits in the right district | `tests/station_positions_test.gd`, `tests/station_districts_test.gd` | met | 89 stations, 89 with a position and a district, 0 without; the cross-check finds 84 of 84 station positions inside written ground and every one names a district in its own file |
 | The metro alignment and the road graph agree at every station entrance | `tests/station_test.gd`, `tests/metro_test.gd` | met | 84 stations across 55 districts, every station entrance reaching the road graph, no footprint in a carriageway, no two footprints overlapping; `metro_levels_test` adds the Shubra deck 9.0 m above the street on 8 piers with one portal, and nothing drawn at the surface over the tunnelled stretch |
 | Trains run on all three lines at the published counts | `tests/train_test.gd`, `tests/metro_driver_test.gd` | met | Line 1 states 38 sets against 38 the headway needs, Line 2 24 of 24, Line 3 27 of 27; the scene carries the whole fleet, 104 of 104, which is 44, 28 and 32 with spares |
-| The slowest chunk rebuilds in 3 ms on the phone the game ships to | a device measurement on that phone, recorded in `docs/PERF.md` | not measured | this is a device number and the virtual machine cannot stand in for it: the reading here is Nasr City's slowest chunk at 2.8 to 3.1 ms, inside the same-run ratio the suite asserts, and that is not the measurement this row asks for. No release tag is cut until it exists |
+| The slowest chunk rebuilds in 3 ms on the phone the game ships to | a phone-only check: the shipping handset, a release build, the slowest chunk timed on it and recorded in `docs/PERF.md` | not measured | a phone-only check, and the virtual machine cannot stand in for it: a VM has no mobile GPU, no thermal throttle and no phone CPU, so a frame time measured here says nothing about the handset. The reading here is Nasr City's slowest chunk at 2.8 to 3.1 ms inside the same-run ratio the suite asserts, and that is not the measurement this row asks for. What the phone has to show: the same district's slowest chunk rebuild under 3 ms on the shipping handset in a release build, with the handset named and the build's tag beside it. No release tag is cut until that exists |
 | Every district driven end to end at top speed with the frame budget held and no holes | `tests/hole_test.gd`, `tests/chunk_test.gd`, `tests/drive_test.gd` | met | the seven districts driven corner to corner at 23.6 m a second for 275 s, one streamer update a frame at 60 fps, the full ring never missing a chunk for more than 4 frames and nothing built beyond the outer ring |
+
+## Running the suite
+
+After merging another branch into this one, run `godot --headless --path . --import` before the
+suite. A merge that brings in a script the editor has not imported leaves `CityView` failing to
+load and every test that loads a district failing on `Identifier StreetNames not declared`, which
+reads like a broken world and is only a missing import step. The import costs a few seconds and
+the suite is green after it.
 
 ## What is left
 

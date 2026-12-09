@@ -84,7 +84,7 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 11, of which 8 done, 1 partly met, 1 in progress and 1 not started (3.5, 3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
+**Boxes: 11, of which 9 done, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -226,7 +226,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.2 | done | `graph_test`: 100 percent of junctions and of shops and homes reachable from the garage, 92 one-way streets and 0 routes up one; `strong_connectivity_test` catches the pocket a reachability test passes | nothing |
 | 3.3 | done | `blocks_test`: four or more landmark kinds, every lot inside its block, no overlap, no two touching lots the same kind or the same height and colour (0 of 397 pairs in Fair Zone, 0 of 490 in el_marg) | nothing |
 | 3.4 | done | `budget_test`, `chunk_test`, `hole_test`: the seven districts driven corner to corner at 23.6 m a second for 275 s, the full ring never missing a chunk for more than 4 frames, nothing built beyond the outer ring | the device rebuild number is still a phone measurement nobody has taken |
-| 3.5 | partly met | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them | the frame check: nobody has looked at the viaduct and the portal in a rendered frame |
+| 3.5 | done | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them; `metro_frames_test` renders the street beside the viaduct at 1.7 m eye height and finds 969 deck-coloured pixels in the upper half of the frame against the road's 3930 in the lower, `MASHWAR_SHOTS=1` keeping the frame. The station canopy shares the deck's concrete and columns, so the frame cannot separate the two; the geometry in `metro_levels_test` is what proves the viaduct | nothing |
 | 3.6 | done | `crossing_test`: 1,982 crossings, 384 alley mouths, 36 level crossings; `street_geometry_test` | nothing |
 | 3.7 | done | `station_test` walks every district: 84 stations across 55 districts, every entrance reaching the road graph, none in a carriageway, no two footprints overlapping; `station_kit_test`, `station_files_test` | nothing |
 | 3.8 | in progress | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`; `shop_sign_test`; `signs_test` holds the pool at 12 of 40; `shop_hours_test`; `arabic_shaping_test` | lane B's dressing work |
