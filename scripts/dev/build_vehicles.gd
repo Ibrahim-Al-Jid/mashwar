@@ -61,8 +61,8 @@ const TUK_TUK_LOWER := [
 
 ## The back: solid across the width, closing the passenger box behind the bench.
 const TUK_TUK_BACK := [
-	Vector2(0.96, 0.86), Vector2(1.38, 0.86), Vector2(1.36, 1.18), Vector2(1.30, 1.44),
-	Vector2(1.16, 1.60), Vector2(0.96, 1.68),
+	Vector2(0.96, 0.86), Vector2(1.38, 0.86), Vector2(1.38, 1.02), Vector2(1.28, 1.10),
+	Vector2(1.08, 1.08), Vector2(0.96, 1.04),
 ]
 
 ## 2.68 long, 1.30 wide, 1.70 tall, front at -Z. Three parts, which is what makes it read as a
