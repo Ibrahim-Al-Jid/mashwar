@@ -535,3 +535,28 @@ The levers that remain, in the order they are taken if a later piece of dressing
    is the lever that also brings the triangle and draw-call counts down.
 2. Cut the interior pieces that the frontage's own jambs and piers hide from the street, which
    spends the budget on what the player can see.
+
+## D-034 A return between two frontages is a street wall, and it carries a base line
+
+A side of a lot that faces a gap is not a street side, so the return between two buildings that both
+front the same street was dressed as a narrow flank: openings, a sill band, a parapet, and nothing at
+ground level. From the pavement that is four metres of bare wall at the corner. A player walks past
+it at a metre and a quarter, which is the slot width measured in Downtown between a fourteen-metre
+building and a twenty-six-metre one, and a wall seen across a metre and a quarter is a wall you look
+at rather than past.
+
+The rule reads the side that faces the gap and asks whether the slot runs out to a street both
+buildings front, which is what makes the return visible from the pavement. It is read off the rows
+the block analysis already holds, so it costs no new measurement, and it is marked on the side
+rather than on the lot: a building can have one return and one true flank.
+
+A return gets one base line in the wall's own material, a plinth's height, and nothing else. No
+opening and no door: a door onto a slot a metre wide is a lie the player can see, and the openings
+above already carry the wall. A flank that does not open keeps nothing at ground level, which is
+right, because it is seen through a slot behind the street. A wide flank keeps its plinth and its
+door. The treatment is part of the piece cache key, so a wall dressed for a return is never served
+to a flank.
+
+`tests/return_test.gd` walks the built world and asserts both halves of the rule: 386 returns in
+Downtown, every one carrying its base line, and 168 true flanks, none carrying one. The same test
+asserts the coplanar count on the same build, so a piece added here cannot bring the shimmer back.

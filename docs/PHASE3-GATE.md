@@ -7,7 +7,7 @@ names what is missing rather than what would be nice.
 | Gate item | Proving check | State | Evidence |
 |---|---|---|---|
 | Per-chunk and per-frame budgets in PLAN 12 measured and recorded | `tests/budget_test.gd`, `tests/chunk_test.gd`, `docs/PERF.md` | met | 31 of 220 draw calls, 281,844 of 800,000 triangles in the worst ring; slowest chunk median 1.8 ms against a 4.0 ms budget; seven districts, none over its chunk budget |
-| Every street-facing building passes the facade rules in PLAN 10.5 | `tests/quality_test.gd` | met | 6,597 street-facing elevations across all seven districts; the shortest carries seven of the listed features against a bar of four; none falls short |
+| Every street-facing building passes the facade rules in PLAN 10.5 | `tests/quality_test.gd` | met | 6,597 street-facing elevations across all seven districts; the shortest carries seven of the listed features against a bar of four; none falls short; returns between two frontages carry a base line (386 of 386) and true flanks carry none, `tests/return_test.gd` |
 | Every street-facing building passes the furniture rule | `tests/furniture_test.gd` | met | 413 streets dressed, 1,396 pieces, 826 lit, 0 standing in a carriageway, 189 streets too narrow for a lamp post and given none |
 | Shop names render shaped Arabic, 40 visible maximum | `tests/signs_test.gd` | met | Arabic joins and shapes with the Cairo font; a pool of 14 labels follows the player, inside the 40 the phase allows, and the name comes from the board's own index into `data/shop_names.json` |
 | Shop hours are data | `tests/shop_hours_test.gd` | met | shop hours read from `data/time/shop_hours.json` and drive the lit shopfronts |
