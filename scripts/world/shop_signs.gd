@@ -62,6 +62,9 @@ func setup() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		label.double_sided = false
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		# Centred on the board it belongs to: left-aligned Arabic runs off the board's edge, and the
+		# label's origin is the board's centre, not its left end.
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.visible = false
 		add_child(label)
 		_labels.append(label)
