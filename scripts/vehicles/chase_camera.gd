@@ -42,6 +42,10 @@ func follow(node: Node3D) -> void:
 			_distance = float(row.get("camera_distance_m", DISTANCE))
 			_height = float(row.get("camera_height_m", HEIGHT))
 			fov = float(row.get("camera_fov_deg", _game_fov))
+			# A vehicle's boom is the spec's, at the height it asks for. Only a target with no spec
+			# (a person) keeps the boom the caller set.
+			boom_lift = LOOK_HEIGHT + 0.7
+			boom_height = _height
 		_look_at_point = target.global_position + Vector3(0, LOOK_HEIGHT, 0)
 		global_position = _desired_position()
 		look_at(_look_at_point, Vector3.UP)
