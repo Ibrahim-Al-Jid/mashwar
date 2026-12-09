@@ -38,6 +38,8 @@ echo "== garage mount test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/garage_mount_test.gd
 echo "== vehicle model bounds test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_model_bounds_test.gd
+echo "== character rig test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/character_rig_test.gd
 echo "== vehicle condition test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/vehicle_condition_test.gd
 echo "== vehicle shop test"
