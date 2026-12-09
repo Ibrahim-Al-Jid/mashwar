@@ -1,0 +1,768 @@
+{
+ "_what": "Every station of the three lines in line order, with the position the alignment gives it inside its own district, in metres from the district's south-west corner, and with the district named for each. A station whose district is null has no ground yet: it is listed so the gap is visible rather than implied.",
+ "_generated_by": "tests/station_positions_test.gd",
+ "seed": 555000111,
+ "lines": {
+  "line1": {
+   "name": "Line 1",
+   "station_count": 35,
+   "stations": [
+    {
+     "name": "New El Marg",
+     "index": 1,
+     "district": "el_marg",
+     "depth": "at_grade",
+     "pos": [
+      434.919128417969,
+      76.0
+     ]
+    },
+    {
+     "name": "El Marg",
+     "index": 2,
+     "district": "el_marg",
+     "depth": "at_grade",
+     "pos": [
+      434.919128417969,
+      228.0
+     ]
+    },
+    {
+     "name": "Ezbet El-Nakhl",
+     "index": 3,
+     "district": "ain_shams",
+     "depth": "at_grade",
+     "pos": [
+      377.383697509766,
+      416.0
+     ]
+    },
+    {
+     "name": "Ain Shams",
+     "index": 4,
+     "district": "ain_shams",
+     "depth": "at_grade",
+     "pos": [
+      377.383697509766,
+      224.0
+     ]
+    },
+    {
+     "name": "El-Matareyya",
+     "index": 5,
+     "district": "matariya",
+     "depth": "at_grade",
+     "pos": [
+      429.920806884766,
+      340.0
+     ]
+    },
+    {
+     "name": "Helmeyet El-Zaitoun",
+     "index": 6,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Hadayeq El-Zaitoun",
+     "index": 7,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Saray El-Qobba",
+     "index": 8,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Hammamat El-Qobba",
+     "index": 9,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Kobri El-Qobba",
+     "index": 10,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Manshiet El-Sadr",
+     "index": 11,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "El-Demerdash",
+     "index": 12,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Ghamra",
+     "index": 13,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Al-Shohadaa",
+     "index": 14,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      192.0,
+      116.817977905273
+     ]
+    },
+    {
+     "name": "Orabi",
+     "index": 15,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      204.800003051758,
+      179.530166625977
+     ]
+    },
+    {
+     "name": "Nasser",
+     "index": 16,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      217.600006103516,
+      234.158584594727
+     ]
+    },
+    {
+     "name": "Sadat",
+     "index": 17,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      230.399993896484,
+      298.838623046875
+     ]
+    },
+    {
+     "name": "Saad Zaghloul",
+     "index": 18,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      219.691314697266,
+      347.200012207031
+     ]
+    },
+    {
+     "name": "Al-Sayeda Zeinab",
+     "index": 19,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      204.800003051758,
+      413.350952148438
+     ]
+    },
+    {
+     "name": "El-Malek El-Saleh",
+     "index": 20,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Mar Girgis",
+     "index": 21,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "El-Zahraa",
+     "index": 22,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Dar El-Salam",
+     "index": 23,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Hadayek El-Maadi",
+     "index": 24,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Maadi",
+     "index": 25,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Sakanat El-Maadi",
+     "index": 26,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Tora El-Balad",
+     "index": 27,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Kozzika",
+     "index": 28,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Tura El-Esmant",
+     "index": 29,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Elmasraa",
+     "index": 30,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Hadayek Helwan",
+     "index": 31,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Wadi Hof",
+     "index": 32,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Helwan University",
+     "index": 33,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Ain Helwan",
+     "index": 34,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Helwan",
+     "index": 35,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    }
+   ]
+  },
+  "line2": {
+   "name": "Line 2",
+   "station_count": 20,
+   "stations": [
+    {
+     "name": "Shubra Al Khaimah",
+     "index": 1,
+     "district": "shubra",
+     "depth": "elevated",
+     "pos": [
+      345.414886474609,
+      48.0
+     ]
+    },
+    {
+     "name": "Koliet El-Zeraa",
+     "index": 2,
+     "district": "shubra",
+     "depth": "at_grade",
+     "pos": [
+      345.414886474609,
+      132.0
+     ]
+    },
+    {
+     "name": "Mezallat",
+     "index": 3,
+     "district": "shubra",
+     "depth": "underground",
+     "pos": [
+      345.414886474609,
+      216.0
+     ]
+    },
+    {
+     "name": "Khalafawy",
+     "index": 4,
+     "district": "shubra",
+     "depth": "underground",
+     "pos": [
+      345.414886474609,
+      300.0
+     ]
+    },
+    {
+     "name": "St. Teresa",
+     "index": 5,
+     "district": "shubra",
+     "depth": "underground",
+     "pos": [
+      345.414886474609,
+      384.0
+     ]
+    },
+    {
+     "name": "Rod El-Farag",
+     "index": 6,
+     "district": "shubra",
+     "depth": "underground",
+     "pos": [
+      345.414886474609,
+      480.0
+     ]
+    },
+    {
+     "name": "Masarra",
+     "index": 7,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Al-Shohadaa",
+     "index": 8,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      192.0,
+      116.817977905273
+     ]
+    },
+    {
+     "name": "Attaba",
+     "index": 9,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      327.459564208984,
+      168.0
+     ]
+    },
+    {
+     "name": "Mohamed Naguib",
+     "index": 10,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      327.459564208984,
+      224.0
+     ]
+    },
+    {
+     "name": "Sadat",
+     "index": 11,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      230.399993896484,
+      298.838623046875
+     ]
+    },
+    {
+     "name": "Opera",
+     "index": 12,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      281.600006103516,
+      351.621368408203
+     ]
+    },
+    {
+     "name": "Dokki",
+     "index": 13,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "El Bohoth",
+     "index": 14,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Cairo University",
+     "index": 15,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Faisal",
+     "index": 16,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Giza",
+     "index": 17,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Omm El-Masryeen",
+     "index": 18,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Sakiat Mekky",
+     "index": 19,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "El Monib",
+     "index": 20,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    }
+   ]
+  },
+  "line3": {
+   "name": "Line 3",
+   "station_count": 34,
+   "stations": [
+    {
+     "name": "Rod El Farag Corridor",
+     "index": 1,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Ring Road",
+     "index": 2,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "El-Qawmia",
+     "index": 3,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "El-Bohy",
+     "index": 4,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Imbaba",
+     "index": 5,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Sudan",
+     "index": 6,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Cairo University",
+     "index": 7,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Boulak El Dakrour",
+     "index": 8,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Gamat El Dowal",
+     "index": 9,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Wadi El Nile",
+     "index": 10,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Tawfikia",
+     "index": 11,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Kit-Kat",
+     "index": 12,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Safaa Hegazy",
+     "index": 13,
+     "district": null,
+     "depth": "underground",
+     "pos": null
+    },
+    {
+     "name": "Maspero",
+     "index": 14,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      166.399993896484,
+      179.530166625977
+     ]
+    },
+    {
+     "name": "Nasser",
+     "index": 15,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      217.600006103516,
+      234.158584594727
+     ]
+    },
+    {
+     "name": "Attaba",
+     "index": 16,
+     "district": "downtown",
+     "depth": "underground",
+     "pos": [
+      327.459564208984,
+      168.0
+     ]
+    },
+    {
+     "name": "Bab El Shaariya",
+     "index": 17,
+     "district": "downtown",
+     "depth": "at_grade",
+     "pos": [
+      387.414886474609,
+      156.800003051758
+     ]
+    },
+    {
+     "name": "El-Geish",
+     "index": 18,
+     "district": "downtown",
+     "depth": "at_grade",
+     "pos": [
+      449.766326904297,
+      190.399993896484
+     ]
+    },
+    {
+     "name": "Abdou Pasha",
+     "index": 19,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Abbassiya",
+     "index": 20,
+     "district": null,
+     "depth": "at_grade",
+     "pos": null
+    },
+    {
+     "name": "Fair Zone",
+     "index": 21,
+     "district": null,
+     "depth": "elevated",
+     "pos": null
+    },
+    {
+     "name": "Stadium EM",
+     "index": 22,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      110.000007629395,
+      286.575714111328
+     ]
+    },
+    {
+     "name": "Koleyet El-Banat",
+     "index": 23,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      220.0,
+      446.240539550781
+     ]
+    },
+    {
+     "name": "Al-Ahram",
+     "index": 24,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      100.000007629395,
+      412.65966796875
+     ]
+    },
+    {
+     "name": "Haroun",
+     "index": 25,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      260.0,
+      412.65966796875
+     ]
+    },
+    {
+     "name": "Heliopolis",
+     "index": 26,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      420.0,
+      412.65966796875
+     ]
+    },
+    {
+     "name": "Alf Masken",
+     "index": 27,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      578.919128417969,
+      410.0
+     ]
+    },
+    {
+     "name": "El Shams Club",
+     "index": 28,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      740.0,
+      412.65966796875
+     ]
+    },
+    {
+     "name": "El Nozha",
+     "index": 29,
+     "district": "heliopolis",
+     "depth": "elevated",
+     "pos": [
+      902.544982910156,
+      410.0
+     ]
+    },
+    {
+     "name": "Hesham Barakat",
+     "index": 30,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      393.408386230469,
+      495.0
+     ]
+    },
+    {
+     "name": "Qubaa",
+     "index": 31,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      563.820678710938,
+      540.0
+     ]
+    },
+    {
+     "name": "Omar Ibn El Khattab",
+     "index": 32,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      686.733337402344,
+      495.0
+     ]
+    },
+    {
+     "name": "Haykestep",
+     "index": 33,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      843.841613769531,
+      405.0
+     ]
+    },
+    {
+     "name": "Adly Mansour",
+     "index": 34,
+     "district": "nasr_city",
+     "depth": "elevated",
+     "pos": [
+      1000.67584228516,
+      315.0
+     ]
+    }
+   ]
+  }
+ }
+}
