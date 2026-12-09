@@ -14,6 +14,10 @@ const MAX_STEPS_PER_TICK := 8
 const CAR_CAPACITY := 64
 const PEOPLE_CAPACITY := 96
 const CELL_M := 32.0
+## The bumper to bumper space a stopped queue keeps. This is the number that decides how tight a
+## queue reads on screen: smaller and the cars look welded together, larger and a red light leaves
+## gaps a player reads as broken traffic.
+const QUEUE_GAP_M := 0.4
 ## What the world costs before an agent is drawn: the worst ring tests/budget_test.gd measured,
 ## and the heaviest district's metro layer. The pool turns what is left into an instance cap.
 const RING_DRAW_CALLS := 22
@@ -333,7 +337,7 @@ func step(delta: float) -> void:
 		for k in range(1, queue.size()):
 			var leader: TrafficAgent = queue[k - 1]
 			var follower: TrafficAgent = queue[k]
-			var floor_gap := leader.half_length() + follower.half_length() + 0.4
+			var floor_gap := leader.half_length() + follower.half_length() + QUEUE_GAP_M
 			if follower.progress > leader.progress - floor_gap:
 				follower.hold_behind(leader.progress - floor_gap)
 	for person in people:
