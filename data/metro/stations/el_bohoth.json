@@ -4,7 +4,7 @@
   {
    "id": "line2",
    "index": 14,
-   "district": null,
+   "district": "el_bohoth",
    "depth": "underground",
    "at": [
     0.5,

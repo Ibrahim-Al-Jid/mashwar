@@ -63,7 +63,31 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
-def profile(line_key: str, station: dict, total: int) -> dict:
+def look_signature(spec: dict) -> str:
+    """The look a district carries, as tests/district_test.gd reads it: palette, block size,
+    street widths and density. Two districts with the same signature look alike, and the test
+    fails on it."""
+    return "%s|%s|%s|%.2f" % (spec["palette"], spec["block_size_m"], spec["street_width_m"],
+                              float(spec["density"]))
+
+
+def looks_on_disk(skip: str = "") -> set:
+    """Every look already written, except the district being rewritten: a district compared with
+    itself would always collide and would step its palette on every run."""
+    out = set()
+    for path in OUT.glob("*.json"):
+        if path.stem == skip:
+            continue
+        try:
+            spec = json.loads(path.read_text())
+        except ValueError:
+            continue
+        if "palette" in spec:
+            out.add(look_signature(spec))
+    return out
+
+
+def profile(line_key: str, station: dict, total: int, taken=None) -> dict:
     index = int(station["index"])
     pos = (index - 1) / max(total - 1, 1)
     centrality = 1.0 - 2.0 * abs(0.5 - pos)
@@ -81,7 +105,7 @@ def profile(line_key: str, station: dict, total: int) -> dict:
     scale = mix_total / sum(weights)
     shop_mix = {k: max(1, round(w * scale)) for k, w in
                 zip(["food", "talk", "retail", "service", "quiet"], weights)}
-    return {
+    spec = {
         "id": slug(name),
         "name": name,
         "name_ar": station.get("name_ar", ""),
@@ -113,8 +137,21 @@ def profile(line_key: str, station: dict, total: int) -> dict:
             f"heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, "
             f"interpolated by the station's own index. At index {index} that gives density "
             f"{density}, {low}-{high} m and a {main} m main street. Palette, shop mix, props and "
-            f"tone vary by a stable hash of the station name."),
+            f"tone vary by a stable hash of the station name, stepped on to the next palette "
+            f"where two districts would otherwise look alike."),
     }
+    if taken:
+        # The hash picks a palette, and a palette that would make this district look like one
+        # already on disk steps to the next: the rule in data/districts/README.md is that two
+        # districts do not look alike, and a hash alone cannot promise that.
+        pick = (h >> 3) % len(PALETTES)
+        for _ in range(len(PALETTES)):
+            if look_signature(spec) not in taken:
+                break
+            pick = (pick + 1) % len(PALETTES)
+            spec["palette"] = PALETTES[pick]
+        taken.add(look_signature(spec))
+    return spec
 
 
 def landmarks_for(h: int, density: float) -> list[str]:
@@ -136,7 +173,75 @@ def landmarks_for(h: int, density: float) -> list[str]:
     return kinds
 
 
+def profiles_on_disk() -> dict:
+    """Every profile on disk, keyed by the station name it serves."""
+    out = {}
+    for path in OUT.glob("*.json"):
+        try:
+            spec = json.loads(path.read_text())
+        except ValueError:
+            continue
+        for entry in spec.get("stations", []):
+            name = entry.get("name")
+            if name:
+                out[name] = spec
+    return out
+
+
+def derive_missing(line_keys: list[str]) -> int:
+    """A profile for every station on these lines that no profile names yet.
+
+    This is the mode that closes a gap rather than one district at a time: it reads the same rule,
+    skips the stations that already have ground, and writes only what is missing.
+    """
+    data = json.loads(STATIONS.read_text())
+    taken = profiles_on_disk()
+    written = 0
+    for line_key in line_keys:
+        line = data["lines"][line_key]
+        total = len(line["stations"])
+        for station in line["stations"]:
+            if station["name"] in taken:
+                continue
+            profile_data = profile(line_key, station, total, taken=looks_on_disk(slug(station["name"])))
+            path = OUT / f"{profile_data['id']}.json"
+            path.write_text(json.dumps(profile_data, indent=1, ensure_ascii=False) + "\n")
+            print(f"wrote {path.relative_to(ROOT)}  density {profile_data['density']}  {profile_data['building_height_m']}")
+            written += 1
+    return 0 if written else 1
+
+
+def link_districts() -> int:
+    """Write each station's district into the line files.
+
+    The profiles on disk are the source and the line file is where a station's district belongs.
+    The station files the alignment reads are not edited here: they are derived from the line
+    files by scripts/dev/derive_stations.py, so the district reaches them through that generator
+    instead of being typed into 84 files by hand and drifting from the profiles they point at.
+    """
+    owner = {name: spec["id"] for name, spec in profiles_on_disk().items()}
+    changed = 0
+    for path in sorted((ROOT / "data/metro").glob("line*.json")):
+        line = json.loads(path.read_text(encoding="utf-8"))
+        touched = False
+        for station in line.get("stations", []):
+            wanted = owner.get(station.get("name"))
+            if wanted and station.get("district") != wanted:
+                station["district"] = wanted
+                touched = True
+                changed += 1
+        if touched:
+            path.write_text(json.dumps(line, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"linked {path.relative_to(ROOT)}")
+    print(f"{changed} district links written")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) > 1 and argv[1] == "--link":
+        return link_districts()
+    if len(argv) > 2 and argv[1] == "--missing":
+        return derive_missing(argv[2:])
     line_key = argv[1]
     names = argv[2:]
     data = json.loads(STATIONS.read_text())
@@ -148,9 +253,9 @@ def main(argv: list[str]) -> int:
         if name not in stations:
             print(f"no such station on {line_key}: {name}")
             return 2
-        p = profile(line_key, stations[name], total)
+        p = profile(line_key, stations[name], total, taken=looks_on_disk(slug(name)))
         path = OUT / f"{p['id']}.json"
-        path.write_text(json.dumps(p, indent=2, ensure_ascii=False) + "\n")
+        path.write_text(json.dumps(p, indent=1, ensure_ascii=False) + "\n")
         print(f"wrote {path.relative_to(ROOT)}  density {p['density']}  {p['building_height_m']}")
         written += 1
     return 0 if written else 1

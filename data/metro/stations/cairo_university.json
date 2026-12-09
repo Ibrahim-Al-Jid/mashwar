@@ -4,7 +4,7 @@
   {
    "id": "line3",
    "index": 7,
-   "district": null,
+   "district": "cairo_university",
    "depth": "underground",
    "at": [
     0.5,
@@ -16,14 +16,13 @@
   {
    "id": "line2",
    "index": 15,
-   "district": null,
+   "district": "cairo_university",
    "depth": "underground",
    "at": [
     0.5,
     0.5
    ],
-   "km_from_start": 0.0,
-   "leg": "west_b"
+   "km_from_start": 0.0
   }
  ],
  "name_ar": "جامعة القاهرة",

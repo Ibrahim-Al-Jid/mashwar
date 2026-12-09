@@ -1,76 +1,79 @@
 {
-  "id": "faisal",
+ "id": "faisal",
+ "name": "Faisal",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line2",
+ "line": "2",
+ "station_index": 16,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  38,
+  64
+ ],
+ "street_width_m": [
+  6.6,
+  9.8
+ ],
+ "main_street_width_m": 13.7,
+ "building_height_m": [
+  10.3,
+  22.2
+ ],
+ "lot_depth_m": [
+  11,
+  20
+ ],
+ "density": 0.8,
+ "palette": [
+  "#cbb6a0",
+  "#b59a80",
+  "#ded0bc",
+  "#a08a72",
+  "#d2c4ae"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 4,
+  "retail": 2,
+  "service": 2,
+  "quiet": 4
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "a residential street with a shop every few doors and children in the road",
+ "stations": [
+  {
+   "name": "Faisal",
+   "line": "2"
+  }
+ ],
+ "station": {
   "name": "Faisal",
-  "feel": "فيصل, station 16 of 20 on line2",
-  "unlock": "rep 72",
-  "size_m": [
-    760,
-    640
-  ],
-  "block_size_m": [
-    48,
-    93
-  ],
-  "street_width_m": [
-    8,
-    13
-  ],
-  "main_street_width_m": 14,
-  "building_height_m": [
-    10,
-    22
-  ],
-  "lot_depth_m": [
-    14,
-    25
-  ],
-  "density": 0.8,
-  "palette": [
-    "#c9b49a",
-    "#bda98f",
-    "#d6c3a8",
-    "#a8927a",
-    "#e0d2ba"
-  ],
-  "props": [
-    "workshop",
-    "awning",
-    "crate",
-    "streetlight",
-    "lamp_post",
-    "cart"
-  ],
-  "stations": [
-    {
-      "name": "Faisal",
-      "line": "2"
-    }
-  ],
-  "station": {
-    "name": "Faisal",
-    "line": "2"
-  },
-  "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 3,
-    "tiled_facade": 1,
-    "villa": 1
-  },
-  "landmarks": [
-    "mosque",
-    "school",
-    "workshop_row",
-    "market",
-    "clinic"
-  ],
-  "shop_mix": {
-    "food": 5,
-    "talk": 3,
-    "retail": 4,
-    "service": 4,
-    "quiet": 2
-  },
-  "signage": "painted boards and workshop plates, a pharmacy cross on the corner",
-  "tone": "workshops behind the frontage, washing on the balconies, the street loud until late",
-  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Faisal (data/metro/stations/faisal.json): line2, station 16 of 20 on line2, so its position on the line is 0.42 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+  "line": "2"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 3,
+  "tiled_facade": 1,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "church"
+ ],
+ "_derivation": "Station district, line2 index 16 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 16 that gives density 0.8, 10.3-22.2 m and a 13.7 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
 }

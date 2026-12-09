@@ -1,76 +1,79 @@
 {
-  "id": "dokki",
+ "id": "dokki",
+ "name": "Dokki",
+ "name_ar": "",
+ "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "unlock": "line2",
+ "line": "2",
+ "station_index": 13,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  41,
+  68
+ ],
+ "street_width_m": [
+  7.1,
+  10.5
+ ],
+ "main_street_width_m": 14.9,
+ "building_height_m": [
+  11.2,
+  25.4
+ ],
+ "lot_depth_m": [
+  11,
+  21
+ ],
+ "density": 0.87,
+ "palette": [
+  "#cbb6a0",
+  "#b59a80",
+  "#ded0bc",
+  "#a08a72",
+  "#d2c4ae"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 5,
+  "talk": 2,
+  "retail": 2,
+  "service": 2,
+  "quiet": 4
+ },
+ "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+ "tone": "a residential street with a shop every few doors and children in the road",
+ "stations": [
+  {
+   "name": "Dokki",
+   "line": "2"
+  }
+ ],
+ "station": {
   "name": "Dokki",
-  "feel": "الدقي, station 13 of 20 on line2",
-  "unlock": "rep 66",
-  "size_m": [
-    760,
-    640
-  ],
-  "block_size_m": [
-    55,
-    102
-  ],
-  "street_width_m": [
-    9,
-    14
-  ],
-  "main_street_width_m": 15,
-  "building_height_m": [
-    11,
-    25
-  ],
-  "lot_depth_m": [
-    15,
-    26
-  ],
-  "density": 0.87,
-  "palette": [
-    "#d3c0a4",
-    "#c0ab8c",
-    "#e2d2b8",
-    "#ab9679",
-    "#efe2cb"
-  ],
-  "props": [
-    "shop_front",
-    "awning",
-    "crate",
-    "streetlight",
-    "bench",
-    "planter"
-  ],
-  "stations": [
-    {
-      "name": "Dokki",
-      "line": "2"
-    }
-  ],
-  "station": {
-    "name": "Dokki",
-    "line": "2"
-  },
-  "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 2,
-    "tiled_facade": 1,
-    "villa": 1
-  },
-  "landmarks": [
-    "school",
-    "mosque",
-    "office",
-    "market",
-    "clinic"
-  ],
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 5,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "painted fascias in one colour, the trade written large, little else",
-  "tone": "villas behind trees, wide pavements, quiet between the arterials",
-  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Dokki (data/metro/stations/dokki.json): line2, station 13 of 20 on line2, so its position on the line is 0.74 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+  "line": "2"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 4,
+  "tiled_facade": 1,
+  "villa": 1
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "office"
+ ],
+ "_derivation": "Station district, line2 index 13 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 13 that gives density 0.87, 11.2-25.4 m and a 14.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
 }

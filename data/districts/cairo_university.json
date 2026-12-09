@@ -1,76 +1,79 @@
 {
-  "id": "cairo_university",
+ "id": "cairo_university",
+ "name": "Cairo University",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 7,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  38,
+  63
+ ],
+ "street_width_m": [
+  6.5,
+  9.7
+ ],
+ "main_street_width_m": 13.5,
+ "building_height_m": [
+  10.1,
+  21.6
+ ],
+ "lot_depth_m": [
+  11,
+  19
+ ],
+ "density": 0.79,
+ "palette": [
+  "#cdbfa8",
+  "#b6a288",
+  "#e0d4c0",
+  "#a3907a",
+  "#d6cab6"
+ ],
+ "props": [
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate",
+  "palm"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 3,
+  "retail": 4,
+  "service": 4,
+  "quiet": 2
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "stations": [
+  {
+   "name": "Cairo University",
+   "line": "3"
+  }
+ ],
+ "station": {
   "name": "Cairo University",
-  "feel": "جامعة القاهرة, station 7 of 34 on line3",
-  "unlock": "rep 54",
-  "size_m": [
-    760,
-    640
-  ],
-  "block_size_m": [
-    47,
-    91
-  ],
-  "street_width_m": [
-    7,
-    12
-  ],
-  "main_street_width_m": 13,
-  "building_height_m": [
-    10,
-    22
-  ],
-  "lot_depth_m": [
-    13,
-    24
-  ],
-  "density": 0.79,
-  "palette": [
-    "#d3c0a4",
-    "#c0ab8c",
-    "#e2d2b8",
-    "#ab9679",
-    "#efe2cb"
-  ],
-  "props": [
-    "shop_front",
-    "awning",
-    "crate",
-    "streetlight",
-    "bench",
-    "planter"
-  ],
-  "stations": [
-    {
-      "name": "Cairo University",
-      "line": "3"
-    }
-  ],
-  "station": {
-    "name": "Cairo University",
-    "line": "3"
-  },
-  "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 2,
-    "tiled_facade": 1,
-    "villa": 1
-  },
-  "landmarks": [
-    "school",
-    "mosque",
-    "office",
-    "market",
-    "clinic"
-  ],
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 5,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "painted fascias in one colour, the trade written large, little else",
-  "tone": "villas behind trees, wide pavements, quiet between the arterials",
-  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Cairo University (data/metro/stations/cairo_university.json): line3, station 7 of 34 on line3, so its position on the line is 0.36 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 4,
+  "tiled_facade": 2,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "mall"
+ ],
+ "_derivation": "Station district, line3 index 7 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.79, 10.1-21.6 m and a 13.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
 }

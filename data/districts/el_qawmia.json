@@ -1,76 +1,79 @@
 {
-  "id": "el_qawmia",
+ "id": "el_qawmia",
+ "name": "El-Qawmia",
+ "name_ar": "",
+ "feel": "a residential street with a shop every few doors and children in the road",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 3,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  35,
+  60
+ ],
+ "street_width_m": [
+  6.2,
+  9.2
+ ],
+ "main_street_width_m": 12.5,
+ "building_height_m": [
+  9.4,
+  19.2
+ ],
+ "lot_depth_m": [
+  10,
+  18
+ ],
+ "density": 0.74,
+ "palette": [
+  "#bfae96",
+  "#a99077",
+  "#cfc0a8",
+  "#96806a",
+  "#c6b7a1"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "satellite",
+  "crate",
+  "laundry"
+ ],
+ "shop_mix": {
+  "food": 4,
+  "talk": 3,
+  "retail": 4,
+  "service": 4,
+  "quiet": 2
+ },
+ "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+ "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "stations": [
+  {
+   "name": "El-Qawmia",
+   "line": "3"
+  }
+ ],
+ "station": {
   "name": "El-Qawmia",
-  "feel": "القومية, station 3 of 34 on line3",
-  "unlock": "rep 46",
-  "size_m": [
-    760,
-    640
-  ],
-  "block_size_m": [
-    42,
-    84
-  ],
-  "street_width_m": [
-    6,
-    11
-  ],
-  "main_street_width_m": 12,
-  "building_height_m": [
-    9,
-    19
-  ],
-  "lot_depth_m": [
-    12,
-    23
-  ],
-  "density": 0.74,
-  "palette": [
-    "#d3c0a4",
-    "#c0ab8c",
-    "#e2d2b8",
-    "#ab9679",
-    "#efe2cb"
-  ],
-  "props": [
-    "shop_front",
-    "awning",
-    "crate",
-    "streetlight",
-    "bench",
-    "planter"
-  ],
-  "stations": [
-    {
-      "name": "El-Qawmia",
-      "line": "3"
-    }
-  ],
-  "station": {
-    "name": "El-Qawmia",
-    "line": "3"
-  },
-  "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 2,
-    "tiled_facade": 1,
-    "villa": 1
-  },
-  "landmarks": [
-    "school",
-    "mosque",
-    "office",
-    "market",
-    "clinic"
-  ],
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 5,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "painted fascias in one colour, the trade written large, little else",
-  "tone": "villas behind trees, wide pavements, quiet between the arterials",
-  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for El-Qawmia (data/metro/stations/el_qawmia.json): line3, station 3 of 34 on line3, so its position on the line is 0.12 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 4,
+  "painted_concrete": 3,
+  "tiled_facade": 2,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "villa_compound"
+ ],
+ "_derivation": "Station district, line3 index 3 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 3 that gives density 0.74, 9.4-19.2 m and a 12.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
 }

@@ -1,76 +1,79 @@
 {
-  "id": "wadi_el_nile",
+ "id": "wadi_el_nile",
+ "name": "Wadi El Nile",
+ "name_ar": "",
+ "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+ "unlock": "line3",
+ "line": "3",
+ "station_index": 10,
+ "size_m": [
+  720,
+  600
+ ],
+ "block_size_m": [
+  39,
+  66
+ ],
+ "street_width_m": [
+  6.8,
+  10.1
+ ],
+ "main_street_width_m": 14.2,
+ "building_height_m": [
+  10.6,
+  23.5
+ ],
+ "lot_depth_m": [
+  11,
+  20
+ ],
+ "density": 0.83,
+ "palette": [
+  "#c4b295",
+  "#b09274",
+  "#d3c3ab",
+  "#9d8468",
+  "#c9bda6"
+ ],
+ "props": [
+  "workshop",
+  "awning",
+  "ac",
+  "water_tank",
+  "satellite",
+  "crate"
+ ],
+ "shop_mix": {
+  "food": 3,
+  "talk": 3,
+  "retail": 4,
+  "service": 4,
+  "quiet": 2
+ },
+ "signage": "projecting signs over the pavement and gold lettering on the glass",
+ "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+ "stations": [
+  {
+   "name": "Wadi El Nile",
+   "line": "3"
+  }
+ ],
+ "station": {
   "name": "Wadi El Nile",
-  "feel": "وادي النيل, station 10 of 34 on line3",
-  "unlock": "rep 60",
-  "size_m": [
-    760,
-    640
-  ],
-  "block_size_m": [
-    51,
-    96
-  ],
-  "street_width_m": [
-    8,
-    13
-  ],
-  "main_street_width_m": 14,
-  "building_height_m": [
-    11,
-    23
-  ],
-  "lot_depth_m": [
-    14,
-    25
-  ],
-  "density": 0.83,
-  "palette": [
-    "#cfc3ab",
-    "#b9ab90",
-    "#e0d6c2",
-    "#a99b83",
-    "#efe6d3"
-  ],
-  "props": [
-    "tree",
-    "hedge",
-    "gate",
-    "streetlight",
-    "bench",
-    "palm"
-  ],
-  "stations": [
-    {
-      "name": "Wadi El Nile",
-      "line": "3"
-    }
-  ],
-  "station": {
-    "name": "Wadi El Nile",
-    "line": "3"
-  },
-  "archetypes": {
-    "unfinished_brick": 2,
-    "painted_concrete": 4,
-    "tiled_facade": 2,
-    "villa": 1
-  },
-  "landmarks": [
-    "villa_compound",
-    "mosque",
-    "church",
-    "school",
-    "office"
-  ],
-  "shop_mix": {
-    "food": 4,
-    "talk": 3,
-    "retail": 4,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "restrained boards, a few projecting signs, the tram corridor's old plates",
-  "tone": "shops on the ground floor, offices above, the pavement busy between eight and eight",
-  "_derivation": "Derived by scripts/dev/derive_districts.py from the station file for Wadi El Nile (data/metro/stations/wadi_el_nile.json): line3, station 10 of 34 on line3, so its position on the line is 0.55 of the way from the fringe to the centre. Density, building heights and the main street width are interpolated across that span by the rule in data/districts/README.md; palette, props, archetypes, landmarks, shop mix, signage and tone are chosen by a stable hash of the station's name so neighbours differ and the same station always looks the same."
+  "line": "3"
+ },
+ "archetypes": {
+  "unfinished_brick": 3,
+  "painted_concrete": 4,
+  "tiled_facade": 2,
+  "villa": 0
+ },
+ "landmarks": [
+  "mosque",
+  "school",
+  "pharmacy",
+  "workshop",
+  "church"
+ ],
+ "_derivation": "Station district, line3 index 10 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 10 that gives density 0.83, 10.6-23.5 m and a 14.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
 }

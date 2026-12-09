@@ -4,7 +4,7 @@
   {
    "id": "line3",
    "index": 20,
-   "district": null,
+   "district": "abbassiya",
    "depth": "at_grade",
    "at": [
     0.5,
