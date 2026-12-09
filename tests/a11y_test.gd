@@ -1,0 +1,93 @@
+extends SceneTree
+## The accessibility settings: three text steps, a night slider that never blacks the screen out,
+## and a handed pad. The screens apply these; this file checks the numbers they are given.
+
+var _checks := 0
+var _failures := 0
+
+
+func check(ok: bool, message: String) -> void:
+	_checks += 1
+	if ok:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL	 %s" % message)
+
+
+func _initialize() -> void:
+	print("== a11y test")
+	var a := A11y.new()
+	test_text(a)
+	test_night(a)
+	test_pad(a)
+	test_round_trip(a)
+	test_defaults()
+	print("== a11y test: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func test_text(a: A11y) -> void:
+	check(A11y.TEXT_STEPS.size() == 3, "there are three text steps (%d)" % A11y.TEXT_STEPS.size())
+	var sizes: Array[int] = []
+	for step in 3:
+		a.text_step = step
+		sizes.append(a.text_size(20))
+	check(sizes[0] < sizes[1] and sizes[1] < sizes[2], "each step is larger than the one before (%s)" % str(sizes))
+	check(sizes[0] == 20, "the first step leaves the size alone (%d)" % sizes[0])
+	a.text_step = 2
+	check(a.text_size(1) >= 1, "a size of one still draws (%d)" % a.text_size(1))
+	a.text_step = 0
+	a.cycle_text()
+	check(a.text_step == 1, "one press walks to the next step (%d)" % a.text_step)
+	a.text_step = 2
+	a.cycle_text()
+	check(a.text_step == 0, "and the last step comes back round (%d)" % a.text_step)
+
+
+func test_night(a: A11y) -> void:
+	a.night = 1.0
+	check(is_zero_approx(a.night_alpha()), "a bright screen has no dim on it (%.2f)" % a.night_alpha())
+	a.night = 0.0
+	var dark := a.night_alpha()
+	check(dark > 0.0 and dark <= A11y.NIGHT_FLOOR, "the darkest setting dims without hiding (%.2f)" % dark)
+	a.night = 0.5
+	check(a.night_alpha() > 0.0 and a.night_alpha() < dark, "and half way is half as dark (%.2f)" % a.night_alpha())
+	a.night = -1.0
+	check(a.night_alpha() <= A11y.NIGHT_FLOOR, "a value below the range is clamped (%.2f)" % a.night_alpha())
+	a.night = 1.0
+
+
+func test_pad(a: A11y) -> void:
+	a.left_handed = false
+	var right := a.pad_offset(Vector2(28, 0), 1280.0)
+	a.left_handed = true
+	var left := a.pad_offset(Vector2(28, 0), 1280.0)
+	check(right != left, "the left-handed pad sits on the other side (%s against %s)" % [left, right])
+	check(is_equal_approx(right.x + left.x, 1280.0), "and it is the same distance from the other edge (%.1f)" % (right.x + left.x))
+	var corner := a.pad_offset(Vector2.ZERO, 1280.0)
+	check(is_zero_approx(corner.x), "a button with no offset stays where it is")
+	a.left_handed = false
+
+
+func test_round_trip(a: A11y) -> void:
+	a.text_step = 2
+	a.night = 0.25
+	a.haptics = false
+	a.reduced_motion = true
+	a.hold_to_interact = true
+	a.left_handed = true
+	a.flash_limit = false
+	var copy := A11y.new()
+	copy.from_dict(a.to_dict())
+	check(copy.to_dict() == a.to_dict(), "every setting survives being written and read back")
+	var broken := A11y.new()
+	broken.from_dict({"text_step": 99, "night": 5.0})
+	check(broken.text_step == A11y.TEXT_STEPS.size() - 1 and broken.night == 1.0, "a file with impossible values is clamped rather than trusted (%d, %.2f)" % [broken.text_step, broken.night])
+
+
+func test_defaults() -> void:
+	var fresh := A11y.new()
+	check(fresh.haptics and fresh.flash_limit, "a new player gets haptics and the flash limit on")
+	check(not fresh.reduced_motion and not fresh.hold_to_interact and not fresh.left_handed, "and the other switches off")
+	check(fresh.text_step == 0 and is_equal_approx(fresh.night, 1.0), "with normal text and a bright screen")
