@@ -19,6 +19,22 @@ const MODELS := {
 	"barrier": "res://assets/models/props/concrete_road_barrier.glb",
 	"planter": "res://assets/models/props/planter_pot_clay.glb",
 	"manhole": "res://assets/models/props/water_manhole_cover.glb",
+	# 3.8: the dressing the district profiles name, which drew as block-out boxes until these
+	# models existed. The kind names are the ones the district data uses, so the data is the
+	# contract and a district asking for a kind means this table has to answer for it.
+	"awning": "res://assets/models/props/awning_01.glb",
+	"ac": "res://assets/models/props/ac_unit_01.glb",
+	"satellite": "res://assets/models/props/satellite_dish_01.glb",
+	"crate": "res://assets/models/props/crate_01.glb",
+	"water_tank": "res://assets/models/props/roof_tank_01.glb",
+	"palm": "res://assets/models/props/palm_01.glb",
+	"billboard": "res://assets/models/props/billboard_01.glb",
+	"cafe_furniture": "res://assets/models/props/cafe_furniture_01.glb",
+	"market_stall": "res://assets/models/props/market_stall_01.glb",
+	"hedge": "res://assets/models/props/hedge_01.glb",
+	"tree": "res://assets/models/props/tree_01.glb",
+	"brick_pile": "res://assets/models/props/brick_pile_01.glb",
+	"hand_cart": "res://assets/models/props/hand_cart_01.glb",
 }
 
 ## Measured from the shipped files by the import gate, in metres, longest side first: the size a
@@ -30,6 +46,19 @@ const SIZES := {
 	"barrier": Vector3(1.54, 0.83, 0.63),
 	"planter": Vector3(0.27, 0.22, 0.26),
 	"manhole": Vector3(0.69, 0.07, 0.69),
+	"awning": Vector3(2.40, 0.67, 1.10),
+	"ac": Vector3(0.85, 0.74, 0.34),
+	"satellite": Vector3(0.60, 0.70, 0.44),
+	"crate": Vector3(0.62, 0.62, 0.62),
+	"water_tank": Vector3(0.97, 1.42, 1.00),
+	"palm": Vector3(2.82, 4.99, 2.95),
+	"billboard": Vector3(6.10, 5.64, 0.46),
+	"cafe_furniture": Vector3(0.70, 0.93, 1.48),
+	"market_stall": Vector3(2.30, 2.24, 1.30),
+	"hedge": Vector3(2.01, 1.03, 0.57),
+	"tree": Vector3(2.19, 4.25, 1.90),
+	"brick_pile": Vector3(1.28, 0.48, 0.11),
+	"hand_cart": Vector3(1.70, 0.52, 0.74),
 }
 
 ## A uniform scale applied when the piece is placed, never a stretch. The lamp is the one piece that
