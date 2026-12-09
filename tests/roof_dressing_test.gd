@@ -187,6 +187,33 @@ func _initialize() -> void:
 		"the roof kinds are different treatments and not one repeated (%d distinct of %d)" % [
 			roof_shapes.size(), RoofKinds.kinds().size()])
 
+	# 2b. Which way a prop points. The placement turns a piece about the vertical, so the piece's up
+	# axis has to come back as the roof normal: a basis that tips it lays the tank on the deck, and
+	# that reads as a tank on its side from any height above the roof. Position and count do not
+	# catch it, which is why this is measured on the transform rather than on where the piece stands.
+	for kind in RoofProps.KINDS:
+		var recorder := Recorder.new()
+		var counts := {}
+		var weights := {}
+		weights[kind] = 1
+		RoofProps.place_building(recorder, Rect2(Vector2(10.0, 10.0), Vector2(9.0, 9.0)),
+			[0, 1, 2, 3], 12.0, weights, 424242, counts)
+		var tipped: Array = []
+		var worst_tilt := 0.0
+		for entry in recorder.props:
+			var piece: Dictionary = entry
+			var up: Vector3 = (piece["at"] as Transform3D).basis.y.normalized()
+			var tilt := rad_to_deg(acos(clampf(up.dot(Vector3.UP), -1.0, 1.0)))
+			worst_tilt = maxf(worst_tilt, tilt)
+			if tilt > 2.0:
+				tipped.append("%s at %s tipped %.1f deg" % [String(piece["kind"]),
+					str((piece["at"] as Transform3D).origin), tilt])
+		check(recorder.props.size() > 0,
+			"%s: the roof places at least one piece to look at (%d)" % [kind, recorder.props.size()])
+		check(tipped.is_empty(),
+			"%s: every piece's up axis is the roof normal, within 2 degrees (%d tipped, worst %.2f deg)" % [
+				kind, tipped.size(), worst_tilt])
+
 	# 3. The whole point of the box, on the built world: each district's roofs carry the props its
 	# own profile names, in its own proportion, and no others.
 	BuildingDressing.record = true
