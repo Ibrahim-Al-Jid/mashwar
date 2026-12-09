@@ -530,11 +530,11 @@ Goal: a stranger can install it and know what to do without being told.
 
 | Box | State | Evidence | What remains |
 | --- | --- | --- | --- |
-| 8.1 | in progress | screens exist and are tested one by one: `garage_screen_test`, `settings_test`, `summary_test`, `stats_test`, `map_test`, `metro_map_test`, `journey_planner_test` | no test asserts that every screen is reachable and back-navigable, which is this box's done-when; no main menu |
-| 8.2 | not started | none: `scripts/ui/onboarding.gd` does not exist | the whole sub-phase |
+| 8.1 | done | `screens_test` 36 checks: every screen opens through `screen_router.gd` and has a way back, the pause menu steps aside for the page and returns when the last one closes; `main.gd` opens the board and the map from the pause menu, which nothing did before | nothing |
+| 8.2 | in progress | `onboarding_test` 18 checks; `Onboarding.attach` is wired in `main.gd` and watches the six states the job already passes through | its done-when is a person completing the first job on a fresh save with no help, which no test can stand in for |
 | 8.3 | done | `metro_map_test` 114 checks (every box covers the run of the name it stands for, no two names touch, none drawn across a numbered dot), `journey_planner_test`, `two_leg_test` ||nothing |
-| 8.4 | not started | none: there is no `data/locale/` and no language switch; the game is Arabic-only | the whole sub-phase |
-| 8.5 | in progress | `settings_test` (the clock's mode and the night's brightness, still there after a reload), `touch_controls.gd` | no gamepad, no steering sensitivity, no invert, no vibration |
+| 8.4 | not started | none: there is no `data/locale/`, no `Locale` and no language switch. Every screen string is an English literal in the script that draws it, so the game is not Arabic-only, it is not localised at all | the whole sub-phase |
+| 8.5 | in progress | `controls_test` 46 checks, `settings_test` 43: seven `InputMap` actions installed by `controls.gd`, the settings rows for them, and `main.gd` drives, steers, brakes, resets and interacts through the same actions the pad and the keyboard share | its done-when is a delivery driven end to end on a real pad, which needs a controller in a person's hands |
 | 8.6 | not started | none | the whole sub-phase |
 | 8.7 | not started | none: there is no `data/content/` | the whole sub-phase |
 

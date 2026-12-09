@@ -25,6 +25,8 @@ var garage: Garage
 ## The rich garage screen, mounted on G: the phase 5 garage rather than the picker. The picker
 ## stays behind MASHWAR_SHOW_GARAGE as a debug door.
 var garage_screen: GarageScreen = null
+## The first shift's six steps, attached to the job the game already runs.
+var onboarding: Onboarding = null
 ## The levels the player has bought, per vehicle. It is the only place an upgrade is paid for, so
 ## it is created once for the session and handed to the screen that sells them.
 var upgrade_levels := UpgradeLevels.new()
@@ -102,6 +104,8 @@ func _ready() -> void:
 	_build_garage()
 	if saved.has("upgrades"):
 		upgrade_levels.from_dict(saved.get("upgrades", {}))
+	Controls.install()
+	_build_onboarding()
 	_build_touch_controls()
 	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
 		pause_menu.open()
@@ -233,10 +237,17 @@ func _make_marker(colour: Color) -> MeshInstance3D:
 	return instance
 
 
+func _build_onboarding() -> void:
+	# Lifetime carries days, not a delivery count, so a fresh save is a lifetime with no days in it.
+	var first_shift := lifetime == null or lifetime.days == 0
+	onboarding = Onboarding.attach(self, jobs, hud, vehicle, first_shift)
+
+
 func _build_touch_controls() -> void:
 	touch = TouchControls.new()
 	touch.name = "TouchControls"
 	add_child(touch)
+	touch.visible = Controls.wants_touch_pad(settings.input_mode)
 	if touch.visible:
 		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 118.0)
 
@@ -425,23 +436,17 @@ func _drive_input(delta: float) -> void:
 	if _autodrive:
 		_autodrive_input(delta)
 		return
-	var throttle := 0.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		throttle += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		throttle -= 1.0
-	var steer := 0.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		steer += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		steer -= 1.0
-	var braking := Input.is_key_pressed(KEY_SPACE)
+	# The pad and the keyboard are the same seven actions, so a controller plays the whole game.
+	var pad := settings.controls()
+	var throttle: float = float(pad["throttle"]) - float(pad["brake"])
+	var steer: float = float(pad["steer"])
+	var braking: bool = bool(pad["braking"])
 	if touch != null and touch.visible:
 		throttle += touch.throttle
 		steer += touch.steer
 		braking = braking or touch.braking
-	vehicle.set_input(throttle, steer, braking)
-	if Input.is_key_pressed(KEY_R):
+	vehicle.set_input(clampf(throttle, -1.0, 1.0), clampf(steer, -1.0, 1.0), braking)
+	if bool(pad["reset"]):
 		_reset_vehicle()
 
 
@@ -519,7 +524,8 @@ func _autoplay_step() -> void:
 
 
 func _interact(delta: float) -> void:
-	var down := Input.is_key_pressed(KEY_E) or _autodrive or _autoplay_press or (touch != null and touch.visible and touch.interact)
+	var down: bool = bool(settings.controls()["interact"]) or _autodrive or _autoplay_press \
+		or (touch != null and touch.visible and touch.interact)
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 
 	if down and not _interact_was_down and jobs.state == JobSystem.State.OFFERED:
