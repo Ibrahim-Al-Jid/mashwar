@@ -36,6 +36,11 @@ Every other row is met against a named check at `92eb31a`. The rows that read "p
 the station districts landed were waiting on ground, and the ground is there: 89 stations with a
 district, 84 of them built and every entrance on the road graph.
 
+The two frame tests, `district_frames_test` and `metro_frames_test`, need a display: they read
+`get_texture()` off the root viewport, and under `--headless` that is null, so the test errors
+inside `_run` and the tree keeps turning until its wall-clock limit. Run those two under
+`xvfb-run -a` with `--path`, not `--headless`, and the rest headless as usual.
+
 ## How a step fails
 
 Every step runs under a wall-clock limit, and a step fails the run when it exits non-zero, when it
