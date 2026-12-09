@@ -16,6 +16,9 @@ var camera: ChaseCamera
 var state := GameState.new()
 var jobs := JobSystem.new()
 var pause_menu: PauseMenu
+## Every screen the player can open is pushed here, so each one has a way back to where it came
+## from and the pause menu returns when the last of them closes.
+var screens: ScreenRouter
 var touch: TouchControls
 var hud: Hud
 var garage: Garage
@@ -94,6 +97,7 @@ func _ready() -> void:
 	_build_session(saved)
 	_apply_settings()
 	_start_jobs(saved)
+	_build_screens()
 	_build_pause_menu()
 	_build_garage()
 	if saved.has("upgrades"):
@@ -296,12 +300,43 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	_save_now()
 
 
+func _build_screens() -> void:
+	screens = ScreenRouter.new()
+	screens.name = "Screens"
+	add_child(screens)
+	screens.emptied.connect(_on_screens_emptied)
+
+
 func _build_pause_menu() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.name = "PauseMenu"
 	add_child(pause_menu)
 	pause_menu.save_and_quit.connect(_on_save_and_quit)
 	pause_menu.settings_opened.connect(_open_settings)
+	pause_menu.board_opened.connect(_open_board)
+	pause_menu.map_opened.connect(_open_map)
+
+
+## The job board, opened from the pause menu. The two labels are the districts at each end of the
+## run: a shop's painted name is not on the graph, and shop nodes carry only their block index.
+func _open_board() -> void:
+	var facts := JobBoard.facts_for(jobs.current, _district_of(jobs.pickup_position()),
+		_district_of(jobs.drop_position()))
+	screens.push(JobBoard.open(self, facts))
+
+
+## The map, drawn from the city the player is driving in.
+func _open_map() -> void:
+	screens.push(MapScreen.open(self, city))
+
+
+func _district_of(point: Vector2) -> String:
+	return WorldLayout.shared().district_of(point).capitalize()
+
+
+## The last screen closed, so the player is back where they opened it from.
+func _on_screens_emptied() -> void:
+	pause_menu.open()
 
 
 ## The player's settings meet the day's own state. The clock mode is part of the save (D-024), so
