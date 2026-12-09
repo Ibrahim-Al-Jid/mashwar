@@ -61,19 +61,29 @@ func _initialize() -> void:
 	# "gap" stands at the mouth of a gap between two buildings and looks down it. A flank is the
 	# wall inside that gap, so it cannot be judged from the street in front of it.
 	var gap_target := Vector3.INF
-	if args.size() > 5 and String(args[5]) == "gap":
+	# "gapin" stands inside the slot, because a slot a metre wide is a sliver from the street and
+	# the only way to judge the wall inside it is to stand in it.
+	var inside := args.size() > 5 and String(args[5]) == "gapin"
+	if args.size() > 5 and (String(args[5]) == "gap" or inside):
 		var best_gap := {}
 		var best_distance := INF
 		for block in city["blocks"]:
 			var lots: Array = block.get("lots", [])
-			var setback := Facade.setback_of(lots)
 			var rect: Rect2 = block["rect"]
-			for value in lots:
-				var lot: Rect2 = value
-				for side_value in Facade.flank_sides(lot, lots, setback):
-					var side := int(side_value)
-					var gap := Facade.neighbour_gap(lot, lots, side)
-					if gap < 0.8:
+			# The narrow treatment is the one that has to be looked at: it is the fewest pieces
+			# that still read as a wall, so the frame has to show whether they do.
+			var analysis := Facade.block_analysis(lots)
+			var least := maxf(Facade.FLANK_MIN, float(analysis["least"]) * 0.5)
+			var wide := float(analysis["wide"])
+			for lot_index in lots.size():
+				var lot: Rect2 = lots[lot_index]
+				var row: Array = analysis["sides"][lot_index]
+				for side in 4:
+					var side_entry: Dictionary = row[side]
+					if bool(side_entry["street"]):
+						continue
+					var gap := float(side_entry["gap"])
+					if gap < least or gap >= wide:
 						continue
 					# The wall faces along x on sides 0 and 1, so the gap between the two
 					# buildings runs back from the street along y, and the other way round.
@@ -95,19 +105,24 @@ func _initialize() -> void:
 			var lot: Rect2 = best_gap["lot"]
 			var rect: Rect2 = best_gap["rect"]
 			var middle := float(best_gap["middle"])
+			var gap_width := float(best_gap["gap"])
 			if bool(best_gap["across_x"]):
 				# gap along y: stand off the block's y edge and look in
 				var centre_y := lot.get_center().y
 				var near_start := centre_y - rect.position.y < rect.end.y - centre_y
 				var mouth := rect.position.y - 3.0 if near_start else rect.end.y + 3.0
-				here = Vector2(middle, mouth)
+				if inside:
+					mouth = rect.position.y + 2.0 if near_start else rect.end.y - 2.0
+				here = Vector2(middle + (gap_width * 0.35 if inside else 0.0), mouth)
 				gap_target = Vector3(middle, 2.6, centre_y)
 			else:
 				# gap along x: stand off the block's x edge and look in
 				var centre_x := lot.get_center().x
 				var near_left := centre_x - rect.position.x < rect.end.x - centre_x
 				var mouth_x := rect.position.x - 3.0 if near_left else rect.end.x + 3.0
-				here = Vector2(mouth_x, middle)
+				if inside:
+					mouth_x = rect.position.x + 2.0 if near_left else rect.end.x - 2.0
+				here = Vector2(mouth_x, middle + (gap_width * 0.35 if inside else 0.0))
 				gap_target = Vector3(centre_x, 2.6, middle)
 			print("[shot] gap %.2f m wide, looking in from 3.0 m out" % [float(best_gap["gap"])])
 	var eye := Vector3(here.x, CAMERA_HEIGHT, here.y)
@@ -161,6 +176,11 @@ func _initialize() -> void:
 		back = back.normalized() if back.length() > 0.01 else Vector3(0, 0, 1)
 		camera.global_position = Vector3(target.x, CAMERA_HEIGHT, target.z) - back * standoff
 		camera.look_at(Vector3(target.x, 3.0, target.z), Vector3.UP)
+	# Standing in the slot overrides whatever the street framing decided: the eye is inside the
+	# gap and the look is down it, which is the only angle a flank wall is not edge-on.
+	if inside:
+		camera.global_position = eye
+		camera.look_at(target, Vector3.UP)
 	camera.current = true
 	view.signs.update_from(camera.global_position, streamer.chunks)
 
