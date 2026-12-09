@@ -28,3 +28,13 @@ there, since it should drive all seven of the authored districts and the new sta
 one pass.
 
 The release that carries this phase is tagged when every row reads met, not before.
+
+## How a step fails
+
+Every step runs under a wall-clock limit, and a step fails the run when it exits non-zero, when it
+prints no summary line, or when it exceeds its limit. The middle rule is not pedantry: a test that
+errors inside `_initialize` never reaches `quit()`, so Godot keeps a SceneTree with an empty loop
+turning and prints its header and nothing else. That looks like a hang, costs minutes of CPU, and
+has already been mistaken for one. `scripts/check_suite.sh` runs the whole suite in four batches on
+that rule, and a lane pushes only when `check_assets.sh` and all four batches are green on the exact
+tree it is pushing.
