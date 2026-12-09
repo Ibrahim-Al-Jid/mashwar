@@ -7,20 +7,19 @@ extends Node
 ## looped stream, built once when the stations load, so a station costs nothing per frame beyond
 ## the mixer's own work.
 ##
-## It does not fight the engine. The stream plays low, and whoever owns the vehicle's own audio
-## (7.1) can call set_ducked(true) while the engine is loud; the duck is a fixed cut rather than a
-## compressor, because a compressor on a music loop is how a mix starts pumping.
+## It does not fight the engine. The station plays low on the music bus, and ducking is the mix's
+## job rather than the player's: AudioDirector.duck(AudioDirector.MUSIC, ...) is what steps the
+## station back, so the radio does not need to know what else is making a sound.
 
 const TABLE_PATH := "res://data/audio/radio.json"
-const BUS := "Master"
+const MIX_BUS := "Music"
 const RATE := 22050
 
 var stations: Array = []
 var index := 0
 var on := false
-var volume_db := -14.0
-var duck_db := -6.0
-var ducked := false
+## -8 dB on a bus trimmed to -6 puts the station 14 dB down: present, never the loudest thing.
+var volume_db := -8.0
 
 var settings: Settings = null
 
@@ -46,7 +45,6 @@ func load_stations(path: String = TABLE_PATH) -> bool:
 		return false
 	var table: Dictionary = data
 	volume_db = float(table.get("volume_db", volume_db))
-	duck_db = float(table.get("duck_db", duck_db))
 	for entry in table.get("stations", []):
 		var station: Dictionary = entry
 		var path_in_pack := String(station.get("file", ""))
@@ -64,9 +62,10 @@ func load_stations(path: String = TABLE_PATH) -> bool:
 			"from_pack": from_pack,
 		})
 	if _player == null:
+		AudioDirector.ensure()
 		_player = AudioStreamPlayer.new()
 		_player.name = "RadioPlayer"
-		_player.bus = BUS
+		_player.bus = AudioDirector.bus(MIX_BUS)
 		add_child(_player)
 	return not stations.is_empty()
 
@@ -125,11 +124,6 @@ func tune(station_index: int) -> int:
 	return index
 
 
-func set_ducked(value: bool) -> void:
-	ducked = value
-	_apply_volume()
-
-
 func station_name() -> String:
 	if stations.is_empty():
 		return ""
@@ -171,7 +165,7 @@ func _apply() -> void:
 func _apply_volume() -> void:
 	if _player == null:
 		return
-	_player.volume_db = volume_db + (duck_db if ducked else 0.0)
+	_player.volume_db = volume_db
 
 
 ## A loop built from the station's own notes: one bar, seamless, so the placeholder does not click

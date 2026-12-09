@@ -88,13 +88,9 @@ func _process(_delta: float) -> bool:
 	check(not radio.is_playing(), "off is silent")
 	check(radio.label_text() == "Radio: off", "the button reads %s again" % radio.label_text())
 
-	# Ducking is a fixed cut under the engine, and it lifts again.
+	# The station plays on the music bus, not on Master: the mix owns how loud it is.
 	radio.set_on(true)
-	var plain: float = radio._player.volume_db
-	radio.set_ducked(true)
-	check(radio._player.volume_db < plain, "ducked to %.1f dB from %.1f dB" % [radio._player.volume_db, plain])
-	radio.set_ducked(false)
-	check(is_equal_approx(radio._player.volume_db, plain), "the duck lifts back to %.1f dB" % radio._player.volume_db)
+	check(radio._player.bus == "Music", "the station plays on the %s bus" % radio._player.bus)
 
 	# The station survives the store: the file is read back by a fresh Settings. Turning it back
 	# on comes up on the station it was left on, which is station two here.

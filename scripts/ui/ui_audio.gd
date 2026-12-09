@@ -9,11 +9,17 @@ extends Node
 ## generated tone, so the interface has a voice today and the pack swaps in by path alone, with no
 ## code change and no event renamed.
 ##
-## Nothing here decides the mix. 7.6 owns the buses and the loudness target; this asks for a bus by
-## name and plays on Master until one exists.
+## Nothing here decides the mix. AudioDirector owns the buses and the loudness target; this asks it
+## for the interface's bus and falls back to Master when the mix has not been built.
+##
+## One thing here is a mix decision and belongs here: which interface sounds the music has to give
+## way to. A payout that arrives under a radio station is a payout the player misses.
 
 const TABLE_PATH := "res://data/audio/ui.json"
-const BUS := "Master"
+const MIX_BUS := "UI"
+const DUCKING_EVENTS := ["payout", "delivery", "error", "purchase"]
+const DUCK_DB := -6.0
+const DUCK_SECONDS := 1.2
 ## A sound that repeats faster than this is noise rather than feedback, so a burst of toasts or a
 ## key held down does not turn into a rattle.
 const MIN_GAP_MS := 60
@@ -60,9 +66,11 @@ func _ready() -> void:
 func _ensure_voices() -> void:
 	if not _players.is_empty():
 		return
+	AudioDirector.ensure()
+	var mix_bus := AudioDirector.bus(MIX_BUS)
 	for i in VOICES:
 		var player := AudioStreamPlayer.new()
-		player.bus = BUS
+		player.bus = mix_bus
 		player.name = "Voice%d" % i
 		add_child(player)
 		_players.append(player)
@@ -156,6 +164,8 @@ func play(event: String, pitch: float = 1.0) -> bool:
 	player.pitch_scale = chosen
 	player.play()
 	played += 1
+	if DUCKING_EVENTS.has(event):
+		AudioDirector.duck(AudioDirector.MUSIC, DUCK_DB, DUCK_SECONDS)
 	return true
 
 
