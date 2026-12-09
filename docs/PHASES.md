@@ -223,6 +223,7 @@ loop.
 - [ ] **4.8 Spawn and despawn budget.** Deliverable: cars, people and trains that exist only
   inside the detail ring, recycled from a pool. Owns: `scripts/agents/agent_pool.gd`. Done
   when: the agent count stays inside budget for a full shift at top speed.
+  Pedestrians keep to one pavement, measured off the street's own direction, and cross only at junctions, walking the carriageway between the kerbs; where a junction has a light they wait for it. The crossing point is a junction of three arms or more, and the walk signal comes from the junction controller.
 
 Merged to main as 3fa8cb7: the clock, the sky, the city life and the timetable are on main
 and the branch is gone. What each entry still lists as Left is the work that continues in
@@ -243,6 +244,7 @@ published list and gets back in at the driver's door, with the camera on the sam
   `data/time/density.json`, and no station holds more than 40 people at peak inside the 4.8
   budget. Builds: origins and destinations at street, concourse and platform, the gate line as the
   way through, boarding on dwell, two MultiMeshes and no bodies but the player's.
+  The crowd owns the people inside a station and the street owns the people on the pavement, and neither computes the other's number: both read `data/time/density.json` through `DensityCurve`, so there is one curve in the game and never a second.
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
 
