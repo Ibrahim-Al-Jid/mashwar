@@ -42,6 +42,15 @@ const BRICK := Color(0.56, 0.28, 0.20)
 const BRICK_PALE := Color(0.62, 0.34, 0.24)
 const STEEL := Color(0.50, 0.52, 0.54)
 const IRON_DARK := Color(0.20, 0.21, 0.22)
+const BENCH_TOP := Color(0.44, 0.32, 0.20)
+## The cart's own timber, paler than a bench top so the bed, the rails and the wheels read apart at
+## the distance a player sees them from.
+const CART_WOOD := Color(0.62, 0.46, 0.28)
+const TOOL_STEEL := Color(0.42, 0.44, 0.46)
+const SIGN_BOARD := Color(0.86, 0.83, 0.74)
+const SIGN_EDGE := Color(0.28, 0.26, 0.24)
+const LINEN := [Color(0.90, 0.90, 0.86), Color(0.72, 0.26, 0.28), Color(0.30, 0.44, 0.62)]
+const SACK := Color(0.62, 0.56, 0.42)
 
 
 func _initialize() -> void:
@@ -58,6 +67,10 @@ func _initialize() -> void:
 	_save("tree_01", _tree())
 	_save("brick_pile_01", _brick_pile())
 	_save("hand_cart_01", _hand_cart())
+	_save("workshop_01", _workshop())
+	_save("shop_sign_01", _shop_sign())
+	_save("laundry_01", _laundry())
+	_save("donkey_cart_01", _donkey_cart())
 	quit(0)
 
 
@@ -360,6 +373,157 @@ func _hand_cart() -> Node3D:
 		_add(root, _box_mesh(Vector3(0.70, 0.05, 0.05), STEEL),
 			Vector3(bed * 0.5 + 0.35, 0.44, 0.24 * side), "handle_%s" % ("n" if side < 0 else "s"))
 	return root
+
+
+## A street workshop's spill onto the pavement: a bench with a vice on its corner, a grinder on a
+## stand beside it and a stack of timber leaning against the wall. The shop itself is the building's;
+## this is what a carpenter or a metalworker keeps outside it.
+func _workshop() -> Node3D:
+	var root := Node3D.new()
+	root.name = "workshop_01"
+	var length := 1.80
+	var height := 0.85
+	var depth := 0.60
+	_add(root, _box_mesh(Vector3(length, 0.07, depth), BENCH_TOP), Vector3(0.0, height, 0.0), "top")
+	for side_x in [-1.0, 1.0]:
+		for side_z in [-1.0, 1.0]:
+			_add(root, _box_mesh(Vector3(0.07, height, 0.07), WOOD_DARK),
+				Vector3(length * 0.44 * side_x, height * 0.5, depth * 0.40 * side_z),
+				"leg_%s%s" % ["l" if side_x < 0 else "r", "b" if side_z < 0 else "f"])
+	# The vice: a body and two jaws, on the bench's end where a hand would work it.
+	_add(root, _box_mesh(Vector3(0.22, 0.16, 0.18), TOOL_STEEL),
+		Vector3(length * 0.36, height + 0.11, 0.0), "vice")
+	_add(root, _box_mesh(Vector3(0.26, 0.05, 0.05), IRON_DARK),
+		Vector3(length * 0.36, height + 0.21, 0.0), "vice_jaw")
+	# A grinder on its own stand, which is what is running when you hear a workshop from the street.
+	_cylinder(root, 0.03, 0.75, Vector3(-length * 0.42, 0.375, 0.0), 6, TOOL_STEEL, "stand")
+	_add(root, _box_mesh(Vector3(0.30, 0.18, 0.18), TOOL_STEEL),
+		Vector3(-length * 0.42, 0.84, 0.0), "grinder")
+	_cylinder(root, 0.11, 0.04, Vector3(-length * 0.42 + 0.17, 0.84, 0.0), 10, IRON_DARK,
+		"wheel", Vector3(0, 0, 90))
+	# Timber leaning on the bench's back edge, which is how a workshop keeps its stock.
+	for i in 3:
+		var plank := _box(Vector3(0.14, 1.30, 0.05), BENCH_TOP, "plank_%d" % i)
+		plank.position = Vector3(-0.35 + 0.18 * float(i), 0.65, -depth * 0.42)
+		plank.rotation_degrees = Vector3(12.0, 0.0, 0.0)
+		root.add_child(plank)
+	return root
+
+
+## A wall board for a shop's name: 2.4 m wide, 0.75 m tall, a frame round a plain face. The name on
+## it is drawn by the sign pool's own labels, so the board carries no text of its own.
+func _shop_sign() -> Node3D:
+	var root := Node3D.new()
+	root.name = "shop_sign_01"
+	var width := 2.40
+	var height := 0.75
+	_add(root, _box_mesh(Vector3(width, height, 0.06), SIGN_BOARD), Vector3(0.0, height * 0.5, 0.0),
+		"face")
+	for edge in [0.03, height - 0.03]:
+		_add(root, _box_mesh(Vector3(width + 0.08, 0.06, 0.09), SIGN_EDGE),
+			Vector3(0.0, edge, 0.0), "rail_%d" % int(edge * 100.0))
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.06, height, 0.09), SIGN_EDGE),
+			Vector3((width * 0.5 + 0.01) * side, height * 0.5, 0.0),
+			"stile_%s" % ("l" if side < 0 else "r"))
+		# The brackets that hold it off the wall, behind the board.
+		_add(root, _box_mesh(Vector3(0.05, 0.05, 0.34), SIGN_EDGE),
+			Vector3(width * 0.35 * side, height * 0.75, -0.20), "bracket_%s" % ("l" if side < 0 else "r"))
+	return root
+
+
+## A washing line between two wall brackets with four garments on it, which is the other thing every
+## Cairo balcony and window shows.
+func _laundry() -> Node3D:
+	var root := Node3D.new()
+	root.name = "laundry_01"
+	var span := 2.50
+	# The line hangs at 0.54 m above the model's own origin, so the model's lowest point is the hem
+	# of the cloths: the conventions put a model's lowest point on y = 0 and the caller places it at
+	# the height the cloths should hang to.
+	var high := 0.54
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.05, 0.05, 0.36), TOOL_STEEL),
+			Vector3(span * 0.5 * side, high, -0.16), "bracket_%s" % ("l" if side < 0 else "r"))
+	_add(root, _box_mesh(Vector3(span, 0.012, 0.012), TOOL_STEEL), Vector3(0.0, high, 0.0), "line")
+	for i in 4:
+		var cloth := _box(Vector3(0.42, 0.52, 0.015), LINEN[i % LINEN.size()], "cloth_%d" % i)
+		cloth.position = Vector3(-span * 0.36 + span * 0.24 * float(i), high - 0.27, 0.0)
+		cloth.rotation_degrees = Vector3(0.0, 0.0, -3.0 + 2.0 * float(i))
+		root.add_child(cloth)
+	return root
+
+
+## A donkey cart, loaded: a two-wheeled wooden cart with a plank bed, side rails, eight-spoke wheels
+## and the two shafts a donkey stands between, carrying a crate and a sack. This is the piece that
+## says Cairo on a street, so it is built rather than blocked out.
+##
+## The animal is not in this file. A donkey is a rigged character and belongs with the people, not
+## with the props: this is the cart, and the shafts are where the animal goes.
+func _donkey_cart() -> Node3D:
+	var root := Node3D.new()
+	root.name = "donkey_cart_01"
+	# Forward is -Z, Godot's own forward, so the shafts run out of the -Z end and a caller that
+	# turns the cart down a street gets the shafts pointing where it is going.
+	var bed_len := 1.90
+	var bed_w := 0.95
+	var bed_y := 0.62
+	_add(root, _box_mesh(Vector3(bed_w, 0.06, bed_len), CART_WOOD), Vector3(0.0, bed_y, 0.0), "bed")
+	# Side rails: two boards a side on short posts, so the load stays on the bed.
+	for side in [-1.0, 1.0]:
+		_add(root, _box_mesh(Vector3(0.05, 0.05, bed_len), WOOD_DARK),
+			Vector3(bed_w * 0.48 * side, bed_y + 0.34, 0.0), "rail_top_%s" % ("l" if side < 0 else "r"))
+		_add(root, _box_mesh(Vector3(0.05, 0.05, bed_len), WOOD_DARK),
+			Vector3(bed_w * 0.48 * side, bed_y + 0.17, 0.0), "rail_mid_%s" % ("l" if side < 0 else "r"))
+		for post in [-0.45, 0.0, 0.45]:
+			_add(root, _box_mesh(Vector3(0.05, 0.36, 0.05), WOOD_DARK),
+				Vector3(bed_w * 0.48 * side, bed_y + 0.18, bed_len * post),
+				"post_%s_%d" % ["l" if side < 0 else "r", int(post * 100)])
+	# The wheels: a rim, a hub and eight spokes, on the axle under the middle of the bed.
+	for side in [-1.0, 1.0]:
+		var hub_x: float = bed_w * 0.60 * side
+		_cylinder(root, 0.45, 0.07, Vector3(hub_x, 0.45, 0.0), 16, WOOD_DARK,
+			"rim_%s" % ("l" if side < 0 else "r"), Vector3(0, 0, 90))
+		_cylinder(root, 0.07, 0.10, Vector3(hub_x, 0.45, 0.0), 8, IRON_DARK,
+			"hub_%s" % ("l" if side < 0 else "r"), Vector3(0, 0, 90))
+		for spoke in 8:
+			var angle: float = TAU * float(spoke) / 8.0
+			var piece := _box(Vector3(0.04, 0.80, 0.04), CART_WOOD,
+				"spoke_%s_%d" % ["l" if side < 0 else "r", spoke])
+			piece.position = Vector3(hub_x, 0.45, 0.0)
+			piece.rotation_degrees = Vector3(0.0, 0.0, rad_to_deg(angle))
+			root.add_child(piece)
+	_add(root, _cylinder_mesh(0.04, bed_w * 1.3, IRON_DARK), Vector3(0.0, 0.45, 0.0), "axle",
+		Vector3(0, 0, 90))
+	# The shafts, running out of the front for a donkey to stand between.
+	for side in [-1.0, 1.0]:
+		var shaft := _box(Vector3(0.06, 0.06, 1.20), CART_WOOD,
+			"shaft_%s" % ("l" if side < 0 else "r"))
+		shaft.position = Vector3(bed_w * 0.30 * side, bed_y + 0.05, -(bed_len * 0.5 + 0.55))
+		shaft.rotation_degrees = Vector3(-6.0 * side, 0.0, 0.0)
+		root.add_child(shaft)
+	# The load: a crate and a sack, so the cart reads as working rather than parked.
+	_add(root, _box_mesh(Vector3(0.55, 0.50, 0.60), CART_WOOD),
+		Vector3(0.0, bed_y + 0.28, 0.45), "load_crate")
+	var sack := SphereMesh.new()
+	sack.radial_segments = 10
+	sack.rings = 5
+	sack.radius = 0.30
+	sack.height = 0.55
+	sack.material = _mat(SACK)
+	_add(root, sack, Vector3(0.0, bed_y + 0.30, -0.45), "load_sack")
+	return root
+
+
+func _cylinder_mesh(radius: float, height: float, colour: Color) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	mesh.rings = 1
+	mesh.material = _mat(colour)
+	return mesh
 
 
 func _box(size: Vector3, colour: Color, name: String) -> MeshInstance3D:

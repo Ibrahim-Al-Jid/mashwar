@@ -35,6 +35,13 @@ const MODELS := {
 	"tree": "res://assets/models/props/tree_01.glb",
 	"brick_pile": "res://assets/models/props/brick_pile_01.glb",
 	"hand_cart": "res://assets/models/props/hand_cart_01.glb",
+	"workshop": "res://assets/models/props/workshop_01.glb",
+	"shop_sign": "res://assets/models/props/shop_sign_01.glb",
+	"laundry": "res://assets/models/props/laundry_01.glb",
+	# The cart only. The donkey is a rigged character and belongs with the people; the cart's
+	# shafts are where the animal goes, and nothing should be bolted onto this mesh to stand in for
+	# one.
+	"donkey_cart": "res://assets/models/props/donkey_cart_01.glb",
 }
 
 ## Measured from the shipped files by the import gate, in metres, longest side first: the size a
@@ -59,6 +66,10 @@ const SIZES := {
 	"tree": Vector3(2.19, 4.25, 1.90),
 	"brick_pile": Vector3(1.28, 0.48, 0.11),
 	"hand_cart": Vector3(1.70, 0.52, 0.74),
+	"workshop": Vector3(1.81, 1.29, 0.71),
+	"shop_sign": Vector3(2.48, 0.75, 0.42),
+	"laundry": Vector3(2.55, 0.57, 0.36),
+	"donkey_cart": Vector3(1.94, 1.20, 3.05),
 }
 
 ## A uniform scale applied when the piece is placed, never a stretch. The lamp is the one piece that
