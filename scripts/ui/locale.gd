@@ -86,6 +86,23 @@ func t(key: String) -> String:
 	return key
 
 
+## Which of a counted row's forms a number takes: `<prefix>one`, `<prefix>two`, `<prefix>many`, so
+## the prefix ends in a dot ("summary.hours."). English has two
+## forms; Arabic counts 1 alone, 2 in the dual, 3 to 10 with the plural, and 11 and up with the
+## singular, which is why the choice belongs here and not in the screen.
+func count_key(prefix: String, count: float) -> String:
+	var whole := is_equal_approx(count, roundf(count))
+	if is_equal_approx(count, 1.0):
+		return prefix + "one"
+	if language != "ar":
+		return prefix + "many"
+	if is_equal_approx(count, 2.0):
+		return prefix + "two"
+	if whole and count >= 3.0 and count <= 10.0:
+		return prefix + "many"
+	return prefix + "one"
+
+
 ## A named thing from the data files (a vehicle, an upgrade) in the language in force, falling back
 ## to the name the file carries so a new entry with no row yet reads as itself.
 func named(prefix: String, id: String, fallback: String = "") -> String:

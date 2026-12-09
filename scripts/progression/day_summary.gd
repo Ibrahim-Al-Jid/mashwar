@@ -164,7 +164,8 @@ func show_summary(summary: Dictionary, progress: Dictionary = {}) -> void:
 ## reads as 24 and not 24.0, and the singular is there so a one hour day does not read as a typo.
 func _hours_text(hours: float) -> String:
 	var number := "%.0f" % hours if is_equal_approx(hours, roundf(hours)) else "%.1f" % hours
-	return Locale.shared().tf("summary.hours_one" if is_equal_approx(hours, 1.0) else "summary.hours_many", [number])
+	var locale := Locale.shared()
+	return locale.tf(locale.count_key("summary.hours.", hours), [number])
 
 
 func _set_row(key: String, text: String) -> void:

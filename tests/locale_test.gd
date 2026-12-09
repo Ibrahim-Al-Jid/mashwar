@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["summary.row.", "board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["summary.row.", "summary.hours.", "board.row.", "guide.", "settings.quality.", "settings.language."]
 
 var _checks := 0
 var _failures := 0
@@ -114,6 +114,8 @@ func test_asks(locale: Locale) -> void:
 	var generated: Array[String] = []
 	for row in JobBoard.ROW_ORDER:
 		generated.append("board.row." + String(row))
+	for form in ["one", "two", "many"]:
+		generated.append("summary.hours." + form)
 	for row in DaySummary.ROW_ORDER:
 		generated.append("summary.row." + String(row))
 	for step in Onboarding.STEPS:
@@ -311,6 +313,9 @@ func test_screens(locale: Locale) -> void:
 	var day_clipped := _clipped(day)
 	check(day_clipped.is_empty(), "the day summary clips nothing in Arabic (%s)" % ("nothing" if day_clipped.is_empty() else str(day_clipped.slice(0, 6))))
 	check(day.row_text("earned") == "930.04 ج.م", "and its money reads in Arabic (%s)" % day.row_text("earned"))
+	check(locale.tf(locale.count_key("summary.hours.", 3.0), ["3"]) == "3 ساعات لعب", "and three hours takes the plural (%s)" % locale.tf(locale.count_key("summary.hours.", 3.0), ["3"]))
+	check(locale.tf(locale.count_key("summary.hours.", 17.0), ["17"]) == "17 ساعة لعب", "and seventeen the singular (%s)" % locale.tf(locale.count_key("summary.hours.", 17.0), ["17"]))
+	check(locale.tf(locale.count_key("summary.hours.", 2.0), ["2"]) == "ساعتان", "and two the dual (%s)" % locale.tf(locale.count_key("summary.hours.", 2.0), ["2"]))
 	check(day.row_text("next") == "المرج والمرج الجديدة، النقاط المتبقية: 4", "and the next district line is in Arabic (%s)" % day.row_text("next"))
 	day.queue_free()
 	await process_frame

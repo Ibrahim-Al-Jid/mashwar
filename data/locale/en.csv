@@ -169,8 +169,9 @@ shop.reason.owned,That one is already yours.
 shop.reason.short,You need %.2f more for that.
 summary.continue,Continue
 summary.header,"Shift %d, %s to %s, %s"
-summary.hours_many,%s game hours
-summary.hours_one,%s game hour
+summary.hours.many,%s game hours
+summary.hours.one,%s game hour
+summary.hours.two,%s game hours
 summary.km,%.1f km
 summary.money,EGP %s%d.%02d
 summary.next.open,The whole city is open.

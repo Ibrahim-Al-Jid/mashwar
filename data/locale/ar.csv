@@ -169,8 +169,9 @@ shop.reason.owned,هذه ملكك بالفعل.
 shop.reason.short,ينقصك %.2f لشرائها.
 summary.continue,متابعة
 summary.header,الوردية %d، من %s إلى %s، %s
-summary.hours_many,%s ساعات لعب
-summary.hours_one,%s ساعة لعب
+summary.hours.many,%s ساعات لعب
+summary.hours.one,%s ساعة لعب
+summary.hours.two,ساعتان
 summary.km,%.1f كم
 summary.money,%s%d.%02d ج.م
 summary.next.open,المدينة كلها مفتوحة.
