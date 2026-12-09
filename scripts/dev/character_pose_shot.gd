@@ -10,6 +10,7 @@ extends SceneTree
 ## pedestrians needs to read as moving.
 
 const POSES := 8
+const SHIRTS := 3
 const SETTLE_FRAMES := 40
 
 
@@ -21,6 +22,9 @@ func _initialize() -> void:
 	# How many people to put in the street. The rush is 200, so the same scene at 24 and at 200
 	# measures what the crowd itself costs rather than what the street it stands in costs.
 	var people: int = int(args[2]) if args.size() > 2 else 24
+	# "tint" paints each instance a different colour, which answers the question the wiring turns on:
+	# whether a MultiMesh instance colour multiplies the colours baked into the mesh, or replaces them.
+	var tint: bool = args.size() > 3 and args[3] == "tint"
 
 	var spec := DistrictSpec.load_id(id)
 	var city := CityGenerator.generate(spec, 555000111)
@@ -59,8 +63,10 @@ func _initialize() -> void:
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.9
 	var draw_calls := 0
-	for p in POSES:
-		var mesh: Mesh = load("res://assets/models/characters/walk_pose_%02d.res" % p)
+	for slot_mesh in POSES * SHIRTS:
+		var shirt: int = slot_mesh / POSES
+		var p: int = slot_mesh % POSES
+		var mesh: Mesh = load("res://assets/models/characters/walk_pose_%d_%02d.res" % [shirt, p])
 		if mesh == null:
 			print("[poses] pose %d missing" % p)
 			quit(1)
@@ -68,8 +74,9 @@ func _initialize() -> void:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = mesh
-		var per_pose: int = int(ceil(float(people) / float(POSES)))
+		var per_pose: int = int(ceil(float(people) / float(POSES * SHIRTS)))
 		multimesh.instance_count = per_pose
+		multimesh.use_colors = tint
 		for i in per_pose:
 			var slot := p * per_pose + i
 			if slot >= people:
@@ -79,8 +86,10 @@ func _initialize() -> void:
 			var line := slot / 6
 			var at: Vector3 = pavement + along * (float(row) - 2.5) * 1.15 + across * float(line) * 1.05
 			multimesh.set_instance_transform(i, Transform3D(basis, at))
+			if tint:
+				multimesh.set_instance_color(i, [Color(1, 1, 1), Color(1.0, 0.35, 0.3), Color(0.4, 1.0, 0.4)][i % 3])
 		var instance := MultiMeshInstance3D.new()
-		instance.name = "WalkPose%02d" % p
+		instance.name = "WalkShirt%dPose%02d" % [shirt, p]
 		instance.multimesh = multimesh
 		instance.material_override = material
 		root.add_child(instance)

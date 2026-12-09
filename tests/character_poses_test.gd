@@ -7,6 +7,7 @@ extends SceneTree
 
 const DIR := "res://assets/models/characters"
 const POSES := 8
+const SHIRTS := 3
 const RIG := "res://assets/models/characters/pedestrian_01.glb"
 const TRIANGLES := 252
 
@@ -30,38 +31,52 @@ func _triangles(mesh: Mesh, surface: int) -> int:
 
 func _initialize() -> void:
 	var meshes: Array[Mesh] = []
-	for i in POSES:
-		var path := "%s/walk_pose_%02d.res" % [DIR, i]
-		var mesh: Mesh = load(path) if ResourceLoader.exists(path) else null
-		check(mesh != null, "pose %02d exists at %s" % [i, path])
-		if mesh == null:
-			continue
-		meshes.append(mesh)
-		check(mesh.get_surface_count() == 1,
-			"pose %02d is one surface, so a crowd is one draw call: %d" % [i, mesh.get_surface_count()])
-		check(_triangles(mesh, 0) == TRIANGLES,
-			"pose %02d carries the rig's %d triangles: %d" % [i, TRIANGLES, _triangles(mesh, 0)])
-		var arrays := mesh.surface_get_arrays(0)
-		var colours = arrays[Mesh.ARRAY_COLOR]
-		check(colours != null and (colours as PackedColorArray).size() > 0,
-			"pose %02d carries its colours in the mesh, so one material draws a dressed person" % i)
-		if colours != null and (colours as PackedColorArray).size() > 0:
-			var distinct := {}
-			for c in (colours as PackedColorArray):
-				distinct[c.to_html(false)] = true
-			check(distinct.size() >= 3,
-				"pose %02d is more than one colour, not a black body: %d colours" % [i, distinct.size()])
+	for shirt in SHIRTS:
+		for i in POSES:
+			var path := "%s/walk_pose_%d_%02d.res" % [DIR, shirt, i]
+			var mesh: Mesh = load(path) if ResourceLoader.exists(path) else null
+			check(mesh != null, "shirt %d pose %02d exists at %s" % [shirt, i, path])
+			if mesh == null:
+				continue
+			meshes.append(mesh)
+			check(mesh.get_surface_count() == 1,
+				"shirt %d pose %02d is one surface, so a crowd is one draw call: %d" % [shirt, i, mesh.get_surface_count()])
+			check(_triangles(mesh, 0) == TRIANGLES,
+				"shirt %d pose %02d carries the rig's %d triangles: %d" % [shirt, i, TRIANGLES, _triangles(mesh, 0)])
+			var arrays := mesh.surface_get_arrays(0)
+			var colours = arrays[Mesh.ARRAY_COLOR]
+			check(colours != null and (colours as PackedColorArray).size() > 0,
+				"shirt %d pose %02d carries its colours in the mesh, so one material draws a dressed person" % [shirt, i])
+			if colours != null and (colours as PackedColorArray).size() > 0:
+				var distinct := {}
+				for c in (colours as PackedColorArray):
+					distinct[c.to_html(false)] = true
+				check(distinct.size() >= 3,
+					"shirt %d pose %02d is more than one colour, not a black body: %d colours" % [shirt, i, distinct.size()])
 
 	# A bake that never moved the rig writes the same vertices eight times, which is a crowd that
-	# stands still while it slides along the pavement.
-	if meshes.size() == POSES:
-		var first := _vertices(meshes[0])
-		var differences := 0
-		for i in range(1, POSES):
-			if _vertices(meshes[i]) != first:
-				differences += 1
-		check(differences == POSES - 1,
-			"every other pose differs from the first, so the cycle has phases: %d of %d" % [differences, POSES - 1])
+	# stands still while it slides along the pavement. Checked per shirt, since each shirt is its own
+	# run of eight poses.
+	if meshes.size() == POSES * SHIRTS:
+		for shirt in SHIRTS:
+			var base := shirt * POSES
+			var first := _vertices(meshes[base])
+			var differences := 0
+			for i in range(1, POSES):
+				if _vertices(meshes[base + i]) != first:
+					differences += 1
+			check(differences == POSES - 1,
+				"shirt %d: every other pose differs from the first, so the cycle has phases: %d of %d" % [shirt, differences, POSES - 1])
+		# And the shirts differ from each other, or the crowd is back in a uniform.
+		var shirt_colours := {}
+		for shirt in SHIRTS:
+			var colours = meshes[shirt * POSES].surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			var tally := {}
+			for c in (colours as PackedColorArray):
+				tally[c.to_html(false)] = tally.get(c.to_html(false), 0) + 1
+			shirt_colours[str(tally.keys())] = true
+		check(shirt_colours.size() == SHIRTS,
+			"the %d shirts are different colours, not one crowd in a uniform: %d" % [SHIRTS, shirt_colours.size()])
 
 	# And the poses are the rig's own geometry, not a re-modelled stand-in.
 	var scene: PackedScene = load(RIG)

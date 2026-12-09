@@ -13,6 +13,11 @@ const MODEL := "res://assets/models/characters/pedestrian_01.glb"
 const OUT_DIR := "res://assets/models/characters"
 const POSES := 8
 const WALK_SECONDS := 1.0
+## The shirt colours a street needs: a crowd in one shirt reads as a uniform. A MultiMesh instance
+## colour does not tint a mesh that already carries vertex colours, so variety costs one mesh per
+## shirt: 3 shirts x 8 poses is 24 meshes, 24 draw calls for a whole crowd.
+const SHIRTS: Array[Color] = [Color(0.28, 0.40, 0.52), Color(0.78, 0.76, 0.70), Color(0.36, 0.30, 0.26)]
+const RIG_SHIRT := Color(0.28, 0.40, 0.52)
 
 
 func _initialize() -> void:
@@ -32,23 +37,24 @@ func _initialize() -> void:
 	await process_frame
 
 	var baked := 0
-	for i in POSES:
-		player.seek(WALK_SECONDS * float(i) / float(POSES), true)
-		await process_frame
-		var mesh := _bake(person)
-		if mesh == null:
-			print("[bake] pose %d baked nothing" % i)
-			continue
-		var path := "%s/walk_pose_%02d.res" % [OUT_DIR, i]
-		var err := ResourceSaver.save(mesh, path)
-		if err != OK:
-			print("[bake] could not save %s: %d" % [path, err])
-			continue
-		baked += 1
-		print("[bake] pose %02d -> %s (%d triangles, %d vertices, 1 surface)" % [
-			i, path, _triangles(mesh), mesh.surface_get_array_len(0)])
-	print("[bake] %d poses of %d" % [baked, POSES])
-	quit(0 if baked == POSES else 1)
+	for shirt in SHIRTS.size():
+		for i in POSES:
+			player.seek(WALK_SECONDS * float(i) / float(POSES), true)
+			await process_frame
+			var mesh := _bake(person, SHIRTS[shirt])
+			if mesh == null:
+				print("[bake] pose %d baked nothing" % i)
+				continue
+			var path := "%s/walk_pose_%d_%02d.res" % [OUT_DIR, shirt, i]
+			var err := ResourceSaver.save(mesh, path)
+			if err != OK:
+				print("[bake] could not save %s: %d" % [path, err])
+				continue
+			baked += 1
+			print("[bake] shirt %d pose %02d -> %s (%d triangles, %d vertices, 1 surface)" % [
+				shirt, i, path, _triangles(mesh), mesh.surface_get_array_len(0)])
+	print("[bake] %d meshes of %d" % [baked, POSES * SHIRTS.size()])
+	quit(0 if baked == POSES * SHIRTS.size() else 1)
 
 
 ## The triangles a baked mesh draws, counted the way the renderer counts them: an indexed surface
@@ -62,7 +68,7 @@ func _triangles(mesh: ArrayMesh) -> int:
 
 ## Every mesh under the figure, in the figure's own space, as one surface with the part's colour in
 ## its vertices: the same trick the vehicles use to draw a whole body in one call.
-func _bake(person: Node3D) -> ArrayMesh:
+func _bake(person: Node3D, shirt: Color) -> ArrayMesh:
 	var to_root := person.global_transform.affine_inverse()
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -73,6 +79,8 @@ func _bake(person: Node3D) -> ArrayMesh:
 		if mesh == null:
 			continue
 		var colour := _colour_of(instance)
+		if colour.is_equal_approx(RIG_SHIRT):
+			colour = shirt
 		var xf := to_root * instance.global_transform
 		# The colour is set per vertex here rather than by append_from: that call copies the mesh's
 		# own arrays and drops the colour the tool was holding, which bakes a crowd of black bodies.
