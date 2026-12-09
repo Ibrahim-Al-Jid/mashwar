@@ -41,6 +41,7 @@ func _run_checks() -> void:
 	test_route_line(graph)
 	test_screen(city)
 	test_station_labels(city)
+	test_pan_and_zoom(city)
 	test_minimap(city, graph)
 	print("== map test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -217,6 +218,110 @@ func test_station_labels(city: Dictionary) -> void:
 	screen.free()
 
 
+## Panning and zooming (PLAN 5.8: "pannable and zoomable"). Every gesture here goes through
+## _gui_input, the path the game uses, and not through the setters: two fields that a transform
+## reads and nothing in the build writes is exactly what this screen was before, and a test that
+## only sets them would pass over it.
+func test_pan_and_zoom(city: Dictionary) -> void:
+	var screen := MapScreen.new()
+	screen.build(city)
+	screen.size = Vector2(1280.0, 720.0)
+	check(screen.mouse_filter == Control.MOUSE_FILTER_STOP, "the map takes the pointer itself (%d)" % screen.mouse_filter)
+	check(screen.clip_contents, "and clips the streets to the page")
+	var area := screen.map_area()
+	var point: Vector2 = city["graph"].node_pos(int(city["shops"][0]))
+	check(absf(screen.zoom_level() - 1.0) < 0.0001, "the page opens fitted to the district (%.2f)" % screen.zoom_level())
+
+	# A drag: press, move 40 px right, release, then move again with the finger up.
+	var before := screen.to_screen(point)
+	screen._gui_input(_mouse_button(MOUSE_BUTTON_LEFT, true, area.get_center()))
+	screen._gui_input(_mouse_motion(Vector2(40, 0)))
+	screen._gui_input(_mouse_button(MOUSE_BUTTON_LEFT, false, area.get_center() + Vector2(40, 0)))
+	var after := screen.to_screen(point)
+	check((after - before).distance_to(Vector2(40, 0)) < 0.01, "a 40 px drag carries the streets 40 px with the finger (%s)" % str(after - before))
+	screen._gui_input(_mouse_motion(Vector2(40, 0)))
+	check(screen.to_screen(point).distance_to(after) < 0.01, "and stops when the finger lifts")
+
+	# A wheel step at a street's own position: that street stays under the cursor.
+	var cursor := screen.to_screen(point)
+	var scale_before := screen.zoom_level()
+	screen._gui_input(_mouse_button(MOUSE_BUTTON_WHEEL_UP, true, cursor))
+	check(screen.zoom_level() > scale_before, "a wheel step scales the page up (%.2f to %.2f)" % [scale_before, screen.zoom_level()])
+	check(screen.to_screen(point).distance_to(cursor) < 0.01, "and the street under the cursor stays under it (%s)" % str(screen.to_screen(point) - cursor))
+
+	# A pinch: two fingers moving apart.
+	var left := area.get_center() + Vector2(-50, 0)
+	var right := area.get_center() + Vector2(50, 0)
+	screen._gui_input(_touch(0, true, left))
+	screen._gui_input(_touch(1, true, right))
+	var pinch_before := screen.zoom_level()
+	screen._gui_input(_drag(1, right + Vector2(60, 0), Vector2(60, 0)))
+	check(screen.zoom_level() > pinch_before, "two fingers moving apart zoom in (%.2f to %.2f)" % [pinch_before, screen.zoom_level()])
+	screen._gui_input(_touch(0, false, left))
+	screen._gui_input(_touch(1, false, right + Vector2(60, 0)))
+
+	# The scale has a floor and a ceiling, and neither of them is the fit: zooming in is the point.
+	for _step in 40:
+		screen._gui_input(_mouse_button(MOUSE_BUTTON_WHEEL_UP, true, area.get_center()))
+	check(absf(screen.zoom_level() - MapScreen.MAX_ZOOM) < 0.0001, "the page stops at its closest scale (%.2f)" % screen.zoom_level())
+	for _step in 80:
+		screen._gui_input(_mouse_button(MOUSE_BUTTON_WHEEL_DOWN, true, area.get_center()))
+	check(absf(screen.zoom_level() - MapScreen.MIN_ZOOM) < 0.0001, "and at the fitted whole district going the other way (%.2f)" % screen.zoom_level())
+
+	# A pan is bounded: the district's centre can be dragged to the edge of the page and no further,
+	# so the streets are never all pushed out of the frame.
+	screen.pan_by(Vector2(90000, 90000))
+	var centre_on_page := screen.to_screen(screen.world_rect().get_center())
+	check(area.grow(1.0).has_point(centre_on_page), "a huge drag leaves the district's centre on the page (%s)" % str(centre_on_page))
+
+	# With the page panned and scaled, the names still fit inside the map and none touches another.
+	var labels: Array = screen.place_station_labels()
+	var outside: Array = []
+	for label in labels:
+		if not area.grow(1.0).encloses(label["box"] as Rect2):
+			outside.append(String(label["name"]))
+	check(outside.is_empty(), "every name still inside the map after a pan and a zoom (%s)" % str(outside))
+
+	# Teeth: a zero drag and a factor of one move nothing, so the checks above are not passing on
+	# a screen that redraws itself whatever happens.
+	var still := screen.to_screen(point)
+	screen.pan_by(Vector2.ZERO)
+	var zoom_still := screen.zoom_level()
+	screen.zoom_at(area.get_center(), 1.0)
+	check(screen.to_screen(point).distance_to(still) < 0.0001 and absf(screen.zoom_level() - zoom_still) < 0.0001, "a zero drag and a factor of one leave the page where it was")
+	screen.free()
+
+
+func _mouse_button(index: int, pressed: bool, at: Vector2) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = index
+	event.pressed = pressed
+	event.position = at
+	return event
+
+
+func _mouse_motion(relative: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.relative = relative
+	return event
+
+
+func _touch(index: int, pressed: bool, at: Vector2) -> InputEventScreenTouch:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = pressed
+	event.position = at
+	return event
+
+
+func _drag(index: int, at: Vector2, relative: Vector2) -> InputEventScreenDrag:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = at
+	event.relative = relative
+	return event
+
+
 ## The minimap: a fixed window around the player, both modes, the route and the next turn.
 func test_minimap(city: Dictionary, graph: CityGraph) -> void:
 	var minimap := Minimap.new()
@@ -271,6 +376,10 @@ func _build_preview() -> void:
 	screen.set_player(city["spawn"], 0.7)
 	screen.set_markers([{"pos": city["graph"].node_pos(int(city["shops"][0])), "colour": "#d99a1f"}])
 	screen.route_to(int(city["shops"][0]))
+	# A zoomed frame: the same page at the scale a player pinches to when reading a junction.
+	var zoom := float(OS.get_environment("MASHWAR_PREVIEW_ZOOM"))
+	if zoom > 0.0:
+		screen.zoom_at(screen.map_area().get_center(), zoom)
 
 
 func _process(_delta: float) -> bool:

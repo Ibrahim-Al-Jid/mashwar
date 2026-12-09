@@ -37,6 +37,14 @@ const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
 const LABEL_GAP := 4.0
 
+## How far the page scales. 1 is the whole district fitted to the map area, which is what the
+## screen opens at, and 8 is close enough to read a junction and the names on it. A wheel step or
+## a pinch moves the scale by a ratio rather than an amount, so zooming in and back out returns
+## the page to where it started.
+const MIN_ZOOM := 1.0
+const MAX_ZOOM := 8.0
+const WHEEL_STEP := 1.12
+
 var city: Dictionary = {}
 var graph: CityGraph
 var alignment: MetroAlignment
@@ -58,6 +66,8 @@ var _route_m := 0.0
 var _zoom := 1.0
 var _pan := Vector2.ZERO
 var _font: Font
+var _dragging := false
+var _touches := {}
 
 
 # --- what the drawing is made of --------------------------------------------------------
@@ -146,6 +156,15 @@ static func open(parent: Node, the_city: Dictionary) -> MapScreen:
 	parent.add_child(node)
 	node.build(the_city)
 	return node
+
+
+## The map takes the pointer itself, and clips its streets to the page. Set here rather than in
+## _ready so a screen built outside the tree behaves like one in it: without this the Control
+## passes every drag and wheel up the tree, and the zoom and pan below are fields the transform
+## reads and nothing in the build ever writes.
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
 
 
 func _ready() -> void:
@@ -264,6 +283,109 @@ func line_colours() -> Array:
 	return out
 
 
+# --- panning and zooming ----------------------------------------------------------------
+
+## The scale the page is drawn at, 1 being the whole district fitted to the map area.
+func zoom_level() -> float:
+	return _zoom
+
+
+## How far the page has been dragged from the district's centre, in world metres.
+func pan_offset() -> Vector2:
+	return _pan
+
+
+## Move the drawing by a screen distance, the way a drag does: the paper stays put and the
+## streets travel under the finger.
+func pan_by(screen_delta: Vector2) -> void:
+	var scale := _scale()
+	if scale <= 0.0:
+		return
+	_pan -= screen_delta / scale
+	_clamp_pan()
+	queue_redraw()
+
+
+## Scale about a point on the page: the street under that point stays under it, so a wheel or a
+## pinch zooms the map instead of sliding it away from the finger.
+func zoom_at(screen_point: Vector2, factor: float) -> void:
+	if factor <= 0.0:
+		return
+	var before := _scale()
+	if before <= 0.0:
+		return
+	var area := map_area()
+	var world_at := (screen_point - area.get_center()) / before + _world.get_center() + _pan
+	_zoom = clampf(_zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	var after := _scale()
+	if is_equal_approx(after, before):
+		return
+	_pan = world_at - _world.get_center() - (screen_point - area.get_center()) / after
+	_clamp_pan()
+	queue_redraw()
+
+
+## The district's centre is never dragged out of the map area: the streets can be moved to the
+## edge of the page and no further, so a pan can never leave an empty frame behind.
+func _clamp_pan() -> void:
+	var limit := _world.size * 0.5
+	_pan.x = clampf(_pan.x, -limit.x, limit.x)
+	_pan.y = clampf(_pan.y, -limit.y, limit.y)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
+			zoom_at(button.position, WHEEL_STEP)
+			accept_event()
+		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:
+			zoom_at(button.position, 1.0 / WHEEL_STEP)
+			accept_event()
+		elif button.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = button.pressed
+			accept_event()
+	elif event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _dragging:
+			pan_by(motion.relative)
+			accept_event()
+	elif event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_touches[touch.index] = touch.position
+		else:
+			_touches.erase(touch.index)
+		_dragging = _touches.size() == 1
+		accept_event()
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		var span_before := _touch_span()
+		_touches[drag.index] = drag.position
+		if _touches.size() >= 2:
+			var span_now := _touch_span()
+			if span_before > 0.0 and span_now > 0.0:
+				zoom_at(_touch_centre(), span_now / span_before)
+		else:
+			pan_by(drag.relative)
+		accept_event()
+
+
+## How far apart the two fingers on the page are, or 0 with fewer than two down.
+func _touch_span() -> float:
+	if _touches.size() < 2:
+		return 0.0
+	var keys := _touches.keys()
+	keys.sort()
+	return (_touches[keys[0]] as Vector2).distance_to(_touches[keys[1]] as Vector2)
+
+
+func _touch_centre() -> Vector2:
+	var keys := _touches.keys()
+	keys.sort()
+	return ((_touches[keys[0]] as Vector2) + (_touches[keys[1]] as Vector2)) * 0.5
+
+
 # --- the drawing ------------------------------------------------------------------------
 
 func _draw() -> void:
@@ -301,10 +423,22 @@ func _draw() -> void:
 		_draw_player()
 	var name := str((city.get("spec", {}) as Dictionary).get("name", ""))
 	if not name.is_empty():
-		draw_string(_font, area.position + Vector2(14, 30), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+		var title_at := area.position + Vector2(14, 30)
+		draw_rect(_text_patch(title_at, name, 22), PAPER)
+		draw_string(_font, title_at, name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
 	if _route.size() > 1:
-		draw_string(_font, area.position + Vector2(14, 52), Locale.shared().tf("map.route", [_route_m]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
+		var route_text := Locale.shared().tf("map.route", [_route_m])
+		var route_at := area.position + Vector2(14, 52)
+		draw_rect(_text_patch(route_at, route_text, 14), PAPER)
+		draw_string(_font, route_at, route_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROUTE_COLOUR)
 	_draw_network_panel()
+
+
+## A patch of paper behind a line of text, so a street or the route line does not run through the
+## district's name and the route's distance when the page is panned under them.
+func _text_patch(baseline: Vector2, text: String, px: int) -> Rect2:
+	var width := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return Rect2(baseline + Vector2(-6.0, -float(px) - 2.0), Vector2(width + 12.0, float(px) * 1.5 + 4.0))
 
 
 ## The size a station name is drawn at: never below MIN_LABEL_PX at 1280 wide, and it grows with
@@ -366,6 +500,11 @@ func _near_route(pos: Vector2) -> bool:
 func map_area() -> Rect2:
 	var width := size.x * MAP_SHARE
 	return Rect2(Vector2(8, 8), Vector2(maxf(width - 16.0, 1.0), maxf(size.y - 16.0, 1.0)))
+
+
+## The district's own extent, in world metres: the rectangle the page is fitted to.
+func world_rect() -> Rect2:
+	return _world
 
 
 func _scale() -> float:
