@@ -10,7 +10,6 @@ extends SceneTree
 ## pedestrians needs to read as moving.
 
 const POSES := 8
-const PEOPLE := 24
 const SETTLE_FRAMES := 40
 
 
@@ -19,6 +18,9 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp/poses.png"
 	var id: String = args[1] if args.size() > 1 else "ain_shams"
+	# How many people to put in the street. The rush is 200, so the same scene at 24 and at 200
+	# measures what the crowd itself costs rather than what the street it stands in costs.
+	var people: int = int(args[2]) if args.size() > 2 else 24
 
 	var spec := DistrictSpec.load_id(id)
 	var city := CityGenerator.generate(spec, 555000111)
@@ -66,9 +68,13 @@ func _initialize() -> void:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = mesh
-		multimesh.instance_count = PEOPLE / POSES
-		for i in PEOPLE / POSES:
-			var slot := p * (PEOPLE / POSES) + i
+		var per_pose: int = int(ceil(float(people) / float(POSES)))
+		multimesh.instance_count = per_pose
+		for i in per_pose:
+			var slot := p * per_pose + i
+			if slot >= people:
+				multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(0, -50.0, 0)))
+				continue
 			var row := slot % 6
 			var line := slot / 6
 			var at: Vector3 = pavement + along * (float(row) - 2.5) * 1.15 + across * float(line) * 1.05
@@ -105,6 +111,8 @@ func _initialize() -> void:
 		await process_frame
 	var image := root.get_texture().get_image()
 	image.save_png(out)
-	print("[poses] %d people in %d draw calls, %d triangles -> %s (%dx%d)" % [
-		PEOPLE, draw_calls, PEOPLE * 252, out, image.get_width(), image.get_height()])
+	print("[poses] %d people in %d crowd draw calls -> %s (%dx%d); the frame draws %d calls and %d triangles" % [
+		people, draw_calls, out, image.get_width(), image.get_height(),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))])
 	quit(0)
