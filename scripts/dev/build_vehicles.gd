@@ -54,13 +54,13 @@ const TUK_TUK_LOWER := [
 	Vector2(-1.08, 0.70), Vector2(-0.94, 0.74), Vector2(-0.82, 0.64), Vector2(-0.78, 0.44),
 	Vector2(0.10, 0.36), Vector2(0.56, 0.42), Vector2(0.60, 0.60), Vector2(0.72, 0.72),
 	Vector2(0.88, 0.76), Vector2(1.02, 0.70), Vector2(1.10, 0.54), Vector2(1.18, 0.42),
-	Vector2(1.30, 0.50), Vector2(1.32, 0.86),
+	Vector2(1.30, 0.50), Vector2(1.38, 0.52), Vector2(1.38, 0.86),
 ]
 
 ## The back: solid across the width, closing the passenger box behind the bench.
 const TUK_TUK_BACK := [
-	Vector2(0.96, 0.86), Vector2(1.32, 0.86), Vector2(1.30, 1.20), Vector2(1.24, 1.42),
-	Vector2(1.10, 1.60), Vector2(0.96, 1.68),
+	Vector2(0.96, 0.86), Vector2(1.38, 0.86), Vector2(1.36, 1.18), Vector2(1.30, 1.44),
+	Vector2(1.16, 1.60), Vector2(0.96, 1.68),
 ]
 
 ## 2.68 long, 1.30 wide, 1.70 tall, front at -Z. Three parts, which is what makes it read as a
@@ -77,14 +77,23 @@ func _tuk_tuk() -> Node3D:
 
 	_extrude(body, PackedVector2Array(TUK_TUK_LOWER), 1.30, body_colour, "lower_body")
 	_extrude(body, PackedVector2Array(TUK_TUK_BACK), 1.30, body_colour, "back")
-	_box(body, Vector3(1.30, 0.06, 2.00), Vector3(0, 1.68, 0.12), body_colour, "roof")
+	_box(body, Vector3(1.30, 0.06, 2.02), Vector3(0, 1.68, 0.09), body_colour, "roof")
 	_box(body, Vector3(1.22, 0.10, 2.00), Vector3(0, 0.38, 0.10), TRIM, "floor")
 	_box(body, Vector3(1.16, 0.10, 0.26), Vector3(0, 0.90, -0.86), TRIM, "cowl_top")
-	# Raked back: the top edge sits behind the bottom one, so the screen leans away from the nose.
-	_box(body, Vector3(1.06, 0.74, 0.04), Vector3(0, 1.24, -0.86), GLASS, "windscreen", Vector3(-24, 0, 0))
+	# The screen sits inside its frame: two pillars, a header bar that meets the roof, and the glass
+	# between them, raked back so its top edge is behind its bottom one.
+	_box(body, Vector3(1.02, 0.76, 0.035), Vector3(0, 1.24, -0.90), GLASS, "windscreen", Vector3(20, 0, 0))
 	for side in [-1.0, 1.0]:
-		_box(body, Vector3(0.06, 0.78, 0.06), Vector3(0.57 * side, 1.25, -0.88), TRIM,
+		_box(body, Vector3(0.06, 0.80, 0.06), Vector3(0.545 * side, 1.25, -0.87), TRIM,
 			"a_pillar_%s" % ("r" if side > 0.0 else "l"))
+	_box(body, Vector3(1.16, 0.07, 0.07), Vector3(0, 1.645, -0.90), TRIM, "screen_header")
+	# The nose, rounded in plan over three segments, with the lamp proud of the surface.
+	for side in [-1.0, 1.0]:
+		_box(body, Vector3(0.30, 0.50, 0.07), Vector3(0.50 * side, 0.62, -1.18), body_colour,
+			"nose_bevel_%s" % ("r" if side > 0.0 else "l"), Vector3(0, 34.0 * side, 0))
+	_box(body, Vector3(0.82, 0.48, 0.07), Vector3(0, 0.62, -1.32), body_colour, "nose_face")
+	# the posts carrying the back of the roof, and the rail along the open side
+	for side in [-1.0, 1.0]:
 		_box(body, Vector3(0.06, 0.80, 0.06), Vector3(0.60 * side, 1.28, 0.94), TRIM,
 			"post_%s" % ("r" if side > 0.0 else "l"))
 		_box(body, Vector3(0.05, 0.10, 1.80), Vector3(0.64 * side, 0.90, 0.06), TRIM,
@@ -94,7 +103,7 @@ func _tuk_tuk() -> Node3D:
 	_box(body, Vector3(0.54, 0.10, 0.40), Vector3(0, 0.58, -0.52), TRIM, "driver_seat")
 	_box(body, Vector3(0.54, 0.38, 0.10), Vector3(0, 0.78, -0.32), TRIM, "driver_back")
 	_box(body, Vector3(1.00, 0.12, 0.22), Vector3(0, 0.86, -0.84), TRIM, "dash")
-	_cylinder(body, 0.09, 0.08, Vector3(0, 0.62, -1.37), 12, METAL, "headlight", Vector3(90, 0, 0))
+	_cylinder(body, 0.10, 0.05, Vector3(0, 0.62, -1.375), 16, METAL, "headlight", Vector3(90, 0, 0))
 	for side in [-1.0, 1.0]:
 		_box(body, Vector3(0.04, 0.12, 0.08), Vector3(0.66 * side, 1.22, -0.94), METAL,
 			"mirror_%s" % ("r" if side > 0.0 else "l"))
