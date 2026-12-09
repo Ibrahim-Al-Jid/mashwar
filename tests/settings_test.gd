@@ -44,9 +44,46 @@ func _initialize() -> void:
 	test_reload_through_a_second_screen()
 	test_apply_to_the_light()
 	test_ambience_setting()
+	test_screen_controls()
 	_clear()
 	print("== settings test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## The controls page: quality, which controls are offered, steering, invert and vibration. Every one
+## of them is written the moment it changes, so the checks are on the store and not only the label.
+func test_screen_controls() -> void:
+	_clear()
+	var settings := Settings.new()
+	settings.read(TEST_PATH)
+	var clock := GameClock.new()
+	clock.set_minutes(1140.0)
+	var screen := SettingsScreen.open(root, settings, clock)
+	check(screen.quality_text() == "Auto", "a fresh install runs the quality tier on auto (%s)" % screen.quality_text())
+	var seen: Array = []
+	for i in Settings.QUALITY_NAMES.size():
+		seen.append(screen.quality_text())
+		screen.cycle_quality()
+	check(seen == ["Auto", "Low", "Medium", "High"], "the quality button walks all four and wraps (%s)" % str(seen))
+	check(settings.quality == Settings.QUALITY_AUTO, "and lands back on auto (%d)" % settings.quality)
+	check(screen.controls_text() == "auto", "the controls start on auto (%s)" % screen.controls_text())
+	screen.cycle_controls()
+	check(settings.input_mode == "touch", "one press offers touch (%s)" % settings.input_mode)
+	screen.cycle_controls()
+	check(settings.input_mode == "gamepad", "two presses offer the gamepad (%s)" % settings.input_mode)
+	screen.cycle_controls()
+	check(settings.input_mode == "auto", "and the third comes back to auto (%s)" % settings.input_mode)
+	check(is_equal_approx(screen.set_steer(0.6), 0.6), "the steering slider sets the sensitivity (%.2f)" % settings.steer_sensitivity)
+	check(screen.steer_text() == "60%", "and reads back as a percentage (%s)" % screen.steer_text())
+	check(screen.toggle_invert(), "the invert toggle turns the steering round")
+	check(settings.invert_steering, "and the store has it")
+	check(not screen.toggle_vibration(), "the vibration toggle turns the buzz off")
+	check(not settings.vibration, "and the store has that too")
+	var reread := Settings.new()
+	reread.read(TEST_PATH)
+	check(reread.input_mode == "auto" and is_equal_approx(reread.steer_sensitivity, 0.6) and reread.invert_steering and not reread.vibration,
+		"every one of them survives a restart")
+	screen.queue_free()
 
 
 func _clear() -> void:

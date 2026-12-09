@@ -20,8 +20,24 @@ const MIN_BRIGHTNESS := 0.6
 const MAX_BRIGHTNESS := 1.6
 const DEFAULT_BRIGHTNESS := 1.0
 
+const QUALITY_LOW := 0
+const QUALITY_MEDIUM := 1
+const QUALITY_HIGH := 2
+const QUALITY_AUTO := 3
+const QUALITY_NAMES := ["Low", "Medium", "High", "Auto"]
+const INPUT_MODES := ["auto", "touch", "gamepad"]
+
 var clock_mode := GameClock.Mode.GAME
 var brightness := DEFAULT_BRIGHTNESS
+## The quality tier: 0 low, 1 medium, 2 high, 3 auto. Auto is the default because the first run
+## on an unknown phone should choose for itself; phase 9 reads this to pick the tier.
+var quality := QUALITY_AUTO
+## Which controls are offered: "auto" shows the touch pad unless a gamepad is connected, "touch"
+## always shows it, "gamepad" never does.
+var input_mode := "auto"
+var steer_sensitivity := Controls.DEFAULT_SENSITIVITY
+var invert_steering := false
+var vibration := true
 ## The radio is off until a player turns it on, and the station he left it on is remembered.
 var radio_on := false
 var radio_station := 0
@@ -42,6 +58,11 @@ func read(file_path: String = PATH) -> void:
 	radio_on = bool(config.get_value(SECTION, "radio_on", false))
 	radio_station = maxi(int(config.get_value(SECTION, "radio_station", 0)), 0)
 	ambience_on = bool(config.get_value(SECTION, "ambience_on", true))
+	set_quality(int(config.get_value(SECTION, "quality", QUALITY_AUTO)))
+	set_input_mode(String(config.get_value(SECTION, "input_mode", "auto")))
+	set_steer_sensitivity(float(config.get_value(SECTION, "steer_sensitivity", Controls.DEFAULT_SENSITIVITY)))
+	set_invert_steering(bool(config.get_value(SECTION, "invert_steering", false)))
+	set_vibration(bool(config.get_value(SECTION, "vibration", true)))
 
 
 ## Write every setting back. Called on each change, so there is no separate "apply" step a player
@@ -55,6 +76,11 @@ func write(file_path: String = "") -> void:
 	config.set_value(SECTION, "radio_on", radio_on)
 	config.set_value(SECTION, "radio_station", radio_station)
 	config.set_value(SECTION, "ambience_on", ambience_on)
+	config.set_value(SECTION, "quality", quality)
+	config.set_value(SECTION, "input_mode", input_mode)
+	config.set_value(SECTION, "steer_sensitivity", steer_sensitivity)
+	config.set_value(SECTION, "invert_steering", invert_steering)
+	config.set_value(SECTION, "vibration", vibration)
 	config.save(path)
 
 
@@ -95,6 +121,42 @@ func set_brightness(value: float) -> float:
 ## "game" or "device", the way the clock names its own modes.
 func clock_mode_name() -> String:
 	return "device" if clock_mode == GameClock.Mode.DEVICE else "game"
+
+
+## The quality tier, held inside the four the game has. An unknown number is not a tier: it reads
+## as auto rather than as a fifth thing nobody draws.
+func set_quality(value: int) -> int:
+	quality = clampi(value, QUALITY_LOW, QUALITY_AUTO)
+	return quality
+
+
+func quality_name() -> String:
+	return String(QUALITY_NAMES[clampi(quality, QUALITY_LOW, QUALITY_AUTO)])
+
+
+## Which controls are offered. An unknown word is not a mode, so it lands on auto.
+func set_input_mode(value: String) -> String:
+	input_mode = value if INPUT_MODES.has(value) else "auto"
+	return input_mode
+
+
+func set_steer_sensitivity(value: float) -> float:
+	steer_sensitivity = clampf(value, Controls.MIN_SENSITIVITY, Controls.MAX_SENSITIVITY)
+	return steer_sensitivity
+
+
+func set_invert_steering(value: bool) -> void:
+	invert_steering = value
+
+
+func set_vibration(value: bool) -> void:
+	vibration = value
+
+
+## What the controls are asking for this frame with the player's sensitivity and invert applied,
+## so a caller never has to remember to pass them.
+func controls() -> Dictionary:
+	return Controls.state(steer_sensitivity, invert_steering)
 
 
 ## "100%", what the slider reads out.

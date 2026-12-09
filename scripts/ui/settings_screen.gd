@@ -30,6 +30,13 @@ var _slider: HSlider
 var _percent: Label
 var _clock_now: Label
 var _mode_state: Label
+var _quality_button: Button
+var _controls_button: Button
+var _controls_note: Label
+var _steer_slider: HSlider
+var _steer_percent: Label
+var _invert_button: Button
+var _vibration_button: Button
 
 
 ## Put the settings on screen under `parent` and hand it back. `sky` may be null: the store still
@@ -111,6 +118,55 @@ func brightness_text() -> String:
 	return settings.brightness_text()
 
 
+## The quality tier, one press per state, kept the moment it changes.
+func cycle_quality() -> int:
+	settings.set_quality((settings.quality + 1) % Settings.QUALITY_NAMES.size())
+	settings.write()
+	refresh()
+	return settings.quality
+
+
+func quality_text() -> String:
+	return settings.quality_name()
+
+
+func cycle_controls() -> String:
+	var index := Settings.INPUT_MODES.find(settings.input_mode)
+	settings.set_input_mode(String(Settings.INPUT_MODES[(index + 1) % Settings.INPUT_MODES.size()]))
+	settings.write()
+	refresh()
+	return settings.input_mode
+
+
+func controls_text() -> String:
+	return settings.input_mode
+
+
+func set_steer(value: float) -> float:
+	var applied := settings.set_steer_sensitivity(value)
+	settings.write()
+	refresh()
+	return applied
+
+
+func steer_text() -> String:
+	return "%d%%" % int(round(settings.steer_sensitivity * 100.0))
+
+
+func toggle_invert() -> bool:
+	settings.set_invert_steering(not settings.invert_steering)
+	settings.write()
+	refresh()
+	return settings.invert_steering
+
+
+func toggle_vibration() -> bool:
+	settings.set_vibration(not settings.vibration)
+	settings.write()
+	refresh()
+	return settings.vibration
+
+
 ## "day 2, 18:20", the hour the change is being made at.
 func clock_now_text() -> String:
 	if clock == null:
@@ -146,6 +202,20 @@ func refresh() -> void:
 		_clock_now.text = clock_now_text()
 	if _ambience_toggle != null:
 		_ambience_toggle.text = "City sound: %s" % ("on" if settings.ambience_on else "off")
+	if _quality_button != null:
+		_quality_button.text = "Quality: %s" % quality_text()
+	if _controls_button != null:
+		_controls_button.text = "Controls: %s" % controls_text()
+	if _controls_note != null:
+		_controls_note.text = "A pad reaches %d of %d actions." % [Controls.pad_reachable().size(), Controls.keyboard_reachable().size()]
+	if _steer_slider != null:
+		_steer_slider.set_value_no_signal(settings.steer_sensitivity)
+	if _steer_percent != null:
+		_steer_percent.text = steer_text()
+	if _invert_button != null:
+		_invert_button.text = "Steering: %s" % ("inverted" if settings.invert_steering else "normal")
+	if _vibration_button != null:
+		_vibration_button.text = "Vibration: %s" % ("on" if settings.vibration else "off")
 
 
 func _apply_brightness() -> void:
@@ -244,6 +314,55 @@ func _build() -> void:
 	_ambience_toggle.pressed.connect(_on_ambience_pressed)
 	(sound_row["right"] as VBoxContainer).add_child(_ambience_toggle)
 
+	# The quality tier: one button, four states, because the phone the player holds is the thing
+	# that decides and "auto" is a real answer rather than a missing one.
+	var quality_row := _row(rows, "Quality", "Low, medium, high, or auto. Auto asks the device on the first run and stays where it landed; a player who sets it here keeps it.")
+	_quality_button = _button("Quality: Auto")
+	_quality_button.custom_minimum_size = Vector2(300, 58)
+	_quality_button.pressed.connect(_on_quality_pressed)
+	(quality_row["right"] as VBoxContainer).add_child(_quality_button)
+
+	# The controls: which set is offered, and the line that says a pad can reach every action.
+	var controls_row := _row(rows, "Controls", "Touch, gamepad, or auto. On auto the on-screen pad appears unless a gamepad is connected. A pad reaches every action the game plays with.")
+	_controls_button = _button("Controls: auto")
+	_controls_button.custom_minimum_size = Vector2(300, 58)
+	_controls_button.pressed.connect(_on_controls_pressed)
+	(controls_row["right"] as VBoxContainer).add_child(_controls_button)
+	_controls_note = Label.new()
+	_controls_note.add_theme_font_size_override("font_size", 16)
+	_controls_note.add_theme_color_override("font_color", ACCENT)
+	_controls_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(controls_row["left"] as VBoxContainer).add_child(_controls_note)
+
+	# Steering: how far the wheel turns for a full stick, whether the wheel turns the other way,
+	# and whether the phone buzzes. Three answers to "how it feels", so they share a row.
+	var steer_row := _row(rows, "Steering", "How far a full turn of the wheel takes you, whether it turns the other way, and whether the phone answers with a buzz.")
+	var steer_box := HBoxContainer.new()
+	steer_box.add_theme_constant_override("separation", 18)
+	(steer_row["right"] as VBoxContainer).add_child(steer_box)
+	_steer_slider = HSlider.new()
+	_steer_slider.min_value = Controls.MIN_SENSITIVITY
+	_steer_slider.max_value = Controls.MAX_SENSITIVITY
+	_steer_slider.step = 0.05
+	_steer_slider.value = Controls.DEFAULT_SENSITIVITY
+	_steer_slider.custom_minimum_size = Vector2(200, 40)
+	_steer_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_steer_slider.value_changed.connect(_on_steer_changed)
+	steer_box.add_child(_steer_slider)
+	_steer_percent = Label.new()
+	_steer_percent.add_theme_font_size_override("font_size", 22)
+	_steer_percent.add_theme_color_override("font_color", INK)
+	_steer_percent.custom_minimum_size = Vector2(64, 0)
+	steer_box.add_child(_steer_percent)
+	_invert_button = _button("Steering: normal")
+	_invert_button.custom_minimum_size = Vector2(200, 58)
+	_invert_button.pressed.connect(_on_invert_pressed)
+	steer_box.add_child(_invert_button)
+	_vibration_button = _button("Vibration: on")
+	_vibration_button.custom_minimum_size = Vector2(200, 58)
+	_vibration_button.pressed.connect(_on_vibration_pressed)
+	steer_box.add_child(_vibration_button)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 18)
 	column.add_child(footer)
@@ -324,6 +443,41 @@ func _on_ambience_pressed() -> void:
 	if audio != null:
 		audio.play("toggle")
 	toggle_ambience()
+
+
+func _on_quality_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	cycle_quality()
+
+
+func _on_controls_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	cycle_controls()
+
+
+func _on_steer_changed(value: float) -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	set_steer(value)
+
+
+func _on_invert_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	toggle_invert()
+
+
+func _on_vibration_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	toggle_vibration()
 
 
 func _on_toggle_pressed() -> void:
