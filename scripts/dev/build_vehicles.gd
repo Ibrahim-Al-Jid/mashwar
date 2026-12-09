@@ -56,7 +56,12 @@ const TUK_TUK_LOWER := [
 	Vector2(-1.08, 0.70), Vector2(-0.94, 0.74), Vector2(-0.82, 0.64), Vector2(-0.78, 0.44),
 	Vector2(0.10, 0.36), Vector2(0.56, 0.42), Vector2(0.60, 0.60), Vector2(0.72, 0.72),
 	Vector2(0.88, 0.76), Vector2(1.02, 0.70), Vector2(1.10, 0.54), Vector2(1.18, 0.42),
-	Vector2(1.30, 0.50), Vector2(1.38, 0.52), Vector2(1.38, 0.86),
+	Vector2(1.30, 0.50), Vector2(1.38, 0.52),
+	# The passenger side is open above the sill, and the sill rises over the rear wheel: a closed
+	# panel from the floor to the roof is a van, and a tuk-tuk's character is people sitting in the
+	# open with the wheel arch beside their feet.
+	Vector2(1.38, 0.62), Vector2(1.22, 0.62), Vector2(1.06, 0.82), Vector2(0.54, 0.82),
+	Vector2(0.42, 0.44), Vector2(-0.30, 0.44), Vector2(-0.30, 0.86),
 ]
 
 ## The back: solid across the width, closing the passenger box behind the bench.
@@ -111,8 +116,8 @@ func _tuk_tuk() -> Node3D:
 			"mirror_%s" % ("r" if side > 0.0 else "l"))
 
 	_wheel(root, "Wheel_F", Vector3(0.0, 0.30, -1.00), 0.30, 0.10)
-	_wheel(root, "Wheel_RL", Vector3(-0.50, 0.30, 0.88), 0.30, 0.16)
-	_wheel(root, "Wheel_RR", Vector3(0.50, 0.30, 0.88), 0.30, 0.16)
+	_wheel(root, "Wheel_RL", Vector3(-0.55, 0.30, 0.88), 0.30, 0.16)
+	_wheel(root, "Wheel_RR", Vector3(0.55, 0.30, 0.88), 0.30, 0.16)
 	_merge_body(body)
 	return root
 
