@@ -97,6 +97,7 @@ func _ready() -> void:
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
 	_build_session(saved)
+	Locale.shared().set_language(settings.language)
 	_apply_settings()
 	_start_jobs(saved)
 	_build_screens()
@@ -249,7 +250,7 @@ func _build_touch_controls() -> void:
 	add_child(touch)
 	touch.visible = Controls.wants_touch_pad(settings.input_mode)
 	if touch.visible:
-		hud.set_hint("GO to drive, STOP to brake, < and > to steer, E to accept, load and deliver", 118.0)
+		hud.set_hint(Locale.shared().t("hud.hint.drive"), 118.0)
 
 
 func _build_garage() -> void:
