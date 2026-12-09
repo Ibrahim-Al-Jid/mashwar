@@ -88,6 +88,7 @@ echo "== flank test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/return_test.gd
 echo "== station test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/station_test.gd
+"$GODOT" --headless --path "$ROOT" --script res://tests/depot_test.gd
 echo "== clock test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/clock_test.gd
 echo "== sky test"

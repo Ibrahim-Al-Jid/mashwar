@@ -39,6 +39,16 @@ const PAINT := Color(0.92, 0.92, 0.88)
 
 const KIT_PATH := "res://data/metro/station_kit.json"
 
+## A depot yard: long enough to stable a handful of sets on three roads, wide enough for the shed
+## over half of it, and set behind the station building rather than beside the carriageway.
+const YARD_LONG_M := 42.0
+const YARD_DEEP_M := 15.0
+const YARD_SHED_H := 5.2
+const ROAD_PITCH_M := 4.2
+const TRACK_GAUGE_M := 1.435
+const YARD_ROADS := [0, 1, 2]
+const YARD_GROUND := Color(0.44, 0.43, 0.41)
+
 static var _kit := {}
 
 
@@ -54,6 +64,91 @@ static func kit() -> Dictionary:
 		file.close()
 		_kit = parsed if parsed is Dictionary else {}
 	return _kit
+
+
+const FLEET_PATH := "res://data/metro/fleet.json"
+
+static var _depots := {}
+
+
+## The stations the fleet data calls depots, with the lines that stable sets there. A depot is a
+## fact about the fleet, not about the building, so it is read from fleet.json rather than guessed
+## from a station's size or its position at the end of a line.
+static func depots() -> Dictionary:
+	if _depots.is_empty():
+		var file := FileAccess.open(FLEET_PATH, FileAccess.READ)
+		if file == null:
+			push_error("StationBuilder: the fleet data is missing at %s" % FLEET_PATH)
+			return {}
+		var parsed = JSON.parse_string(file.get_as_text())
+		file.close()
+		var data: Dictionary = parsed if parsed is Dictionary else {}
+		var lines: Dictionary = data.get("lines", {})
+		for line_id in lines:
+			var row: Dictionary = lines[line_id]
+			for entry in row.get("depots", []):
+				var name := String((entry as Dictionary).get("station", ""))
+				if name.is_empty():
+					continue
+				var found: Dictionary = _depots.get(name, {"lines": [], "kinds": []})
+				(found["lines"] as Array).append(String(line_id))
+				(found["kinds"] as Array).append(String((entry as Dictionary).get("kind", "yard")))
+				_depots[name] = found
+	return _depots
+
+
+static func is_depot(name: String) -> bool:
+	return depots().has(name)
+
+
+## The yard beside a depot station: stabling roads under a shed, buffer stops and a pair of lamps,
+## laid parallel to the street the station fronts, behind the station building rather than beside
+## the carriageway. Returns what it placed, so a test can check it.
+static func yard(station: Dictionary, graph: CityGraph, out: Array) -> Dictionary:
+	var name := String(station.get("name", ""))
+	if not is_depot(name):
+		return {}
+	var street := _street_at(graph, station["pos"])
+	var direction: Vector2 = street["direction"]
+	var across := Vector2(direction.y, -direction.x)
+	var width := float(street["width"])
+	var parts := StreetSection.of(width)
+	var sidewalk := float(parts["sidewalk"])
+	var side := _side_of(street, station["pos"])
+	var layout := layout_for(station)
+	var deep_m := float(layout.get("deep_m", 12.0))
+	var offset := width * 0.5 + sidewalk + FRONTAGE_GAP_M + deep_m + YARD_DEEP_M * 0.5
+	var centre: Vector2 = (street["point"] as Vector2) + across * (offset * side)
+	var yaw := atan2(direction.x, direction.y)
+	var placed := 0
+	_add(out, Vector3(YARD_LONG_M, 0.15, YARD_DEEP_M),
+		Vector3(centre.x, 0.075, centre.y), yaw, YARD_GROUND)
+	placed += 1
+	for road in YARD_ROADS:
+		var lateral := (float(road) - float(YARD_ROADS.size() - 1) * 0.5) * ROAD_PITCH_M
+		var road_centre: Vector2 = centre + across * lateral
+		for rail in [-1.0, 1.0]:
+			var r: Vector2 = road_centre + across * (float(rail) * TRACK_GAUGE_M * 0.5)
+			_add(out, Vector3(YARD_LONG_M * 0.92, 0.12, 0.08),
+				Vector3(r.x, 0.27, r.y), yaw, STEEL)
+			placed += 1
+		var stop_at: Vector2 = road_centre + direction * (YARD_LONG_M * 0.46)
+		_add(out, Vector3(0.6, 0.9, ROAD_PITCH_M * 0.5),
+			Vector3(stop_at.x, 0.45, stop_at.y), yaw, DARK)
+		placed += 1
+	var shed_at: Vector2 = centre - direction * (YARD_LONG_M * 0.2)
+	_add(out, Vector3(YARD_LONG_M * 0.45, YARD_SHED_H, YARD_DEEP_M * 0.86),
+		Vector3(shed_at.x, YARD_SHED_H * 0.5, shed_at.y), yaw, WALL_DARK)
+	placed += 1
+	for lamp in [-1.0, 1.0]:
+		var l: Vector2 = centre + direction * (YARD_LONG_M * 0.42) \
+			+ across * (float(lamp) * YARD_DEEP_M * 0.44)
+		_add(out, Vector3(0.18, 4.2, 0.18), Vector3(l.x, 2.1, l.y), yaw, STEEL)
+		_add(out, Vector3(0.5, 0.16, 0.5), Vector3(l.x, 4.25, l.y), yaw, LAMP)
+		placed += 2
+	return {"name": name, "kind": "depot", "roads": YARD_ROADS.size(), "pieces": placed,
+		"centre": centre, "direction": direction, "footprint": Rect2(centre - Vector2(
+			YARD_LONG_M, YARD_DEEP_M) * 0.5, Vector2(YARD_LONG_M, YARD_DEEP_M))}
 
 
 ## Which layout a station is built in. An interchange is its own layout, not a bigger ordinary

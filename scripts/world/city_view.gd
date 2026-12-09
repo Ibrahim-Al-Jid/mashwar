@@ -44,6 +44,8 @@ const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
 var station_reports: Array = []
+## What each depot station's yard placed, so a test can check the yard rather than trust it.
+var depot_reports: Array = []
 ## The name board of every station in the district, with the name it reads. The name comes from the
 ## geo data, so a station sign never carries a generated label.
 var station_signs: Array = []
@@ -429,6 +431,7 @@ func _build_station_parking() -> void:
 ## shows nothing at the surface, which is what makes a tunnel portal read as one.
 func _build_metro() -> void:
 	station_reports.clear()
+	depot_reports.clear()
 	road_counts = {"crossings": 0, "alley_mouths": 0, "level_crossings": 0}
 	metro = MetroAlignment.new()
 	metro.build(city)
@@ -494,6 +497,10 @@ func _build_metro() -> void:
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
 		station_reports.append(report)
+		# A depot station carries its yard: the sets that stand between runs stand somewhere.
+		var yard := StationBuilder.yard(station, city["graph"], boxes)
+		if not yard.is_empty():
+			depot_reports.append(yard)
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	_flush_boxes(boxes, "Metro")
