@@ -15,89 +15,141 @@
    "index": 1,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Ring Road",
    "index": 2,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "El-Qawmia",
    "index": 3,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "El-Bohy",
    "index": 4,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Imbaba",
    "index": 5,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Sudan",
    "index": 6,
    "district": null,
    "depth": "at_grade",
-   "leg": "west_a"
+   "leg": "west_a",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Cairo University",
    "index": 7,
    "district": null,
    "depth": "underground",
-   "leg": "west_b"
+   "leg": "west_b",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Boulak El Dakrour",
    "index": 8,
    "district": null,
    "depth": "underground",
-   "leg": "west_b"
+   "leg": "west_b",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Gamat El Dowal",
    "index": 9,
    "district": null,
    "depth": "underground",
-   "leg": "west_b"
+   "leg": "west_b",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Wadi El Nile",
    "index": 10,
    "district": null,
    "depth": "underground",
-   "leg": "west_b"
+   "leg": "west_b",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Tawfikia",
    "index": 11,
    "district": null,
    "depth": "underground",
-   "leg": "west_b"
+   "leg": "west_b",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Kit-Kat",
    "index": 12,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Safaa Hegazy",
    "index": 13,
    "district": null,
-   "depth": "underground"
+   "depth": "underground",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Maspero",
@@ -153,19 +205,31 @@
    "name": "Abdou Pasha",
    "index": 19,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Abbassiya",
    "index": 20,
    "district": null,
-   "depth": "at_grade"
+   "depth": "at_grade",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Fair Zone",
    "index": 21,
    "district": null,
-   "depth": "elevated"
+   "depth": "elevated",
+   "at": [
+    0.5,
+    0.5
+   ]
   },
   {
    "name": "Stadium EM",
@@ -297,5 +361,6 @@
     0.35
    ]
   }
- ]
+ ],
+ "_at_note": "A station with no authored position stands at the centre of its district, [0.5, 0.5], and the alignment snaps it to the nearest road: the exact spot belongs to the district generator, not to this file. Authored positions are kept where they were given."
 }
