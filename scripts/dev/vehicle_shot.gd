@@ -19,6 +19,9 @@ func _initialize() -> void:
 	var out: String = args[0] if args.size() > 0 else "/tmp/vehicle.png"
 	var vehicle_id: String = args[1] if args.size() > 1 else "tuk_tuk"
 	var id: String = args[2] if args.size() > 2 else "ain_shams"
+	# Optional: the boom swung round the vehicle, so the same shot can be taken from the side or the
+	# front quarter instead of straight behind. Degrees, 0 is behind.
+	var boom_yaw: float = deg_to_rad(float(args[3])) if args.size() > 3 else 0.0
 
 	var spec := DistrictSpec.load_id(id)
 	var city := CityGenerator.generate(spec, 555000111)
@@ -92,7 +95,9 @@ func _initialize() -> void:
 	await process_frame
 	camera.follow(vehicle)
 	camera.set_physics_process(false)
-	camera.global_position = vehicle.global_position + vehicle.global_transform.basis.z * boom_distance + Vector3(0, boom_height, 0)
+	var boom: Vector3 = (vehicle.global_transform.basis.z * cos(boom_yaw) \
+		+ vehicle.global_transform.basis.x * sin(boom_yaw)) * boom_distance
+	camera.global_position = vehicle.global_position + boom + Vector3(0, boom_height, 0)
 	camera.look_at(vehicle.global_position + Vector3(0, ChaseCamera.LOOK_HEIGHT, 0), Vector3.UP)
 	camera.current = true
 

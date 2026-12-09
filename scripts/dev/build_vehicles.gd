@@ -94,10 +94,14 @@ func _tuk_tuk() -> Node3D:
 	# The screen sits inside its frame: two pillars, a header bar that meets the roof, and the glass
 	# between them, raked back so its top edge is behind its bottom one.
 	_box(body, Vector3(1.02, 0.76, 0.035), Vector3(0, 1.24, -0.90), GLASS, "windscreen", Vector3(20, 0, 0))
+	# The frame has to read from the side as well as from the front: a pillar 6 cm across vanishes at
+	# the distance a tuk-tuk is seen from, so the pillars are wider, there is a bar under the screen
+	# as well as over it, and both bars stand proud of the glass rather than sitting flush with it.
 	for side in [-1.0, 1.0]:
-		_box(body, Vector3(0.06, 0.80, 0.06), Vector3(0.545 * side, 1.25, -0.87), TRIM,
+		_box(body, Vector3(0.085, 0.82, 0.085), Vector3(0.535 * side, 1.25, -0.88), TRIM,
 			"a_pillar_%s" % ("r" if side > 0.0 else "l"))
-	_box(body, Vector3(1.16, 0.07, 0.07), Vector3(0, 1.645, -0.90), TRIM, "screen_header")
+	_box(body, Vector3(1.16, 0.07, 0.075), Vector3(0, 1.645, -0.90), TRIM, "screen_header")
+	_box(body, Vector3(1.16, 0.06, 0.075), Vector3(0, 0.885, -0.925), TRIM, "screen_base")
 	# The nose, rounded in plan over three segments, with the lamp proud of the surface.
 	for side in [-1.0, 1.0]:
 		_box(body, Vector3(0.30, 0.50, 0.07), Vector3(0.50 * side, 0.62, -1.18), body_colour,
