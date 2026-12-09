@@ -2,21 +2,151 @@
   "_what": "When each kind of shop is open. The city opens and shuts on this table, and the lit shopfronts at night come from it.",
   "_source": "Authored for the game from the usual pattern of a Cairo street: bakeries and markets early, workshops with the working day, cafes and restaurants well past midnight, kiosks and pharmacies open late.",
   "types": {
-    "bakery": { "open": "05:00", "close": "21:00" },
-    "market_stall": { "open": "06:00", "close": "14:00" },
-    "greengrocer": { "open": "07:00", "close": "22:00" },
-    "kiosk": { "open": "07:00", "close": "01:00" },
-    "cafe": { "open": "07:00", "close": "02:00" },
-    "workshop": { "open": "08:00", "close": "18:00" },
-    "pharmacy": { "open": "08:00", "close": "23:00" },
-    "school": { "open": "07:30", "close": "14:30" },
-    "office": { "open": "09:00", "close": "17:00" },
-    "shopfront": { "open": "10:00", "close": "23:00" },
-    "mall": { "open": "10:00", "close": "23:00" },
-    "restaurant": { "open": "11:00", "close": "02:00" },
-    "petrol_station": { "open": "00:00", "close": "24:00" },
-    "garage": { "open": "08:00", "close": "20:00" },
-    "mosque": { "open": "00:00", "close": "24:00" }
+    "bakery": {
+      "open": "05:00",
+      "close": "21:00"
+    },
+    "market_stall": {
+      "open": "06:00",
+      "close": "14:00"
+    },
+    "greengrocer": {
+      "open": "07:00",
+      "close": "22:00"
+    },
+    "kiosk": {
+      "open": "07:00",
+      "close": "01:00"
+    },
+    "cafe": {
+      "open": "07:00",
+      "close": "02:00"
+    },
+    "workshop": {
+      "open": "08:00",
+      "close": "18:00"
+    },
+    "pharmacy": {
+      "open": "08:00",
+      "close": "23:00"
+    },
+    "school": {
+      "open": "07:30",
+      "close": "14:30"
+    },
+    "office": {
+      "open": "09:00",
+      "close": "17:00"
+    },
+    "shopfront": {
+      "open": "10:00",
+      "close": "23:00"
+    },
+    "mall": {
+      "open": "10:00",
+      "close": "23:00"
+    },
+    "restaurant": {
+      "open": "11:00",
+      "close": "02:00"
+    },
+    "petrol_station": {
+      "open": "00:00",
+      "close": "24:00"
+    },
+    "garage": {
+      "open": "08:00",
+      "close": "20:00"
+    },
+    "mosque": {
+      "open": "00:00",
+      "close": "24:00"
+    },
+    "grocery": {
+      "open": "07:00",
+      "close": "23:00"
+    },
+    "koshary": {
+      "open": "10:00",
+      "close": "02:00"
+    },
+    "foul": {
+      "open": "05:00",
+      "close": "14:00"
+    },
+    "barber": {
+      "open": "10:00",
+      "close": "23:00"
+    },
+    "produce": {
+      "open": "07:00",
+      "close": "22:00"
+    },
+    "butcher": {
+      "open": "07:00",
+      "close": "20:00"
+    },
+    "stationery": {
+      "open": "08:00",
+      "close": "22:00"
+    },
+    "clothes": {
+      "open": "10:00",
+      "close": "23:00"
+    },
+    "mobiles": {
+      "open": "10:00",
+      "close": "23:00"
+    },
+    "hardware": {
+      "open": "08:00",
+      "close": "20:00"
+    },
+    "houseware": {
+      "open": "09:00",
+      "close": "22:00"
+    },
+    "fish": {
+      "open": "06:00",
+      "close": "19:00"
+    },
+    "juice": {
+      "open": "07:00",
+      "close": "01:00"
+    },
+    "sweets": {
+      "open": "09:00",
+      "close": "24:00"
+    },
+    "pastry": {
+      "open": "07:00",
+      "close": "23:00"
+    },
+    "sandwich": {
+      "open": "07:00",
+      "close": "02:00"
+    },
+    "optician": {
+      "open": "10:00",
+      "close": "21:00"
+    },
+    "shoes": {
+      "open": "10:00",
+      "close": "22:00"
+    },
+    "herbs": {
+      "open": "09:00",
+      "close": "21:00"
+    },
+    "fries": {
+      "open": "11:00",
+      "close": "02:00"
+    }
   },
-  "_late_pharmacy": "One pharmacy per district stays open all night; the district file names it."
+  "_late_pharmacy": "One pharmacy per district stays open all night; the district file names it.",
+  "fallback": {
+    "_what": "What a kind of shop the table does not name runs on: an ordinary shop day, shut at night. A kind nobody authored used to count as open around the clock, which put a lit shopfront and a hum on the street at three in the morning. ShopHours.unlisted_kinds names the kinds that land here.",
+    "open": "06:00",
+    "close": "23:00"
+  }
 }

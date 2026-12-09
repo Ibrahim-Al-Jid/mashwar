@@ -51,6 +51,9 @@ var recorded_streams := 0
 ## Districts the world built that the table does not name, in the order they were first stood in.
 ## They play the unlisted row rather than downtown's, and they are listed here rather than hidden.
 var unlisted_districts: Array[String] = []
+## The shopfronts the table does not name, which play the unlisted row. Named the way the
+## unlisted districts are, so a trade the world adds later is visible rather than silent.
+var unlisted_shopfronts: Array[String] = []
 var pack_missing: Array[String] = []
 ## Where the pack is read from. A test points this at a directory it can fill; the game leaves it.
 var pack_dir := PACK_DIR
@@ -169,8 +172,6 @@ func _build_voices() -> void:
 		_crowd.stream = _crowd_bed()
 		for district in table.get("districts", {}):
 			_bed_streams[district] = _district_bed_for(district)
-		for shop_type in table.get("shopfronts", {}):
-			_shop_streams[shop_type] = _shopfront_bed(shop_type)
 		_scan_pack()
 
 
@@ -223,6 +224,22 @@ func district_row(district: String) -> Dictionary:
 	return table.get("unlisted", {})
 
 
+## The row a shopfront plays: its own, or the unlisted row when the table does not name that kind
+## of shop. A trade the world paints and the mix has not been authored for sounds like an ordinary
+## shopfront rather than falling silent, which is what it used to do.
+func shopfront_row(shop_type: String) -> Dictionary:
+	var rows: Dictionary = table.get("shopfronts", {})
+	if rows.has(shop_type):
+		return rows[shop_type]
+	return table.get("shopfront_unlisted", {})
+
+
+## Which recording a shopfront uses. A pack records the family, not each trade: five files cover
+## twenty-six kinds of shop, and the generated bed keeps each trade's own tone.
+func shopfront_family(shop_type: String) -> String:
+	return String(shopfront_row(shop_type).get("family", "retail"))
+
+
 func _switch_district(district: String) -> void:
 	_district = district
 	if not table.get("districts", {}).has(district) and not unlisted_districts.has(district):
@@ -248,8 +265,7 @@ func _crowd_level(district: String, loud: float) -> float:
 func _shop_level() -> float:
 	if _shop_type == "":
 		return QUIET_DB
-	var row: Dictionary = table.get("shopfronts", {}).get(_shop_type, {})
-	return float(row.get("db", -22.0))
+	return float(shopfront_row(_shop_type).get("db", -22.0))
 
 
 ## The hour curve, with the traffic level folded in: the street is quiet at three in the morning and
@@ -290,15 +306,19 @@ func _scan(flat: Vector2, minutes: float) -> void:
 		if distance > near or distance >= best_distance:
 			continue
 		var shop_type: String = life.shop_type_of(int(node["id"]))
-		if not table.get("shopfronts", {}).has(shop_type):
+		if shopfront_row(shop_type).is_empty():
 			continue
 		if not life.hours.is_open(shop_type, minutes):
 			continue
 		best = shop_type
 		best_distance = distance
+	if best != "" and not table.get("shopfronts", {}).has(best) and not unlisted_shopfronts.has(best):
+		unlisted_shopfronts.append(best)
 	if best != _shop_type:
 		_shop_type = best
 		if best != "":
+			if not _shop_streams.has(best):
+				_shop_streams[best] = _shopfront_bed(best)
 			_shop.stream = _shop_streams[best]
 			_shop.volume_db = QUIET_DB
 			_shop.play()
@@ -429,7 +449,7 @@ func _call_stream(name: String) -> AudioStream:
 
 
 func _shopfront_bed(shop_type: String) -> AudioStream:
-	var packed := _packed("shop_%s.ogg" % shop_type)
+	var packed := _packed("shop_%s.ogg" % shopfront_family(shop_type))
 	if packed != null:
 		recorded_streams += 1
 		return packed
@@ -443,8 +463,8 @@ func _scan_pack() -> void:
 		_need("bed_%s.ogg" % district)
 	_need("crowd.ogg")
 	_need("traffic.ogg")
-	for shop_type in table.get("shopfronts", {}):
-		_need("shop_%s.ogg" % shop_type)
+	for family in table.get("shopfront_families", []):
+		_need("shop_%s.ogg" % String(family))
 	var named_calls := 0
 	for entry in calls:
 		var name := String((entry as Dictionary).get("name", ""))
@@ -484,7 +504,7 @@ func _bed_from_row(row: Dictionary) -> AudioStreamWAV:
 
 ## A shopfront: the murmur of a room, at the pitch of the trade behind the door.
 func _shopfront(shop_type: String) -> AudioStreamWAV:
-	var row: Dictionary = table.get("shopfronts", {}).get(shop_type, {})
+	var row: Dictionary = shopfront_row(shop_type)
 	var hz := float(row.get("hz", 260.0))
 	var frames := int(1.0 * float(RATE))
 	var data := PackedByteArray()

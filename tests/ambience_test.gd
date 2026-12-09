@@ -25,6 +25,10 @@ class FakeHours:
 				return at_minutes >= 300.0 and at_minutes < 1260.0
 			"cafe":
 				return at_minutes >= 420.0 or at_minutes < 120.0
+			"grocery":
+				return at_minutes >= 420.0 and at_minutes < 1380.0
+			"atm":
+				return true
 			_:
 				return false
 
@@ -126,6 +130,50 @@ func _run() -> void:
 	check(_ambience.shopfront_type() == "bakery", "at five it is the bakery, which opens at five: %s" % _ambience.shopfront_type())
 	_settle(6.0)
 	check(_ambience.shop_db() > -30.0, "and it comes up to %.1f dB" % _ambience.shop_db())
+
+	# A trade the table never used to name is heard, not skipped: the shopfront rows cover every
+	# trade the street paints, and the scan plays one instead of walking past it in silence.
+	var here := Vector2(_target.position.x, _target.position.z)
+	_life.graph["nodes"] = [{"id": 0, "kind": 0, "pos": here + Vector2(6.0, 0.0)}]
+	_life.types = {0: "grocery"}
+	_life.clock.minutes = 600.0
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(8.0)
+	check(_ambience.shopfront_type() == "grocery", "a grocery is heard, not skipped: %s" % _ambience.shopfront_type())
+	check(absf(_ambience.shop_db() - float(_ambience.table["shopfronts"]["grocery"]["db"])) < 0.5, "at its own row's level %.1f dB" % _ambience.shop_db())
+	# A kind the table does not name plays the unlisted row and is named in the list.
+	_life.types = {0: "atm"}
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(8.0)
+	check(_ambience.shopfront_type() == "atm", "a kind the table does not name is still heard: %s" % _ambience.shopfront_type())
+	check("atm" in _ambience.unlisted_shopfronts, "and named in unlisted_shopfronts (%s)" % str(_ambience.unlisted_shopfronts))
+	check(absf(_ambience.shop_db() - float(_ambience.table["shopfront_unlisted"]["db"])) < 0.5, "at the unlisted row's level %.1f dB" % _ambience.shop_db())
+	# Every trade the street paints has a row, and every row names a family the pack records.
+	var painted: Array = []
+	var names_file := FileAccess.open("res://data/shop_names.json", FileAccess.READ)
+	if names_file != null:
+		var names: Variant = JSON.parse_string(names_file.get_as_text())
+		if typeof(names) == TYPE_DICTIONARY:
+			painted = (names as Dictionary).get("trades", [])
+	var no_row: Array = []
+	var no_family: Array = []
+	for trade in painted:
+		if not _ambience.table.get("shopfronts", {}).has(String(trade)):
+			no_row.append(trade)
+		elif not _ambience.table.get("shopfront_families", []).has(_ambience.shopfront_family(String(trade))):
+			no_family.append(trade)
+	check(painted.size() == 23, "the street paints twenty-three trades (%d)" % painted.size())
+	check(no_row.is_empty(), "and every one has a shopfront row: %s" % ("none missing" if no_row.is_empty() else str(no_row)))
+	check(no_family.is_empty(), "and names a family a pack can record: %s" % ("all five" if no_family.is_empty() else str(no_family)))
+	# Back to the cafe and the bakery for the pack checks below.
+	_life.graph["nodes"] = [
+		{"id": 0, "kind": 0, "pos": here + Vector2(5.0, 0.0)},
+		{"id": 1, "kind": 0, "pos": here + Vector2(0.0, 40.0)},
+	]
+	_life.types = {0: "cafe", 1: "bakery"}
+	_life.clock.minutes = 600.0
+	_ambience._scanned_at = Vector2(INF, INF)
+	_settle(1.0)
 
 	# The pack: nothing has been recorded yet, so every stream is generated, and the list of what a
 	# full pack would need is the asset work made concrete rather than a sentence about it. A file
