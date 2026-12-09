@@ -148,7 +148,7 @@ func _animations() -> AnimationPlayer:
 ## swings forward again with the foot lifted. The hips ride at whatever height the standing leg can
 ## reach, which is what a walk does and why it bobs.
 func _walk_from_feet(anim: Animation) -> void:
-	var samples := 48
+	var samples := 96
 	# Two cycles are keyed and the middle one is kept, so no track is ever interpolated across the
 	# wrap: a leg keyed only over one cycle has its stance running off the end of the clip, and the
 	# interpolation there is between a pose and a pose half a cycle away.
@@ -222,7 +222,7 @@ func _hip_height_at(t: float) -> float:
 	var z := absf(-STRIDE_M * 0.25 + 2.0 * STRIDE_M * 0.25 * (stance / 0.5))
 	# Two percent short of a straight leg, so the IK never runs out of reach at the ends of the
 	# stride: a leg keyed to exactly its own length lands the foot short and reads as a slide.
-	var reach := ((HIP_Y - KNEE_Y) + (KNEE_Y - ANKLE_Y)) * 0.98
+	var reach := ((HIP_Y - KNEE_Y) + (KNEE_Y - ANKLE_Y)) * 0.995
 	return ANKLE_Y + sqrt(maxf(0.0004, reach * reach - z * z))
 
 
