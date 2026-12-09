@@ -14,14 +14,6 @@ signal finished
 ## The steps in order, and the line each one says. "done" is the one that ends the guide.
 const STEPS := ["take", "to_pickup", "load", "to_drop", "hand_over", "done"]
 
-const PROMPTS := {
-	"take": "A shop has an order. Drive to the shop with the marker and press E to take it.",
-	"to_pickup": "The pickup is marked. Drive to it.",
-	"load": "You are at the shop. Press E to load the cargo.",
-	"to_drop": "The drop is marked. Take the cargo there.",
-	"hand_over": "You are at the drop. Press E to hand it over.",
-	"done": "That is a delivery: the fee, the time bonus and any damage are on the summary at the end of the shift.",
-}
 
 var jobs: JobSystem = null
 var hud: Hud = null
@@ -70,7 +62,9 @@ func step() -> String:
 
 
 func prompt() -> String:
-	return String(PROMPTS.get(_step, ""))
+	if _step == "":
+		return ""
+	return Locale.shared().t("guide." + _step)
 
 
 ## Every step the guide actually showed, in order. What a test reads to say the whole first shift

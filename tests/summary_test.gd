@@ -19,6 +19,8 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The game opens in Arabic; this file checks the English words, so it asks for them.
+	Locale.shared().set_language("en")
 	print("== summary test")
 	var day := _day()
 	test_ledger_matches_wallet(day)

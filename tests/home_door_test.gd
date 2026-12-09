@@ -21,6 +21,8 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The game opens in Arabic; this file checks the English words, so it asks for them.
+	Locale.shared().set_language("en")
 	print("== home door test")
 	# A fresh game: the address this test rests at has to be the one the game gives, not one a
 	# previous run of something else left in the save.

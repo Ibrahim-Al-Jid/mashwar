@@ -24,6 +24,8 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize() -> void:
+	# The game opens in Arabic; this file checks the English words, so it asks for them.
+	Locale.shared().set_language("en")
 	if OS.has_environment("MASHWAR_PREVIEW"):
 		root.size = Vector2i(1280, 720)
 		var settings := Settings.new()

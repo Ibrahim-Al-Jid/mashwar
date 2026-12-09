@@ -60,6 +60,7 @@ func _build() -> void:
 
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	Locale.shared().themed(centre)
 	add_child(centre)
 
 	var panel := PanelContainer.new()
@@ -94,11 +95,12 @@ func _build() -> void:
 	for key in ROW_ORDER:
 		var label := Label.new()
 		label.text = _row_name(key)
+		label.add_theme_font_size_override("font_size", 18)
 		label.add_theme_color_override("font_color", Color(0.66, 0.68, 0.72))
 		grid.add_child(label)
 		var value := Label.new()
 		value.text = _row_value(key)
-		value.add_theme_font_size_override("font_size", 18)
+		value.add_theme_font_size_override("font_size", 20)
 		grid.add_child(value)
 		_rows[key] = value
 
@@ -108,14 +110,16 @@ func _build() -> void:
 	box.add_child(buttons)
 
 	var take := Button.new()
-	take.text = "Take it"
+	take.text = Locale.shared().t("board.take")
 	take.custom_minimum_size = Vector2(180, 48)
+	take.add_theme_font_size_override("font_size", 24)
 	take.pressed.connect(_on_accept)
 	buttons.add_child(take)
 
 	var leave := Button.new()
-	leave.text = "Leave it"
+	leave.text = Locale.shared().t("board.leave")
 	leave.custom_minimum_size = Vector2(180, 48)
+	leave.add_theme_font_size_override("font_size", 24)
 	leave.pressed.connect(_on_decline)
 	buttons.add_child(leave)
 	_rows["take"] = take
@@ -128,58 +132,55 @@ func _build() -> void:
 
 
 func _row_name(key: String) -> String:
-	match key:
-		"cargo": return "Cargo"
-		"pickup": return "Collect from"
-		"drop": return "Deliver to"
-		"distance": return "Distance"
-		"fee": return "Pays"
-		"time": return "Time allowed"
-		"cargo_hold": return "Space"
-		"note": return "Note"
-		_: return key.capitalize()
+	return Locale.shared().t("board.row." + key)
 
 
 func _row_value(key: String) -> String:
 	match key:
 		"cargo":
 			var name := String(_facts.get("cargo_name", ""))
-			return name if not name.is_empty() else "No order on the board"
+			return name if not name.is_empty() else Locale.shared().t("board.empty")
 		"pickup":
 			var shop := String(_facts.get("pickup", ""))
 			var district := String(_facts.get("pickup_district", ""))
 			if shop.is_empty():
-				return district if not district.is_empty() else "Not known"
-			return "%s, %s" % [shop, district] if not district.is_empty() else shop
+				return district if not district.is_empty() else Locale.shared().t("board.unknown")
+			return "%s%s%s" % [shop, Locale.shared().t("board.list_sep"), district] if not district.is_empty() else shop
 		"drop":
 			var place := String(_facts.get("drop", ""))
 			var district := String(_facts.get("drop_district", ""))
 			if place.is_empty():
-				return district if not district.is_empty() else "Not known"
-			return "%s, %s" % [place, district] if not district.is_empty() else place
+				return district if not district.is_empty() else Locale.shared().t("board.unknown")
+			return "%s%s%s" % [place, Locale.shared().t("board.list_sep"), district] if not district.is_empty() else place
 		"distance":
-			return "%.1f km" % float(_facts.get("distance_km", 0.0))
+			return Locale.shared().tf("board.value.distance", [float(_facts.get("distance_km", 0.0))])
 		"fee":
-			return "EGP %d" % int(round(float(_facts.get("fee_egp", 0.0))))
+			return Locale.shared().tf("board.value.fee", [int(round(float(_facts.get("fee_egp", 0.0))))])
 		"time":
 			var minutes := float(_facts.get("minutes", 0.0))
 			if minutes <= 0.0:
-				return "Not known"
-			return "%d minutes" % int(round(minutes))
+				return Locale.shared().t("board.unknown")
+			return Locale.shared().tf("board.value.minutes", [int(round(minutes))])
 		"cargo_hold":
 			var slots := int(_facts.get("slots", 0))
-			var text := "%d slot%s" % [slots, "" if slots == 1 else "s"]
+			var text := ""
+			if slots == 1:
+				text = Locale.shared().t("board.value.slot_one").replace("%d", str(slots))
+			elif slots == 2:
+				text = Locale.shared().t("board.value.slot_two").replace("%d", str(slots))
+			else:
+				text = Locale.shared().tf("board.value.slot_many", [slots])
 			if bool(_facts.get("fragile", false)):
-				text += ", fragile"
+				text += Locale.shared().t("board.value.fragile")
 			return text
 		"note":
 			var parts: Array[String] = []
 			if bool(_facts.get("metro_leg", false)):
-				parts.append("part of it goes by metro")
+				parts.append(Locale.shared().t("board.note.metro"))
 			var window := String(_facts.get("window", ""))
 			if not window.is_empty():
 				parts.append(window)
-			return ", ".join(parts) if not parts.is_empty() else "Nothing to add"
+			return Locale.shared().t("board.list_sep").join(parts) if not parts.is_empty() else Locale.shared().t("board.note.none")
 		_:
 			return ""
 

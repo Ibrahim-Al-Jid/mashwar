@@ -2,6 +2,12 @@ class_name Hud
 extends CanvasLayer
 ## The overlay: district, speed, money and deliveries on one line, the job line under it,
 ## the controls hint along the bottom, and a short toast when a delivery pays out.
+##
+## Every line spans the screen instead of starting at the left edge, so a right-to-left language is
+## the same line read from the other end rather than a second layout to keep in step with this one.
+
+const MARGIN := 24.0
+const LINE_HEIGHT := 34.0
 
 var _info: Label
 var _job: Label
@@ -13,38 +19,75 @@ var _toast_left := 0.0
 ## they happen rather than every time the line is refreshed.
 var _money := -1
 var _job_text := ""
+## The last line drawn, kept so a change of language redraws it in the new words instead of
+## leaving one English line under three Arabic ones.
+var _info_values: Array = []
+## Whether the hint is still the game's own line, which is the only case a language change
+## rewrites it: a hint a caller set is the caller's to change.
+var _hint_is_default := true
 
 
 func _ready() -> void:
 	layer = 3
-	_info = _label(Vector2(24, 18), 22, Color(1, 1, 1))
-	_job = _label(Vector2(24, 56), 20, Color(0.96, 0.94, 0.88))
-	_status = _label(Vector2(24, 84), 17, Color(0.80, 0.79, 0.74))
-	_hint = _label(Vector2(24, 690), 16, Color(0.85, 0.83, 0.78))
-	_hint.text = "W or up to drive, S to reverse, A and D to steer, space to brake, E to accept, load and deliver, G for the garage, R to reset, Esc to pause"
-	_toast = _label(Vector2(24, 140), 26, Color(0.98, 0.86, 0.45))
+	_info = _label(18, 24, Color(1, 1, 1))
+	_job = _label(56, 22, Color(0.96, 0.94, 0.88))
+	_status = _label(86, 19, Color(0.80, 0.79, 0.74))
+	_hint = _label(684, 18, Color(0.85, 0.83, 0.78))
+	_toast = _label(140, 28, Color(0.98, 0.86, 0.45))
 	_toast.visible = false
+	Locale.shared().changed.connect(_on_language_changed)
+	apply_language()
 
 
-func _label(at: Vector2, font_size: int, colour: Color) -> Label:
+func _label(y: float, font_size: int, colour: Color) -> Label:
 	var label := Label.new()
-	label.position = at
+	Locale.shared().themed(label)
+	label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	label.offset_left = MARGIN
+	label.offset_right = -MARGIN
+	label.offset_top = y
+	label.offset_bottom = y + LINE_HEIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", colour)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
+	# No shadow: at the sizes these lines are drawn, a one pixel shadow under an Arabic word eats
+	# the dots above ت and ن, and the letter stops being itself.
 	add_child(label)
 	return label
 
 
+## Put every line on the side the language reads from. The alignment is the whole of the mirroring
+## because the rect already spans the screen; nothing is moved, so nothing can drift.
+func apply_language() -> void:
+	var align := HORIZONTAL_ALIGNMENT_RIGHT if Locale.shared().is_rtl() else HORIZONTAL_ALIGNMENT_LEFT
+	for child in get_children():
+		if child is Label:
+			(child as Label).horizontal_alignment = align
+	if _hint != null and _hint_is_default:
+		_hint.text = Locale.shared().t("hud.hint.drive")
+
+
+func _on_language_changed(_language: String) -> void:
+	apply_language()
+	_draw_info()
+
+
 func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> void:
-	_info.text = "%s    %d km/h    EGP %s    %d %s" % [
-		district, speed_kmh, _thousands(money), deliveries,
-		"delivery" if deliveries == 1 else "deliveries"]
+	_info_values = [district, speed_kmh, money, deliveries]
+	_draw_info()
 	if _money >= 0 and money > _money:
 		_sound("payout")
 	_money = money
+
+
+func _draw_info() -> void:
+	if _info_values.is_empty() or _info == null:
+		return
+	var locale := Locale.shared()
+	var deliveries := int(_info_values[3])
+	_info.text = locale.tf("hud.info", [
+		String(_info_values[0]), int(_info_values[1]), _thousands(int(_info_values[2])), deliveries,
+		locale.t("hud.delivery_one" if deliveries == 1 else "hud.delivery_many")])
 
 
 ## 12450 reads as 12,450: five and six figure balances have to stay legible at a glance.
@@ -74,8 +117,10 @@ func set_job(text: String) -> void:
 
 
 func set_hint(text: String, y: float) -> void:
+	_hint_is_default = text == Locale.shared().t("hud.hint.drive")
 	_hint.text = text
-	_hint.position.y = y
+	_hint.offset_top = y
+	_hint.offset_bottom = y + LINE_HEIGHT
 
 
 func toast(text: String) -> void:

@@ -35,6 +35,7 @@ func _build() -> void:
 
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	Locale.shared().themed(centre)
 	add_child(centre)
 
 	var panel := PanelContainer.new()
@@ -56,25 +57,25 @@ func _build() -> void:
 	padding.add_child(box)
 
 	var title := Label.new()
-	title.text = "Paused"
+	title.text = Locale.shared().t("pause.title")
 	title.add_theme_font_size_override("font_size", 34)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
-	var resume := _button("Resume")
+	var resume := _button(Locale.shared().t("pause.resume"))
 	resume.pressed.connect(_on_resume)
 	box.add_child(resume)
 	_first_button = resume
 
-	var board := _button("Job board")
+	var board := _button(Locale.shared().t("pause.board"))
 	board.pressed.connect(_on_board)
 	box.add_child(board)
 
-	var map := _button("Map")
+	var map := _button(Locale.shared().t("pause.map"))
 	map.pressed.connect(_on_map)
 	box.add_child(map)
 
-	var settings := _button("Settings")
+	var settings := _button(Locale.shared().t("pause.settings"))
 	settings.pressed.connect(_on_settings)
 	box.add_child(settings)
 
@@ -90,12 +91,12 @@ func _build() -> void:
 	_radio_button.pressed.connect(_on_radio)
 	box.add_child(_radio_button)
 
-	var quit := _button("Save and quit")
+	var quit := _button(Locale.shared().t("pause.quit"))
 	quit.pressed.connect(_on_save_and_quit)
 	box.add_child(quit)
 
 	var note := Label.new()
-	note.text = "The game saves on every pickup and delivery."
+	note.text = Locale.shared().t("pause.note")
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_color_override("font_color", Color(0.75, 0.73, 0.68))
@@ -117,7 +118,7 @@ func _button(label_text: String) -> Button:
 	button.text = label_text
 	button.custom_minimum_size = Vector2(0, 58)
 	button.focus_mode = Control.FOCUS_ALL
-	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_font_size_override("font_size", 24)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)
 	normal.set_corner_radius_all(10)
