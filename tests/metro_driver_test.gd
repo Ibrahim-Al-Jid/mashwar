@@ -43,6 +43,27 @@ func _initialize() -> void:
 			first_active = active
 	check(first_frame >= 0, "a train exists in the game, first at frame %d of %d" % [first_frame, steps])
 	check(first_active > 0, "and there are sets on the rails (%d at that frame)" % first_active)
+	# The scene carries the whole fleet, spares included, not only the sets that happen to be
+	# moving at one frame: the published service count per line plus the spares the fleet data
+	# states for it. A set that cannot stand in its yard would be a set missing from the city.
+	var fleet: Dictionary = life.metro.fleet.get("lines", {})
+	var expected_total := 0
+	var by_line := {}
+	for line_id in fleet:
+		var row: Dictionary = fleet[line_id]
+		var service := int(life.metro.sets_for_line(String(line_id)))
+		var wanted := service + int(row.get("spares", 0))
+		expected_total += wanted
+		var have := 0
+		for train in life.metro.trains:
+			var route: Dictionary = life.metro.routes[int(train["route"])]
+			if String(route["line"]) == String(line_id):
+				have += 1
+		by_line[String(line_id)] = [have, wanted]
+		check(have == wanted, "%s carries its %d sets, the published %d in service and %d spares (%d in the scene)" % [
+			String(line_id), wanted, service, int(row.get("spares", 0)), have])
+	check(life.metro.trains.size() == expected_total, "the scene carries the whole fleet (%d of %d)" % [
+		life.metro.trains.size(), expected_total])
 	var moved := 0
 	var best := 0.0
 	var best_line := ""
