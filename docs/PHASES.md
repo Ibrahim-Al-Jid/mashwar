@@ -84,7 +84,7 @@ Goal: the same job feels like three different games.
 
 ## Phase 3 — The city and the metro, on the map
 
-**Boxes: 11, of which 7 done, 0 open and 4 not started (3.8, 3.9, 3.10, 3.11).** Counted from the boxes below, not typed beside them.
+**Boxes: 11, of which 7 done, 2 partly met, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
@@ -207,7 +207,30 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
   streets the player drives and lists all 89 stations in line order.
 
+- [ ] **3.11 A top edge that reads as a line, not a staircase.** Deliverable: the top edge of a
+  plinth in the still frame stops breaking into single-pixel steps where it runs at a shallow angle
+  to the pixel grid. Owns: `scripts/world/facade.gd`, the plinth's top course. Done when: in the 6 m
+  frame at 4x, no run of the edge more than two pixels wide shows a tonal step of more than two
+  levels between one column and the next, measured on the rendered frame and not on the geometry.
+
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
+
+**State, 9 December 2026.** Read off the code and the suite at `92eb31a`, not off the markers above. A box is done when a green test asserts the done-when the box states; a box whose done-when has a half nothing measures is named as that half.
+
+| Box | State | Evidence | What remains |
+| --- | --- | --- | --- |
+| 3.1 | partly met | `district_test`: no two of the 55 profiles share a look signature; `blocks_test`: four or more landmark kinds per district | the visual half: distinctness is asserted from the profile signature, not from a rendered frame of seven districts |
+| 3.2 | done | `graph_test`: 100 percent of junctions and of shops and homes reachable from the garage, 92 one-way streets and 0 routes up one; `strong_connectivity_test` catches the pocket a reachability test passes | nothing |
+| 3.3 | done | `blocks_test`: four or more landmark kinds, every lot inside its block, no overlap, no two touching lots the same kind or the same height and colour (0 of 397 pairs in Fair Zone, 0 of 490 in el_marg) | nothing |
+| 3.4 | done | `budget_test`, `chunk_test`, `hole_test`: the seven districts driven corner to corner at 23.6 m a second for 275 s, the full ring never missing a chunk for more than 4 frames, nothing built beyond the outer ring | the device rebuild number is still a phone measurement nobody has taken |
+| 3.5 | partly met | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them | the frame check: nobody has looked at the viaduct and the portal in a rendered frame |
+| 3.6 | done | `crossing_test`: 1,982 crossings, 384 alley mouths, 36 level crossings; `street_geometry_test` | nothing |
+| 3.7 | done | `station_test` walks every district: 84 stations across 55 districts, every entrance reaching the road graph, none in a carriageway, no two footprints overlapping; `station_kit_test`, `station_files_test` | nothing |
+| 3.8 | in progress | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`; `shop_sign_test`; `signs_test` holds the pool at 12 of 40; `shop_hours_test`; `arabic_shaping_test` | lane B's dressing work |
+| 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
+| 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
+| 3.11 | not started | no test measures the plinth's top edge on a rendered frame; the frame tools in the tree measure the shadow map for 4.11 | the box itself |
+
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
@@ -232,11 +255,6 @@ loop.
 | 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
 | 4.11 | not started | measured on 9 December: the sun's directional shadow takes Godot's default 4096 map over a 120 m max distance, which is 29.3 mm per shadow texel on the ground, and at 10 m a screen pixel covers 10.9 mm, so one texel is 2.7 pixels of stair step and it deepens with distance | the box itself: cascades or a larger map or a blend, its measured cost, and the before and after frame at the same camera and hour |
 
-- [ ] **3.11 A top edge that reads as a line, not a staircase.** Deliverable: the top edge of a
-  plinth in the still frame stops breaking into single-pixel steps where it runs at a shallow angle
-  to the pixel grid. Owns: `scripts/world/facade.gd`, the plinth's top course. Done when: in the 6 m
-  frame at 4x, no run of the edge more than two pixels wide shows a tonal step of more than two
-  levels between one column and the next, measured on the rendered frame and not on the geometry.
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
   driving the sun, the sky, the fog, the street lights, the shop lights, the headlights and the
   lit windows, with a setting that locks the clock to the phone's local time. Owns:
