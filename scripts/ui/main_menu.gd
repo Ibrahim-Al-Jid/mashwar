@@ -50,13 +50,13 @@ func _build() -> void:
 	centre.add_child(box)
 
 	var title := Label.new()
-	title.text = "Mashwar"
+	title.text = Locale.shared().t("menu.title")
 	title.add_theme_font_size_override("font_size", 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 
 	var premise := Label.new()
-	premise.text = "Deliveries across Cairo, one shift at a time."
+	premise.text = Locale.shared().t("menu.premise")
 	premise.add_theme_font_size_override("font_size", 18)
 	premise.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	premise.add_theme_color_override("font_color", Color(0.72, 0.74, 0.78))
@@ -67,10 +67,10 @@ func _build() -> void:
 	box.add_child(spacer)
 
 	if _can_continue:
-		_add_button(box, "continue", "Continue")
-	_add_button(box, "new_game", "New game")
-	_add_button(box, "settings", "Settings")
-	_add_button(box, "quit", "Quit")
+		_add_button(box, "continue", Locale.shared().t("menu.continue"))
+	_add_button(box, "new_game", Locale.shared().t("menu.new_game"))
+	_add_button(box, "settings", Locale.shared().t("menu.settings"))
+	_add_button(box, "quit", Locale.shared().t("menu.quit"))
 
 
 func _add_button(box: VBoxContainer, action: String, label: String) -> void:

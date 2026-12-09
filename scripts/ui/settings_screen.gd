@@ -37,6 +37,12 @@ var _steer_slider: HSlider
 var _steer_percent: Label
 var _invert_button: Button
 var _vibration_button: Button
+var _language_button: Button
+## Every label and button whose words come from the table, so a change of language rewrites them
+## where they stand instead of leaving a screen half in each language until it is reopened.
+var _keyed: Array = []
+var _scroll: ScrollContainer
+var _rows: VBoxContainer
 
 
 ## Put the settings on screen under `parent` and hand it back. `sky` may be null: the store still
@@ -92,7 +98,7 @@ func toggle_ambience() -> bool:
 
 
 func ambience_text() -> String:
-	return "on" if settings.ambience_on else "off"
+	return Locale.shared().t("settings.sound.on" if settings.ambience_on else "settings.sound.off")
 
 
 ## A brightness from the slider, held inside the range the screen offers and written at once.
@@ -110,7 +116,7 @@ func brightness_value() -> float:
 
 ## "game time" or "phone time", the words on the toggle.
 func clock_mode_text() -> String:
-	return "phone time" if settings.clock_mode == GameClock.Mode.DEVICE else "game time"
+	return Locale.shared().t("settings.clock.phone" if settings.clock_mode == GameClock.Mode.DEVICE else "settings.clock.game")
 
 
 ## "100%", the number beside the slider.
@@ -127,7 +133,7 @@ func cycle_quality() -> int:
 
 
 func quality_text() -> String:
-	return settings.quality_name()
+	return Locale.shared().t("settings.quality." + settings.quality_name().to_lower())
 
 
 func cycle_controls() -> String:
@@ -153,6 +159,54 @@ func steer_text() -> String:
 	return "%d%%" % int(round(settings.steer_sensitivity * 100.0))
 
 
+## "inverted" or "normal", the words on the steering button.
+func steering_text() -> String:
+	return Locale.shared().t("settings.steering.inverted" if settings.invert_steering else "settings.steering.normal")
+
+
+## "on" or "off", the words on the vibration button.
+func vibration_text() -> String:
+	return Locale.shared().t("settings.vibration.on" if settings.vibration else "settings.vibration.off")
+
+
+## The language the game is in, in its own name: English is English in both languages, and Arabic
+## is العربية rather than the word for it in whichever language is showing.
+func language_text() -> String:
+	return Locale.shared().t("settings.language." + settings.language)
+
+
+## The other language, chosen and written at once. The table is told before the store is read back,
+## so the button and every other line are already in the language the player just picked.
+func cycle_language() -> String:
+	var codes := Locale.LANGUAGES
+	var index := codes.find(settings.language)
+	Locale.shared().set_language(String(codes[(index + 1) % codes.size()]))
+	settings.set_language(Locale.shared().language)
+	settings.write()
+	return settings.language
+
+
+## Put every word back in the language now in force. The values the buttons read out are set by
+## refresh(); this is the labels and the static buttons, which would otherwise keep the words they
+## were built with.
+func _retranslate() -> void:
+	var locale := Locale.shared()
+	for pair in _keyed:
+		var node: Variant = pair[0]
+		if not is_instance_valid(node):
+			continue
+		var words := locale.t(String(pair[1]))
+		if node is Label:
+			(node as Label).text = words
+		elif node is Button:
+			(node as Button).text = words
+
+
+func _on_language_changed(_language: String) -> void:
+	_retranslate()
+	refresh()
+
+
 func toggle_invert() -> bool:
 	settings.set_invert_steering(not settings.invert_steering)
 	settings.write()
@@ -171,14 +225,14 @@ func toggle_vibration() -> bool:
 func clock_now_text() -> String:
 	if clock == null:
 		return ""
-	return "day %d, %s" % [clock.day + 1, clock.clock_text()]
+	return Locale.shared().tf("settings.clock.now", [clock.day + 1, clock.clock_text()])
 
 
 ## What the toggle's card says under it, so the player reads the consequence and not only the name.
 func mode_note_text() -> String:
 	if settings.clock_mode == GameClock.Mode.DEVICE:
-		return "The city keeps the hour your phone keeps."
-	return "One day is one real hour, from the hour you last left off."
+		return Locale.shared().t("settings.clock.note_device")
+	return Locale.shared().t("settings.clock.note_game")
 
 
 func close() -> void:
@@ -191,7 +245,7 @@ func refresh() -> void:
 	if not _built:
 		return
 	if _toggle != null:
-		_toggle.text = "Clock: %s" % clock_mode_text()
+		_toggle.text = Locale.shared().tf("settings.clock.button", [clock_mode_text()])
 	if _mode_state != null:
 		_mode_state.text = mode_note_text()
 	if _slider != null:
@@ -201,21 +255,34 @@ func refresh() -> void:
 	if _clock_now != null:
 		_clock_now.text = clock_now_text()
 	if _ambience_toggle != null:
-		_ambience_toggle.text = "City sound: %s" % ("on" if settings.ambience_on else "off")
+		_ambience_toggle.text = Locale.shared().tf("settings.sound.button", [ambience_text()])
 	if _quality_button != null:
-		_quality_button.text = "Quality: %s" % quality_text()
+		_quality_button.text = Locale.shared().tf("settings.quality.button", [quality_text()])
 	if _controls_button != null:
-		_controls_button.text = "Controls: %s" % controls_text()
+		_controls_button.text = Locale.shared().tf("settings.controls.button", [controls_text()])
 	if _controls_note != null:
-		_controls_note.text = "A pad reaches %d of %d actions." % [Controls.pad_reachable().size(), Controls.keyboard_reachable().size()]
+		_controls_note.text = Locale.shared().tf("settings.controls.reach", [Controls.pad_reachable().size(), Controls.keyboard_reachable().size()])
 	if _steer_slider != null:
 		_steer_slider.set_value_no_signal(settings.steer_sensitivity)
 	if _steer_percent != null:
 		_steer_percent.text = steer_text()
 	if _invert_button != null:
-		_invert_button.text = "Steering: %s" % ("inverted" if settings.invert_steering else "normal")
+		_invert_button.text = Locale.shared().tf("settings.steering.button", [steering_text()])
 	if _vibration_button != null:
-		_vibration_button.text = "Vibration: %s" % ("on" if settings.vibration else "off")
+		_vibration_button.text = Locale.shared().tf("settings.vibration.button", [vibration_text()])
+	if _language_button != null:
+		_language_button.text = Locale.shared().tf("settings.language.button", [language_text()])
+
+
+## The height the rows need, which is the number a small screen has to find room for.
+func content_height() -> float:
+	return _rows.get_combined_minimum_size().y if _rows != null else 0.0
+
+
+## Whether there are more rows than fit, so the screen scrolls them instead of cutting the last
+## one off at the edge.
+func scrolls() -> bool:
+	return _scroll != null and content_height() > _scroll.size.y + 0.5
 
 
 func _apply_brightness() -> void:
@@ -227,6 +294,7 @@ func _apply_brightness() -> void:
 
 func _build() -> void:
 	_built = true
+	Locale.shared().changed.connect(_on_language_changed)
 	var page := ColorRect.new()
 	page.color = BACKGROUND
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -249,7 +317,7 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 18)
 	column.add_child(header)
 	var title := Label.new()
-	title.text = "Settings"
+	_keyed.append([title, "settings.title"])
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", INK)
 	header.add_child(title)
@@ -261,20 +329,27 @@ func _build() -> void:
 	header.add_child(_clock_now)
 
 	var subtitle := Label.new()
-	subtitle.text = "The hour the city keeps, and how bright its night is."
+	_keyed.append([subtitle, "settings.subtitle"])
 	subtitle.add_theme_font_size_override("font_size", 17)
 	subtitle.add_theme_color_override("font_color", MUTED)
 	column.add_child(subtitle)
 
+	# The rows scroll rather than run off the bottom: eight settings at Arabic's line heights do not
+	# fit a phone held sideways, and a row the edge cuts off is a string a player cannot read.
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_scroll)
 	var rows := VBoxContainer.new()
+	_rows = rows
 	rows.add_theme_constant_override("separation", 14)
-	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(rows)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(rows)
 
 	# The clock: one button, because there are two modes and a player who presses it reads the
 	# other one. The note under the description says what the mode does, which a name alone does not.
-	var clock_row := _row(rows, "The clock", "The day is a real hour long. In phone time the city keeps the hour your device keeps, so a night drive is a night drive.")
-	_toggle = _button("Clock: game time")
+	var clock_row := _row(rows, "settings.row.clock.title", "settings.row.clock.body")
+	_toggle = _button("")
 	_toggle.custom_minimum_size = Vector2(300, 58)
 	_toggle.pressed.connect(_on_toggle_pressed)
 	(clock_row["right"] as VBoxContainer).add_child(_toggle)
@@ -285,7 +360,7 @@ func _build() -> void:
 	(clock_row["left"] as VBoxContainer).add_child(_mode_state)
 
 	# The brightness: a slider, the number it stands at, and the line that says why it exists.
-	var light_row := _row(rows, "Night brightness", "The light on the street at night, from 60 percent to 160. It moves the sun, the moon and the ambient light together.")
+	var light_row := _row(rows, "settings.row.light.title", "settings.row.light.body")
 	var slider_row := HBoxContainer.new()
 	slider_row.add_theme_constant_override("separation", 18)
 	(light_row["right"] as VBoxContainer).add_child(slider_row)
@@ -308,23 +383,23 @@ func _build() -> void:
 
 	# The city's sound: one button, because it is one thing to a player even though it is a bed, a
 	# crowd, the shopfronts and five calls underneath.
-	var sound_row := _row(rows, "City sound", "The street's own bed, the shopfronts you pass while they are open, and the five calls. Turned off, the city is quiet apart from your own vehicle.")
-	_ambience_toggle = _button("City sound: on")
+	var sound_row := _row(rows, "settings.row.sound.title", "settings.row.sound.body")
+	_ambience_toggle = _button("")
 	_ambience_toggle.custom_minimum_size = Vector2(300, 58)
 	_ambience_toggle.pressed.connect(_on_ambience_pressed)
 	(sound_row["right"] as VBoxContainer).add_child(_ambience_toggle)
 
 	# The quality tier: one button, four states, because the phone the player holds is the thing
 	# that decides and "auto" is a real answer rather than a missing one.
-	var quality_row := _row(rows, "Quality", "Low, medium, high, or auto. Auto asks the device on the first run and stays where it landed; a player who sets it here keeps it.")
-	_quality_button = _button("Quality: Auto")
+	var quality_row := _row(rows, "settings.row.quality.title", "settings.row.quality.body")
+	_quality_button = _button("")
 	_quality_button.custom_minimum_size = Vector2(300, 58)
 	_quality_button.pressed.connect(_on_quality_pressed)
 	(quality_row["right"] as VBoxContainer).add_child(_quality_button)
 
 	# The controls: which set is offered, and the line that says a pad can reach every action.
-	var controls_row := _row(rows, "Controls", "Touch, gamepad, or auto. On auto the on-screen pad appears unless a gamepad is connected. A pad reaches every action the game plays with.")
-	_controls_button = _button("Controls: auto")
+	var controls_row := _row(rows, "settings.row.controls.title", "settings.row.controls.body")
+	_controls_button = _button("")
 	_controls_button.custom_minimum_size = Vector2(300, 58)
 	_controls_button.pressed.connect(_on_controls_pressed)
 	(controls_row["right"] as VBoxContainer).add_child(_controls_button)
@@ -336,7 +411,7 @@ func _build() -> void:
 
 	# Steering: how far the wheel turns for a full stick, whether the wheel turns the other way,
 	# and whether the phone buzzes. Three answers to "how it feels", so they share a row.
-	var steer_row := _row(rows, "Steering", "How far a full turn of the wheel takes you, whether it turns the other way, and whether the phone answers with a buzz.")
+	var steer_row := _row(rows, "settings.row.steering.title", "settings.row.steering.body")
 	var steer_box := HBoxContainer.new()
 	steer_box.add_theme_constant_override("separation", 18)
 	(steer_row["right"] as VBoxContainer).add_child(steer_box)
@@ -354,19 +429,29 @@ func _build() -> void:
 	_steer_percent.add_theme_color_override("font_color", INK)
 	_steer_percent.custom_minimum_size = Vector2(64, 0)
 	steer_box.add_child(_steer_percent)
-	_invert_button = _button("Steering: normal")
+	_invert_button = _button("")
 	_invert_button.custom_minimum_size = Vector2(200, 58)
 	_invert_button.pressed.connect(_on_invert_pressed)
 	steer_box.add_child(_invert_button)
-	_vibration_button = _button("Vibration: on")
+	_vibration_button = _button("")
 	_vibration_button.custom_minimum_size = Vector2(200, 58)
 	_vibration_button.pressed.connect(_on_vibration_pressed)
 	steer_box.add_child(_vibration_button)
 
+	# The language: one button, because there are two and a player who presses it reads the other
+	# one. It is written the moment it changes, so the next screen is already in the language he
+	# chose rather than the one the game opened in.
+	var language_row := _row(rows, "settings.row.language.title", "settings.row.language.body")
+	_language_button = _button("")
+	_language_button.custom_minimum_size = Vector2(300, 58)
+	_language_button.pressed.connect(_on_language_pressed)
+	(language_row["right"] as VBoxContainer).add_child(_language_button)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 18)
 	column.add_child(footer)
-	var close_button := _button("Back to the street")
+	var close_button := _button(Locale.shared().t("settings.back"))
+	_keyed.append([close_button, "settings.back"])
 	close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close_button.pressed.connect(close)
 	footer.add_child(close_button)
@@ -374,7 +459,7 @@ func _build() -> void:
 
 ## One setting: what it is and what it does on the left, the control that changes it on the right,
 ## the two of them centred against each other in a row that takes its share of the page.
-func _row(parent: VBoxContainer, title: String, body: String) -> Dictionary:
+func _row(parent: VBoxContainer, title_key: String, body_key: String) -> Dictionary:
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = PANEL
@@ -400,12 +485,14 @@ func _row(parent: VBoxContainer, title: String, body: String) -> Dictionary:
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(left)
 	var title_label := Label.new()
-	title_label.text = title
+	title_label.text = Locale.shared().t(title_key)
+	_keyed.append([title_label, title_key])
 	title_label.add_theme_font_size_override("font_size", 22)
 	title_label.add_theme_color_override("font_color", INK)
 	left.add_child(title_label)
 	var body_label := Label.new()
-	body_label.text = body
+	body_label.text = Locale.shared().t(body_key)
+	_keyed.append([body_label, body_key])
 	body_label.add_theme_font_size_override("font_size", 16)
 	body_label.add_theme_color_override("font_color", MUTED)
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -471,6 +558,13 @@ func _on_invert_pressed() -> void:
 	if audio != null:
 		audio.play("toggle")
 	toggle_invert()
+
+
+func _on_language_pressed() -> void:
+	var audio := UiAudio.shared()
+	if audio != null:
+		audio.play("toggle")
+	cycle_language()
 
 
 func _on_vibration_pressed() -> void:

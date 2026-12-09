@@ -1,0 +1,184 @@
+class_name Locale
+extends RefCounted
+## The game's two languages, in one table beside the code: English and Arabic, keyed by what the
+## string is for rather than by the words.
+##
+## A screen asks for a key and gets the words in the language the player chose. Nothing in here
+## decides what a screen looks like: the language is set once, the containers are told so they
+## mirror themselves, and the font is put on the root window so Arabic has glyphs to draw with.
+##
+## A key that is not in the table is a fault, not a shrug: the fallback is the English line where
+## there is one, the key itself where there is not, and either way the miss is recorded so a test
+## can say the table and the code have drifted apart instead of a player reading "board.row.fee".
+
+signal changed(language: String)
+
+const LANGUAGES := ["en", "ar"]
+## The languages the layout runs right to left for. Arabic is the only one today.
+const RIGHT_TO_LEFT := ["ar"]
+const FALLBACK := "en"
+## The language the game opens in. Arabic is the default; English is a choice in the settings.
+const DEFAULT := "ar"
+
+const TABLE_PATH := "res://data/locale/%s.csv"
+## Cairo carries both scripts, so one font draws the Arabic and the Latin under it.
+const FONT_PATH := "res://assets/fonts/Cairo.ttf"
+
+static var _instance: Locale
+
+var language := DEFAULT
+
+## key -> {language: words}, so a language with no line for a key falls back rather than blanks.
+var _strings := {}
+## Every key asked for that the table could not answer, as "key (language)".
+var _missed: Array[String] = []
+var _font: Font = null
+
+
+## The one table the game reads from. Built and loaded on first use, so a headless test and the
+## running game read the same rows.
+static func shared() -> Locale:
+	if _instance == null:
+		_instance = Locale.new()
+		_instance.load_tables()
+		_instance.set_language(DEFAULT)
+	return _instance
+
+
+## Throw the table away, for a test that wants to start from nothing.
+static func reset() -> void:
+	_instance = null
+
+
+func load_tables() -> void:
+	_strings.clear()
+	for code in LANGUAGES:
+		var path := TABLE_PATH % code
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			push_error("Locale: cannot read %s" % path)
+			continue
+		var header := file.get_csv_line()
+		if header.size() < 2 or header[0].strip_edges() != "key":
+			push_error("Locale: %s does not start with a key,<language> header" % path)
+		while not file.eof_reached():
+			var row := file.get_csv_line()
+			if row.size() < 2:
+				continue
+			var key := row[0].strip_edges()
+			if key == "" or key.begins_with("#"):
+				continue
+			if not _strings.has(key):
+				_strings[key] = {}
+			_strings[key][code] = row[1]
+		file.close()
+
+
+## The words for a key in the language the player chose. A missing translation reads as the
+## English line and a missing key reads as the key, and both are remembered rather than hidden.
+func t(key: String) -> String:
+	var entry: Dictionary = _strings.get(key, {})
+	if entry.has(language):
+		return String(entry[language])
+	_missed.append("%s (%s)" % [key, language])
+	if entry.has(FALLBACK):
+		return String(entry[FALLBACK])
+	return key
+
+
+## A key's words in a named language, which is how a test walks both columns of the table rather
+## than only the one the game happens to be in.
+func t_language(key: String, code: String) -> String:
+	var entry: Dictionary = _strings.get(key, {})
+	return String(entry.get(code, ""))
+
+
+## The words with values filled in, the way a HUD line needs a district and a speed.
+func tf(key: String, values: Array) -> String:
+	return t(key) % values
+
+
+func has(key: String) -> bool:
+	return _strings.has(key)
+
+
+## Every key in the table, sorted, so a test can walk the whole thing.
+func keys() -> Array[String]:
+	var out: Array[String] = []
+	for key in _strings:
+		out.append(String(key))
+	out.sort()
+	return out
+
+
+## The languages a key has words in, so a test can name the row that is half written.
+func languages_for(key: String) -> Array[String]:
+	var out: Array[String] = []
+	var entry: Dictionary = _strings.get(key, {})
+	for code in LANGUAGES:
+		if entry.has(code):
+			out.append(String(code))
+	return out
+
+
+func missed() -> Array[String]:
+	return _missed.duplicate()
+
+
+func clear_missed() -> void:
+	_missed.clear()
+
+
+## Choose a language. The translation server is told as well as the table, because that is what
+## mirrors a container's rows and a label's alignment; a screen that reversed its own rows by
+## hand would be a second copy of the same decision.
+func set_language(code: String) -> String:
+	language = code if LANGUAGES.has(code) else FALLBACK
+	TranslationServer.set_locale(language)
+	install_font()
+	changed.emit(language)
+	return language
+
+
+func is_rtl() -> bool:
+	return RIGHT_TO_LEFT.has(language)
+
+
+## Put the font on the root window so every control draws in it. Called on every language change
+## and safe to call again: the theme is made once and the font set once.
+func install_font() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return false
+	if _font == null:
+		_font = load(FONT_PATH) as Font
+	if _font == null:
+		push_error("Locale: cannot load %s" % FONT_PATH)
+		return false
+	var theme := tree.root.theme
+	if theme == null:
+		theme = Theme.new()
+		tree.root.theme = theme
+	if theme.default_font != _font:
+		theme.default_font = _font
+	return true
+
+
+## The font the game draws with, loaded on demand so a caller can measure a string.
+func font() -> Font:
+	if _font == null:
+		_font = load(FONT_PATH) as Font
+	return _font
+
+
+## How wide a string is in the game's own font at a given size, which is what "cut off" means.
+func text_width(text: String, font_size: int) -> float:
+	var the_font := font()
+	if the_font == null:
+		return 0.0
+	return the_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+
+
+## Whether a key's words fit a control of this width at this size, in the current language.
+func fits(key: String, font_size: int, width: float) -> bool:
+	return text_width(t(key), font_size) <= width

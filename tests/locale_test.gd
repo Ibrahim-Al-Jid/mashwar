@@ -1,0 +1,348 @@
+extends SceneTree
+## The two languages, the table behind them and the font they are drawn in.
+##
+## Three things this proves rather than says: the game opens in Arabic and the theme in force at
+## that moment is the Cairo face with Arabic glyphs in it, a mirrored language puts the overlay's
+## lines on the right edge without moving them, and no line in the table is wider than the control
+## that shows it in either language.
+##   godot --headless --path . --script res://tests/locale_test.gd
+
+const SCRIPTS := "res://scripts"
+## The widest a line may be at its control's font size, by the box it has to fit in.
+## Keys whose last part is chosen at run time, and the code that chooses it.
+const DYNAMIC := ["board.row.", "guide.", "settings.quality.", "settings.language."]
+
+var _checks := 0
+var _failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	_checks += 1
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	# A phone held sideways is the box these strings have to fit in.
+	root.size = Vector2i(1280, 720)
+	await process_frame
+	print("== locale test")
+	Locale.reset()
+	var locale := Locale.shared()
+	check(locale.language == "ar", "the game opens in Arabic (%s)" % locale.language)
+	check(TranslationServer.get_locale() == "ar", "and the layout is told so (%s)" % TranslationServer.get_locale())
+	check(locale.is_rtl(), "Arabic runs right to left")
+
+	test_font(locale)
+	test_table(locale)
+	test_asks(locale)
+	test_fallback(locale)
+	await test_mirroring(locale)
+	test_widths(locale)
+	await test_screens(locale)
+	print("== locale test: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+## The theme in force at boot is the Cairo face, and that face has the letters Arabic needs.
+func test_font(locale: Locale) -> void:
+	var theme: Theme = root.theme
+	check(theme != null, "the root window carries a theme")
+	var font: Font = theme.default_font if theme != null else null
+	check(font != null, "the theme carries a font")
+	check(font != null and font.resource_path.ends_with("assets/fonts/Cairo.ttf"),
+		"and it is the Cairo face, not the engine's built-in one (%s)" % (font.resource_path if font != null else "none"))
+	var letters := ["ب", "ش", "و", "ا", "ر", "ة", "،", "0", "A"]
+	var missing: Array[String] = []
+	for letter in letters:
+		if font == null or not font.has_char(letter.unicode_at(0)):
+			missing.append(letter)
+	check(missing.is_empty(), "the face has the Arabic letters the table uses (%s)" % ("all of them" if missing.is_empty() else str(missing)))
+	check(locale.text_width("مشوار", 22) > 0.0, "and an Arabic word measures wider than nothing (%.1f px)" % locale.text_width("مشوار", 22))
+
+
+## Every key has words in both languages, and no row is half written.
+func test_table(locale: Locale) -> void:
+	var keys := locale.keys()
+	check(keys.size() >= 80, "the table carries the screens' words (%d keys)" % keys.size())
+	var half: Array[String] = []
+	var blank: Array[String] = []
+	for key in keys:
+		if locale.languages_for(key).size() != Locale.LANGUAGES.size():
+			half.append(key)
+		for code in Locale.LANGUAGES:
+			if locale.t_language(key, code).strip_edges() == "":
+				blank.append("%s (%s)" % [key, code])
+	check(half.is_empty(), "every key is in both languages (%s)" % ("all of them" if half.is_empty() else str(half.slice(0, 6))))
+	check(blank.is_empty(), "and no line is empty (%s)" % ("none" if blank.is_empty() else str(blank.slice(0, 6))))
+	var sorted := keys.duplicate()
+	sorted.sort()
+	check(sorted == keys, "the keys come back in one order, so a diff reads")
+
+
+## The code asks for keys the table has, and the table holds no row nothing asks for.
+func test_asks(locale: Locale) -> void:
+	var code := _all_scripts()
+	var asked := _asked_keys(code)
+	check(asked.size() >= 40, "the scripts ask for their words by key (%d of them)" % asked.size())
+	var unknown: Array[String] = []
+	for key in asked:
+		if locale.has(key) or DYNAMIC.has(key):
+			continue
+		unknown.append(key)
+	check(unknown.is_empty(), "every key the scripts ask for is in the table (%s)" % ("all of them" if unknown.is_empty() else str(unknown)))
+
+	# The three families whose last part is chosen at run time: the words have to exist for every
+	# value the code can choose, not only for the one a test happened to walk.
+	var generated: Array[String] = []
+	for row in JobBoard.ROW_ORDER:
+		generated.append("board.row." + String(row))
+	for step in Onboarding.STEPS:
+		generated.append("guide." + String(step))
+	for name in Settings.QUALITY_NAMES:
+		generated.append("settings.quality." + String(name).to_lower())
+	for code_name in Locale.LANGUAGES:
+		generated.append("settings.language." + String(code_name))
+	var gaps: Array[String] = []
+	for key in generated:
+		if not locale.has(key):
+			gaps.append(key)
+	check(gaps.is_empty(), "and the rows it builds at run time all exist (%d checked, %s)" % [generated.size(), "none missing" if gaps.is_empty() else str(gaps)])
+
+	var unused: Array[String] = []
+	for key in locale.keys():
+		if _is_asked(code, key):
+			continue
+		unused.append(key)
+	check(unused.is_empty(), "and the table holds no row nothing asks for (%s)" % ("none" if unused.is_empty() else str(unused.slice(0, 8))))
+
+
+## A key that is not in the table is a fault that is recorded, not a blank on the screen.
+func test_fallback(locale: Locale) -> void:
+	locale.clear_missed()
+	var words := locale.t("board.row.nowhere")
+	check(words == "board.row.nowhere", "an unknown key reads as the key itself (%s)" % words)
+	check(locale.missed().size() == 1, "and the miss is recorded (%d)" % locale.missed().size())
+	check(locale.tf("hud.info", ["عين شمس", 40, "1,200", 3, locale.t("hud.delivery_many")]).contains("عين شمس"),
+		"a filled line keeps the values it was given")
+	locale.clear_missed()
+	check(locale.missed().is_empty(), "and the record can be cleared")
+
+
+## A mirrored language puts the overlay's lines on the right edge; nothing moves, only the side
+## they are read from.
+func test_mirroring(locale: Locale) -> void:
+	var hud := Hud.new()
+	root.add_child(hud)
+	await process_frame
+	var wide := root.size.x
+	hud.set_info("عين شمس", 40, 12450, 3)
+	await process_frame
+	var right: Array[String] = []
+	var spans: Array[String] = []
+	for child in hud.get_children():
+		if not (child is Label):
+			continue
+		var label := child as Label
+		if label.horizontal_alignment != HORIZONTAL_ALIGNMENT_RIGHT:
+			right.append(label.text.substr(0, 12))
+		if absf(label.offset_left - Hud.MARGIN) > 0.5 or absf(label.offset_right + Hud.MARGIN) > 0.5:
+			spans.append(label.text.substr(0, 12))
+	check(right.is_empty(), "in Arabic every line is read from the right (%s)" % ("all of them" if right.is_empty() else str(right)))
+	check(spans.is_empty(), "and every line spans the screen minus its margin (%s)" % ("all of them" if spans.is_empty() else str(spans)))
+	var info := _label_named(hud, 0)
+	check(info != null and info.text.contains("كم/س"), "the money and speed line is in Arabic (%s)" % (info.text if info != null else "none"))
+	check(info != null and info.text.contains("12,450"), "and the balance still reads in thousands (%s)" % (info.text if info != null else "none"))
+	check(info != null and info.text.length() > 0 and info.get_minimum_size().x <= info.size.x,
+		"and it fits the line it is drawn on (%.0f of %.0f px)" % [info.get_minimum_size().x if info != null else 0.0, info.size.x if info != null else 0.0])
+	check(wide > 0.0, "the window has a width to mirror against (%.0f px)" % wide)
+
+	locale.set_language("en")
+	await process_frame
+	var left: Array[String] = []
+	for child in hud.get_children():
+		if child is Label and (child as Label).horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
+			left.append((child as Label).text.substr(0, 12))
+	check(left.is_empty(), "in English every line is read from the left (%s)" % ("all of them" if left.is_empty() else str(left)))
+	check(_label_named(hud, 0) != null and _label_named(hud, 0).text.contains("km/h"), "and the speed line is in English (%s)" % (_label_named(hud, 0).text if _label_named(hud, 0) != null else "none"))
+	locale.set_language("ar")
+	hud.queue_free()
+	await process_frame
+
+
+## No line that cannot wrap is wider than the box it is drawn in, in either language. The
+## descriptive lines that wrap are not measured here: they are wrapped, and the screens' own check
+## below measures what the wrapping leaves.
+func test_widths(locale: Locale) -> void:
+	var was := locale.language
+	var screen := root.get_visible_rect().size.x
+	check(screen > 300.0, "the window has a width to fit against (%.0f px)" % screen)
+	var over: Array[String] = []
+	var measured := 0
+	for code in Locale.LANGUAGES:
+		locale.set_language(code)
+		for spec in _specs(locale, screen):
+			var words := String(spec["text"])
+			var width := locale.text_width(words, int(spec["size"]))
+			measured += 1
+			if width > float(spec["limit"]):
+				over.append("%s (%s) %.0f > %.0f" % [spec["key"], code, width, float(spec["limit"])])
+	check(over.is_empty(), "every line that cannot wrap fits its box in both languages (%d lines, %s)" % [measured, "all of them" if over.is_empty() else str(over.slice(0, 6))])
+	locale.set_language(was)
+
+
+## The two phase-8 screens built in Arabic: nothing that cannot wrap is drawn wider than the box
+## it sits in, which is what a clipped string looks like before a player sees it.
+func test_screens(locale: Locale) -> void:
+	locale.set_language("ar")
+	var store := Settings.new()
+	store.language = "ar"
+	var screen := SettingsScreen.open(root, store, null, null)
+	await process_frame
+	await process_frame
+	var clipped := _clipped(screen)
+	check(clipped.is_empty(), "the settings screen clips nothing in Arabic (%s)" % ("nothing" if clipped.is_empty() else str(clipped.slice(0, 6))))
+	check(screen.content_height() <= screen.size.y or screen.scrolls(),
+		"and its rows fit or scroll rather than run off the bottom (%.0f of %.0f px)" % [screen.content_height(), screen.size.y])
+	check(screen.language_text() == "العربية", "and it reads the language it is in (%s)" % screen.language_text())
+	var next := screen.cycle_language()
+	check(next == "en", "pressing it moves to the other language (%s)" % next)
+	await process_frame
+	check(screen.language_text() == "English", "and the row reads the one now in force (%s)" % screen.language_text())
+	check(store.language == "en", "and the store keeps it (%s)" % store.language)
+	screen.close()
+	await process_frame
+
+	locale.set_language("ar")
+	var board := JobBoard.open(root, {
+		"cargo_name": "Fruit crates", "pickup": "El Baraka", "pickup_district": "Ain Shams",
+		"drop": "El Nasr", "drop_district": "Matariya", "distance_km": 4.2, "fee_egp": 85.0,
+		"minutes": 12.0, "slots": 2, "fragile": true, "metro_leg": true,
+	})
+	await process_frame
+	await process_frame
+	var board_clipped := _clipped(board)
+	check(board_clipped.is_empty(), "the job board clips nothing in Arabic (%s)" % ("nothing" if board_clipped.is_empty() else str(board_clipped.slice(0, 6))))
+	check(board.row_text("fee") == "85 ج.م", "and its money reads in Arabic (%s)" % board.row_text("fee"))
+	check(board.row_text("cargo_hold") == "2 أماكن، قابل للكسر", "and the cargo line too (%s)" % board.row_text("cargo_hold"))
+	board.close()
+	await process_frame
+
+
+## Every label and button whose text cannot wrap, and the ones drawn wider than the box they sit
+## in, as "the words (needed of had)".
+func _clipped(node: Node) -> Array[String]:
+	var out: Array[String] = []
+	for child in node.get_children():
+		if child is Label:
+			var label := child as Label
+			if label.autowrap_mode == TextServer.AUTOWRAP_OFF and label.get_minimum_size().x > label.size.x + 0.5:
+				out.append("%s (%.0f of %.0f)" % [label.text.substr(0, 18), label.get_minimum_size().x, label.size.x])
+		elif child is Button:
+			var button := child as Button
+			if button.get_minimum_size().x > button.size.x + 0.5:
+				out.append("%s (%.0f of %.0f)" % [button.text.substr(0, 18), button.get_minimum_size().x, button.size.x])
+		out.append_array(_clipped(child))
+	return out
+
+
+## The lines that cannot wrap, with the words they will actually show and the box they have to fit.
+func _specs(locale: Locale, screen: float) -> Array:
+	var out: Array = []
+	# The menu and the pause panel grow to fit their widest line, so the box they have to stay
+	# inside is the screen; the board's grid and the settings buttons sit in fixed panels, which is
+	# where a line that is too long actually gets clipped.
+	var room := screen - 2.0 * Hud.MARGIN
+	var fixed := [
+		["menu.title", 64, room], ["menu.premise", 18, room], ["menu.continue", 22, room],
+		["menu.new_game", 22, room], ["menu.settings", 22, room], ["menu.quit", 22, room],
+		["pause.title", 34, room], ["pause.resume", 22, room], ["pause.board", 22, room],
+		["pause.map", 22, room], ["pause.settings", 22, room], ["pause.quit", 22, room],
+		["board.take", 20, 180.0], ["board.leave", 20, 180.0], ["board.empty", 16, 220.0],
+		["board.unknown", 16, 220.0], ["board.note.none", 16, 220.0], ["board.note.metro", 16, 220.0],
+		["board.value.distance", 18, 220.0], ["board.value.minutes", 18, 220.0],
+		["settings.back", 21, 420.0], ["settings.language.en", 21, 300.0], ["settings.language.ar", 21, 300.0],
+	]
+	for key in JobBoard.ROW_ORDER:
+		fixed.append(["board.row." + String(key), 16, 220.0])
+	for row in fixed:
+		out.append({"key": row[0], "text": locale.t(String(row[0])), "size": row[1], "limit": row[2]})
+	# The hint and the guide share the overlay's bottom line, which is the width of the screen.
+	out.append({"key": "hud.hint.drive", "text": locale.t("hud.hint.drive"), "size": 16, "limit": screen - 2.0 * Hud.MARGIN})
+	for step in Onboarding.STEPS:
+		var key := "guide." + String(step)
+		out.append({"key": key, "text": locale.t(key), "size": 16, "limit": screen - 2.0 * Hud.MARGIN})
+	# The settings buttons carry a value, so the longest value each one can carry is the measurement.
+	var carried := {
+		"settings.clock.button": ["settings.clock.game", "settings.clock.phone"],
+		"settings.sound.button": ["settings.sound.on", "settings.sound.off"],
+		"settings.quality.button": ["settings.quality.low", "settings.quality.medium", "settings.quality.high", "settings.quality.auto"],
+		"settings.controls.button": [],
+		"settings.steering.button": ["settings.steering.inverted", "settings.steering.normal"],
+		"settings.vibration.button": ["settings.vibration.on", "settings.vibration.off"],
+		"settings.language.button": ["settings.language.en", "settings.language.ar"],
+	}
+	for key in carried:
+		var longest := "gamepad"
+		for option in carried[key]:
+			if locale.t(String(option)).length() > longest.length():
+				longest = locale.t(String(option))
+		out.append({"key": key, "text": locale.tf(key, [longest]), "size": 21, "limit": 300.0})
+	return out
+
+
+func _label_named(hud: Hud, index: int) -> Label:
+	var labels: Array[Label] = []
+	for child in hud.get_children():
+		if child is Label:
+			labels.append(child as Label)
+	return labels[index] if index < labels.size() else null
+
+
+## Every script's text in one string, so a key can be looked for the way the code writes it.
+func _all_scripts() -> String:
+	var out := ""
+	for path in _gd_files(SCRIPTS):
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null:
+			continue
+		out += file.get_as_text()
+		file.close()
+	return out
+
+
+func _gd_files(dir_path: String) -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return out
+	for name in dir.get_files():
+		if name.ends_with(".gd"):
+			out.append(dir_path.path_join(name))
+	for sub in dir.get_directories():
+		out.append_array(_gd_files(dir_path.path_join(sub)))
+	return out
+
+
+## The keys written as literals in t() and tf() calls.
+func _asked_keys(code: String) -> Array[String]:
+	var out: Array[String] = []
+	var regex := RegEx.new()
+	regex.compile("\\bt(?:f)?\\(\"([a-z0-9_.]+)\"")
+	for found in regex.search_all(code):
+		var key := found.get_string(1)
+		if not out.has(key):
+			out.append(key)
+	return out
+
+
+func _is_asked(code: String, key: String) -> bool:
+	if code.contains("\"%s\"" % key):
+		return true
+	for prefix in DYNAMIC:
+		if key.begins_with(prefix) and code.contains("\"%s\"" % prefix):
+			return true
+	return false

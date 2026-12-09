@@ -38,6 +38,8 @@ var input_mode := "auto"
 var steer_sensitivity := Controls.DEFAULT_SENSITIVITY
 var invert_steering := false
 var vibration := true
+## The language every screen draws in. Arabic on a fresh install; English is the other choice.
+var language := Locale.DEFAULT
 ## The radio is off until a player turns it on, and the station he left it on is remembered.
 var radio_on := false
 var radio_station := 0
@@ -63,6 +65,7 @@ func read(file_path: String = PATH) -> void:
 	set_steer_sensitivity(float(config.get_value(SECTION, "steer_sensitivity", Controls.DEFAULT_SENSITIVITY)))
 	set_invert_steering(bool(config.get_value(SECTION, "invert_steering", false)))
 	set_vibration(bool(config.get_value(SECTION, "vibration", true)))
+	set_language(String(config.get_value(SECTION, "language", Locale.DEFAULT)))
 
 
 ## Write every setting back. Called on each change, so there is no separate "apply" step a player
@@ -81,6 +84,7 @@ func write(file_path: String = "") -> void:
 	config.set_value(SECTION, "steer_sensitivity", steer_sensitivity)
 	config.set_value(SECTION, "invert_steering", invert_steering)
 	config.set_value(SECTION, "vibration", vibration)
+	config.set_value(SECTION, "language", language)
 	config.save(path)
 
 
@@ -151,6 +155,13 @@ func set_invert_steering(value: bool) -> void:
 
 func set_vibration(value: bool) -> void:
 	vibration = value
+
+
+## The language, held to the two the game is written in. An unknown code is not a language, so it
+## lands on the one the game opens in rather than on a third nobody draws.
+func set_language(code: String) -> String:
+	language = code if Locale.LANGUAGES.has(code) else Locale.DEFAULT
+	return language
 
 
 ## What the controls are asking for this frame with the player's sensitivity and invert applied,

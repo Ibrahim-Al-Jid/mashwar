@@ -1,0 +1,87 @@
+key,ar
+hud.hint.drive,W أو أعلى للانطلاق، S للرجوع، A و D للتوجيه، مسافة للفرملة، E للقبول والتحميل والتسليم، G للورشة، R لإعادة الضبط، Esc للإيقاف
+hud.info,%s    %d كم/س    %s ج.م    %d %s
+hud.delivery_one,توصيلة
+hud.delivery_many,توصيلات
+menu.title,مشوار
+menu.premise,توصيلات في أنحاء القاهرة، وردية واحدة في كل مرة.
+menu.continue,متابعة
+menu.new_game,لعبة جديدة
+menu.settings,الإعدادات
+menu.quit,خروج
+pause.title,متوقف
+pause.resume,استمرار
+pause.board,لوحة الطلبات
+pause.map,الخريطة
+pause.settings,الإعدادات
+pause.quit,حفظ وخروج
+pause.note,اللعبة تحفظ عند كل تحميل وتسليم.
+board.row.cargo,الحمولة
+board.row.pickup,التحميل من
+board.row.drop,التسليم إلى
+board.row.distance,المسافة
+board.row.fee,الأجرة
+board.row.time,الوقت المتاح
+board.row.cargo_hold,المساحة
+board.row.note,ملاحظة
+board.take,اقبلها
+board.leave,اتركها
+settings.title,الإعدادات
+settings.subtitle,الساعة التي تسير عليها المدينة، ومدى إضاءة ليلها.
+settings.row.clock.title,الساعة
+settings.row.clock.body,اليوم ساعة حقيقية. في وقت الهاتف تسير المدينة على ساعة جهازك، فتكون قيادة الليل في الليل فعلًا.
+settings.clock.game,وقت اللعبة
+settings.clock.phone,وقت الهاتف
+settings.clock.note_device,المدينة تسير على ساعة هاتفك.
+settings.clock.note_game,اليوم ساعة حقيقية واحدة، من الساعة التي تركتها آخر مرة.
+settings.clock.button,الساعة: %s
+settings.clock.now,اليوم %d، %s
+settings.row.light.title,إضاءة الليل
+settings.row.light.body,ضوء الشارع ليلًا، من 60 إلى 160 بالمئة. يحرّك الشمس والقمر والضوء المحيط معًا.
+settings.row.sound.title,صوت المدينة
+settings.row.sound.body,همس الشارع، والمحلات التي تمر بها وهي مفتوحة، والأذان الخمسة. عند إيقافه تصمت المدينة إلا مركبتك.
+settings.sound.on,مفعّل
+settings.sound.off,متوقف
+settings.sound.button,صوت المدينة: %s
+settings.row.quality.title,الجودة
+settings.row.quality.body,منخفضة، متوسطة، عالية، أو تلقائي. التلقائي يسأل الجهاز في أول تشغيل ويثبت على ما اختاره، ومن يضبطها هنا تبقى كما ضبطها.
+settings.quality.low,منخفضة
+settings.quality.medium,متوسطة
+settings.quality.high,عالية
+settings.quality.auto,تلقائي
+settings.quality.button,الجودة: %s
+settings.row.controls.title,التحكم
+settings.row.controls.body,لمس، أو يد تحكم، أو تلقائي. في التلقائي تظهر أزرار اللمس إلا إذا وُصلت يد تحكم. اليد تصل إلى كل حركة في اللعبة.
+settings.controls.reach,اليد تصل إلى %d من %d حركة.
+settings.controls.button,التحكم: %s
+settings.row.steering.title,التوجيه
+settings.row.steering.body,كم تبعدك اللفة الكاملة للعجلة، وهل تدور في الاتجاه الآخر، وهل يهتز الهاتف استجابة.
+settings.steering.inverted,معكوس
+settings.steering.normal,عادي
+settings.steering.button,التوجيه: %s
+settings.vibration.on,مفعّل
+settings.vibration.off,متوقف
+settings.vibration.button,الاهتزاز: %s
+settings.row.language.title,اللغة
+settings.row.language.body,الإنجليزية أو العربية. العربية تُعرض من اليمين إلى اليسار.
+settings.language.en,English
+settings.language.ar,العربية
+settings.language.button,اللغة: %s
+settings.back,عودة إلى الشارع
+guide.take,عند محل طلب. اتجه إلى المحل الذي عليه العلامة واضغط E لتقبله.
+guide.to_pickup,نقطة التحميل معلّمة. اتجه إليها.
+guide.load,أنت عند المحل. اضغط E لتحميل الحمولة.
+guide.to_drop,نقطة التسليم معلّمة. خذ الحمولة إليها.
+guide.hand_over,أنت عند نقطة التسليم. اضغط E لتسليمها.
+guide.done,هذه توصيلة: الأجرة ومكافأة الوقت وأي تلف تظهر في الملخص آخر الوردية.
+board.empty,لا يوجد طلب على اللوحة
+board.unknown,غير معروف
+board.value.distance,%.1f كم
+board.value.fee,%d ج.م
+board.value.minutes,%d دقيقة
+board.value.slot_one,%d مكان
+board.value.slot_many,%d أماكن
+board.value.fragile,، قابل للكسر
+board.note.metro,جزء من الطريق بالمترو
+board.note.none,لا شيء يُضاف
+board.list_sep,، 
