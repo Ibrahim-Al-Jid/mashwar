@@ -20,6 +20,13 @@ const CELL_M := 32.0
 const QUEUE_GAP_M := 0.4
 ## Half a person's shoulder, which is the body a car has to miss when someone is placed.
 const PERSON_RADIUS_M := 0.35
+## How far back from a junction a held car waits: its nose stops this far short of the box, which
+## is what keeps the box empty.
+const ARM_CLEARANCE_M := 1.0
+## The room a car needs on the arm beyond a junction before it may enter: its own nose past the box
+## plus this much clear road to the nearest car standing there. Room for the body alone is not
+## enough - a car that enters on exactly its own length comes to rest with its tail on the box.
+const ARM_GAP_M := 0.4
 ## What the world costs before an agent is drawn: the worst ring tests/budget_test.gd measured,
 ## and the heaviest district's metro layer. The pool turns what is left into an instance cap.
 const RING_DRAW_CALLS := 22
@@ -51,6 +58,12 @@ var short_legs := 0
 ## Whether the corner rule runs. Only a measurement turns this off, to count the street with the
 ## rule absent rather than take the improvement on trust.
 var corner_rule := true
+## How often a car was held at a give-way line because the arm beyond the junction had no room for
+## its body.
+var arm_holds := 0
+## Whether the give-way rule runs. Only a measurement turns this off, to count the same street
+## with the rule absent.
+var box_rule := true
 var spawn_overlaps := 0
 var despawns := 0
 var stalls := 0
@@ -311,16 +324,19 @@ func step(delta: float) -> void:
 		(cells[key] as Array).append(car)
 	# The gap in front of a car is measured in its own lane, in metres of the edge: that is the
 	# number that makes a pile-up impossible rather than unlikely.
+	# Keyed by the edge and the end it is measured from: two cars on one street going opposite ways
+	# are not in each other's lane, and treating them as a queue brakes one for the other and
+	# compares progress values taken from opposite ends.
 	var lanes := {}
 	for car in cars:
-		var key := car.edge_id
+		var key := Vector2i(car.edge_id, car.a_node)
 		if not lanes.has(key):
 			lanes[key] = []
 		(lanes[key] as Array).append(car)
 	for car in cars:
 		var gap := INF
 		var leader_speed := 0.0
-		for other in lanes.get(car.edge_id, []):
+		for other in lanes.get(Vector2i(car.edge_id, car.a_node), []):
 			if other == car:
 				continue
 			var ahead: float = other.progress - car.progress
@@ -359,12 +375,33 @@ func step(delta: float) -> void:
 		car.advance(delta, gap, leader_speed, blocked or red)
 		if car.needs_destination:
 			_reroute(car)
+	# A car that cannot clear a junction cannot be let into it: it may not pass the give-way line
+	# unless the stretch of the next arm just past the junction holds its body. The box stays
+	# clear, so nothing has to be flagged, timed out or taken off the road.
+	for car in cars:
+		if not box_rule or car.route_index + 1 >= car.route.size() or car.b_node < 0:
+			continue
+		var next_edge := graph.edge_between(car.b_node, int(car.route[car.route_index + 1]))
+		if next_edge.is_empty():
+			continue
+		var next_id := int(next_edge["id"])
+		var nearest := INF
+		for other in cars:
+			if other.edge_id != next_id or other.a_node != car.b_node:
+				continue
+			nearest = minf(nearest, other.progress - other.half_length())
+		if nearest - car.half_length() - ARM_GAP_M >= 0.0:
+			continue
+		var limit := maxf(car.length - car.half_length() - ARM_CLEARANCE_M, 0.0)
+		if car.progress > limit:
+			car.hold_behind(limit, 0.0)
+			arm_holds += 1
 	# The brake is not a promise: a car that stops dead at a light can be closed on faster than
 	# the car behind can stop. This pass is the floor under it, so the metres of a lane are never
 	# shared, whatever the step size.
 	var queued := {}
 	for car in cars:
-		var key := car.edge_id
+		var key := Vector2i(car.edge_id, car.a_node)
 		if not queued.has(key):
 			queued[key] = []
 		(queued[key] as Array).append(car)

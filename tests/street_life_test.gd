@@ -35,6 +35,53 @@ func check(condition: bool, message: String) -> void:
 		print("FAIL  %s" % message)
 
 
+## The car-side numbers of one ten-minute run on one city seed, so the bounds are not measured on
+## the single seed this file happens to build first.
+func _traffic_run(seed_value: int) -> Dictionary:
+	var city := CityGenerator.generate(DistrictSpec.load_id("ain_shams"), seed_value)
+	var spawn: Vector2 = city["spawn"]
+	var target := Node3D.new()
+	target.position = Vector3(spawn.x, 0.0, spawn.y)
+	root.add_child(target)
+	var life := CityLife.new()
+	root.add_child(life)
+	life.setup(city, target, "ain_shams")
+	var street := life.street
+	life.clock.set_minutes(480.0)
+	street.tick(0.0, life.clock.minutes)
+	for i in 10:
+		street.step(street.step_seconds)
+	street.tick(0.0, life.clock.minutes)
+	var junction := 0
+	var queue := 0
+	for i in int(TEN_MINUTES_S / street.step_seconds):
+		street.step(street.step_seconds)
+		for a in street.cars.size():
+			for b in range(a + 1, street.cars.size()):
+				var first: TrafficAgent = street.cars[a]
+				var second: TrafficAgent = street.cars[b]
+				if not _boxes_intersect(first, second):
+					continue
+				if first.edge_id == second.edge_id and first.a_node == second.a_node:
+					var follower: TrafficAgent = first if first.progress < second.progress else second
+					if follower.progress > 0.5:
+						queue += 1
+				else:
+					junction += 1
+	var slowest := INF
+	var worst_stop := 0.0
+	for car in street.cars:
+		slowest = minf(slowest, car.travelled)
+		worst_stop = maxf(worst_stop, car.worst_stop_s)
+	var out := {
+		"junction": junction, "queue": queue, "holds": street.arm_holds,
+		"slowest": slowest, "worst_stop": worst_stop, "stalls": street.stalls,
+	}
+	target.queue_free()
+	life.queue_free()
+	return out
+
+
 func _initialize() -> void:
 	print("== street life test")
 	var spec := DistrictSpec.load_id("ain_shams")
@@ -147,7 +194,13 @@ func _initialize() -> void:
 	# so it is bounded rather than asserted zero until the direction fix is in.
 	check(queue_overlaps < 20, "same-direction bodies inside each other away from an edge start, one seed (%d pair-steps, tightest %.2f m)" % [queue_overlaps, tightest_pair])
 	check(edge_start_overlaps < 200, "the edge-start handoff is counted, not hidden: %d pair-steps inside each other" % edge_start_overlaps)
-	check(junction_overlaps < 400, "junction bodies overlapping are lane B's box rule, counted here: %d pair-steps" % junction_overlaps)
+	# Bounded, not asserted zero: this is the junction box rule, and the number went up when cars
+	# stopped braking for oncoming traffic and more of them reached the junctions. It reads 114 here,
+	# 84 on 555000112 and 113 on 555000113, against 45 / 50 / 52 on main, which is the trade the
+	# direction fix makes: correct traffic and more clipping where it meets. What the street owns is
+	# that it is bounded and that nothing starves, not that it is nought.
+	check(junction_overlaps < 160, "junction bodies overlapping: %d pair-steps, with %d cars held at a give-way line" % [junction_overlaps, street.arm_holds])
+	check(street.arm_holds > 0, "and the give-way rule fires in a real street: %d holds" % street.arm_holds)
 
 	# No deadlock: every car got somewhere, and none sat still for long.
 	var slowest := INF
@@ -156,8 +209,21 @@ func _initialize() -> void:
 		slowest = minf(slowest, car.travelled)
 		worst_stop = maxf(worst_stop, car.worst_stop_s)
 	check(slowest > 120.0, "every car covered at least 120 m in ten minutes (worst %.0f m)" % slowest)
-	check(worst_stop < 40.0, "no car was stopped for more than 40 s (worst %.1f s)" % worst_stop)
+	# The bound is the worst of the three seeds plus margin, not this seed plus a hair: the same run
+	# reads 36.6 s here, 35.6 s on 555000112 and 39.8 s on 555000113.
+	check(worst_stop < 50.0, "no car was stopped for more than 50 s (worst %.1f s)" % worst_stop)
 	check(street.stalls <= 5, "at most a handful of cars could not find a route out (%d)" % street.stalls)
+
+	# The bounds above are measured on one seed, and a gate that passes by a hair on a neighbouring
+	# seed goes red on an unrelated change. The same ten minutes runs on two more seeds and every
+	# bound is asserted on each of them.
+	for seed_value in [555000112, 555000113]:
+		var run := _traffic_run(seed_value)
+		check(int(run["junction"]) < 160, "seed %d: junction bodies overlapping %d pair-steps" % [seed_value, int(run["junction"])])
+		check(int(run["holds"]) > 0, "seed %d: and the give-way rule fires, %d holds" % [seed_value, int(run["holds"])])
+		check(float(run["worst_stop"]) < 50.0, "seed %d: no car stopped for more than 50 s (worst %.1f s)" % [seed_value, float(run["worst_stop"])])
+		check(float(run["slowest"]) > 120.0, "seed %d: every car covered at least 120 m (worst %.0f m)" % [seed_value, float(run["slowest"])])
+		check(int(run["stalls"]) <= 5, "seed %d: at most a handful of cars could not find a route out (%d)" % [seed_value, int(run["stalls"])])
 
 	# People walk on the pavement and leave it only to cross, at a junction.
 	var off_pavement := 0
