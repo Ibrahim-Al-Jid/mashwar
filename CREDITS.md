@@ -16,10 +16,21 @@ vehicles, characters or trains, and it is measured against the conventions in
 - Levels of detail are `name.glb`, `name_lod1.glb`, `name_lod2.glb` in the same folder, each with
   at most 70 per cent of the triangles of the one before and the same footprint.
 - No Draco, textures at most 1024 pixels a side, at most four materials, and a file under 8 MB.
+- Triangles, counted on the shipped file: at most 2,000 for anything within 20 m of the player and
+  400 beyond it. Decimation is `gltfpack` 1.3 (meshoptimizer), run as
+  `gltfpack -i in.glb -o out.glb -si <ratio> -noq`, where the ratio is the ceiling over the source
+  count. `-noq` is not optional: without it gltfpack writes KHR_mesh_quantization, and Godot's
+  loader refuses the file outright, so a build that skipped it would ship models nothing can open.
+  The ratio is applied until the shipped file is under the ceiling, because gltfpack stops when a
+  mesh cannot be simplified further rather than when the ratio is reached. The source count stays
+  in the table below, so what the decimation threw away is visible.
 - Forward is -Z, Godot's own, so nothing is rotated at the call site.
 
 `scripts/check_assets.sh` is the gate: it fails the build when a file under `assets/` has no line
-in one of the tables below, and when a model breaks a convention. A line may name the file or the
+in one of the tables below, and when a model breaks a convention. It also imports the project and
+opens every shipped .glb through the resource loader in headless Godot, the way the game opens it,
+and fails if the loader refuses the file: measuring the geometry alone would pass a model that
+nothing in the game can load. A line may name the file or the
 folder it sits in, and only the tables count, so the prose around them cannot credit anything.
 
 ## Code
@@ -44,7 +55,10 @@ pipeline will draw from, not a claim that these files are already in the repo.
 
 | File | Source | Creator | Licence | What changed |
 |---|---|---|---|---|
-| `assets/models/props/street_lamp_01.glb` | https://polyhaven.com/a/street_lamp_01 | Poly Haven | CC0 | the 1k texture set, packed as one binary .glb, pivot moved to the footprint centre on the ground; 0.70 x 3.87 x 0.39 m, 30,610 triangles, 3 materials |
+| `assets/models/props/street_lamp_01.glb` | https://polyhaven.com/a/street_lamp_01 | Poly Haven | CC0 | the 1k texture set, packed as one binary .glb, pivot moved to the footprint centre on the ground, then decimated with gltfpack (`-si 0.062`, then `-si 0.969`, `-noq`); 0.70 x 3.87 x 0.39 m, 30,610 triangles at source and 1,907 shipped, 3 materials |
+| `assets/models/props/concrete_road_barrier.glb` | https://polyhaven.com/a/concrete_road_barrier | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.033`, `-noq`); 1.55 x 0.83 x 0.64 m, 60,928 triangles at source and 1,998 shipped, 1 material |
+| `assets/models/props/planter_pot_clay.glb` | https://polyhaven.com/a/planter_pot_clay | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.649`, `-noq`); 0.27 x 0.22 x 0.26 m, 3,080 triangles at source and 2,000 shipped, 1 material |
+| `assets/models/props/water_manhole_cover.glb` | https://polyhaven.com/a/water_manhole_cover | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.317`, `-noq`); 0.69 x 0.07 x 0.69 m, 6,301 triangles at source and 1,999 shipped, 1 material |
 
 ## Fonts
 

@@ -38,5 +38,11 @@ if [ "$missing" -gt 0 ]; then
 	exit 1
 fi
 
+# A model is only shippable if the loader can open it, so the import cache is built here and the
+# import test opens every shipped .glb the way the game does. Measuring the geometry is not that
+# check: a file with KHR_mesh_quantization measures fine and loads nowhere.
+timeout 300 "$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1 || true
+timeout 300 "$GODOT" --headless --path "$ROOT" --script res://tests/asset_import_test.gd
+
 timeout 300 "$GODOT" --headless --path "$ROOT" --quit-after 20000 \
 	--script res://scripts/import/asset_import.gd -- --strict
