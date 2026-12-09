@@ -147,7 +147,11 @@ func _initialize() -> void:
 	# so it is bounded rather than asserted zero until the direction fix is in.
 	check(queue_overlaps < 20, "same-direction bodies inside each other away from an edge start, one seed (%d pair-steps, tightest %.2f m)" % [queue_overlaps, tightest_pair])
 	check(edge_start_overlaps < 200, "the edge-start handoff is counted, not hidden: %d pair-steps inside each other" % edge_start_overlaps)
-	check(junction_overlaps < 400, "junction bodies overlapping are lane B's box rule, counted here: %d pair-steps" % junction_overlaps)
+	# Bounded, not asserted zero: this is the junction box rule, and the number went up when cars
+	# stopped braking for oncoming traffic and more of them reached the junctions. What the street
+	# owns is that it is bounded and that nothing starves, not that it is nought.
+	check(junction_overlaps < 160, "junction bodies overlapping: %d pair-steps, with %d cars held at a give-way line" % [junction_overlaps, street.arm_holds])
+	check(street.arm_holds > 0, "and the give-way rule fires in a real street: %d holds" % street.arm_holds)
 
 	# No deadlock: every car got somewhere, and none sat still for long.
 	var slowest := INF
