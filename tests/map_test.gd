@@ -354,10 +354,7 @@ func test_station_districts(city: Dictionary) -> void:
 		for station in entry.get("stations", []):
 			if not claims.has(str(station["name"])):
 				missing.append(str(station["name"]))
-	# Counted, not hidden: stations that stand in a district whose spec has not been written yet are
-	# named here rather than failing a gate this lane cannot fix from inside the map.
-	print("note  %d of the 89 stations on the three lines are in no district's list yet: %s" % [missing.size(), str(missing)])
-	check(missing.size() < 89, "most of the three lines' stations belong to a district (%d do not)" % missing.size())
+	check(missing.is_empty(), "every station on the three lines belongs to a district (%s)" % str(missing))
 	var twice: Array = []
 	for name in claims.keys():
 		if int(claims[name]) > 1:

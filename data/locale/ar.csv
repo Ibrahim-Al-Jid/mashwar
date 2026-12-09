@@ -21,16 +21,29 @@ board.value.minutes,%d دقيقة
 board.value.slot_many,%d أماكن
 board.value.slot_one,مكان
 board.value.slot_two,مكانين
+district.abbassiya,العباسية
+district.abdou_pasha,عبده باشا
 district.ain_helwan,عين حلوان
 district.ain_shams,عين شمس
+district.boulak_el_dakrour,بولاق الدكرور
+district.cairo_university,جامعة القاهرة
 district.dar_el_salam,دار السلام
+district.dokki,الدقي
 district.downtown,وسط البلد
+district.el_bohoth,البحوث
+district.el_bohy,البوهي
 district.el_demerdash,الدمرداش
 district.el_malek_el_saleh,الملك الصالح
 district.el_marg,المرج والمرج الجديدة
+district.el_monib,المنيب
+district.el_qawmia,القومية
 district.el_zahraa,الزهراء
 district.elmasraa,المسرة
+district.fair_zone,أرض المعارض
+district.faisal,فيصل
+district.gamat_el_dowal,جامعة الدول العربية
 district.ghamra,غمرة
+district.giza,الجيزة
 district.hadayek_el_maadi,حدائق المعادي
 district.hadayek_helwan,حدائق حلوان
 district.hadayeq_el_zaitoun,حدائق الزيتون
@@ -39,18 +52,29 @@ district.heliopolis,مصر الجديدة
 district.helmeyet_el_zaitoun,حلمية الزيتون
 district.helwan,حلوان
 district.helwan_university,جامعة حلوان
+district.imbaba,إمبابة
+district.kit_kat,الكيت كات
 district.kobri_el_qobba,كوبري القبة
 district.kozzika,كوتسيكا
 district.maadi,المعادي
 district.manshiet_el_sadr,منشية الصدر
 district.mar_girgis,مار جرجس
+district.masarra,مسرة
 district.matariya,المطرية
 district.nasr_city,مدينة نصر
+district.omm_el_masryeen,أم المصريين
+district.ring_road,الطريق الدائري
+district.rod_el_farag_corridor,محور روض الفرج
+district.safaa_hegazy,صفاء حجازي
 district.sakanat_el_maadi,ثكنات المعادي
+district.sakiat_mekky,ساقية مكي
 district.saray_el_qobba,سراي القبة
 district.shubra,شبرا
+district.sudan,السودان
+district.tawfikia,التوفيقية
 district.tora_el_balad,طرة البلد
 district.tura_el_esmant,طرة الأسمنت
+district.wadi_el_nile,وادي النيل
 district.wadi_hof,وادي حوف
 game.delivered,تم التسليم: +%d ج.م
 game.job.collect,استلم %s عند العلامة البرتقالية، على بعد %d م. %s
