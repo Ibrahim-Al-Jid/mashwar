@@ -174,9 +174,11 @@ static func dress_lot(host, lot: Rect2, block_rect: Rect2, lots: Array, height: 
 		var side := int(side_value)
 		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint, true)
 	# The sides that show a wall through a gap: the same elevation without the shop in it.
-	for side_value in flanks_in:
-		var side := int(side_value)
-		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index, footprint, false)
+	for entry in flanks_in:
+		var side := int(entry["side"]) if entry is Dictionary else int(entry)
+		var rich := bool(entry.get("rich", true)) if entry is Dictionary else true
+		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index,
+			footprint, false, rich)
 	return added
 
 
@@ -329,16 +331,61 @@ static func neighbour_gap(lot: Rect2, lots: Array, side: int) -> float:
 	return gap
 
 
-## The setback this block uses, read from the gaps between its own lots rather than assumed: the
-## median gap between neighbours. A district that sets its buildings back further moves the rule
-## with it, so no district can fall on the wrong side of a number that was written down once.
-static func setback_of(lots: Array) -> float:
+## The lot beyond this side that is nearest it, or -1 when nothing is beyond: that is a street.
+static func _nearest_beyond(lot: Rect2, lots: Array, side: int) -> int:
+	var best := -1
+	var best_gap := INF
+	for i in lots.size():
+		var other: Rect2 = lots[i]
+		if other == lot:
+			continue
+		var gap := INF
+		match side:
+			0:
+				if other.end.x <= lot.position.x + 0.05:
+					gap = lot.position.x - other.end.x
+			1:
+				if other.position.x >= lot.end.x - 0.05:
+					gap = other.position.x - lot.end.x
+			2:
+				if other.end.y <= lot.position.y + 0.05:
+					gap = lot.position.y - other.end.y
+			_:
+				if other.position.y >= lot.end.y - 0.05:
+					gap = other.position.y - lot.end.y
+		if gap < best_gap:
+			best_gap = gap
+			best = i
+	return best
+
+
+## The gap a player actually sees between two buildings: the distance between the lots plus each
+## building's own inset from its lot, because a building stands inside its lot by its footprint.
+## Two lots can touch and their buildings still stand a metre apart, and that metre is a wall.
+static func building_gap(lot: Rect2, lots: Array, side: int, footprint: float,
+		footprints: Array) -> float:
+	var index := _nearest_beyond(lot, lots, side)
+	if index < 0:
+		return INF
+	var other: Rect2 = lots[index]
+	var gap := neighbour_gap(lot, lots, side)
+	var along_here := lot.size.x if side <= 1 else lot.size.y
+	var along_there := other.size.x if side <= 1 else other.size.y
+	var there_fp := float(footprints[index]) if index < footprints.size() else 0.92
+	return gap + along_here * (1.0 - footprint) * 0.5 + along_there * (1.0 - there_fp) * 0.5
+
+
+## The middle of this block's own distribution of building gaps. Half of it is the least gap worth
+## dressing and the middle is where a gap stops reading as a slot and starts reading as a wall, so
+## both numbers come from the data rather than from a constant someone liked.
+static func setback_of(lots: Array, footprints: Array = []) -> float:
 	var gaps: Array = []
-	for value in lots:
-		var lot: Rect2 = value
+	for i in lots.size():
+		var lot: Rect2 = lots[i]
+		var fp := float(footprints[i]) if i < footprints.size() else 0.92
 		for side in 4:
-			var gap := neighbour_gap(lot, lots, side)
-			if gap < INF and gap > 0.02 and gap < 20.0:
+			var gap := building_gap(lot, lots, side, fp, footprints)
+			if gap < INF and gap < 20.0:
 				gaps.append(gap)
 	if gaps.is_empty():
 		return 0.0
@@ -346,16 +393,22 @@ static func setback_of(lots: Array) -> float:
 	return float(gaps[gaps.size() / 2])
 
 
-## Sides that are not street sides but show a wall through the gap to a neighbour. These get a
-## reduced elevation and never a shopfront, because a shop belongs on a street you can walk to.
-static func flank_sides(lot: Rect2, lots: Array, setback: float) -> Array:
+## Sides that are not street sides but show a wall through the gap to a building beyond. Each is
+## answered with the treatment the gap earns: across a narrow slot a player sees edges, so the wall
+## carries its openings and its parapet; across a wide gap a player sees a wall, so it carries the
+## full elevation. No flank ever carries a shopfront, because a shop belongs on a street you can
+## walk to.
+static func flank_sides(lot: Rect2, lots: Array, setback: float, footprint: float = 0.92,
+		footprints: Array = []) -> Array:
 	var out: Array = []
-	var threshold := maxf(FLANK_MIN, setback * 0.5)
+	var least := maxf(FLANK_MIN, setback * 0.5)
 	for side in 4:
 		if _is_street_side(lot, lots, side):
 			continue
-		if neighbour_gap(lot, lots, side) >= threshold:
-			out.append(side)
+		var gap := building_gap(lot, lots, side, footprint, footprints)
+		if gap < least:
+			continue
+		out.append({"side": side, "rich": gap >= setback})
 	return out
 
 
@@ -364,7 +417,7 @@ static func flank_sides(lot: Rect2, lots: Array, setback: float) -> Array:
 ## flank.
 static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Color,
 		dark: Color, floors: int, shop_name: String, shop_index: int, footprint: float = 0.92,
-		shopfront: bool = true) -> int:
+		shopfront: bool = true, rich: bool = true) -> int:
 	var along_x := side < 2
 	var face_len := lot.size.y if along_x else lot.size.x
 	if face_len < 1.2:
@@ -550,7 +603,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	# glass. A slab, a rail and three posts each, which is the cheapest way to read as a railing.
 	var balcony_width := face_len * 0.4
 	var rail_y := 0.0
-	for floor_value in balcony_floors(floors, height):
+	for floor_value in (balcony_floors(floors, height) if rich else []):
 		var floor := int(floor_value)
 		var level_y := SHOPFRONT_H + float(floor) * FLOOR_H + 0.15
 		var slab := Vector3(1.0, 0.16, balcony_width) if along_x else Vector3(balcony_width, 0.16, 1.0)
@@ -582,7 +635,7 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	# single thing that stops an elevation reading as a model of a building.
 	var ac_floor := 1 + (side % 3)
 	var ac_y := SHOPFRONT_H + float(ac_floor) * FLOOR_H + 0.4
-	if has_air_conditioner(side, height):
+	if rich and has_air_conditioner(side, height):
 		var ac := Vector3(0.35, 0.5, 0.7) if along_x else Vector3(0.7, 0.5, 0.35)
 		host.add_detail(ac, face + outward * 0.2 + along * (face_len * 0.3) + Vector3(0, ac_y, 0), METAL)
 		added += 1
@@ -602,8 +655,9 @@ static func _dress_side(host, lot: Rect2, side: int, height: float, colour: Colo
 	host.add_detail(roof, face + outward * 0.6 + along * (face_len * 0.25) + Vector3(0, height + 0.55, 0),
 		TANK if (side % 2) == 0 else METAL)
 	added += 1
+	var kind := "street" if shopfront else ("flank_wide" if rich else "flank_narrow")
 	facades.append({"lot": "%0.1f,%0.1f" % [lot.get_center().x, lot.get_center().y],
 		"side": side, "frontage": face_len, "height": height,
-		"kind": "street" if shopfront else "flank", "pieces": added,
+		"kind": kind, "pieces": added,
 		"line": ("%d|%.0f" % [side, face.x]) if along_x else ("%d|%.0f" % [side, face.z])})
 	return added

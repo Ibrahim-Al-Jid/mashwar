@@ -113,8 +113,13 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 	var colours: Array = block.get("colours", [])
 	var kinds: Array = block.get("kinds", [])
 	var rect: Rect2 = block["rect"]
-	# The setback this block's own lots use, so the flank rule follows the data.
-	var setback := Facade.setback_of(lots)
+	# Every building stands inside its lot by its own footprint, and the wall a player sees is the
+	# gap between the buildings, so the block's footprints are part of the flank rule.
+	var footprints: Array = []
+	for index in lots.size():
+		var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
+		footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
+	var setback := Facade.setback_of(lots, footprints)
 	for i in lots.size():
 		var lot: Rect2 = lots[i]
 		var height: float = heights[i]
@@ -127,12 +132,17 @@ func draw_block(block: Dictionary, host: Node3D, body: StaticBody3D) -> void:
 		# because a rebuild of the slowest chunk is a frame-time budget and this question is asked
 		# of every lot twice otherwise.
 		var sides := Facade.street_sides(lot, lots)
-		var flanks := Facade.flank_sides(lot, lots, setback)
+		var flanks := Facade.flank_sides(lot, lots, setback, footprint, footprints)
 		var shop_index := Facade.shop_index_for(lot)
 		# A building's pieces depend on its own inputs and not on where it sits in the build
 		# order, so they are kept under those inputs and replayed into the next chunk that wants
 		# them. A changed building misses and builds itself; nothing here can serve a stale one.
-		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides + flanks)
+		# The cache key carries the flank treatment as well as the side, because a wall dressed for a
+		# narrow gap is not the wall that belongs in a wide one.
+		var flank_key: Array = []
+		for entry in flanks:
+			flank_key.append(int(entry["side"]) * 10 + (1 if bool(entry["rich"]) else 0))
+		var key := PieceCache.lot_key(lot, kind, height, colour, shop_index, footprint, sides + flank_key)
 		var pieces := PieceCache.get_pieces(key)
 		if pieces == null:
 			pieces = PieceSet.new()

@@ -1,8 +1,9 @@
 extends SceneTree
-## A corner lot faces two streets, and a lot whose neighbour stands back shows a wall through the
-## gap. This walks the built world in two districts and fails on: a side that faces out of its
-## block and is not counted as a street side, a flank the rule names that was not dressed, a flank
-## that carries a shop sign, and a district whose flanks are all blank.
+## A corner lot faces two streets, and a wall shows through the gap between two buildings, which is
+## wider than the gap between their lots because each building stands inside its own lot. This walks
+## the built world in two districts and fails on: a side that faces out of its block and is not
+## counted as a street side, a wall the rule names that was not dressed, a flank dressed for the
+## wrong gap, a flank that carries a shop sign, and a district whose flanks are all blank.
 ##   godot --headless --path . --script res://tests/flank_test.gd
 
 const DISTRICTS := ["downtown", "ain_shams"]
@@ -34,25 +35,40 @@ func _initialize() -> void:
 		var corners := 0
 		var open_bare: Array = []
 		var expected := {}
+		var missed: Array = []
 		var setbacks: Array = []
 		for block in city["blocks"]:
 			var lots: Array = block.get("lots", [])
-			var setback := Facade.setback_of(lots)
+			var kinds: Array = block.get("kinds", [])
+			var footprints: Array = []
+			for index in lots.size():
+				var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
+				footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
+			var setback := Facade.setback_of(lots, footprints)
 			setbacks.append(setback)
-			for value in lots:
-				var lot: Rect2 = value
+			for index in lots.size():
+				var lot: Rect2 = lots[index]
+				var footprint := float(footprints[index])
 				lots_total += 1
 				var street := Facade.street_sides(lot, lots)
 				var open := 0
+				var named := {}
+				for entry in Facade.flank_sides(lot, lots, setback, footprint, footprints):
+					var side := int((entry as Dictionary)["side"])
+					named[side] = true
+					expected[_key(lot, side)] = bool((entry as Dictionary)["rich"])
 				for side in 4:
-					if Facade.neighbour_gap(lot, lots, side) >= INF:
+					var gap := Facade.building_gap(lot, lots, side, footprint, footprints)
+					if gap >= INF:
 						open += 1
 						if not street.has(side):
 							open_bare.append(_key(lot, side))
+						continue
+					# A wall a player can see through the gap between the buildings must be dressed.
+					if gap >= maxf(Facade.FLANK_MIN, setback * 0.5) and not named.has(side):
+						missed.append("%s buildings %.2f m apart" % [_key(lot, side), gap])
 				if open >= 2:
 					corners += 1
-				for side_value in Facade.flank_sides(lot, lots, setback):
-					expected[_key(lot, int(side_value))] = true
 		check(lots_total > 0, "%s: the district has lots (%d)" % [id, lots_total])
 		setbacks.sort()
 		var median: float = setbacks[setbacks.size() / 2]
@@ -62,6 +78,8 @@ func _initialize() -> void:
 			id, str(open_bare.slice(0, 3))])
 		check(corners > 0, "%s: corner lots exist and carry two street sides (%d)" % [id, corners])
 		check(expected.size() >= MIN_FLANKS, "%s: the rule names the flanks (%d)" % [id, expected.size()])
+		check(missed.is_empty(), "%s: no wall with a visible gap is left bare (%s)" % [
+			id, str(missed.slice(0, 3))])
 
 		Facade.facades.clear()
 		Facade.boards.clear()
@@ -71,16 +89,25 @@ func _initialize() -> void:
 		view.streamer.build_all_full()
 		var dressed := {}
 		var thin: Array = []
+		var wrong: Array = []
 		var flanks := 0
+		var narrow := 0
 		var streets := 0
 		for value in Facade.facades:
 			var f: Dictionary = value
 			var key := "%s|%d" % [String(f["lot"]), int(f["side"])]
-			if String(f["kind"]) == "flank":
+			var kind := String(f["kind"])
+			if kind.begins_with("flank"):
 				flanks += 1
 				dressed[key] = true
+				if kind == "flank_narrow":
+					narrow += 1
 				if int(f["pieces"]) < MIN_PIECES:
 					thin.append("%s has %d pieces" % [key, int(f["pieces"])])
+				if expected.has(key):
+					var want := "flank_wide" if bool(expected[key]) else "flank_narrow"
+					if kind != want:
+						wrong.append("%s is %s for a gap that wants %s" % [key, kind, want])
 			else:
 				streets += 1
 		var missing: Array = []
@@ -91,7 +118,10 @@ func _initialize() -> void:
 		check(streets > 0, "%s: street sides are still dressed as streets (%d)" % [id, streets])
 		check(missing.is_empty(), "%s: every flank the rule names was dressed (%d missing)" % [
 			id, missing.size()])
-		check(thin.is_empty(), "%s: every flank carries a full elevation (%s)" % [id, str(thin.slice(0, 3))])
+		check(thin.is_empty(), "%s: every flank carries its elevation (%s)" % [id, str(thin.slice(0, 3))])
+		check(wrong.is_empty(), "%s: every flank is dressed for the gap it faces (%s)" % [id, str(wrong.slice(0, 3))])
+		check(narrow > 0 and flanks - narrow > 0, "%s: both treatments are in use (%d narrow, %d wide)" % [
+			id, narrow, flanks - narrow])
 		check(Facade.boards.size() <= streets,
 			"%s: no flank carries a shop sign (%d signs on %d street sides)" % [
 				id, Facade.boards.size(), streets])
