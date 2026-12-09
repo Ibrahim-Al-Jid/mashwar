@@ -316,6 +316,9 @@ func _build_screens() -> void:
 	screens.name = "Screens"
 	add_child(screens)
 	screens.emptied.connect(_on_screens_emptied)
+	# The HUD is a CanvasLayer at layer 3 and a screen is a plain child of the root, so the HUD's
+	# text draws over a screen's rows unless it steps aside. It comes back when the last closes.
+	screens.stack_changed.connect(_on_screens_depth)
 
 
 func _build_pause_menu() -> void:
@@ -343,6 +346,11 @@ func _open_map() -> void:
 
 func _district_of(point: Vector2) -> String:
 	return WorldLayout.shared().district_of(point).capitalize()
+
+
+## A screen is up, so the HUD's own text and markers step out of its way.
+func _on_screens_depth(depth: int) -> void:
+	hud.visible = depth == 0
 
 
 ## The last screen closed, so the player is back where they opened it from.
