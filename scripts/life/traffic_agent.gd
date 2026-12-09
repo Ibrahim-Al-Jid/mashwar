@@ -126,6 +126,24 @@ func advance(delta: float, gap_m: float, leader_speed: float, blocked: bool) -> 
 	pos = a_pos + Vector2(-heading.y, heading.x) * lane_offset + heading * progress
 
 
+## Half the body's length: the number that turns a gap between centres into a gap between
+## bumpers, which is what a queue at a light is made of.
+func half_length() -> float:
+	return maxf(float(kind.get("length_m", 4.4)) * 0.5, 0.5)
+
+
+## The floor under the brake. The gap model brakes for the car ahead, but a leader that stops
+## dead - at a red light, say - can be closed on faster than a car can stop, and a step is a
+## fifth of a second. This is the position the car may not pass, whatever the brake managed.
+func hold_behind(limit: float) -> void:
+	if progress <= limit:
+		return
+	progress = maxf(limit, 0.0)
+	speed = 0.0
+	var a_pos: Vector2 = graph.node_pos(a_node)
+	pos = a_pos + Vector2(-heading.y, heading.x) * lane_offset + heading * progress
+
+
 func next_target_pos() -> Vector2:
 	if b_node < 0:
 		return pos
