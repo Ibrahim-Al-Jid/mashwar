@@ -8,7 +8,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/budget_test.gd
 
 const BUDGET := {
-	"draw_calls": 12,
+	"draw_calls": 48,
 	"triangles": 120000,
 	"instances": 6000,
 	"mesh_bytes": 3 * 1024 * 1024,
@@ -55,11 +55,13 @@ func _initialize() -> void:
 		var built := view.streamer.build_all_full()
 		var over := 0
 		var district_worst := 0
+		var draw_worst := 0
 		var instances := 0
 		for chunk in view.streamer.chunks.values():
 			var stats: Dictionary = (chunk as Chunk).stats()
 			instances += int(stats["instances"])
 			district_worst = maxi(district_worst, int(stats["triangles"]))
+			draw_worst = maxi(draw_worst, int(stats["draw_calls"]))
 			all_full.append({"district": id, "triangles": int(stats["triangles"]),
 				"draw_calls": int(stats["draw_calls"]), "instances": int(stats["instances"]),
 				"mesh_bytes": int(stats["mesh_bytes"])})
@@ -86,8 +88,8 @@ func _initialize() -> void:
 			if child is MultiMeshInstance3D and String(child.name) == "Metro":
 				metro = (child as MultiMeshInstance3D).multimesh.instance_count * 12
 		metro_worst = maxi(metro_worst, metro)
-		check(over == 0, "%s: %d chunks built, %d over budget, heaviest %d triangles, metro %d triangles"
-			% [id, built, over, district_worst, metro])
+		check(over == 0, "%s: %d chunks built, %d over budget, heaviest %d triangles, most draw calls %d, metro %d triangles"
+			% [id, built, over, district_worst, draw_worst, metro])
 		view.queue_free()
 
 	check(metro_worst <= METRO_TRIANGLE_BUDGET,

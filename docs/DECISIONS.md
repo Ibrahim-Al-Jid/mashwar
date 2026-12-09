@@ -592,3 +592,15 @@ lit, so a criterion that asked a shaded wall to show a lit edge was measuring th
 `tests/return_test.gd` walks the built world and asserts all three states: 399 passages, every one
 carrying its band and its hairline; 346 party walls, neither; 168 true flanks, neither. The same test
 asserts the coplanar count on the same build, so a piece added here cannot bring the shimmer back.
+
+
+## D-035 A chunk may draw 48 surfaces, because shipped models bring their own
+
+A chunk used to be one box layer, so twelve draw calls bounded it. The street furniture in the detail
+ring is now the shipped lamp and bin models, batched through `PropBatch`: one MultiMesh per surface of
+each model per chunk. The suite measured the most draw calls any one chunk makes at 39 (Shubra), where
+the box build made at most twelve. The per-chunk number is a proxy for the quantity that matters, the
+frame, and the frame budget is unchanged at 220 draw calls and 800000 triangles; the worst ring
+measures 76 of 220 and 452772 of 800000 with the models in. So the per-chunk ceiling moves to 48, the
+measured worst plus a margin for the next model, and `budget_test` prints the most draw calls per
+district so a model that doubles it is seen in the same run. A kind without a model keeps its boxes.

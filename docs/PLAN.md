@@ -1049,7 +1049,7 @@ until the numbers are written down.
 | APK size | 90 MB ceiling, 60 MB target | the build script |
 | Cold start to menu | 6 s | the phone |
 
-A chunk is one MultiMesh and one collision body, so a chunk's draw calls are its surfaces and
+A chunk is its box layer plus one MultiMesh per surface of each shipped model it carries, and one collision body, so a chunk's draw calls are its surfaces (at most 48, D-035) and
 its triangles are its instances times twelve. That is what makes the per-chunk numbers cheap to
 check in a headless suite: the suite builds every chunk of the world and counts.
 
