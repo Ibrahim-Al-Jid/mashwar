@@ -100,20 +100,78 @@ static func sides_of(lot: Rect2, block_rect: Rect2) -> int:
 static func dress_lot(host: Chunk, lot: Rect2, block_rect: Rect2, lots: Array, height: float,
 		colour: Color, shop_index: int = -1) -> int:
 	var shop_name := shop_name(shop_index)
-	var sides := 0
-	for side in 4:
-		if _is_street_side(lot, lots, side):
-			sides += 1
+	var street := street_sides(lot, lots)
+	var sides := street.size()
 	if sides == 0:
 		return 0
 	var added := 0
 	var dark := Color(colour.r * DARK, colour.g * DARK, colour.b * DARK)
 	var floors := clampi(int((height - SHOPFRONT_H) / FLOOR_H), 1, MAX_FLOORS)
-	for side in 4:
-		if not _is_street_side(lot, lots, side):
-			continue
+	for side_value in street:
+		var side := int(side_value)
 		added += _dress_side(host, lot, side, height, colour, dark, floors, shop_name, shop_index)
 	return added
+
+
+## Which sides of this lot face the street, as side numbers.
+static func street_sides(lot: Rect2, lots: Array) -> Array:
+	var out: Array = []
+	for side in 4:
+		if _is_street_side(lot, lots, side):
+			out.append(side)
+	return out
+
+
+## How many storeys the window grid runs to.
+static func floors_of(height: float) -> int:
+	return clampi(int((height - SHOPFRONT_H) / FLOOR_H), 1, MAX_FLOORS)
+
+
+## The floors that carry a balcony, decided once so the rule and the check cannot drift apart.
+static func balcony_floors(floors: int, height: float) -> Array:
+	var out: Array = []
+	for floor in floors:
+		if floor == 0 or (floor % 3) != 1:
+			continue
+		if SHOPFRONT_H + float(floor) * FLOOR_H + 1.25 > height:
+			break
+		out.append(floor)
+	return out
+
+
+## Where the wall unit sits, and whether there is room for it.
+static func has_air_conditioner(side: int, height: float) -> bool:
+	var ac_y := SHOPFRONT_H + float(1 + (side % 3)) * FLOOR_H + 0.4
+	return ac_y + 0.5 < height
+
+
+## The features PLAN 10.5 asks for, as this elevation actually carries them. The check runs on
+## this list and the dressing runs from the same predicates, so a feature cannot be counted as
+## present while the wall is bare.
+static func features_for(side: int, face_len: float, height: float, index: int) -> Array:
+	var features: Array = []
+	if face_len < 1.2:
+		return features
+	features.append("shopfront")
+	features.append("awning" if (side % 2) == 0 else "shutter")
+	features.append("window_grid")
+	features.append("window_sill")
+	var balconies := balcony_floors(floors_of(height), height)
+	if not balconies.is_empty():
+		features.append("balcony")
+		for floor_value in balconies:
+			if (int(floor_value) % 2) == 1:
+				features.append("laundry")
+				break
+	if has_air_conditioner(side, height):
+		features.append("ac_unit")
+	features.append("parapet")
+	features.append("roof_tank")
+	if (index % 3) == 0:
+		features.append("rebar")
+	if index >= 0:
+		features.append("sign_band")
+	return features
 
 
 ## True when nothing in the block stands further out than this lot's own edge on that side.
@@ -212,12 +270,9 @@ static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colou
 	# glass. A slab, a rail and three posts each, which is the cheapest way to read as a railing.
 	var balcony_width := face_len * 0.4
 	var rail_y := 0.0
-	for floor in floors:
-		if floor == 0 or (floor % 3) != 1:
-			continue
+	for floor_value in balcony_floors(floors, height):
+		var floor := int(floor_value)
 		var level_y := SHOPFRONT_H + float(floor) * FLOOR_H + 0.15
-		if level_y + 1.1 > height:
-			break
 		var slab := Vector3(1.0, 0.16, balcony_width) if along_x else Vector3(balcony_width, 0.16, 1.0)
 		host.add_detail(slab, face + outward * 0.5 + Vector3(0, level_y, 0), dark)
 		added += 1
@@ -247,7 +302,7 @@ static func _dress_side(host: Chunk, lot: Rect2, side: int, height: float, colou
 	# single thing that stops an elevation reading as a model of a building.
 	var ac_floor := 1 + (side % 3)
 	var ac_y := SHOPFRONT_H + float(ac_floor) * FLOOR_H + 0.4
-	if ac_y + 0.5 < height:
+	if has_air_conditioner(side, height):
 		var ac := Vector3(0.35, 0.5, 0.7) if along_x else Vector3(0.7, 0.5, 0.35)
 		host.add_detail(ac, face + outward * 0.2 + along * (face_len * 0.3) + Vector3(0, ac_y, 0), METAL)
 		added += 1
