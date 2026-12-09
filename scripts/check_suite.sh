@@ -4,6 +4,12 @@
 #
 #   bash scripts/check_suite.sh 1 4      # batch one of four
 #
+#   SUITE_FILTER=_frames_test bash scripts/check_suite.sh 1 1   # only the tests matching a regex
+#
+# The two frame tests read get_texture() off the root viewport. Under --headless that texture is
+# null, so they error inside _run, never reach quit(), and turn until their limit, which reads
+# exactly like a hang. They run under xvfb-run here, and everything else runs headless.
+#
 # A test passes only when it exits 0. A test that errors inside _initialize never reaches quit(),
 # so the process keeps running with an empty loop and prints its header and nothing else: that is a
 # timeout (124) here and a failure, never a pass. The same goes for a run that prints no summary
@@ -19,7 +25,8 @@ LIMIT="${3:-240}"
 # that do not exist: chunk_test's calibration reads twenty times its anchor under that contention.
 JOBS="${JOBS:-$(nproc 2>/dev/null || echo 1)}"
 
-mapfile -t ALL < <(cd "$ROOT" && ls tests/*_test.gd | sort)
+FILTER="${SUITE_FILTER:-}"
+mapfile -t ALL < <(cd "$ROOT" && ls tests/*_test.gd | sort | { if [ -n "$FILTER" ]; then grep -E "$FILTER"; else cat; fi; })
 PICK=()
 for i in "${!ALL[@]}"; do
 	if [ $(( i % TOTAL )) -eq $(( BATCH - 1 )) ]; then
@@ -34,7 +41,10 @@ printf '%s\n' "${PICK[@]}" | xargs -P "$JOBS" -I{} bash -c '
 	test="{}"
 	name="$(basename "$test" .gd)"
 	out="$WORK/$name.log"
-	timeout "$LIMIT" "$GODOT" --headless --path "$ROOT" --script "res://$test" > "$out" 2>&1
+	case "$name" in
+		*_frames_test) timeout "$LIMIT" xvfb-run -a "$GODOT" --path "$ROOT" --script "res://$test" > "$out" 2>&1 ;;
+		*) timeout "$LIMIT" "$GODOT" --headless --path "$ROOT" --script "res://$test" > "$out" 2>&1 ;;
+	esac
 	code=$?
 	if [ "$code" -eq 124 ]; then
 		echo "FAIL  $name: timed out after ${LIMIT}s (an error in _initialize leaves the tree running)"
