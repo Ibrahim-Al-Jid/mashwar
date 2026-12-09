@@ -1,0 +1,77 @@
+{
+  "id": "hadayeq_el_zaitoun",
+  "name": "Hadayeq El-Zaitoun",
+  "name_ar": "",
+  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 7,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    38,
+    63
+  ],
+  "street_width_m": [
+    6.5,
+    9.7
+  ],
+  "main_street_width_m": 13.4,
+  "building_height_m": [
+    10.1,
+    21.5
+  ],
+  "lot_depth_m": [
+    11,
+    19
+  ],
+  "density": 0.79,
+  "palette": [
+    "#bfae96",
+    "#a99077",
+    "#cfc0a8",
+    "#96806a",
+    "#c6b7a1"
+  ],
+  "props": [
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
+  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "stations": [
+    {
+      "name": "Hadayeq El-Zaitoun",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Hadayeq El-Zaitoun",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 3,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "_derivation": "Station district, line1 index 7 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.79, 10.1-21.5 m and a 13.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}

@@ -1,0 +1,78 @@
+{
+  "id": "hammamat_el_qobba",
+  "name": "Hammamat El-Qobba",
+  "name_ar": "",
+  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 9,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    39,
+    65
+  ],
+  "street_width_m": [
+    6.7,
+    9.9
+  ],
+  "main_street_width_m": 13.9,
+  "building_height_m": [
+    10.4,
+    22.7
+  ],
+  "lot_depth_m": [
+    11,
+    20
+  ],
+  "density": 0.81,
+  "palette": [
+    "#cbb6a0",
+    "#b59a80",
+    "#ded0bc",
+    "#a08a72",
+    "#d2c4ae"
+  ],
+  "props": [
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "shop_mix": {
+    "food": 2,
+    "talk": 3,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
+  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "stations": [
+    {
+      "name": "Hammamat El-Qobba",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Hammamat El-Qobba",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 5,
+    "painted_concrete": 4,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "_derivation": "Station district, line1 index 9 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 9 that gives density 0.81, 10.4-22.7 m and a 13.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}

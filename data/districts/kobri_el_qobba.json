@@ -1,0 +1,77 @@
+{
+  "id": "kobri_el_qobba",
+  "name": "Kobri El-Qobba",
+  "name_ar": "",
+  "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "unlock": "line1",
+  "line": "1",
+  "station_index": 10,
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    39,
+    65
+  ],
+  "street_width_m": [
+    6.8,
+    10.1
+  ],
+  "main_street_width_m": 14.1,
+  "building_height_m": [
+    10.6,
+    23.3
+  ],
+  "lot_depth_m": [
+    11,
+    20
+  ],
+  "density": 0.83,
+  "palette": [
+    "#bfae96",
+    "#a99077",
+    "#cfc0a8",
+    "#96806a",
+    "#c6b7a1"
+  ],
+  "props": [
+    "workshop",
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 2,
+    "quiet": 3
+  },
+  "signage": "projecting signs over the pavement and gold lettering on the glass",
+  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "stations": [
+    {
+      "name": "Kobri El-Qobba",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Kobri El-Qobba",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 3,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "_derivation": "Station district, line1 index 10 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 10 that gives density 0.83, 10.6-23.3 m and a 14.1 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+}
