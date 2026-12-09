@@ -346,7 +346,10 @@ func _open_board() -> void:
 
 ## The map, drawn from the city the player is driving in.
 func _open_map() -> void:
-	screens.push(MapScreen.open(self, city))
+	var screen := MapScreen.open(self, city)
+	if life != null:
+		screen.set_clock(life.clock.minute_of_day())
+	screens.push(screen)
 
 
 func _district_of(point: Vector2) -> String:
