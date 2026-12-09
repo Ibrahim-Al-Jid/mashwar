@@ -33,6 +33,10 @@ echo "== chunk test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/chunk_test.gd
 echo "== signs test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/signs_test.gd
+echo "== station positions test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/station_positions_test.gd
+echo "== metro driver test"
+"$GODOT" --headless --path "$ROOT" --script res://tests/metro_driver_test.gd
 echo "== metro test"
 "$GODOT" --headless --path "$ROOT" --script res://tests/metro_test.gd
 echo "== street test"
