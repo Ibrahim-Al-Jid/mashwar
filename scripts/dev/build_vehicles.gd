@@ -113,6 +113,7 @@ func _tuk_tuk() -> Node3D:
 	_wheel(root, "Wheel_F", Vector3(0.0, 0.30, -1.00), 0.30, 0.10)
 	_wheel(root, "Wheel_RL", Vector3(-0.50, 0.30, 0.88), 0.30, 0.16)
 	_wheel(root, "Wheel_RR", Vector3(0.50, 0.30, 0.88), 0.30, 0.16)
+	_merge_body(body)
 	return root
 
 
@@ -185,6 +186,7 @@ func _microbus() -> Node3D:
 	_wheel(root, "Wheel_FR", Vector3(0.80, 0.34, -1.55), 0.34, 0.20)
 	_wheel(root, "Wheel_RL", Vector3(-0.80, 0.34, 1.40), 0.34, 0.20)
 	_wheel(root, "Wheel_RR", Vector3(0.80, 0.34, 1.40), 0.34, 0.20)
+	_merge_body(body)
 	return root
 
 
@@ -227,6 +229,7 @@ func _motorcycle() -> Node3D:
 
 	_wheel(root, "Wheel_F", Vector3(0, 0.30, -0.72), 0.30, 0.09)
 	_wheel(root, "Wheel_R", Vector3(0, 0.30, 0.68), 0.30, 0.10)
+	_merge_body(body)
 	return root
 
 
@@ -284,6 +287,76 @@ func _extrude(parent: Node3D, profile: PackedVector2Array, width: float, colour:
 	var mesh := st.commit()
 	mesh.surface_set_material(0, _mat(colour))
 	_add(parent, mesh, Vector3.ZERO, name)
+
+
+## One surface per material under Body. The body moves as a whole and the wheels are on the root, so
+## the parts of the body have no reason to be separate draw calls: a tuk-tuk's 27 body meshes become
+## four, one for each of the four colours the conventions allow. Nothing about the shape changes.
+func _merge_body(body: Node3D) -> void:
+	var parts: Array = []
+	_collect_parts(body, Transform3D.IDENTITY, parts)
+	var groups := {}
+	var order: Array = []
+	for part in parts:
+		var mesh: Mesh = part["mesh"]
+		if mesh.get_surface_count() != 1:
+			continue
+		var material: Material = mesh.surface_get_material(0)
+		if not groups.has(material):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			groups[material] = st
+			order.append(material)
+		var tool: SurfaceTool = groups[material]
+		var xform: Transform3D = part["transform"]
+		var arrays: Array = mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uvs: PackedVector2Array = PackedVector2Array()
+		if arrays[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arrays[Mesh.ARRAY_TEX_UV]
+		var indices: PackedInt32Array = PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		if indices.is_empty():
+			for i in verts.size():
+				_push_vertex(tool, xform, verts[i], normals, uvs, i)
+		else:
+			for i in indices:
+				_push_vertex(tool, xform, verts[i], normals, uvs, i)
+	for part in parts:
+		var instance: MeshInstance3D = part["node"]
+		var parent: Node = instance.get_parent()
+		if parent != null:
+			parent.remove_child(instance)
+		instance.free()
+	var index := 0
+	for material in order:
+		var tool: SurfaceTool = groups[material]
+		var merged: ArrayMesh = tool.commit()
+		merged.surface_set_material(0, material)
+		_add(body, merged, Vector3.ZERO, "shell_%d" % index)
+		index += 1
+
+
+func _push_vertex(tool: SurfaceTool, xform: Transform3D, vertex: Vector3, normals: PackedVector3Array,
+		uvs: PackedVector2Array, i: int) -> void:
+	var normal := Vector3.UP
+	if i < normals.size():
+		normal = (xform.basis * normals[i]).normalized()
+	tool.set_normal(normal)
+	tool.set_uv(uvs[i] if i < uvs.size() else Vector2.ZERO)
+	tool.add_vertex(xform * vertex)
+
+
+func _collect_parts(node: Node, parent_xform: Transform3D, out: Array) -> void:
+	var here := parent_xform
+	if node is Node3D:
+		here = parent_xform * (node as Node3D).transform
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		out.append({"node": node, "mesh": (node as MeshInstance3D).mesh, "transform": here})
+	for child in node.get_children():
+		_collect_parts(child, here, out)
 
 
 func _wheel(root: Node3D, name: String, at: Vector3, radius: float, width: float) -> void:

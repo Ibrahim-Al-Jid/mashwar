@@ -495,6 +495,11 @@ vehicle is at the same kerb when the next day starts.
   motorcycle 85 to 105, so the worst case is 195 of the 220 and the headroom there is 25.
   The station crowd is not in that scene, so this is not the worst case, and no figure for it
   is written here until one is measured.
+  After the per-colour merge in `scripts/dev/build_vehicles.gd`, the same geometry as one surface
+  per colour instead of one mesh per part, the same two scenes read: street 105 / 124 / 93 draw
+  calls for tuk-tuk, microbus and motorcycle, the vehicle's own meshes 10, 12 and 7; and at the
+  rush beside the station 125 / 132 / 89. The merge takes the worst case from 195 to 132 of the
+  220, and the headroom at the rush station from 25 to 88.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
