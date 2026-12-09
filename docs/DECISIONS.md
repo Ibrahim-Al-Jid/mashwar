@@ -123,6 +123,12 @@ the keys write to the same fields and neither knows about the other. Buttons are
 anchored to the screen corners, not to pixel positions, so a different aspect ratio does not
 move them off screen.
 
+The horn is the one control that is not a field: it is a held state, KEY_H or the on-screen
+HORN button, and it goes to VehicleAudio.set_horn_held once a frame. The audio node owns the
+rising edge, so holding the key sounds once and releasing it cuts the sound; nothing in the
+vehicle or the interface has to remember whether it was already pressed. The pad's X button
+carries the same action.
+
 Cost: no gesture driving, and the button layout needs a look on a real phone.
 
 ## D-016 The autopilot and the walkthrough are test hooks, not gameplay

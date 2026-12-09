@@ -60,9 +60,25 @@ var _spawn_position := Vector3.ZERO
 var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 var _minimap_marker := Vector2.INF
 
+## The sound of the game, all five parts built and tested by the audio lane and none of which was in
+## the running game until phase 4: the engine and horn of the vehicle under the player, the
+## district's bed and crowd, the trains near the line, the interface's own tones, and the radio.
+## docs/AUDIO.md is the call sheet this follows.
+var vehicle_audio: VehicleAudio
+var ambience: Ambience
+var train_audio: TrainAudio
+var ui_audio: UiAudio
+var radio: Radio
+## Whether the horn is down, from the key or the on-screen button. VehicleAudio owns the rising edge,
+## so this only reports the state: held is not pressed-again.
+var _horn_held := false
+var _horn_button: Button
+
 
 func _ready() -> void:
 	print("[mashwar] boot %s, Godot %s, %s" % [VERSION, Engine.get_version_info().string, OS.get_name()])
+	# The buses before the first voice: AudioDirector builds them and nothing else does.
+	AudioDirector.ensure()
 	settings.read()
 	var saved := SaveSystem.load_game()
 	if not saved.is_empty():
@@ -107,6 +123,7 @@ func _ready() -> void:
 	_build_screens()
 	_build_pause_menu()
 	_build_garage()
+	_build_audio()
 	if saved.has("upgrades"):
 		upgrade_levels.from_dict(saved.get("upgrades", {}))
 	Controls.install()
@@ -270,6 +287,82 @@ func _build_garage() -> void:
 
 ## Mount the phase 5 garage. The screen owns the purchase and the upgrades; this only hands it the
 ## state, the levels and the vehicle ids, and listens for the same chosen() signal the picker emits.
+## The five audio parts, added once and then read the game's own state: only the horn is called per
+## frame, because it is the only one whose input the audio nodes cannot see for themselves.
+func _build_audio() -> void:
+	vehicle_audio = VehicleAudio.new()
+	vehicle_audio.name = "VehicleAudio"
+	add_child(vehicle_audio)
+	vehicle_audio.load_table()
+	if vehicle != null:
+		vehicle_audio.setup(vehicle)
+
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	ambience.load_table()
+	if life != null:
+		ambience.setup(life, vehicle)
+
+	train_audio = TrainAudio.new()
+	train_audio.name = "TrainAudio"
+	add_child(train_audio)
+	train_audio.load_table()
+	if life != null and life.metro != null:
+		train_audio.setup(life.metro, vehicle, Callable(self, "_station_at"))
+
+	ui_audio = UiAudio.new()
+	ui_audio.name = "UiAudio"
+	add_child(ui_audio)
+	ui_audio.load_table()
+	jobs.accepted.connect(func(_job: Job) -> void: ui_audio.play("accept"))
+	jobs.loaded.connect(func(_job: Job) -> void: ui_audio.play("pickup"))
+	jobs.delivered.connect(func(_job: Job, _quote: Dictionary) -> void: ui_audio.play("payout"))
+	jobs.expired.connect(func(_job: Job) -> void: ui_audio.play("error"))
+	jobs.cargo_refused.connect(func(_reason: String) -> void: ui_audio.play("error"))
+
+	radio = Radio.new()
+	radio.name = "Radio"
+	add_child(radio)
+	radio.load_stations()
+	radio.adopt(settings)
+
+	_build_horn_button()
+
+
+## Where a station stands, for the train the player can hear. A name the city does not know returns
+## null rather than a point at the origin, which would put a train inside the player's head.
+func _station_at(name: String) -> Variant:
+	if view == null or view.metro == null:
+		return null
+	var station: Dictionary = view.metro.station_named(name)
+	if station.is_empty():
+		return null
+	# The alignment keeps a station as a point on the district's ground plane, so the third
+	# coordinate is the height a train's sound comes from rather than a station's own y.
+	var at: Vector2 = station.get("pos", Vector2.ZERO)
+	return Vector3(at.x, 0.0, at.y)
+
+
+## The horn's on-screen button. TouchControls is another lane's file, so the button lives here and
+## sets the same flag the key does; the audio node does the rest.
+func _build_horn_button() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HornLayer"
+	add_child(layer)
+	_horn_button = Button.new()
+	_horn_button.name = "HornButton"
+	_horn_button.text = "HORN"
+	_horn_button.focus_mode = Control.FOCUS_NONE
+	_horn_button.custom_minimum_size = Vector2(88, 88)
+	_horn_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_horn_button.position = Vector2(-108, -208)
+	_horn_button.button_down.connect(func() -> void: _horn_held = true)
+	_horn_button.button_up.connect(func() -> void: _horn_held = false)
+	_horn_button.visible = touch != null and touch.visible
+	layer.add_child(_horn_button)
+
+
 func _open_garage() -> void:
 	if garage_screen != null:
 		return
@@ -313,6 +406,14 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 	if life != null:
 		life.lights.attach(vehicle)
 		life.street.target = vehicle
+	# The engine changes with the kind, and the beds and the trains listen from wherever the player
+	# is, so all three follow the swap.
+	if vehicle_audio != null:
+		vehicle_audio.setup(vehicle)
+	if ambience != null and life != null:
+		ambience.setup(life, vehicle)
+	if train_audio != null and life != null and life.metro != null:
+		train_audio.setup(life.metro, vehicle, Callable(self, "_station_at"))
 	jobs.set_vehicle(vehicle.spec)
 	if jobs.current == null:
 		jobs.offer()
@@ -421,6 +522,9 @@ func _physics_process(delta: float) -> void:
 	if _autoplay:
 		_autoplay_step()
 	_drive_input(delta)
+	if vehicle_audio != null:
+		# Held state, once a frame: the node sounds on the press and cuts on the release.
+		vehicle_audio.set_horn_held(_horn_held or Input.is_action_pressed("horn"))
 	jobs.tick(delta)
 	_interact(delta)
 	_towed_if_stranded()

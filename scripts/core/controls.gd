@@ -26,12 +26,14 @@ const ACTIONS := {
 	"handbrake": [KEY_SPACE],
 	"interact": [KEY_E],
 	"reset_vehicle": [KEY_R],
+	"horn": [KEY_H],
 }
 
 const PAD_BUTTONS := {
 	"handbrake": JOY_BUTTON_B,
 	"interact": JOY_BUTTON_A,
 	"reset_vehicle": JOY_BUTTON_Y,
+	"horn": JOY_BUTTON_X,
 }
 
 ## The stick axes, in Godot's numbering: 0 is the left stick across, 1 is the left stick down, and
