@@ -132,7 +132,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   crossing with boards and barrier posts wherever a road crosses a track that runs at grade.
   Measured: `tests/crossing_test.gd` counts 1,982 crossings, 384 alley mouths and 36 level
   crossings across four districts.
-- [~] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as real
+- [x] **3.7 Stations, entrances and interchanges.** Deliverable: 89 stations as real
   buildings, with their names displayed, an enclosed structure, ticket gates, a concourse, a
   platform level and escalators from the street down to the concourse and from there to the
   platform; entrances on the right street; and the interchange stations built as one building
@@ -142,6 +142,21 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   lets a player walk between platforms without leaving the building, every station fits its
   street cross-section, and each one carries the signage and lighting the quality bar in PLAN
   10.5 asks for.
+  Builds: 84 station files, one per station, derived from the line data and the geo data, which
+  the alignment reads as the roster; a station kit of parts and two layouts, an ordinary station
+  and an interchange with a platform on each side and a change hall between them; the building
+  itself, with a plaza, a structure, a name band in the line colour, a canopy, a doorway with a
+  vestibule behind it, a gate line, stairs and an escalator or stair down, a platform with its edge
+  stripe, a kerb sign and lighting; the station's real name in Arabic on the band and in Latin on
+  the kerb sign, fitted to the face box; and the door and the platforms placed in the graph where
+  the building draws them, so a change of lines is a walk inside the station.
+  Measured: `tests/station_files_test.gd` checks the station files, the line data and the geo data
+  agree to the character, 89 line entries across 84 stations and five interchanges;
+  `tests/station_test.gd` checks every station's entrance reaches a junction a vehicle can drive to
+  and no footprint stands on a carriageway; `tests/station_kit_test.gd` checks every station in the
+  roster resolves to a layout, that the five interchanges are the five, and that the walk between
+  an interchange's platforms stays inside its own footprint. The sign face and the depth of the
+  doorway are dressing, and belong to 3.8.
 - [ ] **3.8 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
   AC units, water tanks, crates, palms, and metro signage in the operator line colours, built
   to the quality bar in PLAN 10.5: every street-facing building carries its four facade

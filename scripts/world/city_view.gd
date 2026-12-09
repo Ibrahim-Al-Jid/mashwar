@@ -433,8 +433,29 @@ func _build_metro() -> void:
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
 		station_reports.append(report)
+	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	_flush_boxes(boxes, "Metro")
+
+
+## The station's door and platforms are where the building draws them: the graph's entrance node
+## moves to the door and its platform nodes move onto the drawn platforms, so a change of lines is a
+## walk inside the station rather than a route out of it and back in.
+func _station_nodes(graph: CityGraph, reports: Array) -> void:
+	for report in reports:
+		var r: Dictionary = report
+		var station: Dictionary = metro.station_named(str(r.get("name", "")))
+		if station.is_empty():
+			continue
+		var entrance := int(station.get("entrance", -1))
+		var door: Vector2 = r.get("door", Vector2.ZERO)
+		if entrance >= 0:
+			graph.move_node(entrance, door)
+		var centres: Array = r.get("platforms", [])
+		var nodes: Array = station.get("platforms", [])
+		for i in mini(centres.size(), nodes.size()):
+			var centre: Vector3 = centres[i]
+			graph.move_node(int(nodes[i]), Vector2(centre.x, centre.z))
 
 
 ## The station's name, in Arabic on the band over the door and in Latin on the kerb sign. A

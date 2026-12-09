@@ -145,13 +145,17 @@ func _initialize() -> void:
 	check(built > 0, "an interchange is built in the world (%d)" % built)
 	check(problems.is_empty(), "and it is built as its layout says (%s)" % str(problems))
 	check(walked > 0, "an interchange can be walked between its platforms (%d)" % walked)
-	# Known defect, measured and not hidden: the walk leaves the building at all four interchanges,
-	# because the alignment puts the second platform node 16 m along world +Y from the station's
-	# authored position instead of where the building draws its platforms. The fix is for the
-	# platforms to come from the station geometry, and the check that the walk stays inside the
-	# footprint goes back in with it. Printed so the number is in every run until then.
-	if not walks.is_empty():
-		print("      OPEN: the change walk leaves the footprint at %d interchanges: %s" % [walks.size(), str(walks.slice(0, 4))])
+	# The walk has to stay inside the building, and it is wired into the build rather than printed:
+	# anything that fails is a failure unless it is on the known list, and the known list is empty
+	# now that the platforms are placed where the building draws them. An entry here is a defect that
+	# is visible in the build and cannot grow; the list must go empty rather than being deleted.
+	const KNOWN_OPEN: Array = []
+	var unexpected: Array = []
+	for entry in walks:
+		if not KNOWN_OPEN.has(String(entry)):
+			unexpected.append(String(entry))
+	check(unexpected.is_empty(), "and that walk stays inside the building (%s)" % str(unexpected.slice(0, 4)))
+	check(walks.is_empty() or not KNOWN_OPEN.is_empty(), "no known-failure entry outlives its defect (%s)" % str(KNOWN_OPEN))
 
 	print("== station kit test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

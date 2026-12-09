@@ -237,6 +237,20 @@ func edge_between(a: int, b: int) -> Dictionary:
 	return {}
 
 
+## Move a node to where the geometry actually put it, keeping the router's copy of the position and
+## the lengths of the edges that meet it in step. A station's platforms and its door are drawn by the
+## station builder, so the graph follows the building rather than the other way round.
+func move_node(node_id: int, pos: Vector2) -> void:
+	if node_id < 0 or node_id >= nodes.size():
+		return
+	nodes[node_id]["pos"] = pos
+	if _router.has_point(node_id):
+		_router.set_point_position(node_id, pos)
+	for edge_id in _adjacency[node_id]:
+		var edge: Dictionary = edges[edge_id]
+		edge["length"] = (nodes[int(edge["a"])]["pos"] as Vector2).distance_to(nodes[int(edge["b"])]["pos"])
+
+
 func node_pos(node_id: int) -> Vector2:
 	return nodes[node_id]["pos"]
 
