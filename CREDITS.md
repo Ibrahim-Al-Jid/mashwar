@@ -4,6 +4,24 @@ One line per asset source: what it is, where it came from, who made it, its lice
 what was changed. `scripts/check_assets.sh` fails the build when a file under `assets/` has
 no entry here.
 
+## The asset pipeline
+
+A model goes in at `assets/models/<category>/`, where the category is one of buildings, props,
+vehicles, characters or trains, and it is measured against the conventions in
+`scripts/import/asset_rules.gd` rather than trusted:
+
+- One glTF unit is one metre and the root carries no scale. The measured size has to land inside
+  the category's band, which is what "correctly scaled" means here.
+- The pivot is the footprint centre on the ground: the lowest point on y = 0, centred on x and z.
+- Levels of detail are `name.glb`, `name_lod1.glb`, `name_lod2.glb` in the same folder, each with
+  at most 70 per cent of the triangles of the one before and the same footprint.
+- No Draco, textures at most 1024 pixels a side, at most four materials, and a file under 8 MB.
+- Forward is -Z, Godot's own, so nothing is rotated at the call site.
+
+`scripts/check_assets.sh` is the gate: it fails the build when a file under `assets/` has no line
+in one of the tables below, and when a model breaks a convention. A line may name the file or the
+folder it sits in, and only the tables count, so the prose around them cannot credit anything.
+
 ## Code
 
 | What | Author | Licence |
