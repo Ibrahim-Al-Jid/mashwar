@@ -475,6 +475,14 @@ vehicle is at the same kerb when the next day starts.
   wheels sit on the ground at every suspension travel.
   Builds: the three hero vehicles at real proportions, the player character, and the
   animated pedestrian and vendor set that replaces the phase 4 placeholders.
+  State today: the three models are built by `scripts/dev/build_vehicles.gd` and the game
+  draws them (`3934c01`), so what the player drives is no longer a placeholder box. They do
+  not yet read at a glance, because the shapes are crude and the body pass is what fixes
+  that. Measured in the real scene by `scripts/dev/draw_call_probe.gd`, the same district and
+  the same chase camera with and without the models: tuk-tuk 95 to 145 draw calls, microbus
+  106 to 183, motorcycle 89 to 109, the vehicle's own meshes 5 to 30, 35 and 15. The worst
+  case, 183, is inside the 220 the frame budget allows and leaves 37 of headroom, so a
+  station at the rush is measured before the body pass adds more.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
