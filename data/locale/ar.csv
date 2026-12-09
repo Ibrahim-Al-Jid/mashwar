@@ -108,6 +108,31 @@ hud.delivery_many,توصيلات
 hud.delivery_one,توصيلة
 hud.hint.drive,للقيادة: W أو أعلى. للرجوع: S. للتوجيه: A و D. للفرملة: مسافة. للقبول والتحميل والتسليم: E. للورشة: G. لإعادة الضبط: R. للإيقاف: Esc.
 hud.info,%s    %d كم/س    %s ج.م    %d %s
+journey.changes.many,%d تغييرات
+journey.changes.one,تغيير واحد
+journey.changes.two,تغييران
+journey.close,إغلاق
+journey.no_change,بدون تغيير
+journey.route,%s في الرحلة، %s
+journey.row.drive_from,السواقة منها
+journey.row.drive_to,السواقة إليها
+journey.row.driven_net,صافي السواقة
+journey.row.driven_rate,السواقة في الساعة
+journey.row.driven_time,زمن السواقة
+journey.row.ridden_net,صافي المترو
+journey.row.ridden_rate,المترو في الساعة
+journey.row.ridden_time,زمن المترو
+journey.row.ride,الركوب
+journey.row.route,المسار
+journey.row.ticket,التذكرة
+journey.row.verdict,الأفضل
+journey.row.wait,الانتظار
+journey.row.walk,المشي
+journey.stations.many,%d محطات
+journey.stations.one,%d محطة
+journey.stations.two,محطتان
+journey.subtitle,%s إلى %s، عبر %s
+journey.title,رحلتان
 map.count,%d محطة على %d خطوط
 map.route,المسار %.0f م
 menu.continue,متابعة

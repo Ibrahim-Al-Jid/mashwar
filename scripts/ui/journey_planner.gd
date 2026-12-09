@@ -82,7 +82,7 @@ func _build() -> void:
 	_panel.add_child(column)
 
 	_title = Label.new()
-	_title.text = "Two legs"
+	_title.text = Locale.shared().t("journey.title")
 	_title.add_theme_font_size_override("font_size", 24)
 	column.add_child(_title)
 
@@ -117,7 +117,7 @@ func _build() -> void:
 	column.add_child(spacer)
 
 	_button = Button.new()
-	_button.text = "Close"
+	_button.text = Locale.shared().t("journey.close")
 	_button.custom_minimum_size = Vector2(0, 44)
 	_button.add_theme_stylebox_override("normal", _button_style(Color(0.20, 0.21, 0.23)))
 	_button.add_theme_stylebox_override("hover", _button_style(Color(0.27, 0.28, 0.30)))
@@ -137,22 +137,7 @@ func _button_style(colour: Color) -> StyleBoxFlat:
 
 
 func _row_name(key: String) -> String:
-	match key:
-		"route": return "Route"
-		"drive_to": return "Drive to it"
-		"drive_from": return "Drive from it"
-		"ticket": return "Ticket"
-		"ride": return "Ride"
-		"wait": return "Wait"
-		"walk": return "Walk"
-		"ridden_time": return "Ridden"
-		"driven_time": return "Driven"
-		"ridden_net": return "Ridden pay"
-		"driven_net": return "Driven pay"
-		"ridden_rate": return "Ridden an hour"
-		"driven_rate": return "Driven an hour"
-		"verdict": return "Better"
-		_: return key.capitalize()
+	return Locale.shared().t("journey.row." + key)
 
 
 ## Fill the screen from the comparison and the route names, and show it.
@@ -163,13 +148,20 @@ func show_plan(comparison: Dictionary, route: Dictionary) -> void:
 	var drive: Dictionary = comparison.get("drive", {})
 	var stations := int(route.get("stations", comparison.get("stations", 0)))
 	var changes := int(route.get("interchanges", comparison.get("interchanges", 0)))
-	_subtitle.text = "%s to %s, via %s" % [
-		String(route.get("station_in", "")), String(route.get("station_out", "")),
-		String(route.get("line", "the metro"))]
+	var locale := Locale.shared()
+	# The route hands over the line's own name ("Line 3"), so the number in it is what the line
+	# table is keyed on.
+	var line_text := String(route.get("line", ""))
+	if line_text.begins_with("Line "):
+		line_text = locale.station_line(line_text.trim_prefix("Line "))
+	_subtitle.text = locale.tf("journey.subtitle", [
+		locale.station(String(route.get("station_in", ""))), locale.station(String(route.get("station_out", ""))),
+		line_text])
 	# The ticket is priced on the stations travelled, so this row names the quantity it counts: the
 	# metro map counts the stations touched, which is one more for a journey of any length.
-	_set_row("route", "%d station%s travelled, %s" % [
-		stations, "" if stations == 1 else "s", "no change" if changes <= 0 else "%d change%s" % [changes, "" if changes == 1 else "s"]])
+	_set_row("route", locale.tf("journey.route", [
+		locale.tf(locale.count_key("journey.stations.", float(stations)), [stations]),
+		locale.t("journey.no_change") if changes <= 0 else locale.tf(locale.count_key("journey.changes.", float(changes)), [changes])]))
 	# The two legs that get the load to the platform and away from it. They are the ones the
 	# player actually drives, so a route without them is half a route.
 	_set_row("drive_to", "%d m" % int(round(float(comparison.get("drive_to_station_m", 0.0)))))

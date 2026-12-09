@@ -108,6 +108,31 @@ hud.delivery_many,deliveries
 hud.delivery_one,delivery
 hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
 hud.info,%s    %d km/h    EGP %s    %d %s
+journey.changes.many,%d changes
+journey.changes.one,%d change
+journey.changes.two,%d changes
+journey.close,Close
+journey.no_change,no change
+journey.route,"%s travelled, %s"
+journey.row.drive_from,Drive from it
+journey.row.drive_to,Drive to it
+journey.row.driven_net,Driven pay
+journey.row.driven_rate,Driven an hour
+journey.row.driven_time,Driven
+journey.row.ridden_net,Ridden pay
+journey.row.ridden_rate,Ridden an hour
+journey.row.ridden_time,Ridden
+journey.row.ride,Ride
+journey.row.route,Route
+journey.row.ticket,Ticket
+journey.row.verdict,Better
+journey.row.wait,Wait
+journey.row.walk,Walk
+journey.stations.many,%d stations
+journey.stations.one,%d station
+journey.stations.two,%d stations
+journey.subtitle,"%s to %s, via %s"
+journey.title,Two legs
 map.count,%d stations on %d lines
 map.route,route %.0f m
 menu.continue,Continue
