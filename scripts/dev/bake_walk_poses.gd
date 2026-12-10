@@ -13,6 +13,11 @@ const MODEL := "res://assets/models/characters/pedestrian_01.glb"
 const OUT_DIR := "res://assets/models/characters"
 const POSES := 8
 const WALK_SECONDS := 1.0
+## The standing clip the vendors use, and how many phases of it to bake: a vendor shifts weight and
+## looks about, but a still figure is what most of the frame sees, so three is enough.
+const IDLE := "idle"
+const IDLE_POSES := 3
+const IDLE_SECONDS := 2.0
 ## The shirt colours a street needs: a crowd in one shirt reads as a uniform. A MultiMesh instance
 ## colour does not tint a mesh that already carries vertex colours, so variety costs one mesh per
 ## shirt: 3 shirts x 8 poses is 24 meshes, 24 draw calls for a whole crowd.
@@ -33,28 +38,37 @@ func _initialize() -> void:
 		print("[bake] the model carries no AnimationPlayer")
 		quit(1)
 		return
-	player.play("walk")
-	await process_frame
+	var baked := 0
+	baked += await _bake_clip(person, player, "walk", POSES, WALK_SECONDS, "walk_pose")
+	baked += await _bake_clip(person, player, IDLE, IDLE_POSES, IDLE_SECONDS, "idle_pose")
+	print("[bake] %d meshes of %d" % [baked, (POSES + IDLE_POSES) * SHIRTS.size()])
+	quit(0 if baked == (POSES + IDLE_POSES) * SHIRTS.size() else 1)
 
+
+## One clip, frozen at `poses` points across `seconds`, in every shirt. Returns how many meshes it
+## saved.
+func _bake_clip(person: Node3D, player: AnimationPlayer, clip: String, poses: int, seconds: float,
+		prefix: String) -> int:
+	player.play(clip)
+	await process_frame
 	var baked := 0
 	for shirt in SHIRTS.size():
-		for i in POSES:
-			player.seek(WALK_SECONDS * float(i) / float(POSES), true)
+		for i in poses:
+			player.seek(seconds * float(i) / float(poses), true)
 			await process_frame
 			var mesh := _bake(person, SHIRTS[shirt])
 			if mesh == null:
 				print("[bake] pose %d baked nothing" % i)
 				continue
-			var path := "%s/walk_pose_%d_%02d.res" % [OUT_DIR, shirt, i]
+			var path := "%s/%s_%d_%02d.res" % [OUT_DIR, prefix, shirt, i]
 			var err := ResourceSaver.save(mesh, path)
 			if err != OK:
 				print("[bake] could not save %s: %d" % [path, err])
 				continue
 			baked += 1
-			print("[bake] shirt %d pose %02d -> %s (%d triangles, %d vertices, 1 surface)" % [
-				shirt, i, path, _triangles(mesh), mesh.surface_get_array_len(0)])
-	print("[bake] %d meshes of %d" % [baked, POSES * SHIRTS.size()])
-	quit(0 if baked == POSES * SHIRTS.size() else 1)
+			print("[bake] %s shirt %d pose %02d -> %s (%d triangles, 1 surface)" % [
+				clip, shirt, i, path, _triangles(mesh)])
+	return baked
 
 
 ## The triangles a baked mesh draws, counted the way the renderer counts them: an indexed surface

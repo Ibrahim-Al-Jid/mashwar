@@ -27,6 +27,10 @@ const WALK_STRIDE_M := 1.30
 const WALK_POSES := 8
 const WALK_SHIRTS := 3
 const WALK_POSE_DIR := "res://assets/models/characters"
+## The vendors: a stall on the pavement with someone standing behind it, drawn from the baked idle
+## poses. They do not walk, so they are placed once and cost no per-frame work.
+const VENDORS := 4
+const VENDOR_IDLE_POSES := 3
 ## How far back from a junction a held car waits: its nose stops this far short of the box, which
 ## is what keeps the box empty.
 const ARM_CLEARANCE_M := 1.0
@@ -93,6 +97,9 @@ var _kind_total := 0
 var _traffic: Dictionary = {}
 var _pedestrian_cfg: Dictionary = {}
 var _people_layers: Array = []
+var _vendor_layers: Array = []
+var _cart_layer: MultiMeshInstance3D
+var _vendors: Array = []
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
@@ -136,6 +143,7 @@ func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock
 			heaviest_car = maxi(heaviest_car, int(count))
 		pool.set_instance_cost(heaviest_car, _person_triangles)
 	_centre = _centre_pos()
+	_place_vendors()
 
 
 ## One MultiMesh per kind of vehicle, because a tuk-tuk, a motorcycle and a microbus are not the
@@ -806,6 +814,127 @@ func _refresh_meshes() -> void:
 		layer.multimesh.visible_instance_count = used_pose[b]
 
 
+## A stall on the pavement and the person behind it. Four of them stand inside the ring, each on
+## a wide street near the middle of the district, on the pavement with the counter between the
+## vendor and the road. Drawn from the baked idle poses, so a vendor shifts his weight instead of
+## standing in one frozen frame.
+func _place_vendors() -> void:
+	if graph == null or not _vendor_layers.is_empty():
+		return
+	_vendor_layers.clear()
+	for shirt in WALK_SHIRTS:
+		for pose in VENDOR_IDLE_POSES:
+			var path := "%s/idle_pose_%d_%02d.res" % [WALK_POSE_DIR, shirt, pose]
+			var mesh: Mesh = load(path) if ResourceLoader.exists(path) else null
+			if mesh == null:
+				push_error("street_life: no baked idle pose at %s" % path)
+				continue
+			_vendor_layers.append(_make_pose_layer("Vendor_%d_%02d" % [shirt, pose], mesh, VENDORS))
+	if _vendor_layers.is_empty():
+		return
+	_cart_layer = _make_pose_layer("VendorCarts", _vendor_cart_mesh(), VENDORS)
+
+	# The wide streets nearest the middle, taken in a fixed order so the same district puts the
+	# same stalls in the same places on every run.
+	var candidates: Array = []
+	for edge in graph.edges:
+		if float(edge["width"]) < 7.0:
+			continue
+		var a: Vector2 = graph.node_pos(int(edge["a"]))
+		var b: Vector2 = graph.node_pos(int(edge["b"]))
+		var mid := (a + b) * 0.5
+		var d := mid.distance_to(_centre)
+		if d > 220.0:
+			continue
+		candidates.append({"mid": mid, "dir": (b - a).normalized(), "d": d})
+	candidates.sort_custom(func(x, y): return float(x["d"]) < float(y["d"]))
+	var step := maxi(1, candidates.size() / VENDORS)
+	var placed := 0
+	for i in range(0, candidates.size(), step):
+		if placed >= VENDORS:
+			break
+		var spot: Dictionary = candidates[i]
+		var mid: Vector2 = spot["mid"]
+		var dir: Vector2 = spot["dir"]
+		var side := 1.0 if placed % 2 == 0 else -1.0
+		var normal := Vector2(-dir.y, dir.x) * side
+		var offset := float(_pedestrian_cfg.get("pavement_offset_m", 0.9)) + 1.0
+		var at := mid + normal * offset
+		# Facing the road, so the counter is between the vendor and the traffic.
+		var heading := -normal
+		_vendors.append({"pos": at, "heading": heading, "side": side})
+		placed += 1
+	_place_vendor_meshes()
+
+
+func _place_vendor_meshes() -> void:
+	if _vendors.is_empty():
+		return
+	var per_pose := PackedInt32Array()
+	per_pose.resize(_vendor_layers.size())
+	for index in _vendors.size():
+		var vendor: Dictionary = _vendors[index]
+		var at: Vector2 = vendor["pos"]
+		var heading: Vector2 = vendor["heading"]
+		var forward := Vector3(heading.x, 0.0, heading.y)
+		var right := Vector3(-forward.z, 0.0, forward.x)
+		var basis := Basis(right, Vector3.UP, -forward)
+		var shirt: int = index % WALK_SHIRTS
+		var pose: int = index % VENDOR_IDLE_POSES
+		var bucket: int = shirt * VENDOR_IDLE_POSES + pose
+		if bucket < _vendor_layers.size():
+			var layer: MultiMeshInstance3D = _vendor_layers[bucket]
+			layer.multimesh.set_instance_transform(per_pose[bucket],
+				Transform3D(basis, Vector3(at.x, 0.0, at.y)))
+			per_pose[bucket] += 1
+		# The cart stands a step in front of him, where a customer would stop.
+		var cart_at: Vector2 = at + heading * 0.85
+		_cart_layer.multimesh.set_instance_transform(index, Transform3D(basis, Vector3(cart_at.x, 0.0, cart_at.y)))
+	for b in _vendor_layers.size():
+		var layer: MultiMeshInstance3D = _vendor_layers[b]
+		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
+		layer.multimesh.visible_instance_count = per_pose[b]
+	_cart_layer.multimesh.instance_count = maxi(_cart_layer.multimesh.instance_count, 1)
+	_cart_layer.multimesh.visible_instance_count = _vendors.size()
+
+
+## A street stall: a counter at waist height, a canopy over it on four posts, and a crate of
+## produce on the counter. Built the way the people are, colours in the vertices, so the whole
+## stall is one surface and one draw call for every stall in the street.
+func _vendor_cart_mesh() -> ArrayMesh:
+	var parts := [
+		{"size": Vector3(1.30, 0.06, 0.70), "centre": Vector3(0.0, 0.95, 0.0), "colour": Color(0.62, 0.50, 0.34)},
+		{"size": Vector3(1.22, 0.80, 0.62), "centre": Vector3(0.0, 0.55, 0.0), "colour": Color(0.45, 0.36, 0.26)},
+		{"size": Vector3(0.34, 0.22, 0.30), "centre": Vector3(-0.30, 1.09, 0.0), "colour": Color(0.30, 0.44, 0.22)},
+		{"size": Vector3(0.30, 0.18, 0.26), "centre": Vector3(0.22, 1.07, 0.02), "colour": Color(0.66, 0.38, 0.18)},
+		{"size": Vector3(1.46, 0.05, 0.86), "centre": Vector3(0.0, 1.92, 0.0), "colour": Color(0.72, 0.30, 0.24)},
+	]
+	for side in [-1.0, 1.0]:
+		for along in [-1.0, 1.0]:
+			parts.append({"size": Vector3(0.05, 1.00, 0.05),
+				"centre": Vector3(0.66 * side, 1.42, 0.36 * along), "colour": Color(0.35, 0.33, 0.30)})
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part in parts:
+		var box := BoxMesh.new()
+		box.size = part["size"]
+		var arrays := box.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var offset: Vector3 = part["centre"]
+		var colour: Color = part["colour"]
+		for i in indices:
+			tool.set_color(colour)
+			tool.add_vertex(vertices[i] + offset)
+	tool.index()
+	var mesh := tool.commit()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
 ## The pavement is drawn from the baked walk poses: a person is a whole dressed body with its legs
 ## mid-stride rather than three boxes sliding along. Eight phases in three shirts is twenty-four
 ## meshes, so a full pavement is twenty-four draw calls whatever the crowd, and the pose a person
@@ -824,14 +953,14 @@ func _build_people_layers() -> void:
 			_people_layers.append(_make_pose_layer("People_%d_%02d" % [shirt, pose], mesh))
 
 
-func _make_pose_layer(layer_name: String, mesh: Mesh) -> MultiMeshInstance3D:
+func _make_pose_layer(layer_name: String, mesh: Mesh, capacity: int = PEOPLE_CAPACITY) -> MultiMeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.9
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = mesh
-	multimesh.instance_count = PEOPLE_CAPACITY
+	multimesh.instance_count = capacity
 	var instance := MultiMeshInstance3D.new()
 	instance.name = layer_name
 	instance.multimesh = multimesh
@@ -898,13 +1027,19 @@ func draw_calls() -> int:
 	# Every kind of vehicle is its own layer, and the pavement is one layer per baked walk pose:
 	# the crowd is not one draw call any more, it is twenty-four, and a counter that said otherwise
 	# would under-report the street by the size of its people.
-	return _kind_layers.size() + _people_layers.size()
+	return _kind_layers.size() + _people_layers.size() + _vendor_layers.size() + (1 if _cart_layer != null else 0)
 
 
 ## How many draw calls the pavement alone takes, so the test can name the number rather than
 ## compare against a one it used to be.
 func person_layers() -> int:
 	return _people_layers.size()
+
+
+## The stalls this street placed, so a frame or a test can look at one instead of guessing where
+## the pavement put it.
+func vendors() -> Array:
+	return _vendors
 
 
 ## What one person costs to draw, measured from the baked mesh rather than assumed.
@@ -917,7 +1052,11 @@ func triangles() -> int:
 	for index in _kind_layers.size():
 		var layer: MultiMeshInstance3D = _kind_layers[index]
 		total += int(layer.multimesh.visible_instance_count) * int(_kind_triangles[index])
-	return total + mini(people.size(), PEOPLE_CAPACITY) * _person_triangles
+	total += mini(people.size(), PEOPLE_CAPACITY) * _person_triangles
+	total += _vendors.size() * _person_triangles
+	if _cart_layer != null:
+		total += _vendors.size() * _mesh_triangles(_cart_layer.multimesh.mesh)
+	return total
 
 
 ## The mesh one kind of vehicle is drawn with, for the test that asks whether two kinds read as

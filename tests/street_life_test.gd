@@ -255,8 +255,20 @@ func _initialize() -> void:
 	street.tick(0.0, life.clock.minutes)
 	check(street.car_count() == 30, "18:00 fills the street again (%d)" % street.car_count())
 
-	check(street.draw_calls() == street.kind_ids().size() + StreetLife.WALK_POSES * StreetLife.WALK_SHIRTS,
-		"one draw call per kind of vehicle and one per baked walk pose for the crowd (%d)" % street.draw_calls())
+	check(street.draw_calls() == street.kind_ids().size() + StreetLife.WALK_POSES * StreetLife.WALK_SHIRTS \
+			+ StreetLife.VENDOR_IDLE_POSES * StreetLife.WALK_SHIRTS + 1,
+		"one draw call per kind of vehicle, per walk pose for the crowd, per idle pose for the vendors and one for the stalls (%d)" % street.draw_calls())
+	# The stalls are on the pavement and the vendor is behind his counter, not in the road: the cart
+	# sits 0.85 m in front of him, towards the traffic.
+	check(street.vendors().size() == StreetLife.VENDORS,
+		"the street places its %d stalls (%d)" % [StreetLife.VENDORS, street.vendors().size()])
+	for vendor in street.vendors():
+		var at: Vector2 = vendor["pos"]
+		var heading: Vector2 = vendor["heading"]
+		check(heading.length() > 0.9, "a vendor faces the road (%.2f)" % heading.length())
+		var cart_at := at + heading * 0.85
+		check(cart_at.distance_to(at) > 0.8 and cart_at.distance_to(at) < 0.9,
+			"his counter stands a step in front of him (%.2f m)" % cart_at.distance_to(at))
 	# The pavement is walking bodies now, not three boxes: 96 people at 252 triangles is 24,192,
 	# and the traffic at the evening rush adds about five thousand. The budget is that cost plus a
 	# little headroom, so a regression in either still shows up; against the frame's 800k it is
