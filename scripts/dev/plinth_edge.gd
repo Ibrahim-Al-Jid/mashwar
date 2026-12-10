@@ -1,15 +1,20 @@
 extends SceneTree
-## The frame 3.11 is measured on, and the numbers that come off it: the plinth's top edge along a
-## pavement wall, seen at eye height, rendered at scale and traced column by column.
+## The frame 3.11 is measured on, and the numbers that come off it: the plinth's top edge on a
+## corner band, the base line a return gets when it opens onto the street, seen from the pavement.
 ##
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 2560x1440 \
 ##       --script res://scripts/dev/plinth_edge.gd -- /tmp/plinth.png [district] [along|square]
 ##
-## `along` stands the camera on the pavement beside the wall looking along the band; `square` puts
-## it out in the street looking at the band face on. Both print the same trace: for every column,
-## the row where the top edge of the band sits, and how far the tone jumps from one column to the
-## next at that row. A staircase shows up as a column whose edge row is one or two rows off its
-## neighbour with a tone step beside it; a clean line shows the same edge row across the run.
+## The band is `facade.gd`'s `elif not shopfront and corner_band` branch, and only a flank that
+## `flank_sides_from` marks `opens` and not `plain` gets it. The probe asks the facade's own two
+## static functions which lot that is, then rebuilds the wall position the same way `_dress_side`
+## does, so the camera stands in front of the band and not in front of a shopfront or an awning.
+##
+## `along` stands the camera on the pavement looking along the band; `square` puts it out in the
+## street looking at the band face on. Both print the same trace: for every column, the row where
+## the band's top edge sits, and the tone either side of it. The trace is drawn back onto a copy
+## of the frame in red, because the numbers cannot say whether the edge being measured is the
+## hairline or the floor junction beside it, and the marked frame can.
 
 const SETTLE_FRAMES := 30
 
@@ -26,48 +31,31 @@ func _initialize() -> void:
 	var view := CityView.new()
 	root.add_child(view)
 	view.build(city)
-	var graph: CityGraph = city["graph"]
 	var size: Vector2 = city["size"]
 	var centre := Vector2(size.x * 0.5, size.y * 0.5)
 
-	# The widest street near the middle: the one whose wall a player walks past most often.
-	var best_edge: Dictionary = {}
-	var best_width := 0.0
-	for edge in graph.edges:
-		var a: Vector2 = graph.nodes[int(edge["a"])]["pos"]
-		var b: Vector2 = graph.nodes[int(edge["b"])]["pos"]
-		var mid := (a + b) * 0.5
-		var width := float(edge["width"])
-		if mid.distance_to(centre) > 260.0 or width < 7.0:
-			continue
-		if width > best_width:
-			best_width = width
-			best_edge = edge
-	if best_edge.is_empty():
-		print("[plinth] no street wide enough near the middle")
+	var band := _find_band(city, centre)
+	if band.is_empty():
+		print("[plinth] no corner band in %s" % id)
 		quit(1)
 		return
-	var a: Vector2 = graph.nodes[int(best_edge["a"])]["pos"]
-	var b: Vector2 = graph.nodes[int(best_edge["b"])]["pos"]
-	var along := (b - a).normalized()
-	var normal := Vector2(-along.y, along.x)
-	var mid := (a + b) * 0.5
-	var half := best_width * 0.5
-	# The road is `half` either side of the centre line; the pavement starts at the kerb and the
-	# wall is a couple of metres past it. The camera goes on the pavement, not in the road.
-	# The side of the street whose wall the sun reaches: a band in shadow has no hairline to measure,
-	# and the sun in this frame comes from the -x side, so the pavement is taken on -normal.
-	var side := -1.0
-	var kerb := mid + normal * side * (half + 1.4)
+	var face: Vector3 = band["face"]
+	var outward: Vector3 = band["outward"]
+	var along: Vector3 = band["along"]
+	var stand := Vector2(face.x, face.z) + Vector2(outward.x, outward.z) * 1.1
 
 	for frame in SETTLE_FRAMES:
-		view.streamer.update_for(kerb)
+		view.streamer.update_for(stand)
 
+	# The sun is aimed at the band rather than left at the district's default angle: a return that
+	# opens onto the street is a slot between two buildings, and the default angle leaves it in
+	# shadow, where a 3 cm near-black hairline has no tone to measure.
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	root.add_child(sun)
+	sun.global_position = face + outward * 9.0 + Vector3.UP * 11.0
+	sun.look_at(face + Vector3.UP * 1.2, Vector3.UP)
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.background_mode = Environment.BG_SKY
@@ -81,16 +69,20 @@ func _initialize() -> void:
 	camera.fov = 60.0
 	root.add_child(camera)
 	if mode == "square":
-		# Out in the road looking at the band face on, the widest corridor that fits a camera.
-		var face := kerb - normal * side * 6.0
-		camera.global_position = Vector3(face.x, 1.7, face.y)
-		camera.look_at(Vector3(kerb.x, 1.1, kerb.y), Vector3.UP)
-	else:
-		# On the pavement beside the wall, looking along the band: the view the box names. The aim
-		# point leans into the wall so the band runs down the frame instead of out of it.
-		var at := kerb + normal * side * 0.5
-		var aim := at + along * 9.0 + normal * side * 0.9
+		# Out in the street, looking at the band face on.
+		var at := Vector2(face.x, face.z) + Vector2(outward.x, outward.z) * 6.0
 		camera.global_position = Vector3(at.x, 1.7, at.y)
+		camera.look_at(Vector3(face.x, 1.1, face.z), Vector3.UP)
+	else:
+		# On the pavement beside the wall, looking along the band, the aim leaning into the wall so
+		# the band runs down the frame instead of out of it.
+		# Standing at one end of the band looking down its length: the edge recedes into the frame,
+		# which is the view the box names.
+		var here := Vector2(face.x, face.z) + Vector2(outward.x, outward.z) * 0.7 \
+			+ Vector2(along.x, along.z) * float(band["face_len"]) * 0.42
+		var aim := Vector2(face.x, face.z) + Vector2(outward.x, outward.z) * 0.2 \
+			+ Vector2(along.x, along.z) * float(band["face_len"]) * -0.45
+		camera.global_position = Vector3(here.x, 1.7, here.y)
 		camera.look_at(Vector3(aim.x, 1.15, aim.y), Vector3.UP)
 	camera.current = true
 
@@ -98,13 +90,70 @@ func _initialize() -> void:
 		await process_frame
 	var image := root.get_texture().get_image()
 	image.save_png(out)
-	print("[plinth] %s, %s view, %dx%d -> %s" % [id, mode, image.get_width(), image.get_height(), out])
-	_trace(image)
+	print("[plinth] %s %s, band at (%.1f, %.1f) facing (%.0f, %.0f) along (%.0f, %.0f), face_len %.2f, %s view, %dx%d -> %s" % [
+		id, String(band["where"]), face.x, face.z, outward.x, outward.z, along.x, along.z,
+		float(band["face_len"]), mode, image.get_width(), image.get_height(), out])
+	_trace(image, out)
 
 
-## The top edge of the band, column by column: the row of strongest vertical tone change inside the
-## band's search window, and the tone either side of it.
-func _trace(image: Image) -> void:
+## The first corner band near the district's middle: a flank that `flank_sides_from` marks as
+## opening onto the street and not plain, which is the only way `facade.gd` reaches the branch.
+func _find_band(city: Dictionary, centre: Vector2) -> Dictionary:
+	var blocks: Array = city.get("blocks", [])
+	var best: Dictionary = {}
+	var best_distance := 1e9
+	for block in blocks:
+		var lots: Array = block.get("lots", [])
+		var kinds: Array = block.get("kinds", [])
+		if lots.is_empty():
+			continue
+		var footprints: Array = []
+		for index in lots.size():
+			var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
+			footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
+		var analysis := Facade.block_analysis(lots, footprints)
+		var setback := float(analysis["least"])
+		var wide_gap := float(analysis["wide"])
+		for i in lots.size():
+			var lot: Rect2 = lots[i]
+			var distance := lot.get_center().distance_to(centre)
+			if distance > best_distance:
+				continue
+			var flanks := Facade.flank_sides_from(analysis, i, setback, wide_gap)
+			for entry in flanks:
+				if entry is Dictionary and bool(entry.get("opens", false)) and not bool(entry.get("plain", false)):
+					var found := _band_geometry(lot, int(entry["side"]), footprints[i])
+					if found.is_empty():
+						continue
+					found["where"] = "lot@%.0f,%.0f side %d" % [lot.get_center().x, lot.get_center().y, int(entry["side"])]
+					best = found
+					best_distance = distance
+					break
+	return best
+
+
+## Where the band's face is, from the same numbers `_dress_side` uses: the wall is the lot inset by
+## half of what the footprint takes off each axis.
+func _band_geometry(lot: Rect2, side: int, footprint: float) -> Dictionary:
+	var inset := (1.0 - footprint) * 0.5
+	var wall := Rect2(lot.position + Vector2(lot.size.x * inset, lot.size.y * inset),
+		lot.size * footprint)
+	var along_x := side < 2
+	var face_len := wall.size.y if along_x else wall.size.x
+	if face_len < 1.2:
+		return {}
+	var sign := 1.0 if (side == 1 or side == 3) else -1.0
+	var centre := wall.get_center()
+	var face := Vector3(centre.x + sign * wall.size.x * 0.5, 0.0, centre.y) if along_x \
+		else Vector3(centre.x, 0.0, centre.y + sign * wall.size.y * 0.5)
+	var outward := Vector3(sign, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, sign)
+	var along := Vector3(0.0, 0.0, 1.0) if along_x else Vector3(1.0, 0.0, 0.0)
+	return {"face": face, "outward": outward, "along": along, "face_len": face_len}
+
+
+## The top edge of the band, column by column: the row where a bright wall drops into the near-black
+## hairline, and the tone either side of it.
+func _trace(image: Image, out: String) -> void:
 	var w := image.get_width()
 	var h := image.get_height()
 	# The band sits low in a pavement frame, and its signature is a bright wall above a near-black
@@ -112,46 +161,121 @@ func _trace(image: Image) -> void:
 	# tone under it is dark. A window, a shadow or a car fails one of the two.
 	var top := int(h * 0.45)
 	var bottom := int(h * 0.95)
-	var edge_row := PackedInt32Array()
-	var edge_col := PackedInt32Array()
-	var steps := PackedFloat32Array()
-	var previous_row := -1
-	var previous_tone := -1.0
+	# Two passes: find the hairline in every column, then follow it from the strongest column out
+	# to both sides, each column allowed only three rows from the one beside it. Following it is
+	# what keeps the trace on one edge: the lowest qualifying edge in a column can be the floor
+	# junction in one column and the hairline in the next, and a fit over that mixture measures
+	# nothing. If the band's edge steps, the trace steps with it, which is the thing being measured.
+	var candidates := {}
+	var strongest := -1
+	var strongest_drop := 0.0
 	for x in range(int(w * 0.20), int(w * 0.80)):
-		var best_drop := 0.0
 		var best_row := -1
-		var tone_above := 0.0
-		var tone_below := 0.0
-		for y in range(top, bottom - 1):
+		var best_drop := 0.0
+		# The hairline is a dark line with wall on both sides of it: bright above, near-black in it,
+		# and the plinth band below it. A step down into the floor is dark below with nothing under
+		# it, which is why the first version of this traced the floor junction instead.
+		for y in range(top, bottom - 4):
 			var here := _luma(image.get_pixel(x, y))
-			var below := _luma(image.get_pixel(x, y + 1))
-			var drop := here - below
-			# Bright above, near-black below, and the lowest such edge in the window: the hairline.
-			if drop > 0.12 and below < 0.30 and y > best_row:
-				best_drop = drop
+			var above := _luma(image.get_pixel(x, y - 2))
+			var below := _luma(image.get_pixel(x, y + 3))
+			var dark := (above + below) * 0.5 - here
+			if here < 0.30 and above - here > 0.03 and below - here > 0.02 and dark > best_drop:
+				best_drop = dark
 				best_row = y
-				tone_above = here
-				tone_below = below
 		if best_row < 0:
 			continue
-		if previous_row >= 0:
-			edge_row.append(best_row - previous_row)
-			edge_col.append(x)
-			steps.append(absf(tone_above - previous_tone))
-		previous_row = best_row
-		previous_tone = tone_below
-	if edge_row.is_empty():
+		candidates[x] = best_row
+		if best_drop > strongest_drop:
+			strongest_drop = best_drop
+			strongest = x
+	var xs := PackedInt32Array()
+	var rows := PackedInt32Array()
+	var steps := PackedFloat32Array()
+	if strongest < 0:
 		print("[plinth] no edge found in the window")
 		return
-	var flat := 0
+	var left := int(w * 0.20)
+	var right := int(w * 0.80) - 1
+	var row := int(candidates[strongest])
+	xs.append(strongest)
+	rows.append(row)
+	for x in range(strongest + 1, right + 1):
+		var found := -1
+		for y in range(row - 6, row + 7):
+			if candidates.get(x, -1) == y:
+				found = y
+				break
+		if found < 0:
+			break
+		xs.append(x)
+		rows.append(found)
+		steps.append(absf(_luma(image.get_pixel(x, found)) - _luma(image.get_pixel(x - 1, found))))
+		row = found
+	row = int(candidates[strongest])
+	for x in range(strongest - 1, left - 1, -1):
+		var found := -1
+		for y in range(row - 6, row + 7):
+			if candidates.get(x, -1) == y:
+				found = y
+				break
+		if found < 0:
+			break
+		xs.append(x)
+		rows.append(found)
+		row = found
+	if xs.is_empty():
+		print("[plinth] no edge found in the window")
+		return
+	# A line reads as a line: the edge row against the column is a straight line in a perspective
+	# frame, so fit one and count the columns that leave it. A staircase is a column two or more
+	# pixels off the fit, which is what the box's two-pixel rule is about.
+	var n := float(xs.size())
+	var mean_x := 0.0
+	var mean_y := 0.0
+	for i in xs.size():
+		mean_x += float(xs[i])
+		mean_y += float(rows[i])
+	mean_x /= n
+	mean_y /= n
+	var sxy := 0.0
+	var sxx := 0.0
+	for i in xs.size():
+		var dx := float(xs[i]) - mean_x
+		sxy += dx * (float(rows[i]) - mean_y)
+		sxx += dx * dx
+	var slope := sxy / sxx if sxx > 0.0 else 0.0
+	var intercept := mean_y - slope * mean_x
+	var off := 0
+	var worst := 0.0
+	var sum_sq := 0.0
+	for i in xs.size():
+		var residual := absf(float(rows[i]) - (intercept + slope * float(xs[i])))
+		sum_sq += residual * residual
+		worst = maxf(worst, residual)
+		if residual > 2.0:
+			off += 1
+	var rms := sqrt(sum_sq / n)
 	var worst_step := 0.0
-	for i in edge_row.size():
-		if edge_row[i] == 0:
-			flat += 1
+	for i in steps.size():
 		worst_step = maxf(worst_step, steps[i])
-	var steps_8 := worst_step * 255.0
-	print("[plinth] %d columns traced, %d keep the same edge row as their neighbour, worst tone step between neighbours %.1f of 255" % [
-		edge_row.size(), flat, steps_8])
+	print("[plinth] %d columns traced, fitted edge row = %.2f + %.4f * column, RMS residual %.2f px, %d columns more than two pixels off the line, worst %.2f px, worst tone step between neighbours %.1f of 255" % [
+		xs.size(), intercept, slope, rms, off, worst, worst_step * 255.0])
+	# The trace drawn back onto the frame, in red: the numbers say whether the edge is straight,
+	# this says whether the edge being measured is the hairline or something beside it.
+	var marked := image.duplicate() as Image
+	for i in xs.size():
+		for dy in range(-1, 2):
+			var y := rows[i] + dy
+			if y >= 0 and y < h:
+				marked.set_pixel(xs[i], y, Color(1.0, 0.0, 0.0))
+	marked.save_png(String(out).replace(".png", "_trace.png"))
+	var csv := FileAccess.open("/tmp/plinth_trace.csv", FileAccess.WRITE)
+	if csv != null:
+		csv.store_line("column,edge_row")
+		for i in xs.size():
+			csv.store_line("%d,%d" % [xs[i], rows[i]])
+		csv.close()
 
 
 func _luma(colour: Color) -> float:
