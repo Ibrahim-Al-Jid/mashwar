@@ -507,6 +507,28 @@ vehicle is at the same kerb when the next day starts.
   So the worst frame this district produces is 136 of the 220, and the headroom at the rush
   station is 84. This is a probe scene holding one district's stations, not the 89 the game
   holds, so it bounds the crowd's cost per station rather than proving the whole network's.
+  The body pass landed in four cuts: the tuk-tuk's screen frame (`d59802c`) and flat front
+  (`219db02`), the microbus's grille and sliding door (`019bca5`), and the motorcycle's bars,
+  mirrors and tail (`251154d`), all inside the collision box by `vehicle_model_bounds_test`'s
+  42 checks. The tuk-tuk's driver door is the one piece of the three still open, waiting on which
+  door it is.
+  The people are real now, the player is not. `scripts/dev/build_characters.gd` builds a jointed pedestrian with
+  a walk and an idle clip, and `scripts/dev/bake_walk_poses.gd` freezes those clips into still
+  poses: eight phases of the walk and three of the idle, in three shirt colours, each one surface
+  with its colours in the vertices. A person as a scene is 21 surfaces, so instancing the rig for
+  the 96 people a street holds would be 2,016 draw calls; the baked poses draw the whole pavement
+  in twenty-four, at 252 triangles a person. `street_life.gd` draws people from them, and the
+  pose a person wears is their distance walked over the clip's own stride, so the feet move with
+  the body. Measured on `ee2b1e1` at the rush beside a station entrance, 30 cars and 60 people:
+  208 draw calls and 41,062 triangles, and 212 and 42,982 with the station crowd, against the
+  frame's 220 and 800k.
+  Vendors stand at four stalls on the wide streets near a district's middle (`c2938aa`): a
+  counter with a canopy and two crates, drawn from the baked idle poses, placed once. The stall
+  stands 2.6 m back from the edge so the counter is behind the line pedestrians walk on, and a
+  person keeps 1.6 m from a stall when they spawn (`10aef64`).
+  Still open here: which tuk-tuk door, whether anyone stands at a stall as a customer, and the
+  player character, which is still a capsule: `walker.gd` draws `Figure` as a `CapsuleMesh`, so
+  the one body the player looks at all day is the last placeholder in the character half.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
