@@ -3,7 +3,10 @@ extends SceneTree
 ## `street_life.gd` puts on it, seen from a pedestrian's eye at a few metres.
 ##
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 --script res://scripts/dev/street_people_shot.gd \
-##       -- /tmp/people.png [district]
+##       -- /tmp/people.png [district] [wait]
+##
+## A third argument, `wait`, puts the people nearest the camera at a kerb waiting for the light,
+## so the frame shows the idle clip standing among the walkers instead of a crowd all in stride.
 ##
 ## This is the frame the box pedestrian could not give: legs mid-stride, a body that turns with the
 ## walk, three shirts in the crowd. The counts printed beside it are the street's own, so the frame
@@ -18,6 +21,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "/tmp/people.png"
 	var id: String = args[1] if args.size() > 1 else "ain_shams"
+	var wait_count: int = int(args[2]) if args.size() > 2 else 0
+	var back_off: float = float(args[3]) if args.size() > 3 else 4.5
 
 	var spec := DistrictSpec.load_id(id)
 	var city := CityGenerator.generate(spec, 555000111)
@@ -61,6 +66,16 @@ func _initialize() -> void:
 			best_at = person.pos
 			best_heading = person.heading
 
+	# Nearest the camera first, so the waiting bodies are the ones the frame is pointed at.
+	if wait_count > 0:
+		var by_distance: Array = []
+		for person in street.people:
+			by_distance.append([person.pos.distance_to(best_at), person])
+		by_distance.sort_custom(func(a, b): return a[0] < b[0])
+		for i in mini(wait_count, by_distance.size()):
+			by_distance[i][1].cross_state = PedestrianAgent.Cross.WAITING
+		street.tick(0.0, life.clock.minutes)
+
 	# The chunks stream around the camera, not around the middle of the district: a frame of a
 	# person standing on an unloaded block would say the wiring was wrong when it was the streamer.
 	for frame in SETTLE_FRAMES:
@@ -84,7 +99,7 @@ func _initialize() -> void:
 	camera.fov = 64.0
 	root.add_child(camera)
 	var back := Vector3(-best_heading.x, 0.0, -best_heading.y)
-	camera.global_position = Vector3(best_at.x, 1.6, best_at.y) + back * 4.5
+	camera.global_position = Vector3(best_at.x, 1.6, best_at.y) + back * back_off
 	camera.look_at(Vector3(best_at.x, 1.05, best_at.y), Vector3.UP)
 	camera.current = true
 

@@ -258,6 +258,22 @@ func _initialize() -> void:
 	check(street.draw_calls() == street.kind_ids().size() + StreetLife.WALK_POSES * StreetLife.WALK_SHIRTS \
 			+ StreetLife.VENDOR_IDLE_POSES * StreetLife.WALK_SHIRTS + 1,
 		"one draw call per kind of vehicle, per walk pose for the crowd, per idle pose for the vendors and one for the stalls (%d)" % street.draw_calls())
+	# A person standing at a kerb waiting for the light is not walking: that person is drawn in the
+	# idle clip, on the vendors' layers, in a slot past the vendors. It costs no extra draw call,
+	# which is why the count above did not move.
+	var calls_before := street.draw_calls()
+	var set_waiting := 0
+	for person in street.people:
+		if set_waiting >= 4:
+			break
+		person.cross_state = PedestrianAgent.Cross.WAITING
+		set_waiting += 1
+	street.tick(0.0, life.clock.minutes)
+	check(street.waiting_drawn() > 0,
+		"a person waiting at a kerb is drawn standing, not mid-stride (%d of %d waiting)" % [street.waiting_drawn(), set_waiting])
+	check(street.draw_calls() == calls_before,
+		"and waiting costs no extra draw call (%d, was %d)" % [street.draw_calls(), calls_before])
+
 	# The stalls are on the pavement and the vendor is behind his counter, not in the road: the cart
 	# sits 0.85 m in front of him, towards the traffic.
 	check(street.vendors().size() == StreetLife.VENDORS,

@@ -526,9 +526,15 @@ vehicle is at the same kerb when the next day starts.
   counter with a canopy and two crates, drawn from the baked idle poses, placed once. The stall
   stands 2.6 m back from the edge so the counter is behind the line pedestrians walk on, and a
   person keeps 1.6 m from a stall when they spawn (`10aef64`).
-  Still open here: which tuk-tuk door, whether anyone stands at a stall as a customer, and the
-  player character, which is still a capsule: `walker.gd` draws `Figure` as a `CapsuleMesh`, so
-  the one body the player looks at all day is the last placeholder in the character half.
+  The player is not a placeholder either: `walker.gd` wears the same baked poses (`e6902cd`), the
+  walk cycle at the distance he has covered and an idle clip when he stands, and the capsule is
+  only the fallback for a tree where the bake has not run.
+  A person waiting at a kerb for the light stands still. The crossing agent already knew who was
+  waiting; the street drew them mid-stride anyway. They now wear the idle clip on the vendors'
+  layers, in slots past the vendors, so the pavement costs the same 43 draw calls at the rush as
+  it did before, and `street_life_test` asserts both the standing pose and the unchanged count
+  (80 checks).
+  Still open here: which tuk-tuk door, and whether anyone stands at a stall as a customer.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a

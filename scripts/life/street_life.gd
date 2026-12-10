@@ -31,6 +31,14 @@ const WALK_POSE_DIR := "res://assets/models/characters"
 ## poses. They do not walk, so they are placed once and cost no per-frame work.
 const VENDORS := 4
 const VENDOR_IDLE_POSES := 3
+## A person waiting at a kerb for the light wears the same idle clip as a vendor, and is drawn on
+## the same layers rather than in a second set of them: nine layers of one shirt-and-pose each is
+## already nine draw calls, and paying nine more to draw a handful of people standing still is a
+## draw call the frame budget cannot spare. The vendor layers carry these extra slots.
+const WAITING_CAPACITY := 24
+## A transform that draws nothing: a point at the origin. An unset MultiMesh slot is an identity
+## transform, which is a full-size body standing at (0, 0, 0) in the middle of the district.
+const COLLAPSED := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 ## How far behind the pavement's walking line a stall stands, and how far its counter is in front of
 ## the vendor. Together they keep the cart out of the line pedestrians walk on.
 const STALL_SETBACK_M := 2.6
@@ -104,6 +112,8 @@ var _traffic: Dictionary = {}
 var _pedestrian_cfg: Dictionary = {}
 var _people_layers: Array = []
 var _vendor_layers: Array = []
+## How many people were drawn standing at a kerb on the last frame, rather than walking.
+var _waiting_drawn := 0
 var _cart_layer: MultiMeshInstance3D
 var _vendors: Array = []
 var _kind_layers: Array = []
@@ -803,6 +813,9 @@ func _refresh_meshes() -> void:
 	var walking := mini(people.size(), PEOPLE_CAPACITY)
 	var used_pose := PackedInt32Array()
 	used_pose.resize(_people_layers.size())
+	var waiting := PackedInt32Array()
+	waiting.resize(_vendor_layers.size())
+	_waiting_drawn = 0
 	for i in walking:
 		var person := people[i]
 		var forward := Vector3(person.heading.x, 0.0, person.heading.y)
@@ -810,6 +823,22 @@ func _refresh_meshes() -> void:
 		# The body is built in metres, so the instance is turned and placed, not scaled.
 		var basis := Basis(right, Vector3.UP, -forward)
 		var shirt: int = person.id % WALK_SHIRTS
+		# Standing at a kerb waiting for the light is not walking: that person wears the idle clip,
+		# on the vendors' layers, in a slot past the vendors.
+		if person.cross_state == PedestrianAgent.Cross.WAITING and not _vendor_layers.is_empty():
+			var idle_phase := _idle_phase_for(person.id)
+			var idle_pose: int = int(floor(idle_phase * float(VENDOR_IDLE_POSES))) % VENDOR_IDLE_POSES
+			var idle_bucket: int = shirt * VENDOR_IDLE_POSES + idle_pose
+			if idle_bucket < _vendor_layers.size():
+				var waiting_slot: int = VENDORS + int(waiting[idle_bucket])
+				var idle_layer: MultiMeshInstance3D = _vendor_layers[idle_bucket]
+				if waiting_slot < int(idle_layer.multimesh.instance_count):
+					var idle_basis := Basis(Vector3.UP, atan2(-person.heading.x, -person.heading.y))
+					idle_layer.multimesh.set_instance_transform(waiting_slot,
+						Transform3D(idle_basis, Vector3(person.pos.x, 0.0, person.pos.y)))
+					waiting[idle_bucket] = int(waiting[idle_bucket]) + 1
+					_waiting_drawn += 1
+			continue
 		var phase := fmod(person.travelled / WALK_STRIDE_M, 1.0)
 		var pose: int = int(floor(phase * float(WALK_POSES))) % WALK_POSES
 		var bucket: int = shirt * WALK_POSES + pose
@@ -825,6 +854,10 @@ func _refresh_meshes() -> void:
 		var layer: MultiMeshInstance3D = _people_layers[b]
 		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
 		layer.multimesh.visible_instance_count = used_pose[b]
+	# The vendor layers are visible up to their vendors plus whoever is waiting on them.
+	for b in _vendor_layers.size():
+		var layer: MultiMeshInstance3D = _vendor_layers[b]
+		layer.multimesh.visible_instance_count = VENDORS + int(waiting[b])
 
 
 ## A stall on the pavement and the person behind it. Four of them stand inside the ring, each on
@@ -842,7 +875,8 @@ func _place_vendors() -> void:
 			if mesh == null:
 				push_error("street_life: no baked idle pose at %s" % path)
 				continue
-			_vendor_layers.append(_make_pose_layer("Vendor_%d_%02d" % [shirt, pose], mesh, VENDORS))
+			_vendor_layers.append(_make_pose_layer("Vendor_%d_%02d" % [shirt, pose], mesh,
+				VENDORS + WAITING_CAPACITY))
 	if _vendor_layers.is_empty():
 		return
 	_cart_layer = _make_pose_layer("VendorCarts", _vendor_cart_mesh(), VENDORS)
@@ -909,6 +943,10 @@ func _place_vendor_meshes() -> void:
 		var layer: MultiMeshInstance3D = _vendor_layers[b]
 		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
 		layer.multimesh.visible_instance_count = per_pose[b]
+		# The waiting block starts past the vendors' slots; anything between is collapsed to a point
+		# so a layer made visible for a waiting person does not also draw an unset instance.
+		for slot in range(per_pose[b], int(layer.multimesh.instance_count)):
+			layer.multimesh.set_instance_transform(slot, COLLAPSED)
 	_cart_layer.multimesh.instance_count = maxi(_cart_layer.multimesh.instance_count, 1)
 	_cart_layer.multimesh.visible_instance_count = _vendors.size()
 
@@ -1055,6 +1093,19 @@ func person_layers() -> int:
 ## the pavement put it.
 func vendors() -> Array:
 	return _vendors
+
+
+## Where a person is in the idle clip, from the wall clock and their own id: two people waiting at
+## the same kerb do not shift their weight in step.
+func _idle_phase_for(person_id: int) -> float:
+	var span := float(VENDOR_IDLE_POSES) * 0.7
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	return fmod(now + float(person_id) * 0.37, span) / span
+
+
+## How many people the last frame drew waiting at a kerb instead of walking.
+func waiting_drawn() -> int:
+	return _waiting_drawn
 
 
 ## What one person costs to draw, measured from the baked mesh rather than assumed.
