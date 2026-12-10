@@ -31,6 +31,12 @@ const WALK_POSE_DIR := "res://assets/models/characters"
 ## poses. They do not walk, so they are placed once and cost no per-frame work.
 const VENDORS := 4
 const VENDOR_IDLE_POSES := 3
+## How far behind the pavement's walking line a stall stands, and how far its counter is in front of
+## the vendor. Together they keep the cart out of the line pedestrians walk on.
+const STALL_SETBACK_M := 2.6
+const STALL_COUNTER_M := 0.85
+## The clearance a person keeps from a stall, measured from the vendor to the person's centre.
+const STALL_KEEPOUT_M := 1.6
 ## How far back from a junction a held car waits: its nose stops this far short of the box, which
 ## is what keeps the box empty.
 const ARM_CLEARANCE_M := 1.0
@@ -536,6 +542,13 @@ func _person_clear(at: Vector2, radius: float) -> bool:
 	for car in cars:
 		if car.pos.distance_to(at) < radius + car.half_length() + QUEUE_GAP_M:
 			return false
+	# A stall is as solid as a car for this purpose: a person who spawns inside the counter stands in
+	# it until they walk out of it, which is the one thing a box person and a walking one both do
+	# badly.
+	for vendor in _vendors:
+		var stall: Vector2 = vendor["pos"]
+		if stall.distance_to(at) < radius + STALL_KEEPOUT_M:
+			return false
 	return true
 
 
@@ -858,7 +871,9 @@ func _place_vendors() -> void:
 		var dir: Vector2 = spot["dir"]
 		var side := 1.0 if placed % 2 == 0 else -1.0
 		var normal := Vector2(-dir.y, dir.x) * side
-		var offset := float(_pedestrian_cfg.get("pavement_offset_m", 0.9)) + 1.0
+		# Set back behind the line people walk on: the cart is 0.7 m deep and the walking line is at
+		# 0.9, so a stall at the walking line would put its counter through the pedestrians.
+		var offset := float(_pedestrian_cfg.get("pavement_offset_m", 0.9)) + STALL_SETBACK_M
 		var at := mid + normal * offset
 		# Facing the road, so the counter is between the vendor and the traffic.
 		var heading := -normal
@@ -888,7 +903,7 @@ func _place_vendor_meshes() -> void:
 				Transform3D(basis, Vector3(at.x, 0.0, at.y)))
 			per_pose[bucket] += 1
 		# The cart stands a step in front of him, where a customer would stop.
-		var cart_at: Vector2 = at + heading * 0.85
+		var cart_at: Vector2 = at + heading * STALL_COUNTER_M
 		_cart_layer.multimesh.set_instance_transform(index, Transform3D(basis, Vector3(cart_at.x, 0.0, cart_at.y)))
 	for b in _vendor_layers.size():
 		var layer: MultiMeshInstance3D = _vendor_layers[b]

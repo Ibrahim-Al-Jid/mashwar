@@ -266,7 +266,7 @@ func _initialize() -> void:
 		var at: Vector2 = vendor["pos"]
 		var heading: Vector2 = vendor["heading"]
 		check(heading.length() > 0.9, "a vendor faces the road (%.2f)" % heading.length())
-		var cart_at := at + heading * 0.85
+		var cart_at := at + heading * StreetLife.STALL_COUNTER_M
 		check(cart_at.distance_to(at) > 0.8 and cart_at.distance_to(at) < 0.9,
 			"his counter stands a step in front of him (%.2f m)" % cart_at.distance_to(at))
 	# The pavement is walking bodies now, not three boxes: 96 people at 252 triangles is 24,192,
