@@ -56,6 +56,10 @@ var head_anchor: Node3D
 var gate_sentence := ""
 
 var _body: MeshInstance3D
+var _walk_poses: Array = []
+var _idle_poses: Array = []
+var _walked := 0.0
+var _idle_seconds := 0.0
 var _capsule: CollisionShape3D
 var _gravity: float = 9.8
 var _had_door := false
@@ -89,6 +93,14 @@ func setup(vehicle_data: Vehicle = null, door_list: Array = []) -> void:
 	_apply_mode()
 
 
+## The baked walk the player is drawn with: eight phases over the clip's own stride, and the idle
+## clip in poses of about a third of a second.
+const WALK_POSES := 8
+const IDLE_POSES := 3
+const WALK_STRIDE_M := 1.30
+const IDLE_SECONDS_PER_POSE := 0.7
+
+
 func _build_body() -> void:
 	if _capsule != null:
 		return
@@ -106,11 +118,12 @@ func _build_body() -> void:
 	add_child(_capsule)
 	_body = MeshInstance3D.new()
 	_body.name = "Figure"
-	var mesh := CapsuleMesh.new()
-	mesh.radius = BODY_RADIUS
-	mesh.height = BODY_HEIGHT
-	_body.mesh = mesh
-	_body.position = Vector3(0, BODY_HEIGHT * 0.5, 0)
+	# The player is drawn from the same baked walk the pavement uses: a capsule is the last
+	# placeholder in the character half, and the body the player looks at all day is this one. The
+	# collision capsule above is unchanged, so this changes what is drawn, not what is stepped.
+	_load_poses()
+	_body.mesh = _walk_poses[0] if not _walk_poses.is_empty() else CapsuleMesh.new()
+	_body.position = Vector3.ZERO
 	add_child(_body)
 	head_anchor = Node3D.new()
 	head_anchor.name = "HeadAnchor"
@@ -128,6 +141,37 @@ func set_move_input(input: Vector2, is_sprinting: bool, rig_yaw: float = 0.0) ->
 
 func facing() -> Vector3:
 	return Vector3(-sin(heading), 0.0, -cos(heading))
+
+
+## The baked poses, the same files street_life.gd draws the pavement with. Empty when the bake has
+## not run, and then the figure is the capsule it used to be rather than nothing at all.
+func _load_poses() -> void:
+	_walk_poses.clear()
+	_idle_poses.clear()
+	for pose in WALK_POSES:
+		var path := "res://assets/models/characters/walk_pose_0_%02d.res" % pose
+		if ResourceLoader.exists(path):
+			_walk_poses.append(load(path))
+	for pose in IDLE_POSES:
+		var path := "res://assets/models/characters/idle_pose_0_%02d.res" % pose
+		if ResourceLoader.exists(path):
+			_idle_poses.append(load(path))
+
+
+## The pose he wears: the walk cycle at the distance he has covered, so his feet move with him,
+## and the idle clip when he stands still.
+func _wear_pose(delta: float) -> void:
+	if _body == null:
+		return
+	if speed > 0.05 and not _walk_poses.is_empty():
+		var phase := fmod(_walked / WALK_STRIDE_M, 1.0)
+		var pose: int = int(floor(phase * float(_walk_poses.size()))) % _walk_poses.size()
+		_body.mesh = _walk_poses[pose]
+		_idle_seconds = 0.0
+	elif not _idle_poses.is_empty():
+		_idle_seconds += delta
+		var pose: int = int(_idle_seconds / IDLE_SECONDS_PER_POSE) % _idle_poses.size()
+		_body.mesh = _idle_poses[pose]
 
 
 func _physics_process(delta: float) -> void:
@@ -153,10 +197,12 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= _gravity * delta
 	move_and_slide()
 	if speed > 0.05:
+		_walked += speed * delta
 		_try_step_up()
 		# He faces where he is walking, so the head anchor the camera follows turns with him.
 		rotation.y = heading
 	_pin_to_road()
+	_wear_pose(delta)
 	_watch_doors()
 
 
