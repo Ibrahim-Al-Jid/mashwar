@@ -53,8 +53,12 @@ func _initialize() -> void:
 	var normal := Vector2(-along.y, along.x)
 	var mid := (a + b) * 0.5
 	var half := best_width * 0.5
-	# The kerb is half the street from the centre line; the wall is a couple of metres past it.
-	var kerb := mid + normal * (half - 1.2)
+	# The road is `half` either side of the centre line; the pavement starts at the kerb and the
+	# wall is a couple of metres past it. The camera goes on the pavement, not in the road.
+	# The side of the street whose wall the sun reaches: a band in shadow has no hairline to measure,
+	# and the sun in this frame comes from the -x side, so the pavement is taken on -normal.
+	var side := -1.0
+	var kerb := mid + normal * side * (half + 1.4)
 
 	for frame in SETTLE_FRAMES:
 		view.streamer.update_for(kerb)
@@ -77,14 +81,17 @@ func _initialize() -> void:
 	camera.fov = 60.0
 	root.add_child(camera)
 	if mode == "square":
-		var face := kerb - normal * 5.0
+		# Out in the road looking at the band face on, the widest corridor that fits a camera.
+		var face := kerb - normal * side * 6.0
 		camera.global_position = Vector3(face.x, 1.7, face.y)
-		camera.look_at(Vector3(kerb.x, 1.0, kerb.y), Vector3.UP)
+		camera.look_at(Vector3(kerb.x, 1.1, kerb.y), Vector3.UP)
 	else:
-		# On the pavement, a step off the wall, looking along the band: the view the box names.
-		var at := kerb - normal * 0.8
+		# On the pavement beside the wall, looking along the band: the view the box names. The aim
+		# point leans into the wall so the band runs down the frame instead of out of it.
+		var at := kerb + normal * side * 0.5
+		var aim := at + along * 9.0 + normal * side * 0.9
 		camera.global_position = Vector3(at.x, 1.7, at.y)
-		camera.look_at(Vector3((at + along * 12.0).x, 1.25, (at + along * 12.0).y), Vector3.UP)
+		camera.look_at(Vector3(aim.x, 1.15, aim.y), Vector3.UP)
 	camera.current = true
 
 	for frame in 20:
@@ -100,8 +107,11 @@ func _initialize() -> void:
 func _trace(image: Image) -> void:
 	var w := image.get_width()
 	var h := image.get_height()
-	var top := int(h * 0.30)
-	var bottom := int(h * 0.75)
+	# The band sits low in a pavement frame, and its signature is a bright wall above a near-black
+	# hairline below: hairline_tint is 0.08 of the wall's own colour, so the drop is large and the
+	# tone under it is dark. A window, a shadow or a car fails one of the two.
+	var top := int(h * 0.45)
+	var bottom := int(h * 0.95)
 	var edge_row := PackedInt32Array()
 	var edge_col := PackedInt32Array()
 	var steps := PackedFloat32Array()
@@ -115,13 +125,14 @@ func _trace(image: Image) -> void:
 		for y in range(top, bottom - 1):
 			var here := _luma(image.get_pixel(x, y))
 			var below := _luma(image.get_pixel(x, y + 1))
-			var drop := absf(below - here)
-			if drop > best_drop:
+			var drop := here - below
+			# Bright above, near-black below, and the lowest such edge in the window: the hairline.
+			if drop > 0.12 and below < 0.30 and y > best_row:
 				best_drop = drop
 				best_row = y
 				tone_above = here
 				tone_below = below
-		if best_row < 0 or best_drop < 0.02:
+		if best_row < 0:
 			continue
 		if previous_row >= 0:
 			edge_row.append(best_row - previous_row)
