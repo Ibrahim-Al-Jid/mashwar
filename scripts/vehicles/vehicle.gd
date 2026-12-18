@@ -205,7 +205,14 @@ func _physics_process(delta: float) -> void:
 	# is divided by it: a full microbus takes 15 percent more metres to stop.
 	var brake_rate := _braking / (1.0 + float(spec.get("load_brake_distance_penalty", 0.05)) * load_fraction)
 	if braking:
-		speed = move_toward(speed, 0.0, brake_rate * delta)
+		# The pad has one pedal for stopping, and a driver who holds it once the vehicle has
+		# stopped is asking to back up: a brake that can never reverse leaves the player unable
+		# to leave a wall he has nosed into. Holding it at a standstill reverses; at any speed
+		# above that it is a brake.
+		if throttle < -0.01 and speed <= 0.01:
+			speed = maxf(speed - _acceleration * 0.6 * delta, -_reverse)
+		else:
+			speed = move_toward(speed, 0.0, brake_rate * delta)
 	elif throttle > 0.01:
 		speed = minf(speed + _acceleration * throttle * delta, _top_speed)
 	elif throttle < -0.01:

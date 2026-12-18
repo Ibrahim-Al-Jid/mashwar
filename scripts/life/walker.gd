@@ -77,6 +77,15 @@ func _apply_mode() -> void:
 	var driving := state == State.IN_VEHICLE
 	set_physics_process(not driving)
 	set_process(driving)
+	# A body in the driver's seat is not an obstacle in the road. The capsule used to stay in the
+	# world while he drove, standing on the vehicle's own origin, and the vehicle's first collision
+	# was with its own driver: move_and_slide found three contacts with the walker every frame and
+	# the vehicle could not move at all, which read in the game as a throttle that does nothing
+	# while steering still turned the nose. The shape is switched off while he is in the vehicle
+	# and back on when he steps out, so the walker collides with the city on foot and with nothing
+	# while driving.
+	if _capsule != null:
+		_capsule.disabled = driving
 	if vehicle != null:
 		vehicle.set_physics_process(driving)
 
