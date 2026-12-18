@@ -452,8 +452,9 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   charged up to the balance so the player is never stuck, a dry tank is towed to a station and
   filled there, the tow is the only bill because fuel is charged off the payout, and a repair
   that cannot be paid in full comes back only as far as it was paid for. The HUD's repair
-  quote is the workshop's own price. The tow and repair call sites in `scripts/main.gd` are
-  still to be wired.
+  quote is the workshop's own price, and both call sites are in the running game:
+  `_towed_if_stranded()` in `scripts/main.gd` calls `VehicleCondition.tow` when the tank is dry or
+  the body is past repair, and the repair key calls `VehicleCondition.repair` and reads its bill.
 - [x] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
   `data/upgrades.json`, `scripts/progression/upgrades.gd`. Done when: an upgrade measurably
@@ -464,10 +465,10 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   the balance first, refuses with the amount missing, spends the price at the press and adds
   the vehicle to the saved yard. The phase 5 garage is `scripts/ui/garage_screen.gd`, which
   shows the vehicles, their upgrades and their condition in one surface; the picker in
-  `scripts/ui/garage.gd` is the debug door behind `MASHWAR_SHOW_GARAGE`. The marker stays at
-  [~] until `scripts/main.gd` mounts the screen: it needs the state, one `UpgradeLevels`, the
-  vehicle ids and the shift, and its `chosen(vehicle_id)` signal connected to
-  `_on_vehicle_chosen`.
+  `scripts/ui/garage.gd` is the debug door behind `MASHWAR_SHOW_GARAGE`. `scripts/main.gd` mounts it
+  on G with the state, one `UpgradeLevels`, the vehicle ids from `VehicleSpec.ids()` and its
+  `chosen(vehicle_id)` signal connected to `_on_vehicle_chosen`, which is the mounting
+  `tests/garage_mount_test.gd` reproduces.
 - [x] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
   gate, parking at the station, and the journey planner the player sees when a job has two legs.
   Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a two-leg job
@@ -490,8 +491,9 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   numbers, every district the lines bring joins the group of the furthest-along anchor the line
   has reached, and a district with no authored gate and no station is held at the highest
   authored gate rather than let in. The cost of that choice is written into
-  `scripts/progression/reputation.gd`. Wiring the summary screen into the running game is
-  still to be done.
+  `scripts/progression/reputation.gd`, and the end of the day opens the screen from the running
+  game: the night path in `scripts/main.gd` calls `DaySummary.open` with the summary the shift
+  ledger produced.
 - [x] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money, reputation and the metro ticket, migration from v1,
   lifetime stats screen. Owns: `scripts/core/save_system.gd`, `scripts/progression/save_v2.gd`.
   Done when: a v1 save loads into v2 with money, reputation and the metro ticket intact.
@@ -505,9 +507,10 @@ at home ends the shift, folds the day into the lifetime totals and opens the sum
 vehicle is at the same kerb when the next day starts.
   Builds: the address the day's rent is charged for, the rest sequence with
   `Lifetime.fold(Shift.day_end_summary())` between the summary and `Shift.start`, the parking
-  record and the save section, all checked in `tests/home_test.gd` (71 checks). The house, the
-  door and the parking spot are world work, and the `Home.rest()` call in `scripts/main.gd` is
-  still to be wired.
+  record and the save section, all checked in `tests/home_test.gd` (71 checks). The house and the
+  door are world work and are drawn, and `Home.rest()` is called from the running game: standing
+  inside the address's range and resting runs the sequence, and the refusal to rest twice in one
+  day is held in `scripts/main.gd`.
 
 ## Phase 6 — The world's assets, light and weather
 
