@@ -57,6 +57,10 @@ var depot_reports: Array = []
 ## The name board of every station in the district, with the name it reads. The name comes from the
 ## geo data, so a station sign never carries a generated label.
 var station_signs: Array = []
+## One ticket office per station, keyed by station name: the board of destinations, the fare the
+## machine charges, and the gate that reads the ticket. The hall's machines and gate line are the
+## furniture; this is the thing that answers them.
+var ticket_offices: Dictionary = {}
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
 var road_counts := {"crossings": 0, "stop_bars": 0, "speed_bumps": 0, "alley_mouths": 0,
@@ -839,6 +843,7 @@ func _build_metro() -> void:
 		var yard := StationBuilder.yard(station, city["graph"], boxes)
 		if not yard.is_empty():
 			depot_reports.append(yard)
+	_ticket_offices()
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	metro_boxes = boxes
@@ -946,6 +951,27 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 			boxes.append(piece)
 		# The hall is the station building's, as everywhere else: the corridor carries the tracks, the
 		# platforms and the stair between them, and the building carries the hall.
+
+
+## The ticket office at every station the metro built: the line's own station order, so a
+## destination is a stop on the line and the fare is the number of stations between the two.
+func _ticket_offices() -> void:
+	ticket_offices.clear()
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var station := metro.station_named(String(report.get("name", "")))
+		if station.is_empty():
+			continue
+		var lines: Array = station.get("lines", [])
+		if lines.is_empty():
+			continue
+		var line_id := String(lines[0])
+		var names: Array = []
+		for row in (MetroAlignment.line(line_id).get("stations", []) as Array):
+			names.append(String((row as Dictionary)["name"]))
+		var office = preload("res://scripts/metro/ticket_office.gd").new()
+		if office.setup(String(report.get("name", "")), line_id, names, true):
+			ticket_offices[String(report.get("name", ""))] = office
 
 
 ## The station's door and platforms are where the building draws them: the graph's entrance node

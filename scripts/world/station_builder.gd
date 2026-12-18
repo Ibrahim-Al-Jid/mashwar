@@ -36,6 +36,8 @@ const GLASS := Color(0.34, 0.44, 0.50)
 const STEEL := Color(0.58, 0.60, 0.62)
 const DARK := Color(0.10, 0.10, 0.11)
 const SIGN_FACE := Color(0.95, 0.95, 0.93)
+const UNIFORM := Color(0.20, 0.28, 0.40)
+const SKIN := Color(0.62, 0.46, 0.34)
 ## The lettering on a direction board. Near black on the white face: a board is read from across a
 ## platform, so the face carries the contrast and the line colour is the border around it.
 const BOARD_INK := Color(0.05, 0.05, 0.06)
@@ -439,6 +441,18 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			CONCOURSE_Y + 1.1 + window_h * 0.5), yaw, GLASS)
 	_add(out, Vector3(window_w + 0.3, 0.16, 0.5),
 		_place(centre, direction, across, bank_x - machine_w * 1.6, gate_offset, CONCOURSE_Y + 1.05), yaw, STEEL)
+	# The clerk behind the window: a person, not an empty counter. They stand inside the wall line,
+	# turned to the concourse, and the window is theirs to work.
+	var clerk_x := bank_x - machine_w * 1.6
+	var clerk_row := gate_offset - to_street * 0.75
+	_add(out, Vector3(0.42, 1.0, 0.3),
+		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 0.6), yaw, UNIFORM)
+	_add(out, Vector3(0.36, 0.62, 0.28),
+		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.35), yaw, UNIFORM)
+	_add(out, Vector3(0.24, 0.26, 0.24),
+		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.76), yaw, SKIN)
+	report["clerk"] = true
+	report["parts"].append("clerk")
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of
 	# steps reads as a stair and as an escalator at the distance the player sees it from.

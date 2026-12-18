@@ -54,6 +54,14 @@ func _initialize() -> void:
 	var board: Array = office.destinations()
 	check(board.size() == names.size() - 1, "the board lists the %d stations a passenger can reach" % board.size())
 
+	# The world's own office for this station, which is what the machines and gates in the hall are
+	# wired to: not a second office built by the test.
+	check(view.ticket_offices.has(FROM), "the built city carries a ticket office at %s" % FROM)
+	var world_office = view.ticket_offices.get(FROM, null)
+	if world_office != null:
+		var world_board: Array = world_office.destinations()
+		check(world_board.size() > 0, "and its board lists %d destinations" % world_board.size())
+
 	var ticket := MetroTicket.new()
 	var six := MetroFares.fare(6)
 	check(absf(six - 10.0) < 0.01, "six stations cost the 10 EGP band (%.0f)" % six)
