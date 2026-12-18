@@ -47,6 +47,8 @@ const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
 var metro_boxes: Array = []  # the metro boxes this view committed, for the tests to read
+## Every at-grade stretch built as a protected corridor, with the streets that cross it.
+var metro_corridor_runs: Array = []
 var station_reports: Array = []
 ## What each depot station's yard placed, so a test can check the yard rather than trust it.
 var depot_reports: Array = []
@@ -604,6 +606,13 @@ func _build_metro() -> void:
 		if depth == MetroAlignment.DEPTH_UNDERGROUND:
 			continue
 		var deck_y := 0.14 if depth == MetroAlignment.DEPTH_AT_GRADE else MetroAlignment.DECK_HEIGHT_M
+		# At grade the line is a railway, not a tram: it runs on its own protected right-of-way
+		# between the two stations, with a wall on each side and a main road beyond the wall, so the
+		# street the player drives is beside the corridor and not under the rails. The stations keep
+		# their street entrances and their platforms are drawn inside the corridor.
+		if depth == MetroAlignment.DEPTH_AT_GRADE:
+			_corridor_for(seg, boxes)
+			continue
 		var points := preload("res://scripts/metro/metro_train_visual.gd").display_path(seg["points"])
 		# Follow the avenue beyond the local stops so an arriving consist still stands on rails.
 		if seg["from"] == "Ezbet El-Nakhl" and seg["to"] == "Ain Shams" and points.size() == 2:
@@ -677,6 +686,49 @@ func _build_metro() -> void:
 	_station_signs(station_reports)
 	metro_boxes = boxes
 	_flush_boxes(boxes, "Metro")
+
+
+## One at-grade stretch of the line as a protected corridor: the chord between the two stations,
+## built from `data/metro/corridor.json`, with a gap in the boundary wherever a street crosses and a
+## station at each end carrying a platform for each direction and the stair between them.
+func _corridor_for(seg: Dictionary, boxes: Array) -> void:
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var a_station: Dictionary = metro.station_named(str(seg["from"]))
+	var b_station: Dictionary = metro.station_named(str(seg["to"]))
+	if a_station.is_empty() or b_station.is_empty():
+		return
+	var a: Vector2 = a_station["pos"]
+	var b: Vector2 = b_station["pos"]
+	var run := a.distance_to(b)
+	if run < 8.0:
+		return
+	var forward := a.direction_to(b)
+	var crossings: Array = []
+	for edge in (city["graph"] as CityGraph).edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var p: Vector2 = (city["graph"] as CityGraph).node_pos(int(edge["a"]))
+		var q: Vector2 = (city["graph"] as CityGraph).node_pos(int(edge["b"]))
+		var hit: Variant = Geometry2D.segment_intersects_segment(a, b, p, q)
+		if hit == null:
+			continue
+		var point: Vector2 = hit
+		var along := (point - a).dot(forward)
+		if along > 6.0 and along < run - 6.0:
+			crossings.append(along)
+	var corridor_boxes: Array = corridor.boxes(Vector3(a.x, 0.0, a.y), forward, run, crossings)
+	for piece in corridor_boxes:
+		boxes.append(piece)
+	metro_corridor_runs.append({"from": str(seg["from"]), "to": str(seg["to"]),
+		"length": run, "crossings": crossings.size()})
+	# The platforms sit inside the corridor at each station, on the outside of each track, with the
+	# stair between them. The station's own street frontage is built by StationBuilder from the
+	# graph, so the entrance still opens onto the street it serves.
+	for station in [a_station, b_station]:
+		var pos: Vector2 = station["pos"]
+		var station_boxes: Array = corridor.station_boxes(Vector3(pos.x, 0.0, pos.y), forward, 70.0)
+		for piece in station_boxes:
+			boxes.append(piece)
 
 
 ## The station's door and platforms are where the building draws them: the graph's entrance node
