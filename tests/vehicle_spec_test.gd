@@ -1,6 +1,6 @@
 extends SceneTree
 ## Each vehicle in data/vehicle_specs.json is driven on a flat floor, and its 0 to 40 time,
-## top speed and braking distance are measured against its own spec.
+## top speed, braking distance and turn radius are measured against its own spec.
 ##   godot --headless --path . --script res://tests/vehicle_spec_test.gd
 
 const IDS := ["motorcycle", "tuk_tuk", "microbus"]
@@ -84,8 +84,42 @@ func _run(id: String) -> void:
 		travelled = Vector2(vehicle.global_position.x - from.x, vehicle.global_position.z - from.z).length()
 	var expected_distance := (speed_mps * speed_mps) / (2.0 * braking)
 	var brake_error := absf(travelled - expected_distance) / maxf(expected_distance, 0.1)
-	check(brake_error <= 0.20, "%s: stops in %.1f m from %.0f km/h against %.1f m expected (%.0f%% out)" % [
+	check(brake_error <= 0.10, "%s: stops in %.1f m from %.0f km/h against %.1f m expected (%.0f%% out)" % [
 		id, travelled, speed_mps * 3.6, expected_distance, brake_error * 100.0])
+
+	# The circle it drives on full lock at the reference speed. The path is an arc, so the
+	# distance it travels divided by the angle it sweeps is the radius of that arc, measured
+	# from where the vehicle actually went rather than from the steering constant.
+	var radius_expected := float(spec.get("turn_radius_m", 3.0))
+	var reference := float(spec.get("turn_reference_kmh", 20.0)) / 3.6
+	vehicle.position = Vector3(300, 0.05, 0)
+	vehicle.rotation.y = 0.0
+	vehicle.speed = reference
+	for i in 30:
+		vehicle.set_input(_cruise_throttle(vehicle, reference), 1.0, false)
+		await physics_frame
+	var arc := 0.0
+	var swept := 0.0
+	var last_point := Vector2(vehicle.position.x, vehicle.position.z)
+	var last_yaw := vehicle.rotation.y
+	for i in 240:
+		vehicle.set_input(_cruise_throttle(vehicle, reference), 1.0, false)
+		await physics_frame
+		var here := Vector2(vehicle.position.x, vehicle.position.z)
+		arc += here.distance_to(last_point)
+		swept += absf(angle_difference(last_yaw, vehicle.rotation.y))
+		last_point = here
+		last_yaw = vehicle.rotation.y
+	var measured_radius := arc / maxf(swept, 0.0001)
+	var radius_error := absf(measured_radius - radius_expected) / radius_expected
+	check(radius_error <= 0.10, "%s: turns on a %.2f m circle at %.0f km/h against %.1f m in the spec (%.0f%% out)" % [
+		id, measured_radius, reference * 3.6, radius_expected, radius_error * 100.0])
 
 	vehicle.queue_free()
 	await physics_frame
+
+
+## Holds the vehicle at the reference speed: no drag model exists, so any throttle at all
+## accelerates it and the throttle is pulsed to keep the speed the radius is stated at.
+func _cruise_throttle(vehicle: Vehicle, target: float) -> float:
+	return 0.35 if absf(vehicle.speed) < target else 0.0

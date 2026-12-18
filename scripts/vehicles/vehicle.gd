@@ -27,6 +27,7 @@ const HERO_DIR := "res://assets/models/vehicles/hero"
 var _top_speed := 0.0
 var _acceleration := 0.0
 var _braking := 7.0
+var _turn_radius := 3.0
 var _turn_rate := 2.0
 var _reverse := 5.0
 var _body_root: Node3D
@@ -37,7 +38,12 @@ func setup(spec_data: Dictionary) -> void:
 	_top_speed = VehicleSpec.top_speed_mps(spec)
 	_acceleration = VehicleSpec.acceleration_mps2(spec)
 	_braking = float(spec.get("braking_mps2", 7.0))
-	_turn_rate = float(spec.get("turn_rate_rad_s", 2.0))
+	# The table states the circle the vehicle drives at a reference speed, which is the number a
+	# person can picture, and the yaw rate is solved from it. One number in the table means the
+	# handling and the figure the phase 1 box measures cannot drift apart.
+	_turn_radius = maxf(float(spec.get("turn_radius_m", 3.0)), 0.5)
+	var turn_reference := float(spec.get("turn_reference_kmh", 20.0)) / 3.6
+	_turn_rate = turn_reference / (_turn_radius * maxf(authority_at(turn_reference), 0.01))
 	_reverse = float(spec.get("reverse_kmh", 18.0)) / 3.6
 	fuel_capacity_l = float(spec.get("fuel_capacity_l", 12.0))
 	fuel_l = fuel_capacity_l
@@ -135,8 +141,7 @@ func _physics_process(delta: float) -> void:
 
 	# Full steering authority at walking pace, less as speed builds: this is what lets a
 	# tuk-tuk turn inside its own length and still feel stable at 50 km/h.
-	var speed_ratio: float = clampf(absf(speed) / maxf(_top_speed, 0.1), 0.0, 1.0)
-	var authority: float = clampf(absf(speed) / 5.0, 0.0, 1.0) * (1.0 - 0.45 * speed_ratio)
+	var authority := authority_at(speed)
 	if absf(speed) > 0.05:
 		rotate_y(-steer * _turn_rate * authority * delta * signf(speed))
 
@@ -160,6 +165,18 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.25
 			if impact > 4.0:
 				collided.emit(impact)
+
+
+## Full steering authority at walking pace, less as speed builds: this is what lets a tuk-tuk
+## turn inside its own length and still feel stable at 50 km/h.
+func authority_at(speed_mps: float) -> float:
+	var speed_ratio: float = clampf(absf(speed_mps) / maxf(_top_speed, 0.1), 0.0, 1.0)
+	return clampf(absf(speed_mps) / 5.0, 0.0, 1.0) * (1.0 - 0.45 * speed_ratio)
+
+
+## The circle the vehicle drives at `turn_reference_kmh` on full lock, as the table states it.
+func turn_radius_at_reference() -> float:
+	return _turn_radius
 
 
 ## Fuel burns per kilometre driven, and a dry tank means no power.
