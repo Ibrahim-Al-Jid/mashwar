@@ -558,7 +558,7 @@ vehicle is at the same kerb when the next day starts.
   stalls, potholes, standing water, manholes and grates, sand at the kerb, tyre marks,
   rooftop sheds, staircase doors and building numbers, graffiti and posters, planters, weeds
   and birds.
-- [ ] **6.3 Hero vehicles and characters.** Deliverable: semi-realistic motorcycle, tuk-tuk
+- [x] **6.3 Hero vehicles and characters.** Deliverable: semi-realistic motorcycle, tuk-tuk
   and microbus, and people with animation. Owns: `assets/models/vehicles/`,
   `assets/models/characters/`. Done when: the three vehicles read at a glance and the
   wheels sit on the ground at every suspension travel.
