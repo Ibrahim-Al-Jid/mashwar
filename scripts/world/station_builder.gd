@@ -512,8 +512,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var hall_height := 3.5
 	# The soffit covers the whole hall: a ceiling narrower than the room leaves a gap all round it,
 	# and what shows through that gap is the dark roof above.
-	_add(out, Vector3(long_m - 0.1, 0.14, deep_m - 0.1),
-		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height), yaw, CEIL_GRID)
+	_add(out, Vector3(long_m - 0.1, 0.30, deep_m - 0.1),
+		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height + 0.15), yaw, CEIL_GRID)
 	out[out.size() - 1]["interior"] = true
 	# Coffered: panels set into the grid, each one a little below the beams, so the ceiling has depth
 	# instead of being one flat lid.
@@ -525,7 +525,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			var px := -(long_m - 1.0) * 0.5 + (float(c) + 0.5) * panel
 			var pz := -(deep_m - 1.0) * 0.5 + (float(r) + 0.5) * panel
 			_add(out, Vector3(panel - 0.16, 0.10, panel - 0.16),
-				_place(centre, direction, across, px, pz, CONCOURSE_Y + hall_height - 0.06), yaw, CEIL_PANEL)
+				_place(centre, direction, across, px, pz, CONCOURSE_Y + hall_height - 0.18), yaw, CEIL_PANEL)
 			out[out.size() - 1]["interior"] = true
 	for fitting in [-1.0, -0.34, 0.34, 1.0]:
 		_add(out, Vector3(1.6, 0.12, 0.9),
@@ -595,6 +595,19 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		# The way down is a dark well with steps in it, and a lit handrail either side.
 		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, float(shaft_kit.get("depth_m", 5.0))),
 			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
+		# The shaft: two walls and a ceiling over the flight, so the stair is a stairwell and not a
+		# flight of steps hanging in the dark.
+		var shaft_w := float(kit().get("parts", {}).get("escalator", {}).get("width_m", 4.6))
+		var shaft_len := 0.5 + float(kit().get("parts", {}).get("stairs", {}).get("run_m", STEP_RUN_M)) * 17.0
+		for shaft_side in [-1.0, 1.0]:
+			_add(out, Vector3(0.3, 5.2, shaft_len),
+				_place(centre, direction, across, -half_long * 0.45 + shaft_side * shaft_w * 0.5,
+					0.5 + shaft_len * 0.5, (CONCOURSE_Y + platform_y) * 0.5), yaw, HALL_TILE)
+			out[out.size() - 1]["interior"] = true
+		_add(out, Vector3(shaft_w, 0.25, shaft_len),
+			_place(centre, direction, across, -half_long * 0.45, 0.5 + shaft_len * 0.5,
+				CONCOURSE_Y + 0.1), yaw, CEIL_GRID)
+		out[out.size() - 1]["interior"] = true
 		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += descent
 		report["flight_platform"] = _flight(centre, direction, across, -half_long * 0.45, 0.5,
@@ -709,6 +722,31 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 				Vector3(mid.x, platform_y + kerb - 0.35, mid.z), land_yaw, FLOOR)
 			out[out.size() - 1]["walk"] = true
 			report["parts"].append("landing")
+	# The platform has its own ceiling and its own back wall over the track, the way the hall has
+	# walls: the bore belongs beyond the ends of the platform, not over the passenger's head.
+	if depth == MetroAlignment.DEPTH_UNDERGROUND and not platform_centres.is_empty():
+		for plat_value in platform_centres:
+			var plat: Vector3 = plat_value
+			_add(out, Vector3(platform_len + 2.0, 0.25, 9.0),
+				Vector3(plat.x, plat.y + 3.35, plat.z), yaw, CEIL_GRID)
+			out[out.size() - 1]["interior"] = true
+			for panel_row in 5:
+				for panel_col in 3:
+					_add(out, Vector3(1.3, 0.10, 1.3),
+						Vector3(plat.x - platform_len * 0.4 + float(panel_col) * platform_len * 0.4,
+							plat.y + 3.24, plat.z - 2.6 + float(panel_row) * 1.3), yaw, CEIL_PANEL)
+					out[out.size() - 1]["interior"] = true
+			# Cream tiles to chest height, the line colour above them, and the station's name band over
+			# the track where a passenger reads it from the platform.
+			_add(out, Vector3(platform_len + 2.0, 1.5, 0.35),
+				Vector3(plat.x, plat.y + 0.75, plat.z - 4.6), yaw, TILE)
+			out[out.size() - 1]["interior"] = true
+			_add(out, Vector3(platform_len + 2.0, 1.9, 0.35),
+				Vector3(plat.x, plat.y + 2.4, plat.z - 4.6), yaw, HALL_WALL)
+			out[out.size() - 1]["interior"] = true
+			_add(out, Vector3(platform_len + 2.0, 0.8, 0.4),
+				Vector3(plat.x, plat.y + 2.5, plat.z - 4.55), yaw, line_colour)
+			out[out.size() - 1]["interior"] = true
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
 	report["platform_depths"] = platform_depths
