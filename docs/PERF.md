@@ -83,3 +83,36 @@ Frame time on the reference device at four viewpoints and four times of day. PLA
 for `scripts/dev/perf_probe.gd` to record draw calls, primitives and frame time into this file, and
 that probe does not exist yet. Until it does, the numbers above are geometry and build-time
 measurements, not a frame rate claim, and no frame rate should be quoted from them.
+
+## The running scene, measured
+
+The ring numbers above are geometry. `scripts/dev/perf_probe.gd` measures the thing the player
+actually runs: `scenes/main.tscn`, autoplay, the real district, traffic, crowds and the vehicle,
+twenty warm-up frames and thirty-five sampled ones, with the same scene again with the sun's
+shadow off and once more with every script stopped.
+
+At `5444271` on the build machine (a container with a software OpenGL driver, so the frame times
+are not a phone and are quoted only to compare one build of this game with another):
+
+| Measure | Value |
+|---|---|
+| Draw calls | 601 |
+| Objects in frame | 953 |
+| Triangles | 780,174 |
+| Video memory | 53 MB |
+| Mesh instances in the scene | 685 |
+| Distinct materials | 84 |
+| Frame time, median of 35 | 472 ms |
+| With the sun's shadow off | 454 draw calls, 693,823 triangles |
+| With every script stopped | 823 draw calls, 851,863 triangles |
+
+The draw call budget in PLAN section 12 is 220 for the frame, so the running scene is 2.7 times
+its budget and this is the number the performance pass has to bring down. It is not the ring:
+the same probe over one district with the vehicle in it, `scripts/dev/draw_call_probe.gd` at the
+same commit, reads 128 draw calls and 324,628 triangles, so the excess is in what the running
+scene adds on top of the chunks - the traffic, the pedestrians, the walker, the station crowds
+and the per-instance props - and that is where the batching has to happen.
+
+Frame time here says nothing about the phone. The software driver on this machine draws the same
+frame in 472 ms that a phone GPU draws in single-digit milliseconds, so no frame rate is claimed
+from these figures; the draw call and triangle counts are what a phone's cost scales with.
