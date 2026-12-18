@@ -1,0 +1,69 @@
+extends SceneTree
+## Put the player at the top of the station stair and walk him down it, watching his height every
+## step. A stair the player cannot walk is the same as no stair, so this is measured rather than
+## looked at: the trace of his feet is printed and frames are saved along the way.
+##
+##   xvfb-run -a godot --path . --script res://scripts/dev/stair_walk_probe.gd
+
+const DISTRICT := "ain_shams"
+const SEED := 555000111
+const FROM := "Ain Shams"
+
+
+func _initialize() -> void:
+	await process_frame
+	root.size = Vector2i(960, 540)
+	var city := CityGenerator.generate(DistrictSpec.load_id(DISTRICT), SEED)
+	var view := CityView.new()
+	root.add_child(view)
+	view.build(city)
+	var report := {}
+	for r in view.station_reports:
+		if String((r as Dictionary).get("name", "")) == FROM:
+			report = r
+	if report.is_empty():
+		print("[stair] no station")
+		quit(1)
+		return
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-46.0, -34.0, 0.0)
+	sun.light_energy = 1.4
+	root.add_child(sun)
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_SKY
+	world.environment.sky = Sky.new()
+	world.environment.sky.sky_material = ProceduralSkyMaterial.new()
+	world.environment.ambient_light_energy = 1.0
+	root.add_child(world)
+	var top: Vector3 = report.get("stair_pos", Vector3.ZERO)
+	var platform: Vector3 = (report.get("platforms", [Vector3.ZERO]) as Array)[0]
+	print("[stair] top %.2f %.2f %.2f  platform %.2f %.2f %.2f" % [top.x, top.y, top.z, platform.x, platform.y, platform.z])
+	var walker := Walker.new()
+	root.add_child(walker)
+	walker.setup(null, [])
+	var towards := Vector2(platform.x - top.x, platform.z - top.z).normalized()
+	walker.state = Walker.State.ON_FOOT
+	walker.reference_yaw = atan2(towards.x, towards.y)
+	walker.global_position = top - Vector3(towards.x, 0.0, towards.y) * 1.5 + Vector3(0.0, 0.6, 0.0)
+	walker._apply_mode()
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = 70.0
+	camera.current = true
+	var frames := 0
+	for step in 300:
+		walker.move_input = Vector2(0.0, -1.0) if step < 200 else Vector2.ZERO
+		await physics_frame
+		if step % 20 == 0:
+			print("[stair] step %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
+				walker.global_position.x, walker.global_position.z, str(walker.is_on_floor())])
+			camera.look_at_from_position(walker.global_position + Vector3(2.6, 1.8, 2.6),
+				walker.global_position + Vector3(0.0, 0.6, 0.0), Vector3.UP)
+			for f in 2:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("/downloads/stair-%02d.png" % frames)
+			frames += 1
+	print("[stair] ended at y %.3f" % walker.global_position.y)
+	quit(0)

@@ -480,6 +480,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	else:
 		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += rise
+		# The foot of the stair, where a passenger starts down it from the hall.
+		report["stair_pos"] = _place(centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y + 0.1)
 	report["parts"].append("escalator")
 
 	# The platform, on the track side, with the edge stripe and the line colour on the wall. An
