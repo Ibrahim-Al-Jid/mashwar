@@ -16,12 +16,23 @@ func _initialize() -> void:
 	var index := int(args[2]) if args.size() > 2 else 0
 	var standoff := float(args[3]) if args.size() > 3 else 12.0
 	var eye := float(args[4]) if args.size() > 4 else CAMERA_HEIGHT
+	var angle := float(args[5]) if args.size() > 5 else 0.0
 
-	var spec := DistrictSpec.load_id(id)
-	var city := CityGenerator.generate(spec, 555000111)
-	var view := CityView.new()
-	root.add_child(view)
-	view.build(city)
+	var live := args.has("live")
+	var view: CityView
+	if live:
+		var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+		root.add_child(game)
+		view = game.view
+		game.life.clock.set_minutes(480.0)
+		for frame in 34:
+			await physics_frame
+	else:
+		var spec := DistrictSpec.load_id(id)
+		var city := CityGenerator.generate(spec, 555000111)
+		view = CityView.new()
+		root.add_child(view)
+		view.build(city)
 	var streamer: ChunkManager = view.streamer
 	var reports: Array = view.station_reports
 	if reports.is_empty():
@@ -56,7 +67,14 @@ func _initialize() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 68.0
 	root.add_child(camera)
-	camera.global_position = sign + across * standoff + Vector3(0, eye - sign.y, 0)
+	var frontage: Dictionary = report["frontage"]
+	var road: Vector2 = frontage["road_centre"]
+	var tangent: Vector2 = frontage["tangent"]
+	if is_zero_approx(angle):
+		camera.global_position = sign + across * standoff + Vector3(0, eye - sign.y, 0)
+	else:
+		var sample := road + tangent * angle
+		camera.global_position = Vector3(sample.x, eye, sample.y)
 	camera.look_at(sign, Vector3.UP)
 	camera.current = true
 	for frame in 8:

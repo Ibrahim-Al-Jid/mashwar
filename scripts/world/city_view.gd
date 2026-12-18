@@ -85,8 +85,9 @@ func build(city_data: Dictionary) -> void:
 	add_child(_collision)
 	_build_ground()
 	_build_landmarks()
-	_build_anchor_markers()
 	_build_metro()
+	_clear_station_frontages()
+	_build_anchor_markers()
 	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
 	# before it would be a bay at a station that does not exist yet.
 	_build_station_parking()
@@ -416,14 +417,8 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 
 
 func _build_landmarks() -> void:
-	# The station: a plaza slab, a canopy on columns, and a line coloured marker you can
-	# see from a moving vehicle.
-	var station_rect: Rect2 = city["station"]["rect"]
-	var plaza := Vector3(station_rect.get_center().x, 0.24, station_rect.get_center().y)
-	_box(Vector3(station_rect.size.x, 0.1, station_rect.size.y), plaza, Color(0.55, 0.53, 0.50))
-	# The canopy and the garage are buildings now, not markers: Landmarks returns the boxes and this
-	# draws them, so the geometry is one list a test can read.
-	for box in Landmarks.build(city):
+	# Rail stations are drawn once by _build_metro, from their real street frontage.
+	for box in Landmarks.garage(city["garage"]["rect"]):
 		_box(box["size"], box["pos"], box["colour"], bool(box["collide"]))
 
 	# The petrol station.
@@ -431,6 +426,66 @@ func _build_landmarks() -> void:
 	var graph: CityGraph = city["graph"]
 	var petrol_pos: Vector2 = graph.node_pos(petrol_node)
 	_box(Vector3(14.0, 1.2, 10.0), Vector3(petrol_pos.x, 0.9, petrol_pos.y), PETROL_COLOUR, true)
+
+
+## Reserve the station parcel before the chunk builds its facades. Without this pass a standard
+## lot can put its balconies, shopfront and collision inside the station's name band and doors.
+## The old block-wide placeholder plot can return to normal dressing where it is not occupied.
+func _clear_station_frontages() -> void:
+	if station_reports.is_empty():
+		return
+	var graph: CityGraph = city["graph"]
+	var cuts: Array[Rect2] = []
+	for station in station_reports:
+		cuts.append((station["footprint"] as Rect2).grow(1.0))
+	for depot in depot_reports:
+		cuts.append((depot["footprint"] as Rect2).grow(1.0))
+	var legacy := int(city["station"]["block"])
+	var anchors_by_block := {}
+	for node in graph.nodes:
+		var tag := int(node["tags"].get("block", -1))
+		if tag >= 0:
+			anchors_by_block[tag] = int(node["id"])
+	for block in city["blocks"]:
+		var rect: Rect2 = block["rect"]
+		var index := int(block["index"])
+		var hit := index == legacy
+		for cut in cuts:
+			hit = hit or cut.intersects(rect)
+		if not hit:
+			continue
+		var lots: Array = block.get("lots", [])
+		var source: Dictionary = block.duplicate()
+		if index == legacy and lots.is_empty():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(city["seed"]) ^ 0x1a4c
+			source = LotBuilder.dress_block(rect, city["spec"], rng, "")
+			lots = source["lots"]
+		if lots.is_empty():
+			continue
+		var kept := []
+		for i in lots.size():
+			var occupied := false
+			for cut in cuts:
+				if cut.intersects(lots[i]):
+					occupied = true
+					break
+			if not occupied:
+				kept.append(i)
+		var anchor := int(block.get("anchor_lot", -1))
+		if anchor >= 0 and not kept.has(anchor) and not kept.is_empty():
+			var old_position := (lots[anchor] as Rect2).get_center()
+			kept.sort_custom(func(a: int, b: int) -> bool:
+				return (lots[a] as Rect2).get_center().distance_squared_to(old_position) < (lots[b] as Rect2).get_center().distance_squared_to(old_position))
+			if anchors_by_block.has(index):
+				graph.move_node(int(anchors_by_block[index]), (lots[kept[0]] as Rect2).get_center())
+			anchor = int(kept[0])
+			kept.sort()
+		block["anchor_lot"] = kept.find(anchor)
+		for key in ["lots", "heights", "colours", "kinds"]:
+			block[key] = []
+			for i in kept:
+				(block[key] as Array).append(source[key][i])
 
 
 func _build_anchor_markers() -> void:
@@ -837,7 +892,8 @@ func _flush_boxes(entries: Array, node_name: String) -> void:
 	multimesh.instance_count = entries.size()
 	for i in entries.size():
 		var e: Dictionary = entries[i]
-		var basis := Basis.from_euler(Vector3(0, float(e.get("yaw", 0.0)), 0)).scaled(e["size"])
+		var rotation_basis := Basis.from_euler(Vector3(0, float(e.get("yaw", 0.0)), 0))
+		var basis := rotation_basis.scaled_local(e["size"]) if e.get("local_scale", false) else rotation_basis.scaled(e["size"])
 		multimesh.set_instance_transform(i, Transform3D(basis, e["pos"]))
 		multimesh.set_instance_color(i, e["colour"])
 	var instance := MultiMeshInstance3D.new()

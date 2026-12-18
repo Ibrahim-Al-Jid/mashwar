@@ -223,15 +223,18 @@ func _build_station_crowds() -> void:
 	if view == null or view.metro == null or life == null or life.metro == null:
 		return
 	var stations: Array = []
-	for station in view.metro.stations:
-		var pos: Vector2 = station["pos"]
+	for report in view.station_reports:
+		var station := view.metro.station_named(str(report["name"]))
 		var lines: Array = station.get("lines", [])
+		var frontage: Dictionary = report["frontage"]
+		var platforms: Array = report.get("platforms", [])
+		var door: Vector2 = report["door"]
+		var platform: Vector3 = platforms[0] if not platforms.is_empty() else Vector3(door.x, 0.0, door.y)
 		stations.append({
-			"name": String(station["name"]),
+			"name": String(report["name"]),
 			"line": String(lines[0]) if not lines.is_empty() else "",
-			"street": pos,
-			"gate": pos + Vector2(4.0, 0.0),
-			"platform": pos + Vector2(10.0, 0.0),
+			"street": frontage["street"], "frontage": frontage,
+			"gate": door, "platform": Vector2(platform.x, platform.z),
 		})
 	if stations.is_empty():
 		return
@@ -245,6 +248,7 @@ func _build_station_crowds() -> void:
 		if not crowd_view.setup(crowd, String(station["name"])):
 			crowd_view.free()
 			continue
+		crowd_view.pavement_height = float(station["frontage"]["kerb_height"])
 		add_child(crowd_view)
 		crowd_view.refresh()
 		station_crowd_views.append(crowd_view)

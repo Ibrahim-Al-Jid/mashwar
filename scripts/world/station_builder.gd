@@ -185,7 +185,7 @@ static func boxes(station: Dictionary, graph: CityGraph, out: Array) -> Dictiona
 	# it never stands in the carriageway it serves.
 	var offset := width * 0.5 + sidewalk + FRONTAGE_GAP_M + deep_m * 0.5
 	var base := (street["point"] as Vector2) + across * (offset * side)
-	var yaw := atan2(direction.x, direction.y)
+	var yaw := atan2(-direction.y, direction.x)
 	# A station near a junction would put its corner into the cross street, so it slides
 	# along its own street until the whole footprint is clear of every carriageway.
 	for shift in [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0]:
@@ -209,7 +209,6 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		layout = layout_for(station)
 	var kit_parts: Dictionary = kit().get("parts", {})
 	var part := func(id: String) -> Dictionary: return kit_parts.get(id, {})
-	var plaza_kit: Dictionary = part.call("plaza")
 	var frame_kit: Dictionary = part.call("structure")
 	var band_kit: Dictionary = part.call("name_band")
 	var canopy_kit: Dictionary = part.call("canopy")
@@ -242,12 +241,6 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var half_deep := deep_m * 0.5
 	var front := (-half_deep + 0.1) * side
 
-	# Ground: a plaza in front of the door, one step up from the sidewalk.
-	var plaza_margin := float(plaza_kit.get("margin_m", 2.0))
-	var plaza_edge := float(plaza_kit.get("edge_m", 0.6))
-	_add(out, Vector3(long_m + plaza_margin, kerb * 0.5, deep_m + plaza_edge),
-		_place(centre, direction, across, 0.0, to_street * 0.3, kerb * 0.25), yaw, FLOOR)
-	report["parts"].append("plaza")
 
 	# The structure: a roof on columns, walls at the back and the sides, and an open front, so
 	# the concourse and the gate line read from the street.
@@ -347,6 +340,19 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# A canopy narrower than the sign it carries looks like the sign was bolted on afterwards.
 	canopy_w = maxf(canopy_w, face_w + 0.8)
 	var door_pos := _place(centre, direction, across, 0.0, front + to_street * 0.1, door_h * 0.5 + kerb)
+	# The entrance apron connects the door to the existing sidewalk; it does not replace the block.
+	var apron_depth := deep_m * 0.5 + sidewalk + FRONTAGE_GAP_M - absf(front + to_street * 0.1)
+	var apron_centre := _place(centre, direction, across, 0.0,
+		front + to_street * (0.1 + apron_depth * 0.5), kerb - 0.04)
+	_add(out, Vector3(door_w, 0.08, apron_depth), apron_centre, yaw, FLOOR)
+	report["parts"].append("plaza")
+	# Share the actual frontage with the crowd simulation. The street cross-section is a total
+	# width, so the centre of the sidewalk is half that width minus half the sidewalk.
+	var road_centre: Vector2 = (street["point"] as Vector2) + direction * (centre - (street["point"] as Vector2)).dot(direction)
+	var pavement := road_centre + across * side * (width * 0.5 - sidewalk * 0.5)
+	report["frontage"] = {"street": pavement, "tangent": direction, "outward": across * side,
+		"sidewalk_width": sidewalk, "span": minf(long_m, 15.0), "apron_width": door_w,
+		"kerb_height": kerb, "road_centre": road_centre}
 	# The opening shows a room behind it: a lit floor, a ceiling and a back wall with a lamp over it,
 	# so a station door reads as a way in rather than a hole cut in the building.
 	var inside_kit: Dictionary = part.call("interior")
@@ -539,7 +545,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 
 	# The footprint reaches the platform on the track side, where both of an interchange's
 	# platforms stand, and no further.
-	var local := Rect2(Vector2(-half_long - 1.0, -half_deep - 0.6), Vector2(long_m + 2.0, deep_m + PLATFORM_WIDTH_M + 3.0))
+	var back_extra := PLATFORM_WIDTH_M + 3.0
+	var across_min := -half_deep - (back_extra if side < 0.0 else 0.6)
+	var local := Rect2(Vector2(-half_long - 1.0, across_min), Vector2(long_m + 2.0, deep_m + back_extra + 0.6))
 	report["footprint"] = _world_rect(centre, direction, across, local, yaw)
 	report["door"] = Vector2(door_pos.x, door_pos.z)
 	return report
@@ -657,7 +665,7 @@ static func _place(centre: Vector2, direction: Vector2, across: Vector2, along: 
 
 
 static func _add(out: Array, size: Vector3, pos: Vector3, yaw: float, colour: Color) -> void:
-	out.append({"size": size, "pos": pos, "yaw": yaw, "colour": colour})
+	out.append({"size": size, "pos": pos, "yaw": yaw, "colour": colour, "local_scale": true})
 
 
 ## The footprint in world space, for a test to check against the road and against its

@@ -21,6 +21,7 @@ var station_name := ""
 var _layers: Array = []
 var _capacity := 0
 var _shown := 0
+var pavement_height := 0.0
 
 
 func setup(crowd_data: StationCrowd, for_station: String, capacity: int = StationCrowd.CAP) -> bool:
@@ -75,7 +76,7 @@ func refresh() -> void:
 		if String(agent.get("station", "")) != station_name:
 			continue
 		var flat: Vector2 = agent["pos"]
-		var pos := Vector3(flat.x, 0.0, flat.y)
+		var pos := Vector3(flat.x, pavement_height, flat.y)
 		var basis := Basis(Vector3.UP, float(agent.get("yaw", 0.0)))
 		# The shirt is the person's own identity, so the same person keeps the same colour from one
 		# refresh to the next instead of flickering between layers.
