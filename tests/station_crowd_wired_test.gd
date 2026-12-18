@@ -1,0 +1,72 @@
+extends SceneTree
+## 4.10: the crowd has to be in the game, not only in the suite. `StationCrowdView` was written
+## and tested in phase 4 and built by nothing, so the people at a station existed in a test and
+## never in a session. This boots the real scene and checks the crowd is there, that there is one
+## view per station the alignment built, and that it follows the hour the game's clock is at.
+##   godot --headless --path . --script res://tests/station_crowd_wired_test.gd
+
+var _failures := 0
+
+
+func check(condition: bool, message: String) -> void:
+	if condition:
+		print("ok    %s" % message)
+	else:
+		_failures += 1
+		print("FAIL  %s" % message)
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	print("== station crowd wired test")
+	SaveSystem.clear()
+	var game: Node3D = load("res://scenes/main.tscn").instantiate()
+	root.add_child(game)
+	for i in 20:
+		await process_frame
+
+	var stations: int = game.view.metro.stations.size()
+	check(game.station_crowd != null, "the running game builds a station crowd")
+	check(game.station_crowd_views.size() == stations,
+		"one view per station the alignment built (%d views for %d stations)" % [game.station_crowd_views.size(), stations])
+	check(stations > 0, "the district has stations in it (%d)" % stations)
+
+	# The morning rush: the crowd is at the hour's number, which is the cap at the peak.
+	game.life.clock.set_minutes(480.0)
+	for i in 60:
+		await physics_frame
+	var rush: int = game._crowd_shown()
+	check(rush > 0, "the crowd is on the street at the rush (%d people)" % rush)
+	# The box's budget clause: two draw calls a station and no bodies but the player's.
+	var calls := 0
+	for crowd_view in game.station_crowd_views:
+		calls += int(crowd_view.draw_calls())
+	check(calls == game.station_crowd_views.size() * 2,
+		"two draw calls a station and no bodies (%d calls for %d stations)" % [calls, game.station_crowd_views.size()])
+
+	# Midday is a lighter hour, and the crowd follows the game's clock rather than a number of
+	# its own: the same views, fewer people.
+	game.life.clock.set_minutes(780.0)
+	for i in 60:
+		await physics_frame
+	var midday: int = game._crowd_shown()
+	check(midday > 0, "the crowd is still there at midday (%d people)" % midday)
+	check(rush > midday, "the rush is busier than midday (%d against %d)" % [rush, midday])
+
+	# Before the first train the line is not running and the station empties: nobody walks in and
+	# the people already there go home, so the crowd drains over a few minutes of game time.
+	game.life.clock.set_minutes(180.0)
+	for minute in 240:
+		game.station_crowd.step(1.0, game.life.clock.minutes)
+		game.life.clock.set_minutes(180.0 + float(minute) / 60.0)
+	for crowd_view in game.station_crowd_views:
+		crowd_view.refresh()
+	var night: int = game._crowd_shown()
+	check(night == 0, "the stations are empty in the shutdown (%d people at 03:00)" % night)
+
+	SaveSystem.clear()
+	print("== station crowd wired test: %d failures" % _failures)
+	quit(1 if _failures > 0 else 0)

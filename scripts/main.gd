@@ -68,6 +68,15 @@ var _minimap_marker := Vector2.INF
 ## the single answer to "is he driving or walking": the camera and the input both read it.
 var walker: Walker = null
 var _on_foot := false
+## The people at each station, drawn. StationCrowd was written and tested in phase 4 and built by
+## nothing in the game, so the crowd existed in the suite and never on the street; this is the
+## call site that puts it in the running scene, one view per station, two draw calls each.
+var station_crowd: StationCrowd = null
+var station_crowd_views: Array[StationCrowdView] = []
+var _crowd_refresh := 0.0
+## The crowd moves at walking pace, so it is stepped and redrawn twice a second rather than every
+## frame: forty people a station cost a third of a millisecond a refresh.
+const CROWD_REFRESH_S := 0.5
 
 ## The sound of the game, all five parts built and tested by the audio lane and none of which was in
 ## the running game until phase 4: the engine and horn of the vehicle under the player, the
@@ -125,6 +134,7 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	_build_station_crowds()
 	_build_session(saved)
 	Locale.shared().set_language(settings.language)
 	_apply_settings()
@@ -203,6 +213,49 @@ func _start_jobs(saved: Dictionary) -> void:
 ## The city's day: the clock, the light, the street life and the metro service. It is one node,
 ## so everything lane B owns is reachable from here and nothing of it is spread through the
 ## rest of the root.
+## One StationCrowd for the city and one StationCrowdView per station. The stations are the ones
+## the metro alignment actually built, so a crowd stands where a station stands.
+func _build_station_crowds() -> void:
+	if view == null or view.metro == null or life == null or life.metro == null:
+		return
+	var stations: Array = []
+	for station in view.metro.stations:
+		var pos: Vector2 = station["pos"]
+		var lines: Array = station.get("lines", [])
+		stations.append({
+			"name": String(station["name"]),
+			"line": String(lines[0]) if not lines.is_empty() else "",
+			"street": pos,
+			"gate": pos + Vector2(4.0, 0.0),
+			"platform": pos + Vector2(10.0, 0.0),
+		})
+	if stations.is_empty():
+		return
+	var crowd := StationCrowd.new()
+	if not crowd.setup(stations, life.density, life.metro, life.timetable):
+		return
+	station_crowd = crowd
+	for station in stations:
+		var crowd_view := StationCrowdView.new()
+		crowd_view.name = "Crowd_%s" % String(station["name"])
+		if not crowd_view.setup(crowd, String(station["name"])):
+			crowd_view.free()
+			continue
+		add_child(crowd_view)
+		crowd_view.refresh()
+		station_crowd_views.append(crowd_view)
+	print("[mashwar] station crowds: %d stations, %d people at %s" % [
+		station_crowd_views.size(), _crowd_shown(), life.clock.clock_text()])
+
+
+## How many people the crowds are showing across every station.
+func _crowd_shown() -> int:
+	var shown := 0
+	for crowd_view in station_crowd_views:
+		shown += int(crowd_view.visible_people())
+	return shown
+
+
 func _build_city_life(saved: Dictionary) -> void:
 	life = CityLife.new()
 	life.name = "CityLife"
@@ -659,6 +712,13 @@ func _physics_process(delta: float) -> void:
 		# Held state, once a frame: the node sounds on the press and cuts on the release.
 		vehicle_audio.set_horn_held(_horn_held or Input.is_action_pressed("horn"))
 	jobs.tick(delta)
+	if station_crowd != null:
+		_crowd_refresh += delta
+		if _crowd_refresh >= CROWD_REFRESH_S:
+			station_crowd.step(_crowd_refresh, life.clock.minutes)
+			_crowd_refresh = 0.0
+			for crowd_view in station_crowd_views:
+				crowd_view.refresh()
 	_autosave += delta
 	if _autosave >= AUTOSAVE_SECONDS:
 		_autosave = 0.0

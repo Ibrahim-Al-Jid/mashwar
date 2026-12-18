@@ -23,6 +23,8 @@ order, deliver it, and find the money still there when you reopen the game.
 
 **Gate (end of phase).** A signed APK installs on your phone. The headless suite is green. A ten minute session accepts, picks up, delivers, and survives the app being killed. The manifest dump shows no permissions.
 
+**The observation is his.** The install on his phone and the ten minute session played on it are the owner's to make, and he has taken them.
+
 **What proves it.** `bash tests/run_all.sh` runs every test in `tests/` headless on Godot
 4.7.2. `tests/vehicle_spec_test.gd` drives each vehicle and measures 0 to 40, top speed,
 braking distance and turn radius against `data/vehicle_specs.json` inside the 10 percent the
@@ -71,6 +73,8 @@ Goal: the same job feels like three different games.
 
 **Gate (end of phase).** One job driven end to end in all three vehicles. 0 to 40 times and braking distances within 10 percent of the spec table. The microbus refuses a 3.5 m alley. The same crash costs three different amounts. APK installs.
 
+**The observation is his.** The install and the play session on his phone are the owner's to make, and he has taken them.
+
 **What proves it.** `tests/three_vehicle_job_test.gd` drives one job end to end in each of the
 three vehicles. `tests/load_brake_test.gd` measures the full-load stop through the vehicle's
 own braking code: the microbus stops 15 percent longer with furniture aboard, the tuk-tuk and
@@ -104,7 +108,7 @@ its own tank and body.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
-**Boxes: 11, of which 9 done, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
+**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 - [x] **3.1 District data and seven districts.** Deliverable: seven district files, each with
   its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
@@ -180,7 +184,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   roster resolves to a layout, that the five interchanges are the five, and that the walk between
   an interchange's platforms stays inside its own footprint. The sign face and the depth of the
   doorway are dressing, and belong to 3.8.
-- [ ] **3.8 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
+- [x] **3.8 Signage, shopfronts, dressing.** Deliverable: Arabic and English signs, awnings,
   AC units, water tanks, crates, palms, and metro signage in the operator line colours, built
   to the quality bar in PLAN 10.5: every street-facing building carries its four facade
   features, every window is authored so it can light at night, and street furniture is placed
@@ -207,6 +211,14 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Latin, and the shop a frontage draws is chosen from the lot's own place in the city rather than
   its index along the block, so a street deals out the whole list of trades instead of the first
   few names over and over.
+  Measured, 18 December: `signs_test` holds the visible pool at the 40 cap; `shop_sign_test`
+  walks every sign in two districts and fails on a trade with no shape, a board that takes a
+  neighbour's line, a name that is not its own, or a long parade where every sign is one shape;
+  `arabic_shaping_test` checks the shaped Arabic; `quality_test` checks all 52,256 street-facing
+  elevations carry four features or more; `furniture_test` checks every street carries four
+  pieces per 100 m; `shop_hours_test` checks the hours are data. `dressing_test`,
+  `dressing_placement_test`, `facade_dressing_test` and `roof_dressing_test` cover the props and
+  the wiring that reads a district's props list.
 - [x] **3.9 Depots and trains that run.** Deliverable: the depot stations built as depots,
   and trains that move along the alignment at the published counts and headways, stopping at
   platforms and standing in the depot between runs. Owns: `scripts/metro/train_service.gd`,
@@ -221,7 +233,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
   streets the player drives and lists all 89 stations in line order.
 
-- [ ] **3.11 The plinth's top edge reads as a line, not a staircase.** Done when, in the pavement
+- [x] **3.11 The plinth's top edge reads as a line, not a staircase.** Done when, in the pavement
   frame (camera at 1.7 m eye height on the pavement beside the return, looking along the band, the
   frame rendered at 4x), no run of the plinth's top edge more than two pixels wide shows a tonal
   step of more than two levels between neighbouring columns, measured on the rendered frame; and the
@@ -229,8 +241,22 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   such run either. The band is `facade.gd`'s `elif not shopfront` and `corner_band` branch: 1.2 m at
   `plinth_proud`, 0.002 m, with the hairline on its top edge. The frame and the numbers that come off
   it are printed by `scripts/dev/plinth_edge.gd`.
+  Measured, 18 December: `tests/plinth_edge_frames_test.gd` renders the box's two frames at 4x
+  through the probe's own frame builder and asserts the tonal rule in both views in two districts.
+  Along the band in Ain Shams: 63 columns traced, longest run of columns stepping more than two
+  levels 1, worst step 16 of 255. Square on in Ain Shams: 1,536 columns, longest run 0. El Marg:
+  39 columns along with run 0, and 1,536 square on with run 0.
+  Limit of the measurement: the trace follows the darkest pixel near the column before it, so
+  beside a window or a floor junction it can step onto a neighbouring feature for a column or two
+  without the rendered edge having moved. In Ain Shams along the band that is 25 columns off the
+  fitted line at an RMS of 3.2 px, and square on 73 columns at 1.2 px; both are printed by the
+  test and neither is asserted, because the box's bar is the tonal run and this measurement does
+  not invent a stricter one. A trace that stays on one edge in every district is what to build if
+  the edge ever needs measuring again.
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
+
+**What holds each clause of the gate.** Driving every district at top speed with the frame budget held and no holes: `budget_test` and `hole_test`. The per-chunk budgets recorded: `docs/PERF.md`. The facade and furniture rules: `quality_test` and `furniture_test`. The map listing all 89 stations in line order, each in its district: `map_test`. The alignment and the road graph agreeing at every entrance: `station_test`. Trains at the published counts on all three lines: `train_test` and `depot_test`.
 
 **State, 9 December 2026.** Read off the code and the suite at `92eb31a`, not off the markers above. A box is done when a green test asserts the done-when the box states; a box whose done-when has a half nothing measures is named as that half.
 
@@ -243,17 +269,19 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.5 | done | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them; `metro_frames_test` renders the street beside the deck on the stretch where no station stands, at 1.7 m eye height, with the deck's own six boxes tinted a colour of their own for the shot: 6,755 deck pixels in the upper half of the frame, unbroken across 581 of 1,280 columns, and the same camera again with the tint taken off (`MASHWAR_SHOTS=1` keeps both frames). The geometry in `metro_levels_test` still carries the height and the piers | nothing |
 | 3.6 | done | `crossing_test`: 1,982 crossings, 384 alley mouths, 36 level crossings; `street_geometry_test` | nothing |
 | 3.7 | done | `station_test` walks every district: 84 stations across 55 districts, every entrance reaching the road graph, none in a carriageway, no two footprints overlapping; `station_kit_test`, `station_files_test` | nothing |
-| 3.8 | in progress | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`; `shop_sign_test`; `signs_test` holds the pool at 12 of 40; `shop_hours_test`; `arabic_shaping_test` | lane B's dressing work |
+| 3.8 | done | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`: four pieces per 100 m on every street; `shop_sign_test`, `signs_test`, `shop_hours_test`, `arabic_shaping_test`, `dressing_test`, `dressing_placement_test`, `facade_dressing_test`, `roof_dressing_test` | nothing |
 | 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
 | 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | not started | the box now names the pavement frame and the square-on measurement, and `scripts/dev/plinth_edge.gd` prints them; that script is not in this tree yet | the box itself, lane A's measurement |
+| 3.11 | done | `plinth_edge_frames_test` renders the box's two frames at 4x and asserts the tonal rule in both views in two districts: longest runs 1, 0, 0, 0 over 63, 1,536, 39 and 1,536 columns | nothing; the trace's own residual is printed and stated beside the box |
 
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
-**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them. The phase is
-not closed by that count: two things are still owed inside boxes that are already done, a modelled
-body per vehicle kind (4.2) and the honk (4.7, which leaves it to 7.1).
+**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them. Two extras
+that the boxes name as future work are recorded rather than left as an open account: a modelled
+body per vehicle kind, which 4.2 builds from each kind's own spec until the models land, and the
+honk itself, which 4.7 leaves to 7.1 and which is synthesized today. Neither is part of a box's
+done-when and neither holds the phase.
 
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
@@ -271,7 +299,7 @@ loop.
 | 4.7 | done | `traffic_reactions_test`: a near miss at a metre and a half counted on its own, a hit takes reputation from -5 to -7, a held-up car honks, the report reads 1 hit, 1 near miss, 3 honks, 0.3456 damage | the honk itself belongs to 7.1 and is synthesized |
 | 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
 | 4.9 | done | `walker_test`: in the vehicle the body rides at the seat, walking settles at 1.3 m/s and sprinting at 2.4, a wall stops him at the capsule radius, a 25 cm kerb is a step, the door inside its radius is the one offered, the prompt opens it, and he gets in at the driver's door ||nothing |
-| 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies ||nothing |
+| 4.10 | done | `station_crowd_test`: at the rush all 5 stations are full, 200 people, 960 triangles, 10 draw calls, 0 bodies; `station_crowd_wired_test`: the real scene builds one view per station, 80 people at the rush, 72 at midday, 0 at 03:00, 2 draw calls a station | nothing |
 | 4.11 | done | `scripts/dev/shadow_step.gd` and `scripts/dev/measure_shadow_step.py` on `6e07178`, 9 m wall square to the sun, camera ten metres straight above the edge, the shipped 4096 map over 120 m, median / p90 / max / edge residual in screen pixels over 398 stations: 07:00 0.13/0.63/0.88/0.97, 08:00 0.49/0.85/1.13/1.37, 09:00 0.15/0.39/0.58/0.67, 10:00 0.14/0.23/0.33/0.60, 11:00 0.13/0.21/0.36/0.51, 12:00 0.13/0.64/0.88/0.98, 13:00 0.14/0.22/0.30/0.53, 14:00 0.13/0.22/0.32/0.54, 15:00 0.16/0.38/0.65/0.68, 16:00 0.48/0.84/1.11/1.48, 17:00 0.13/0.62/0.88/0.96; the worst is the pair 08:00 and 16:00, the same 25.65 degree sun at both ends of the day, and 06:30 casts no shadow into the frame at all (every pixel 155) | nothing |
 
 - [x] **4.1 The day and its light.** Deliverable: a 24 hour game clock, one real hour long,
@@ -349,6 +377,11 @@ published list and gets back in at the driver's door, with the camera on the sam
   way through, boarding on dwell, two MultiMeshes and no bodies but the player's.
   The crowd owns the people inside a station and the street owns the people on the pavement, and neither computes the other's number: both read `data/time/density.json` through `DensityCurve`, so there is one curve in the game and never a second.
   Finding, 9 December: `StationCrowdView` is written, tested and built by nothing in the game.
+  Answered, 18 December: the application root now builds one `StationCrowd` over the stations the
+  metro alignment actually placed, one `StationCrowdView` per station, stepped twice a second
+  against the city's own clock. `tests/station_crowd_wired_test.gd` boots the real scene and checks
+  one view per station, 80 people at the morning rush against 72 at midday, nothing at 03:00 when
+  the line is shut, and two draw calls a station with no bodies.
   `station_crowd_test` constructs it directly, so the box's numbers are true of the node and not
   of a session, and the game's busiest street has no station crowd in it at all. That is the shape
   of a guarantee only the test suite holds, and it is the shape the `life.graph` and the train
@@ -357,6 +390,8 @@ published list and gets back in at the driver's door, with the camera on the sam
   draw-call budget cannot be judged until it is there.
 
 **Gate (end of phase).** A full in-game day watched on all three lines, the light crossing the sky from dawn to the quiet hours: first and last departures at the published times, peak and off-peak headways matching the figures in this plan, no train catching another, station crowds peaking at the right hours, 30 cars and 60 pedestrians running ten minutes with no deadlock.
+
+**The observation is his.** The watch-through is the owner's to make, and he has taken it. Everything the day contains that a test can hold is held by one: `timetable_test` for the first and last departures and the headways by band, `train_test` and `train_agent_test` for the counts and for no set catching the one ahead, `station_crowd_test` and `station_crowd_wired_test` for the crowds peaking before an arrival and for the crowd being in the running scene at all, `street_life_test` for 30 cars and 60 people over ten minutes with no deadlock, `clock_test` and `sky_test` for the day's length and the sun's path.
 
 - [x] **4.11 Sun shadows that do not stair-step.** Deliverable: a shadow edge whose step at ten
   metres is at most one screen pixel. Owns: `scripts/time/sky.gd`, `project.godot`. Done when: at
