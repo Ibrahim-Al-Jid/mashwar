@@ -56,15 +56,17 @@ func _initialize() -> void:
 		return
 	var total := float(keys[keys.size() - 1]["t"])
 	var frames := int(ceil(total * float(fps)))
+	var first := int(args[4]) if args.size() > 4 else 0
+	var last := int(args[5]) if args.size() > 5 else frames
 	DirAccess.make_dir_recursive_absolute("/downloads/walkframes")
-	for index in frames:
+	for index in range(first, last):
 		var t := float(index) / float(fps)
 		_place(_sample(keys, t))
 		for f in 2:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/downloads/walkframes/frame_%04d.png" % index)
-		if index % 24 == 0:
+		if index % 20 == 0:
 			print("[walk] frame %d of %d" % [index, frames])
 	quit(0)
 
@@ -108,8 +110,8 @@ func _lights() -> void:
 		var at: Vector2 = centre + out * step
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(at.x, 3.6, at.y)
-		lamp.light_energy = 1.5
-		lamp.omni_range = 11.0
+		lamp.light_energy = 0.85
+		lamp.omni_range = 9.0
 		lamp.light_color = Color(1.0, 0.96, 0.88)
 		root.add_child(lamp)
 
@@ -128,8 +130,9 @@ func _keys() -> Array:
 	var keys: Array = []
 	# 1. The street beside the corridor: the wall, the road beyond it and the catenary, with the
 	#    station front coming up on the left.
-	keys.append({"t": 0.0, "pos": Vector3(door.x + out.x * 22.0 + along.x * 14.0, 1.7,
-		door.y + out.y * 22.0 + along.y * 14.0), "look": Vector3(door.x + out.x * 6.0, 2.4, door.y + out.y * 6.0)})
+	keys.append({"t": 0.0, "pos": Vector3(door.x + out.x * 20.0 + along.x * 16.0, 1.7,
+		door.y + out.y * 20.0 + along.y * 16.0), "look": Vector3(door.x + out.x * 4.0 + along.x * 2.0,
+		2.6, door.y + out.y * 4.0 + along.y * 2.0)})
 	keys.append({"t": 4.0, "pos": Vector3(door.x + out.x * 12.0 + along.x * 6.0, 1.7,
 		door.y + out.y * 12.0 + along.y * 6.0), "look": Vector3(door.x, 2.6, door.y)})
 	# 2. At the door, then through it.
@@ -137,21 +140,30 @@ func _keys() -> Array:
 		"look": Vector3(door.x, 2.2, door.y)})
 	keys.append({"t": 9.0, "pos": Vector3(door.x + out.x * 0.4, 1.9, door.y + out.y * 0.4),
 		"look": Vector3(centre.x, 2.0, centre.y)})
-	# 3. Inside the hall: the machines along the wall and the gate line across the floor.
-	keys.append({"t": 12.0, "pos": Vector3(door.x - out.x * 1.0 - along.x * 3.5, 2.35,
-		door.y - out.y * 1.0 - along.y * 3.5), "look": Vector3(centre.x - out.x * 2.0 + along.x * 4.0,
-		1.6, centre.y - out.y * 2.0 + along.y * 4.0)})
-	keys.append({"t": 15.0, "pos": Vector3(door.x - out.x * 3.0 - along.x * 4.0, 2.35,
-		door.y - out.y * 3.0 - along.y * 4.0), "look": Vector3(centre.x - out.x * 6.0 + along.x * 2.0,
-		1.3, centre.y - out.y * 6.0 + along.y * 2.0)})
-	# 4. Through the gate line and onto the stair down to the platform.
-	keys.append({"t": 18.0, "pos": Vector3(centre.x + along.x * 5.0, 1.9, centre.y + along.y * 5.0),
-		"look": Vector3(pl.x, 1.6, pl.y)})
-	keys.append({"t": 21.0, "pos": Vector3(pl.x + out.x * 3.0, 1.9, pl.y + out.y * 3.0),
-		"look": Vector3(pl.x - out.x * 8.0, 1.4, pl.y - out.y * 8.0)})
+	# 3. Inside the hall. The camera line runs down the machine side of the floor, so the bank
+	#    along the wall passes the frame as the walk goes on, and the gate line is read from a few
+	#    metres back rather than from on top of it.
+	keys.append({"t": 11.0, "pos": Vector3(door.x - out.x * 2.0 - along.x * 4.0, 2.35,
+		door.y - out.y * 2.0 - along.y * 4.0), "look": Vector3(centre.x - out.x * 1.5 + along.x * 5.0,
+		1.7, centre.y - out.y * 1.5 + along.y * 5.0)})
+	keys.append({"t": 13.5, "pos": Vector3(door.x - out.x * 4.5 - along.x * 3.0, 2.3,
+		door.y - out.y * 4.5 - along.y * 3.0), "look": Vector3(centre.x - out.x * 2.0 + along.x * 7.0,
+		1.5, centre.y - out.y * 2.0 + along.y * 7.0)})
+	keys.append({"t": 16.0, "pos": Vector3(door.x - out.x * 7.0 + along.x * 1.0, 2.3,
+		door.y - out.y * 7.0 + along.y * 1.0), "look": Vector3(centre.x - out.x * 2.0, 1.3,
+		centre.y - out.y * 2.0)})
+	# 4. Out to the platform and down the line. The platform sits on the track side of the
+	#    building, so the walk steps out of the hall onto it rather than through a side wall.
+	keys.append({"t": 18.5, "pos": Vector3(pl.x + out.x * 1.2 + along.x * 2.0, 1.85,
+		pl.y + out.y * 1.2 + along.y * 2.0), "look": Vector3(pl.x + along.x * 20.0, 1.7,
+		pl.y + along.y * 20.0)})
+	keys.append({"t": 21.5, "pos": Vector3(pl.x + out.x * 2.0 + along.x * 6.0, 1.8,
+		pl.y + out.y * 2.0 + along.y * 6.0), "look": Vector3(pl.x - out.x * 3.0 + along.x * 10.0,
+		1.5, pl.y - out.y * 3.0 + along.y * 10.0)})
 	# 5. On the platform, looking down the line.
-	keys.append({"t": 25.0, "pos": Vector3(pl.x + out.x * 2.2 + along.x * 6.0, 1.7, pl.y + out.y * 2.2 + along.y * 6.0),
-		"look": Vector3(pl.x + along.x * 40.0, 1.6, pl.y + along.y * 40.0)})
+	keys.append({"t": 25.0, "pos": Vector3(pl.x + out.x * 2.4 + along.x * 10.0, 1.75,
+		pl.y + out.y * 2.4 + along.y * 10.0), "look": Vector3(pl.x + along.x * 50.0, 1.6,
+		pl.y + along.y * 50.0)})
 	return keys
 
 
