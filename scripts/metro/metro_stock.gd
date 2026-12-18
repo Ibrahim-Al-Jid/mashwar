@@ -170,6 +170,9 @@ static func _cabin_paint() -> StandardMaterial3D:
 		_cabin.vertex_color_is_srgb = true
 		_cabin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_cabin.roughness = 0.9
+		if OS.has_environment("MASHWAR_CABIN_TEST"):
+			_cabin.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_cabin.albedo_color = Color(1, 0, 0)
 	return _cabin
 
 

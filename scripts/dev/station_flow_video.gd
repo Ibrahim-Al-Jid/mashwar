@@ -76,6 +76,9 @@ func _initialize() -> void:
 		for t in [2.0, 8.0, 12.0, 20.0, 25.0, T_STOP + 1.0, T_DOORS + 1.5, T_STEP + 2.0, 44.0, T_NEXT + 2.0, T_OFF + 3.0]:
 			await _frame(float(t))
 			await RenderingServer.frame_post_draw
+			if OS.has_environment("MASHWAR_FLOW_DEBUG"):
+				print("[flow] camera at %s looking %s at %.0f s" % [str(camera.global_position.round()),
+					str((-camera.global_transform.basis.z).round()), t])
 			var path := "/downloads/flow-%02d.png" % int(t)
 			root.get_texture().get_image().save_png(path)
 			print("[flow] %s at %.0f s" % [path, t])
@@ -189,21 +192,47 @@ func _frame(t: float) -> void:
 		# Inside the carriage: the camera sits in the set and looks down the car.
 		marker.position = Vector3(platform.x, platform.y, platform.z)
 		trains._process(0.0)
-		var frame: Transform3D = trains.last_frames.get("flow", Transform3D.IDENTITY)
-		if t < T_DEPART:
-			frame = _platform_car_frame()
+		# The take rides in the carriage the trains node actually drew. A second computation of the
+		# same frame is a thing that can drift from it, and did.
+		# Straight from the set that is in the scene, posed this frame: a stored copy can lag a frame
+		# behind and the camera then stands where the carriage was, not where it is.
+		var frame := Transform3D.IDENTITY
+		for child in trains.get_children():
+			if child.has_method("car_frame") and child.get("car_count") != null:
+				var points: PackedVector2Array = (report["platform_tracks"][0] as Dictionary)["points"]
+				frame = (child as Node3D).call("car_frame", points,
+					float((report["platform_tracks"][0] as Dictionary)["station_m"]), 1, 0.0, platform.y - 0.85, 0)
+				break
 		if OS.has_environment("MASHWAR_FLOW_DEBUG"):
 			print("[flow] ride frame at %.0f s: %s" % [t, str(frame.origin.round())])
+			print("[flow] camera will stand at %s" % str((frame * Vector3(0.55, 1.55, 1.2)).round()))
+			for child in trains.get_children():
+				if child.has_method("car_frame"):
+					print("[flow] set %s global %s" % [child.name, str((child as Node3D).global_transform.origin.round())])
+					for part in child.get_children():
+						var mm2 := part as MultiMeshInstance3D
+						if mm2 != null:
+							print("[flow] %s global %s" % [mm2.name, str(mm2.global_transform.origin.round())])
+			var space := camera.get_world_3d().direct_space_state
+			for dir_local in [Vector3(0.0, 1.45, -6.0), Vector3(0.0, 1.45, 6.0)]:
+				var from: Vector3 = frame * Vector3(0.55, 1.55, 1.2)
+				var to: Vector3 = frame * dir_local
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + (to - from).normalized() * 8.0))
+				print("[flow] ray %s: %s" % [str(dir_local), "nothing" if hit.is_empty() else str(hit["collider"])])
 			for child in trains.get_children():
 				for part in child.get_children():
 					var mm := part as MultiMeshInstance3D
-					if mm != null:
-						print("[flow] part %s count %d first %s" % [mm.name, mm.multimesh.instance_count,
-							str(mm.multimesh.get_instance_transform(0).origin.round())])
+					if mm != null and mm.name in ["Cabs", "Interior"]:
+						print("[flow] %s instance0 at %s visible %s surfaces %d" % [mm.name,
+							str(mm.multimesh.get_instance_transform(0).origin.round()), str(mm.visible),
+							mm.multimesh.mesh.get_surface_count() if mm.multimesh.mesh != null else -1])
 		if OS.has_environment("MASHWAR_FLOW_OUTSIDE"):
 			camera.look_at_from_position(frame * Vector3(0.0, 2.0, -16.0), frame * Vector3(0.0, 1.5, 0.0), Vector3.UP)
 		else:
-			camera.look_at_from_position(frame * Vector3(0.55, 1.55, 1.2), frame * Vector3(0.0, 1.45, -6.0), Vector3.UP)
+			var look_local := Vector3(0.0, 1.45, -6.0)
+			if OS.has_environment("MASHWAR_FLOW_BACK"):
+				look_local = Vector3(0.0, 1.45, 6.0)
+			camera.look_at_from_position(frame * Vector3(0.55, 1.55, 1.2), frame * look_local, Vector3.UP)
 		view.streamer.update_for(Vector2(camera.global_position.x, camera.global_position.z))
 		marker.position = Vector3(camera.global_position.x, 0.0, camera.global_position.z)
 		await process_frame
