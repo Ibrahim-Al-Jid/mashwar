@@ -117,6 +117,9 @@ func _process(_delta: float) -> void:
 				var dwell := float(service.routes[rail["route"]]["dwell_s"])
 				var remain := float(train["timer"])
 				open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
+			if OS.has_environment("MASHWAR_POSE_DEBUG"):
+				print("[pose] segment %s along %.1f dir %d state %d views %d children %d" % [id,
+					t * float(rail["length"]), dir, state, _views.size(), _views[id].get_child_count()])
 			_views[id].pose(rail["points"], t * float(rail["length"]), dir, Visual.TRACK_LANE_M * dir, float(rail["y"]), open)
 			last_frames[id] = _views[id].car_frame(rail["points"], t * float(rail["length"]), dir,
 				Visual.TRACK_LANE_M * dir, float(rail["y"]), 0)
@@ -280,6 +283,9 @@ func _pose_at_platform() -> bool:
 			open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
 		# The rails are drawn where the carriage stands, which is a floor's thickness below the
 		# platform surface, so a passenger steps across rather than up.
+		if OS.has_environment("MASHWAR_POSE_DEBUG"):
+			print("[pose] platform %s along %.1f dir %d state %d views %d children %d" % [id, along,
+				int(train["dir"]), state, _views.size(), _views[id].get_child_count()])
 		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]) + CAR_FLOOR_M, open)
 		last_frames[id] = _views[id].car_frame(points, along, int(train["dir"]), 0.0,
 			float(best["y"]) + CAR_FLOOR_M, 0)
