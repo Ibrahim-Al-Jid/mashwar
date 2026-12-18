@@ -23,6 +23,10 @@ const STEP_RUN_M := 0.34
 const SIGN_BAND_M := 1.15
 const FRONTAGE_GAP_M := 0.4
 const PLATFORM_WIDTH_M := 3.4
+## How far the rails stand from the platform's lip, and how far the track runs past each end of the
+## platform, so a set is seen arriving out of the tunnel and leaving into it.
+const TRACK_SETBACK_M := 1.55
+const TRACK_RUN_ON_M := 45.0
 const PLATFORM_Y := 0.95
 # Playable section elevations, not surveyed platform depths. The roster determines the section.
 const TUNNEL_PLATFORM_Y := -4.2
@@ -640,6 +644,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var slots: Array = [-1.0, 1.0] if two else [0.0]
 	var platform_centres: Array = []
 	var platform_depths: Array[String] = []
+	var platform_tracks: Array = []
 	var depth_by_line: Dictionary = station.get("depth_by_line", {})
 	for i in slots.size():
 		var along := float(slots[i]) * long_m * 0.24
@@ -692,6 +697,18 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 					platform_offset * side, deck_top + float(platform_kit.get("lamp_m", 1.6))), yaw, LAMP)
 		platform_centres.append(platform_centre)
 		platform_depths.append(this_depth)
+		# Where the rails run beside this platform: a set is drawn on the platform's own track, not
+		# on a line guessed from the street above it. The line is longer than the platform at both
+		# ends so a set arrives and leaves inside the room it is arriving into.
+		var track_offset := (platform_offset - PLATFORM_WIDTH_M * 0.5 - TRACK_SETBACK_M) * side
+		var track_back := _place(centre, direction, across, along - platform_len * 0.5 - TRACK_RUN_ON_M,
+			track_offset, deck_top)
+		var track_ahead := _place(centre, direction, across, along + platform_len * 0.5 + TRACK_RUN_ON_M,
+			track_offset, deck_top)
+		platform_tracks.append({
+			"name": name, "line": line_id, "y": deck_top,
+			"points": PackedVector2Array([Vector2(track_back.x, track_back.z), Vector2(track_ahead.x, track_ahead.z)]),
+			"station_m": platform_len * 0.5 + TRACK_RUN_ON_M})
 	# The landing at the foot of the descent. A tunnel station's stair drops four metres and lands
 	# short of the platform, so without a floor between the two the passenger reaches the bottom
 	# tread and steps into nothing. It is laid from the flight's foot to the platform's own centre,
@@ -757,6 +774,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			out[out.size() - 1]["interior"] = true
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
+	report["platform_tracks"] = platform_tracks
 	report["platform_depths"] = platform_depths
 
 	# Direction boards. A rider standing on a platform has to know which line this platform serves

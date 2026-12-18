@@ -70,6 +70,9 @@ var _minimap_marker := Vector2.INF
 ## built one, so the character could not get out of the vehicle at all. The walker's own state is
 ## the single answer to "is he driving or walking": the camera and the input both read it.
 var walker: Walker = null
+## The sets drawn around the player. It follows him on foot as well as in the vehicle, because the
+## platform he stands on is where the train he is waiting for has to appear.
+var metro_trains: Node3D = null
 var _on_foot := false
 ## The people at each station, drawn. StationCrowd was written and tested in phase 4 and built by
 ## nothing in the game, so the crowd existed in the suite and never on the street; this is the
@@ -141,10 +144,10 @@ func _ready() -> void:
 	if life == null or life.sky == null:
 		_build_environment()
 	if life != null and life.metro != null:
-		var trains := preload("res://scripts/metro/metro_trains.gd").new()
-		trains.name = "MetroTrains"
-		trains.setup(view.metro, life.metro)
-		add_child(trains)
+		metro_trains = preload("res://scripts/metro/metro_trains.gd").new()
+		metro_trains.name = "MetroTrains"
+		metro_trains.setup(view.metro, life.metro, view.station_reports, vehicle)
+		add_child(metro_trains)
 	_build_station_crowds()
 	# The ticket office and the gate line, reachable from the street: the furniture is drawn by
 	# StationBuilder, this is what a press near it means.
@@ -398,6 +401,8 @@ func _on_left_vehicle() -> void:
 		camera.boom_lift = 1.1
 		camera.boom_height = 2.0
 		camera.follow(walker.head_anchor)
+	if metro_trains != null:
+		metro_trains.focus = walker
 
 
 func _on_entered_vehicle() -> void:
@@ -407,6 +412,8 @@ func _on_entered_vehicle() -> void:
 		camera.boom_lift = ChaseCamera.LOOK_HEIGHT + 0.7
 		camera.boom_height = ChaseCamera.HEIGHT
 		camera.follow(vehicle)
+	if metro_trains != null:
+		metro_trains.focus = vehicle
 
 
 ## Out of the vehicle on the driver's side, or back in if he is standing at the door.
