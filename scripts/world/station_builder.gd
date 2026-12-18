@@ -394,6 +394,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# through, which is what makes it a station and not a shed.
 	_add(out, Vector3(long_m - 1.2, 0.2, deep_m - 1.4),
 		_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
+	out[out.size() - 1]["walk"] = true
 	var gate_kit: Dictionary = kit_parts.get("gates", {})
 	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
 	var gate_gap := float(gate_kit.get("gap_m", GATE_GAP_M))
@@ -503,6 +504,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var platform_centre := _place(centre, direction, across, along, platform_offset * side, deck_top)
 		_add(out, Vector3(platform_len, slab, PLATFORM_WIDTH_M),
 			platform_centre - Vector3.UP * slab * 0.5, yaw, WALL_DARK)
+		out[out.size() - 1]["walk"] = true
 		if this_depth == MetroAlignment.DEPTH_ELEVATED:
 			for footing in [-0.3, 0.3]:
 				var pier_height := deck_top - slab
@@ -700,8 +702,11 @@ static func _stairs(out: Array, centre: Vector2, direction: Vector2, across: Vec
 	for i in count:
 		var y := from_y + step_rise * (float(i) + 0.5)
 		var run := float(i) * run_step
+		# A stair is walked, not looked at: the tread carries a collider so the player descends it
+		# step by step instead of falling through it.
 		_add(out, Vector3(width, absf(step_rise), run_step),
 			_place(centre, direction, across, x, z + run + run_step * 0.5, y), yaw, FLOOR)
+		out[out.size() - 1]["walk"] = true
 	# Handrails either side of the flight, which is what makes it read as an escalator.
 	var length := float(count) * STEP_RUN_M
 	for s in [-1.0, 1.0]:

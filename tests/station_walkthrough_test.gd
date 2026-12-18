@@ -38,6 +38,12 @@ func _initialize() -> void:
 	check(int(report.get("machines", 0)) > 0, "the hall carries a bank of %d ticket machines" % int(report.get("machines", 0)))
 	check(int(report.get("gates", 0)) > 0, "the hall carries a gate line of %d gates" % int(report.get("gates", 0)))
 	check(int(report.get("steps", 0)) > 0, "the stair between the hall and the platform is drawn (%d steps)" % int(report.get("steps", 0)))
+	# The hall floor, the stair treads and the platform slabs carry colliders, because a passenger
+	# who cannot stand on them cannot walk the stair at all.
+	var walkable := 0
+	for child in view.find_children("*", "CollisionShape3D", true, false):
+		walkable += 1
+	check(walkable > 0, "the station's floor and stair carry %d colliders to walk on" % walkable)
 	var platforms: Array = report.get("platforms", [])
 	check(not platforms.is_empty(), "the platform the stair leads to is there")
 	if not platforms.is_empty():

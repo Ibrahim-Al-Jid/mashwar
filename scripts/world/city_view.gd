@@ -1196,6 +1196,17 @@ func _level_crossings(boxes: Array) -> void:
 func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) -> void:
 	if entries.is_empty():
 		return
+	# A box marked walkable is somewhere the player stands: the concourse floor, a stair tread, a
+	# platform slab. Those get a collider, the rest is what the player looks at.
+	for e in entries:
+		var entry: Dictionary = e
+		if not bool(entry.get("walk", false)):
+			continue
+		if _collision == null:
+			_collision = StaticBody3D.new()
+			_collision.name = "Collision"
+			add_child(_collision)
+		_add_collision(entry["size"], entry["pos"], _collision)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var multimesh := MultiMesh.new()
