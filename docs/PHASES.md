@@ -256,6 +256,8 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
+**What holds each clause of the gate.** Driving every district at top speed with the frame budget held and no holes: `budget_test` and `hole_test`. The per-chunk budgets recorded: `docs/PERF.md`. The facade and furniture rules: `quality_test` and `furniture_test`. The map listing all 89 stations in line order, each in its district: `map_test`. The alignment and the road graph agreeing at every entrance: `station_test`. Trains at the published counts on all three lines: `train_test` and `depot_test`.
+
 **State, 9 December 2026.** Read off the code and the suite at `92eb31a`, not off the markers above. A box is done when a green test asserts the done-when the box states; a box whose done-when has a half nothing measures is named as that half.
 
 | Box | State | Evidence | What remains |
