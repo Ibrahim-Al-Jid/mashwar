@@ -222,9 +222,12 @@ static func measure(image: Image) -> Dictionary:
 			x += direction
 			if x < left or x > right:
 				break
+			# The hairline is the darkest run in the window, so the edge in the next column is the
+			# darkest pixel within three rows of where it was in this one: near enough to stay on
+			# the same edge, far enough to follow it as the band recedes.
 			var found := -1
 			var darkest := 1e9
-			for y in range(row - 5, row + 6):
+			for y in range(row - 3, row + 4):
 				if y < top or y >= bottom:
 					continue
 				var v := _luma(image.get_pixel(x, y))
