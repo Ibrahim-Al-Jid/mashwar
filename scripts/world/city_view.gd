@@ -598,7 +598,11 @@ func _build_metro() -> void:
 		if depth == MetroAlignment.DEPTH_UNDERGROUND:
 			continue
 		var deck_y := 0.14 if depth == MetroAlignment.DEPTH_AT_GRADE else MetroAlignment.DECK_HEIGHT_M
-		var points: PackedVector2Array = seg["points"]
+		var points := preload("res://scripts/metro/metro_train_visual.gd").display_path(seg["points"])
+		# Follow the avenue beyond the local stops so an arriving consist still stands on rails.
+		if seg["from"] == "Ezbet El-Nakhl" and seg["to"] == "Ain Shams" and points.size() == 2:
+			var axis := points[0].direction_to(points[1])
+			points = PackedVector2Array([points[0] - axis * 40.0, points[0], points[1], points[1] + axis * 40.0])
 		for i in range(1, points.size()):
 			var a := points[i - 1]
 			var b := points[i]
@@ -608,9 +612,14 @@ func _build_metro() -> void:
 			var mid := (a + b) * 0.5
 			var yaw := atan2(b.x - a.x, b.y - a.y)
 			boxes.append({"size": Vector3(MetroAlignment.TRACK_WIDTH_M, 0.3, run),
-				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": METRO_CONCRETE})
-			boxes.append({"size": Vector3(0.9, 0.14, run),
-				"pos": Vector3(mid.x, deck_y + 0.2, mid.y), "yaw": yaw, "colour": RAIL_STEEL})
+				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": Color("625e58")})
+			var across := Vector2((b - a).y, -(b - a).x).normalized()
+			var visual = preload("res://scripts/metro/metro_train_visual.gd")
+			for lane in [-1.0, 1.0]:
+				for side in [-1.0, 1.0]:
+					var rail_at: Vector2 = mid + across * (float(lane) * visual.TRACK_LANE_M + float(side) * visual.GAUGE_M * 0.5)
+					boxes.append({"size": Vector3(0.16, visual.RAIL_HEIGHT_M, run),
+						"pos": Vector3(rail_at.x, deck_y + 0.28, rail_at.y), "yaw": yaw, "colour": Color("a3a8a8")})
 			if depth == MetroAlignment.DEPTH_ELEVATED:
 				var piers := int(maxf(1.0, floor(run / 24.0)))
 				for k in piers:

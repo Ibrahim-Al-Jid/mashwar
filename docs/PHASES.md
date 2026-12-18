@@ -612,6 +612,11 @@ vehicle is at the same kerb when the next day starts.
 - [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
+  Progress: four original cab and trailer pairs import as game assets. The live timetable draws
+  a consist on each locally built surface or elevated segment, using one batch each for cabs,
+  trailers and sliding doors. `metro_train_visual_frames_test` checks the imported meshes,
+  movement, and that doors close when a set moves. The models' proportions are design estimates;
+  verified manufacturer dimensions and a platform-side comparison of all four remain open.
 - [ ] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
   pass, and the final look of the sky, sun, fog and night lighting on top of the cycle that
   ships in 4.1. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`, `assets/materials/`. Done

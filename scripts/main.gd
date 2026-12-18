@@ -134,6 +134,11 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	if life != null and life.metro != null:
+		var trains := preload("res://scripts/metro/metro_trains.gd").new()
+		trains.name = "MetroTrains"
+		trains.setup(view.metro, life.metro)
+		add_child(trains)
 	_build_station_crowds()
 	# The metro strip is built from the alignment the city just built, so it draws the line the
 	# player can actually reach.

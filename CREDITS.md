@@ -75,6 +75,10 @@ pipeline will draw from, not a claim that these files are already in the repo.
 
 | File | Source | Creator | Licence | What changed |
 |---|---|---|---|---|
+| `assets/models/trains/` | `scripts/dev/build_train_stock.gd`; [SOCIMI Line 1 archive](https://www.socimi.it/cairo-metro-5000-series/), [SOCIMI Line 2 archive](https://www.socimi.it/cairo-metro-6000-series/), [Railway Gazette Line 3 delivery report](https://www.railwaygazette.com/vehicles/cairo-metro-line-3-trains-delivered/56802.article) | Ibrahim Hamdy | MIT | Original cab and trailer geometry for the 5000, 1000, 6000 and 7000 representations. Approximate in-game dimensions and liveries, with vertex colours and untextured moving doors; no source photographs copied or shipped. |
+
+| File | Source | Creator | Licence | What changed |
+|---|---|---|---|---|
 | `assets/models/props/street_lamp_01.glb` | https://polyhaven.com/a/street_lamp_01 | Poly Haven | CC0 | the 1k texture set, packed as one binary .glb, pivot moved to the footprint centre on the ground, then decimated with gltfpack (`-si 0.062`, then `-si 0.969`, `-noq`); 0.70 x 3.87 x 0.39 m at 3.86 m tall, 30,610 triangles at source and 1,907 shipped, 3 materials. Placed at a uniform scale of 1.3731 so its head sits at the 5.3 m the block-out piece had, which is where the night lighting hangs its light; the gate measures it at that scale, 0.95 x 5.30 x 0.53 m |
 | `assets/models/props/concrete_road_barrier.glb` | https://polyhaven.com/a/concrete_road_barrier | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.033`, `-noq`); 1.55 x 0.83 x 0.64 m, 60,928 triangles at source and 1,998 shipped, 1 material |
 | `assets/models/props/planter_pot_clay.glb` | https://polyhaven.com/a/planter_pot_clay | Poly Haven | CC0 | 1k textures, packed as one binary .glb, pivot moved to the footprint centre on the ground, decimated with gltfpack (`-si 0.649`, `-noq`); 0.27 x 0.22 x 0.26 m, 3,080 triangles at source and 2,000 shipped, 1 material |

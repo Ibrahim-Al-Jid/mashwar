@@ -220,6 +220,31 @@ The alignment is a list of track segments with a length, a curve and a vertical 
 the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are properties of
 the segment, not decoration.
 
+## Ezbet El-Nakhl to Ain Shams: flyover and known limits
+
+The ten-second flyover uses `scripts/dev/ezbet_ain_shams_flyover.gd` to boot the real game
+scene, load the Ain Shams district with seed `555000111`, and stage two shortened, three-car
+units on the locally generated Line 1 track. The camera and the speed are for the capture,
+not the time a passenger waits or rides. The **192 m** card is the distance along this seed's
+local track between these stops, not the distance on the real Cairo Metro. The published
+Line 1 service and its full consists remain separate from the staged timing and formations.
+
+The current local track runs at street level between the buildings, following the generated
+avenue and passing through marked road crossings. This is the existing in-game alignment,
+not a surveyed alignment or proof of the Phase 6.9 station-depth and walk-through work. The
+capture retains it. Surface, elevated and underground sections elsewhere on the network must
+be checked against their own source, not inferred from what the camera sees here.
+
+Run the capture with an isolated temporary save directory, then encode the rendered frames:
+
+```sh
+XDG_DATA_HOME="$(mktemp -d /tmp/mashwar-capture.XXXXXX)" \
+  xvfb-run -a godot --audio-driver Dummy --path . \
+  --script res://scripts/dev/ezbet_ain_shams_flyover.gd -- /tmp/mashwar-flyover
+ffmpeg -framerate 15 -i /tmp/mashwar-flyover/frame_%04d.png -c:v libx264 \
+  -crf 18 -pix_fmt yuv420p -movflags +faststart mashwar-flyover.mp4
+```
+
 ## Where the stations really are
 
 `data/metro/stations-geo.json` holds the published latitude and longitude of all 89 stations

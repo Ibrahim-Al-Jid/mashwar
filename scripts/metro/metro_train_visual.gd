@@ -1,0 +1,106 @@
+extends Node3D
+## Draws a consist in three batches: cab and trailer bodies, and a door layer that can move
+## without duplicating each car. Not a second timetable: the caller supplies distance and dwell.
+const Stock = preload("res://scripts/metro/metro_stock.gd")
+const GAUGE_M := 1.435
+const TRACK_LANE_M := 2.25
+const RAIL_HEIGHT_M := 0.12
+const COUPLER_GAP_M := 0.24
+
+var stock_name := ""
+var car_count := 0
+var pitch_m := 0.0
+var _cab_bodies: MultiMesh
+var _trailer_bodies: MultiMesh
+var _doors: MultiMesh
+var _door_phase := -1
+
+
+func setup(stock: String, cars: int) -> void:
+	if not Stock.PROFILES.has(stock) or _invalid_formation(cars):
+		return
+	stock_name = stock
+	car_count = cars
+	pitch_m = (Stock.PROFILES[stock]["size"] as Vector3).z + COUPLER_GAP_M
+	_cab_bodies = _batch("Cabs", Stock.body(stock, true), 2)
+	_trailer_bodies = _batch("Trailers", Stock.body(stock, false), car_count - 2)
+	_doors = _batch("SlidingDoors", Stock.doors(stock, 0.0), car_count)
+
+
+func _invalid_formation(cars: int) -> bool:
+	return cars < 2 or cars > 12
+
+
+func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: float,
+		deck_y: float, opening: float) -> void:
+	if _cab_bodies == null or points.size() < 2:
+		return
+	var phase := clampi(roundi(opening * 5.0), 0, 5)
+	if phase != _door_phase:
+		_doors.mesh = Stock.doors(stock_name, opening)
+		_door_phase = phase
+	for i in car_count:
+		var along := centre_m + (float(car_count - 1) * 0.5 - i) * pitch_m * float(direction)
+		var a := at_distance(points, along - pitch_m * 0.33)
+		var b := at_distance(points, along + pitch_m * 0.33)
+		var p := a.lerp(b, 0.5)
+		var tangent := a.direction_to(b)
+		p += Vector2(tangent.y, -tangent.x) * lane_m
+		var heading := tangent * float(direction)
+		var xf := Transform3D(Basis.looking_at(Vector3(heading.x, 0.0, heading.y)), Vector3(p.x, deck_y, p.y))
+		if i == car_count - 1:
+			xf.basis = xf.basis.rotated(Vector3.UP, PI)
+		if i in [0, car_count - 1]:
+			_cab_bodies.set_instance_transform(0 if i == 0 else 1, xf)
+		else:
+			_trailer_bodies.set_instance_transform(i - 1, xf)
+		_doors.set_instance_transform(i, xf)
+
+
+func _batch(label: String, mesh: Mesh, count: int) -> MultiMesh:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = count
+	var view := MultiMeshInstance3D.new()
+	view.name = label
+	view.multimesh = batch
+	add_child(view)
+	return batch
+
+
+static func path_length(points: PackedVector2Array) -> float:
+	var metres := 0.0
+	for i in range(1, points.size()):
+		metres += points[i - 1].distance_to(points[i])
+	return metres
+
+
+## Extrapolate at ends so each carriage still has its own place when the lead arrives.
+static func at_distance(points: PackedVector2Array, metres: float) -> Vector2:
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var b := points[i]
+		var run := a.distance_to(b)
+		if run < 0.01:
+			continue
+		if metres <= run or i == points.size() - 1:
+			return a.lerp(b, metres / run)
+		metres -= run
+	return points[points.size() - 1]
+
+
+## In the current local rail graph a station chooses the nearest junction. On a straight track
+## that sometimes puts the last junction past the stop. Do not render that reversal as a loop.
+static func display_path(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() <= 2:
+		return points
+	var a := points[0]
+	var b := points[points.size() - 1]
+	var axis := a.direction_to(b)
+	if axis.length_squared() < 0.5:
+		return points
+	for point in points:
+		if absf((point - a).cross(axis)) > 0.25:
+			return points
+	return PackedVector2Array([a, b])
