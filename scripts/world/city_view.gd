@@ -887,9 +887,14 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 	# stair between them. The station's own street frontage is built by StationBuilder from the
 	# graph, so the entrance still opens onto the street it serves.
 	for station in [a_station, b_station]:
-		var pos: Vector2 = station["pos"]
+		var pos: Vector2 = station["pos"] + shift
 		var station_boxes: Array = corridor.station_boxes(Vector3(pos.x, 0.0, pos.y), forward, 70.0)
 		for piece in station_boxes:
+			boxes.append(piece)
+		# The hall stands on the street side of the platforms: the corridor was moved off the street
+		# by `shift`, so the street is the opposite side from the shift and the hall faces it.
+		var hall: Array = corridor.hall_boxes(Vector3(pos.x, 0.0, pos.y), forward, -1.0)
+		for piece in hall:
 			boxes.append(piece)
 
 
