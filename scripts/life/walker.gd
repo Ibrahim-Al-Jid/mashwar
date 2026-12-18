@@ -207,7 +207,7 @@ func _physics_process(delta: float) -> void:
 	# be on the floor. A step down onto a stair tread needs a real fall behind it.
 	var falling := velocity.y
 	velocity = facing() * speed
-	velocity.y = falling - _gravity * delta
+	velocity.y = maxf(falling - _gravity * delta, -TERMINAL_FALL_MPS)
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = -0.2
 	move_and_slide()
@@ -259,7 +259,10 @@ func _pin_to_road() -> void:
 ## edge and catching on the next riser. This is the descent half of the same rule the step-up uses,
 ## and it leaves the street's kerb tolerance alone: going up still takes a 30 cm step, coming down
 ## takes anything up to 45 cm that is inside the stride.
-const STEP_DOWN_M := 0.45
+const STEP_DOWN_M := 0.75
+## The fastest a body falls. A walker that keeps accelerating past this passes through a floor
+## slab between two physics steps, which is what happened at the foot of a station stair.
+const TERMINAL_FALL_MPS := 12.0
 
 
 func _try_step_down() -> bool:

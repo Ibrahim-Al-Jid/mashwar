@@ -108,5 +108,15 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("/downloads/stair-%02d.png" % frames)
 			frames += 1
-	print("[stair] ended at y %.3f" % walker.global_position.y)
+	print("[stair] down: ended at y %.3f, platform at %.3f" % [walker.global_position.y, bottom.y])
+	# The return leg: the same flight walked the other way, which is what a passenger who got off
+	# at the platform and is leaving the station does.
+	walker.reference_yaw = atan2(-towards.x, -towards.y)
+	for step in 900:
+		walker.move_input = Vector2(0.0, -1.0) if step < 700 else Vector2.ZERO
+		await physics_frame
+		if step % 120 == 0:
+			print("[stair] up %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
+				walker.global_position.x, walker.global_position.z, str(walker.is_on_floor())])
+	print("[stair] up: ended at y %.3f, concourse at %.3f" % [walker.global_position.y, mouth.y])
 	quit(0)

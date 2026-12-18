@@ -575,8 +575,11 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	if depth == MetroAlignment.DEPTH_UNDERGROUND and not platform_centres.is_empty():
 		var stair_kit_land: Dictionary = kit().get("parts", {}).get("stairs", {})
 		var land_run := float(stair_kit_land.get("run_m", STEP_RUN_M))
+		# The foot is the last tread's own centre, not a step beyond it: a landing laid from the
+		# estimated foot leaves a hole between the last tread and the slab, which is exactly the
+		# gap a passenger falls through at the bottom of a flight.
 		var foot := _place(centre, direction, across, -half_long * 0.45,
-			0.5 + land_run * float(report.get("steps", 0)), platform_y + kerb)
+			0.5 + land_run * float(maxi(int(report.get("steps", 1)) - 1, 1)), platform_y + kerb)
 		# The platform the flight actually lands on: the one nearest its foot, not the first one
 		# built. An interchange has two platforms either side of the change hall, and a landing laid
 		# to the wrong one runs diagonally across the hall and catches nobody.
