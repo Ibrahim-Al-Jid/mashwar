@@ -604,11 +604,16 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# elevated one, at street level for a station at grade.
 	var platform_offset := half_deep + PLATFORM_WIDTH_M * 0.5 + 1.0
 	if depth == MetroAlignment.DEPTH_UNDERGROUND:
-		# The way down is a dark well with steps in it, and a lit handrail either side.
-		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, float(shaft_kit.get("depth_m", 5.0))),
-			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
+		# The way down is a dark well with steps in it, and a lit handrail either side. The dark
+		# surround stops at the mouth of the flight: a slab over the top of the steps is a lid, and
+		# a passenger walking down would meet it with their head instead of walking under it.
+		var shaft_kit_depth := float(shaft_kit.get("depth_m", 5.0))
+		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, shaft_kit_depth),
+			_place(centre, direction, across, -half_long * 0.45, -shaft_kit_depth * 0.5,
+				CONCOURSE_Y - 0.15), yaw, DARK)
 		# The shaft: two walls and a ceiling over the flight, so the stair is a stairwell and not a
-		# flight of steps hanging in the dark.
+		# flight of steps hanging in the dark. The ceiling starts where a passenger on the steps has
+		# headroom under it, so the top of the flight is open to the hall the way a stairwell is.
 		var shaft_w := float(kit().get("parts", {}).get("escalator", {}).get("width_m", 4.6))
 		var shaft_len := 0.5 + float(kit().get("parts", {}).get("stairs", {}).get("run_m", STEP_RUN_M)) * 17.0
 		for shaft_side in [-1.0, 1.0]:
@@ -616,10 +621,20 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 				_place(centre, direction, across, -half_long * 0.45 + shaft_side * shaft_w * 0.5,
 					0.5 + shaft_len * 0.5, (CONCOURSE_Y + platform_y) * 0.5), yaw, HALL_TILE)
 			out[out.size() - 1]["interior"] = true
-		_add(out, Vector3(shaft_w, 0.25, shaft_len),
-			_place(centre, direction, across, -half_long * 0.45, 0.5 + shaft_len * 0.5,
+		var head_m := 2.30
+		var well_tread_run := float(kit().get("parts", {}).get("stairs", {}).get("run_m", STEP_RUN_M))
+		var flight_drop := CONCOURSE_Y - (platform_y + kerb)
+		var head_run: float = 0.0
+		if flight_drop > 0.1:
+			var steps_needed := int(ceil(round(absf(flight_drop) / maxf(float(kit().get("parts", {}).get("stairs", {}).get("rise_m", STEP_RISE_M)), 0.05))))
+			var step_rise := flight_drop / float(maxi(steps_needed, 1))
+			head_run = well_tread_run * ceilf(head_m / maxf(step_rise, 0.05))
+		head_run = clampf(head_run, 0.0, shaft_len * 0.6)
+		_add(out, Vector3(shaft_w, 0.25, shaft_len - head_run),
+			_place(centre, direction, across, -half_long * 0.45, 0.5 + head_run + (shaft_len - head_run) * 0.5,
 				CONCOURSE_Y + 0.1), yaw, CEIL_GRID)
 		out[out.size() - 1]["interior"] = true
+		report["well_open_m"] = head_run
 		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += descent
 		report["flight_platform"] = _flight(centre, direction, across, -half_long * 0.45, 0.5,

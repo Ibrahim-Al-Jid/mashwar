@@ -61,9 +61,9 @@ func _initialize() -> void:
 		return
 	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
 		print("[flow] station %s lip %s platform %s along %s toward %s" % [STATION, str(lip.round()), str(platform.round()), str(along_axis), str(toward)])
-		print("[flow] door %s centre %s gate gap %s row %.2f flight %s" % [str((report.get("door", Vector2.ZERO) as Vector2).round()),
+		print("[flow] door %s centre %s gate gap %s row %.2f flight %s open %.2f bottom %s steps %s" % [str((report.get("door", Vector2.ZERO) as Vector2).round()),
 			str((report.get("centre", Vector2.ZERO) as Vector2).round()), str((report.get("gate_gap", Vector3.ZERO) as Vector3).round()),
-			float(report.get("gate_row", 0.0)), str(report.get("flight_platform", {}).get("mouth", Vector3.ZERO).round())])
+			float(report.get("gate_row", 0.0)), str(report.get("flight_platform", {}).get("mouth", Vector3.ZERO).round()), str(report.get("well_open_m", -1.0)), str(report.get("flight_platform", {}).get("bottom", Vector3.ZERO).round()), str(report.get("steps", 0))])
 		var tr: Dictionary = report["platform_tracks"][0]
 		print("[flow] track %s points %s station_m %.1f y %.2f" % [str(tr["name"]), str(tr["points"]), float(tr["station_m"]), float(tr["y"])])
 	marker = Node3D.new()
@@ -344,15 +344,17 @@ func _keys() -> Array:
 		"look": Vector3(gap.x, eye_y - 0.15, gap.z)})
 	keys.append({"t": 13.0, "pos": Vector3(gap.x + out.x * 2.6, eye_y, gap.z + out.y * 2.6),
 		"look": Vector3(gap.x - out.x * 6.0, eye_y - 0.15, gap.z - out.y * 6.0)})
-	keys.append({"t": 15.0, "pos": Vector3(gap.x - out.x * 2.4, eye_y, gap.z - out.y * 2.4),
-		"look": Vector3(mouth.x, mouth.y + 1.3, mouth.z)})
-	# Down the flight: the mouth of the well, then the foot of it.
+	keys.append({"t": 14.0, "pos": Vector3(gap.x - out.x * 2.4, eye_y, gap.z - out.y * 2.4),
+		"look": Vector3(mouth.x, mouth.y + 1.2, mouth.z)})
+	# Down the flight: the camera drops with the stair, its eye a walking height above the tread it
+	# stands on, looking along the stairwell rather than at its own feet.
+	var stair_eye := 1.35
 	keys.append({"t": 16.0, "pos": Vector3(mouth.x, mouth.y + 1.6, mouth.z),
-		"look": Vector3(bottom.x, bottom.y + 1.2, bottom.z)})
+		"look": Vector3(bottom.x, bottom.y + 1.6, bottom.z)})
 	keys.append({"t": 21.0, "pos": Vector3(mouth.x + (bottom.x - mouth.x) * 0.5, mouth.y + (bottom.y - mouth.y) * 0.5 + 1.6,
-		mouth.z + (bottom.z - mouth.z) * 0.5), "look": Vector3(bottom.x, bottom.y + 1.2, bottom.z)})
-	keys.append({"t": 24.0, "pos": Vector3(bottom.x, bottom.y + 1.6, bottom.z),
-		"look": Vector3(pl.x + along.x * 18.0, platform.y + 1.5, pl.y + along.y * 18.0)})
+		mouth.z + (bottom.z - mouth.z) * 0.5), "look": Vector3(bottom.x, bottom.y + 1.6, bottom.z)})
+	keys.append({"t": 24.0, "pos": Vector3(bottom.x, bottom.y + stair_eye, bottom.z),
+		"look": Vector3(pl.x + along.x * 18.0, platform.y + 1.45, pl.y + along.y * 18.0)})
 	# Along the platform to the doorway, and holding there while the set comes in.
 	keys.append({"t": 26.0, "pos": Vector3(lip.x - toward.x * 2.6 + along_axis.x * 9.0, platform.y + 1.65,
 		lip.y - toward.y * 2.6 + along_axis.y * 9.0), "look": Vector3(lip.x + along_axis.x * 60.0,
