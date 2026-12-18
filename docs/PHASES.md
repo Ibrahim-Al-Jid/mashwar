@@ -511,12 +511,24 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 0 done, 0 open and 10 not started (6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 1 done, 0 open and 9 not started (6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
 
-- [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
+- [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
   `scripts/check_assets.sh`, `CREDITS.md`. Done when: dropping a `.glb` in produces a
   correctly scaled model and the build fails if credits are missing.
+  Builds: `scripts/import/asset_rules.gd` holds the conventions as code - the size band per
+  category, the pivot on the ground and centred, the LOD ladder at 70 per cent a step, no Draco,
+  the texture ceiling per band, the triangle ceiling per band with its reason, and the materials
+  a band may use - and `asset_import.gd` measures every shipped model against them and every file
+  under `assets/` against `CREDITS.md`. The gate is `scripts/check_assets.sh`: it refuses to pass
+  when a file is uncredited (it exited 1 on 47 of them at `5444271`) and it fails a model the
+  loader cannot open, so "correctly scaled" is a measurement and not an opinion. Green at
+  `d6d0767`: 102 files under `assets/`, 28 models, 0 uncredited, 0 faults, and the gate's own
+  steps report 154 checks in `asset_import_test`, 42 in `vehicle_model_bounds_test` and 51 in
+  `wheel_contact_test`. The material ceiling is per band rather than flat: four for what the
+  dressing places by the hundred, six for a hero vehicle or a train car, where a surface is a
+  draw call once in the frame rather than once per instance.
 - [ ] **6.2 Building and prop replacement.** Deliverable: real facades, shopfronts, street
   furniture, replacing block-out geometry archetype by archetype. Owns:
   `assets/models/buildings/`, `assets/models/props/`. Done when: no block-out box is visible
