@@ -201,7 +201,7 @@ func _frame(t: float) -> void:
 						print("[flow] part %s count %d first %s" % [mm.name, mm.multimesh.instance_count,
 							str(mm.multimesh.get_instance_transform(0).origin.round())])
 		if OS.has_environment("MASHWAR_FLOW_OUTSIDE"):
-			camera.look_at_from_position(frame * Vector3(7.0, 3.0, 6.0), frame * Vector3(0.0, 1.0, 0.0), Vector3.UP)
+			camera.look_at_from_position(frame * Vector3(0.0, 2.0, -16.0), frame * Vector3(0.0, 1.5, 0.0), Vector3.UP)
 		else:
 			camera.look_at_from_position(frame * Vector3(0.55, 1.55, 1.2), frame * Vector3(0.0, 1.45, -6.0), Vector3.UP)
 		view.streamer.update_for(Vector2(camera.global_position.x, camera.global_position.z))
