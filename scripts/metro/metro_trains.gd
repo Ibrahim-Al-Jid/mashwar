@@ -21,6 +21,14 @@ var _station_m: Dictionary = {}
 var _boarding: StaticBody3D = null
 var _boarding_key := ""
 var aboard: Node3D = null
+## The ride. A passenger inside a moving set is pinned to the carriage he stepped into, so the world
+## moves past him and the carriage is always the one drawn around him.
+var riding := false
+var _ride_id := ""
+var _ride_local := Vector3.ZERO
+var _ride_pose: Dictionary = {}
+## Where the carriage he is riding in stood on the last frame. His feet belong on its floor.
+var ride_frame := Transform3D.IDENTITY
 var _boarding_volume := BoxShape3D.new()
 var _boarding_place := Transform3D.IDENTITY
 const DOOR_WALK_M := 1.5
@@ -70,6 +78,8 @@ func setup(alignment: MetroAlignment, timetable_service: TrainService, reports: 
 
 func _process(_delta: float) -> void:
 	if service == null:
+		return
+	if _carry():
 		return
 	if _pose_at_platform():
 		return
@@ -156,6 +166,61 @@ func _gap(rail: Dictionary, at: Vector2) -> float:
 	return best
 
 
+## Carrying a passenger. The set is drawn along the line it is running on, and the passenger is
+## placed at his own place inside the carriage every frame, so he rides rather than falls behind.
+func _carry() -> bool:
+	if not riding:
+		return false
+	if aboard == null or not is_instance_valid(aboard):
+		riding = false
+		return false
+	var train: Dictionary = {}
+	for row in service.trains:
+		if str(row["id"]) == _ride_id:
+			train = row
+	if train.is_empty():
+		riding = false
+		return false
+	var route_index := int(train["route"])
+	var view := _views.get(_ride_id) as Node3D
+	if view == null:
+		riding = false
+		return false
+	var rail: Dictionary = {}
+	for segment in segments:
+		if int(segment["route"]) != route_index:
+			continue
+		if float(train["d"]) >= float(segment["from"]) - 0.01 and float(train["d"]) <= float(segment["to"]) + 0.01:
+			rail = segment
+			break
+	if rail.is_empty():
+		riding = false
+		return false
+	var dir := int(train["dir"])
+	var t := clampf(inverse_lerp(float(rail["from"]), float(rail["to"]), float(train["d"])), 0.0, 1.0)
+	var along := t * float(rail["length"])
+	var points: PackedVector2Array = rail["points"]
+	var open := 0.0
+	if int(train["state"]) == TrainService.State.DWELLING:
+		var dwell := float(service.routes[route_index]["dwell_s"])
+		var remain := float(train["timer"])
+		open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
+	view.pose(points, along, dir, Visual.TRACK_LANE_M * float(dir), float(rail["y"]), open)
+	var frame: Transform3D = view.car_frame(points, along, dir, Visual.TRACK_LANE_M * float(dir),
+		float(rail["y"]), 0)
+	ride_frame = frame
+	aboard.global_position = frame * _ride_local
+	if aboard is CharacterBody3D:
+		(aboard as CharacterBody3D).velocity = Vector3.ZERO
+	if int(train["state"]) == TrainService.State.DWELLING and open > 0.6:
+		# The next station, with its doors open: the ride is over and he steps out here. The platform
+		# path takes this same frame, so the doorway is built before he can take a step.
+		riding = false
+		_ride_pose = {}
+		return false
+	return true
+
+
 ## The set standing at the platform the player is on. This is the one a passenger judges the metro
 ## by, so it is placed on the station's own rails at the station's own height rather than on the
 ## line drawn for the street above it.
@@ -208,7 +273,9 @@ func _pose_at_platform() -> bool:
 			var dwell := float(service.routes[route_index]["dwell_s"])
 			var remain := float(train["timer"])
 			open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
-		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]), open)
+		# The rails are drawn where the carriage stands, which is a floor's thickness below the
+		# platform surface, so a passenger steps across rather than up.
+		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]) + CAR_FLOOR_M, open)
 		shown[id] = true
 		if state == TrainService.State.DWELLING and open > 0.6:
 			_open_doorway(best, points, along, int(train["dir"]), id, route_index)
@@ -277,6 +344,7 @@ func _open_doorway(track: Dictionary, points: PackedVector2Array, along: float, 
 	var back: Vector2 = lip + toward * (depth + 0.3)
 	_add_box(body, Vector3(DOOR_WALK_M + 0.3, 2.2, 0.12), Vector3(back.x, y + 1.0, back.y), basis)
 	# What counts as standing inside the car: the room above the floor, not the floor itself.
+	_ride_pose = {"points": points, "along": along, "dir": dir, "y": y + CAR_FLOOR_M, "id": id, "track": track}
 	_boarding_volume.size = Vector3(DOOR_WALK_M, 2.0, depth)
 	_boarding_place = Transform3D(basis, Vector3(centre_line.x, y + 1.0, centre_line.y))
 	add_child(body)
@@ -307,9 +375,22 @@ func _close_doorway() -> void:
 		var collider: Variant = hit.get("collider")
 		if collider is CharacterBody3D:
 			aboard = collider as Node3D
+	# Out of the tree first: a node freed at the end of the frame still owns its name, and the next
+	# doorway would be renamed out of reach.
+	if _boarding.get_parent() != null:
+		_boarding.get_parent().remove_child(_boarding)
 	_boarding.queue_free()
 	_boarding = null
 	_boarding_key = ""
+	if aboard != null and not riding and not _ride_pose.is_empty():
+		# He is inside and the doors are shutting: from here the carriage carries him.
+		var view := _views.get(String(_ride_pose["id"])) as Node3D
+		if view != null:
+			var frame: Transform3D = view.car_frame(_ride_pose["points"], float(_ride_pose["along"]),
+				int(_ride_pose["dir"]), 0.0, float(_ride_pose["y"]), 0)
+			_ride_local = frame.affine_inverse() * aboard.global_position
+			_ride_id = String(_ride_pose["id"])
+			riding = true
 
 
 static func wheel_y(depth: String) -> float:

@@ -40,21 +40,29 @@ func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: f
 		_doors.mesh = Stock.doors(stock_name, opening)
 		_door_phase = phase
 	for i in car_count:
-		var along := centre_m + (float(car_count - 1) * 0.5 - i) * pitch_m * float(direction)
-		var a := at_distance(points, along - pitch_m * 0.33)
-		var b := at_distance(points, along + pitch_m * 0.33)
-		var p := a.lerp(b, 0.5)
-		var tangent := a.direction_to(b)
-		p += Vector2(tangent.y, -tangent.x) * lane_m
-		var heading := tangent * float(direction)
-		var xf := Transform3D(Basis.looking_at(Vector3(heading.x, 0.0, heading.y)), Vector3(p.x, deck_y, p.y))
-		if i == car_count - 1:
-			xf.basis = xf.basis.rotated(Vector3.UP, PI)
+		var xf := car_frame(points, centre_m, direction, lane_m, deck_y, i)
 		if i in [0, car_count - 1]:
 			_cab_bodies.set_instance_transform(0 if i == 0 else 1, xf)
 		else:
 			_trailer_bodies.set_instance_transform(i - 1, xf)
 		_doors.set_instance_transform(i, xf)
+
+
+## Where one carriage of the set stands. The passenger riding in it is pinned to this frame, so the
+## carriage he is in and the carriage drawn around him can never drift apart.
+func car_frame(points: PackedVector2Array, centre_m: float, direction: int, lane_m: float,
+		deck_y: float, index: int) -> Transform3D:
+	var along := centre_m + (float(car_count - 1) * 0.5 - float(index)) * pitch_m * float(direction)
+	var a := at_distance(points, along - pitch_m * 0.33)
+	var b := at_distance(points, along + pitch_m * 0.33)
+	var p := a.lerp(b, 0.5)
+	var tangent := a.direction_to(b)
+	p += Vector2(tangent.y, -tangent.x) * lane_m
+	var heading := tangent * float(direction)
+	var xf := Transform3D(Basis.looking_at(Vector3(heading.x, 0.0, heading.y)), Vector3(p.x, deck_y, p.y))
+	if index == car_count - 1:
+		xf.basis = xf.basis.rotated(Vector3.UP, PI)
+	return xf
 
 
 func _batch(label: String, mesh: Mesh, count: int) -> MultiMesh:
