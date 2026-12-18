@@ -140,7 +140,8 @@ func _build_ground() -> void:
 	var slab := Vector3(size.x + 160.0, 0.4, size.y + 160.0)
 	var origin := Vector3(size.x * 0.5, -0.2, size.y * 0.5)
 	_flush_boxes([{"size": slab, "pos": origin, "colour": ASPHALT}], "Ground", false)
-	_add_collision(slab, origin, null)
+	# The ground's collider is laid after the metro, because it has to be cut where a station's
+	# well passes through it. The slab itself is drawn here and stays solid to look at.
 
 
 ## Draws one block's buildings. A chunk calls this so the meshes and their collision live
@@ -845,6 +846,7 @@ func _build_metro() -> void:
 		if not yard.is_empty():
 			depot_reports.append(yard)
 	_ticket_offices()
+	_ground_with_holes()
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	metro_boxes = boxes
@@ -1269,6 +1271,72 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 	if collide:
 		_add_collision(size, pos, body)
 	return instance
+
+
+## The ground collider, with a hole over every station well. A tunnel station's stair passes
+## through the street slab, and a slab that runs across the top of the well is a lid: the player
+## walks down the flight and stands on the street without ever reaching the platform. The pavement
+## above still looks solid, because this cuts the collider and not the ground.
+func _ground_with_holes() -> void:
+	var size: Vector2 = city["size"]
+	var whole := Rect2(-80.0, -80.0, size.x + 160.0, size.y + 160.0)
+	var holes: Array = []
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var flight: Dictionary = report.get("flight_platform", {})
+		if flight.is_empty():
+			continue
+		if not report.has("stair_drop_m"):
+			continue
+		var mouth: Vector3 = flight["mouth"]
+		var bottom: Vector3 = flight["bottom"]
+		var platforms: Array = report.get("platforms", [])
+		var far: Vector3 = platforms[0] if not platforms.is_empty() else bottom
+		var a := Vector2(minf(mouth.x, minf(bottom.x, far.x)), minf(mouth.z, minf(bottom.z, far.z)))
+		var b := Vector2(maxf(mouth.x, maxf(bottom.x, far.x)), maxf(mouth.z, maxf(bottom.z, far.z)))
+		var pad := 2.4
+		holes.append(Rect2(a - Vector2(pad, pad), (b - a) + Vector2(pad, pad) * 2.0))
+	var pieces: Array = [whole]
+	for hole_value in holes:
+		var hole: Rect2 = hole_value
+		var next: Array = []
+		for piece_value in pieces:
+			var piece: Rect2 = piece_value
+			if not piece.intersects(hole):
+				next.append(piece)
+				continue
+			var cut: Array = _subtract(piece, hole)
+			for part in cut:
+				next.append(part)
+		pieces = next
+	for piece_value in pieces:
+		var piece: Rect2 = piece_value
+		if piece.size.x <= 0.05 or piece.size.y <= 0.05:
+			continue
+		_add_collision(Vector3(piece.size.x, 0.4, piece.size.y),
+			Vector3(piece.position.x + piece.size.x * 0.5, -0.2, piece.position.y + piece.size.y * 0.5), null)
+
+
+## One rectangle with another taken out of it, as up to four rectangles around the hole.
+func _subtract(piece: Rect2, hole: Rect2) -> Array:
+	var out: Array = []
+	var left := hole.position.x - piece.position.x
+	if left > 0.05:
+		out.append(Rect2(piece.position, Vector2(left, piece.size.y)))
+	var right := (piece.position.x + piece.size.x) - (hole.position.x + hole.size.x)
+	if right > 0.05:
+		out.append(Rect2(Vector2(hole.position.x + hole.size.x, piece.position.y), Vector2(right, piece.size.y)))
+	var inner_x0 := maxf(piece.position.x, hole.position.x)
+	var inner_x1 := minf(piece.position.x + piece.size.x, hole.position.x + hole.size.x)
+	var inner_w := inner_x1 - inner_x0
+	if inner_w > 0.05:
+		var below := hole.position.y - piece.position.y
+		if below > 0.05:
+			out.append(Rect2(Vector2(inner_x0, piece.position.y), Vector2(inner_w, below)))
+		var above := (piece.position.y + piece.size.y) - (hole.position.y + hole.size.y)
+		if above > 0.05:
+			out.append(Rect2(Vector2(inner_x0, hole.position.y + hole.size.y), Vector2(inner_w, above)))
+	return out
 
 
 func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D) -> void:

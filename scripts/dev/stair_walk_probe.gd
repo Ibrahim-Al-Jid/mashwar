@@ -79,10 +79,10 @@ func _initialize() -> void:
 	camera.fov = 70.0
 	camera.current = true
 	var frames := 0
-	for step in 300:
-		walker.move_input = Vector2(0.0, -1.0) if step < 200 else Vector2.ZERO
+	for step in 600:
+		walker.move_input = Vector2(0.0, -1.0) if step < 400 else Vector2.ZERO
 		await physics_frame
-		if step % 20 == 0:
+		if step % 40 == 0:
 			print("[stair] step %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
 				walker.global_position.x, walker.global_position.z, str(walker.is_on_floor())])
 			camera.look_at_from_position(walker.global_position + Vector3(2.6, 1.8, 2.6),
