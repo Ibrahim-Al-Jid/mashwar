@@ -38,6 +38,9 @@ const T_DEPART := 46.0
 const T_NEXT := 58.0
 const T_OFF := 61.0
 const END_T := 66.0
+## Where the take cuts. The ride itself is left out of the recording: the doors shut on him at the
+## platform he boarded at, and the take picks him up again as the doors open at the next station.
+const CUT_T := 48.0
 
 
 func _initialize() -> void:
@@ -65,6 +68,7 @@ func _initialize() -> void:
 		view.streamer.update_for(Vector2(platform.x, platform.z))
 	_lights()
 	_build_service()
+	_pick_next()
 	camera = Camera3D.new()
 	root.add_child(camera)
 	camera.fov = 74.0
@@ -95,6 +99,37 @@ func _initialize() -> void:
 		if index % 60 == 0:
 			print("[flow] frame %d of %d" % [index, frames])
 	quit(0)
+
+
+var next_platform := Vector3.ZERO
+var next_lip := Vector2.ZERO
+var next_toward := Vector2.ZERO
+var next_along := Vector2.ZERO
+
+
+## The station the ride arrives at: its platform, its lip and the way onto its train.
+func _pick_next() -> void:
+	for r in view.station_reports:
+		var rep: Dictionary = r
+		if String(rep.get("name", "")) != next_name:
+			continue
+		var platforms: Array = rep.get("platforms", [])
+		var tracks: Array = rep.get("platform_tracks", [])
+		if platforms.is_empty() or tracks.is_empty():
+			continue
+		next_platform = platforms[0]
+		next_lip = (tracks[0] as Dictionary)["lip"]
+		next_toward = (tracks[0] as Dictionary)["toward_track"]
+		var rail: PackedVector2Array = (tracks[0] as Dictionary)["points"]
+		next_along = (rail[1] - rail[0]).normalized()
+		return
+
+
+func _drive_next(t: float) -> void:
+	var train: Dictionary = service.trains[0]
+	train["state"] = TrainService.State.DWELLING
+	train["d"] = next_m
+	train["timer"] = maxf(END_T - t, 1.0)
 
 
 func _pick_station() -> bool:
@@ -188,53 +223,21 @@ func _drive(t: float) -> void:
 ## inside the carriage, so the world moves past the passenger instead of the passenger moving.
 func _frame(t: float) -> void:
 	_drive(t)
-	if t >= T_SEATED and t < T_OFF:
-		# Inside the carriage: the camera sits in the set and looks down the car.
-		marker.position = Vector3(platform.x, platform.y, platform.z)
+	if t >= CUT_T:
+		# The arrival at the next station, with the doors open and him stepping out.
+		marker.position = Vector3(next_platform.x, next_platform.y, next_platform.z)
+		_drive_next(t)
 		trains._process(0.0)
-		# The take rides in the carriage the trains node actually drew. A second computation of the
-		# same frame is a thing that can drift from it, and did.
-		# Straight from the set that is in the scene, posed this frame: a stored copy can lag a frame
-		# behind and the camera then stands where the carriage was, not where it is.
-		var frame := Transform3D.IDENTITY
-		for child in trains.get_children():
-			if child.has_method("car_frame") and child.get("car_count") != null:
-				var points: PackedVector2Array = (report["platform_tracks"][0] as Dictionary)["points"]
-				frame = (child as Node3D).call("car_frame", points,
-					float((report["platform_tracks"][0] as Dictionary)["station_m"]), 1, 0.0, platform.y - 0.85, 0)
-				break
-		if OS.has_environment("MASHWAR_FLOW_DEBUG"):
-			print("[flow] ride frame at %.0f s: %s" % [t, str(frame.origin.round())])
-			print("[flow] camera will stand at %s" % str((frame * Vector3(0.55, 1.55, 1.2)).round()))
-			for child in trains.get_children():
-				if child.has_method("car_frame"):
-					print("[flow] set %s global %s" % [child.name, str((child as Node3D).global_transform.origin.round())])
-					for part in child.get_children():
-						var mm2 := part as MultiMeshInstance3D
-						if mm2 != null:
-							print("[flow] %s global %s" % [mm2.name, str(mm2.global_transform.origin.round())])
-			var space := camera.get_world_3d().direct_space_state
-			for dir_local in [Vector3(0.0, 1.45, -6.0), Vector3(0.0, 1.45, 6.0)]:
-				var from: Vector3 = frame * Vector3(0.55, 1.55, 1.2)
-				var to: Vector3 = frame * dir_local
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + (to - from).normalized() * 8.0))
-				print("[flow] ray %s: %s" % [str(dir_local), "nothing" if hit.is_empty() else str(hit["collider"])])
-			for child in trains.get_children():
-				for part in child.get_children():
-					var mm := part as MultiMeshInstance3D
-					if mm != null and mm.name in ["Cabs", "Interior"]:
-						print("[flow] %s instance0 at %s visible %s surfaces %d" % [mm.name,
-							str(mm.multimesh.get_instance_transform(0).origin.round()), str(mm.visible),
-							mm.multimesh.mesh.get_surface_count() if mm.multimesh.mesh != null else -1])
-		if OS.has_environment("MASHWAR_FLOW_OUTSIDE"):
-			camera.look_at_from_position(frame * Vector3(0.0, 2.0, -16.0), frame * Vector3(0.0, 1.5, 0.0), Vector3.UP)
-		else:
-			var look_local := Vector3(0.0, 1.45, -6.0)
-			if OS.has_environment("MASHWAR_FLOW_BACK"):
-				look_local = Vector3(0.0, 1.45, 6.0)
-			camera.look_at_from_position(frame * Vector3(0.55, 1.55, 1.2), frame * look_local, Vector3.UP)
-		view.streamer.update_for(Vector2(camera.global_position.x, camera.global_position.z))
-		marker.position = Vector3(camera.global_position.x, 0.0, camera.global_position.z)
+		var k := clampf((t - CUT_T) / maxf(END_T - CUT_T, 1.0), 0.0, 1.0)
+		# Stand on the platform, at the passenger's own lateral position so the camera is never
+		# outside the station wall or under the train: he has just stepped off and is standing on it.
+		var pp := marker.position
+		var at := Vector2(pp.x, pp.z) + next_along * (3.5 + 2.0 * k)
+		var look := Vector2(pp.x, pp.z) + next_along * 0.5
+		camera.look_at_from_position(Vector3(at.x, next_platform.y + 1.65, at.y),
+			Vector3(look.x, next_platform.y + 1.1, look.y), Vector3.UP)
+		view.streamer.update_for(at)
+		marker.position = Vector3(at.x, 0.0, at.y)
 		await process_frame
 		return
 	var key := _sample(keys, t)
@@ -291,12 +294,12 @@ func _keys() -> Array:
 	keys.append({"t": 26.0, "pos": Vector3(lip.x - toward.x * 2.6 + along_axis.x * 3.0, platform.y + 1.65,
 		lip.y - toward.y * 2.6 + along_axis.y * 3.0), "look": Vector3(lip.x + along_axis.x * 60.0,
 		platform.y + 1.4, lip.y + along_axis.y * 60.0)})
-	keys.append({"t": T_STOP, "pos": Vector3(lip.x - toward.x * 2.4 + along_axis.x * 4.0, platform.y + 1.6,
-		lip.y - toward.y * 2.4 + along_axis.y * 4.0), "look": Vector3(lip.x + toward.x * 1.0 + along_axis.x * 6.0,
-		platform.y + 1.3, lip.y + toward.y * 1.0 + along_axis.y * 6.0)})
-	keys.append({"t": T_STEP, "pos": Vector3(lip.x - toward.x * 1.6 + along_axis.x * 4.0, platform.y + 1.6,
-		lip.y - toward.y * 1.6 + along_axis.y * 4.0), "look": Vector3(lip.x + toward.x * 2.0 + along_axis.x * 4.0,
-		platform.y + 1.4, lip.y + toward.y * 2.0 + along_axis.y * 4.0)})
+	keys.append({"t": T_STOP, "pos": Vector3(lip.x - toward.x * 5.0 + along_axis.x * 6.0, platform.y + 1.7,
+		lip.y - toward.y * 5.0 + along_axis.y * 6.0), "look": Vector3(lip.x - toward.x * 1.0 + along_axis.x * 22.0,
+		platform.y + 1.5, lip.y - toward.y * 1.0 + along_axis.y * 22.0)})
+	keys.append({"t": T_STEP, "pos": Vector3(lip.x - toward.x * 3.2 + along_axis.x * 6.0, platform.y + 1.7,
+		lip.y - toward.y * 3.2 + along_axis.y * 6.0), "look": Vector3(lip.x + toward.x * 0.4 + along_axis.x * 10.0,
+		platform.y + 1.4, lip.y + toward.y * 0.4 + along_axis.y * 10.0)})
 	return keys
 
 
