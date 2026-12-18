@@ -1,62 +1,50 @@
 {
   "id": "ain_helwan",
   "name": "Ain Helwan",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Low houses around the old spring, gardens and a spa wall",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 34,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    35,
-    59
+    50,
+    80
   ],
   "street_width_m": [
-    6.1,
-    9.1
+    8,
+    11
   ],
-  "main_street_width_m": 12.2,
+  "main_street_width_m": 14,
   "building_height_m": [
-    9.2,
-    18.6
+    7,
+    14
   ],
   "lot_depth_m": [
-    10,
-    18
+    14,
+    22
   ],
-  "density": 0.73,
+  "density": 0.64,
   "palette": [
-    "#cbb6a0",
-    "#b59a80",
-    "#ded0bc",
-    "#a08a72",
-    "#d2c4ae"
+    "#d8dcc6",
+    "#c1c6ad",
+    "#eaeddc",
+    "#a9ae95",
+    "#d2d6bf"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "tree",
+    "palm",
+    "hedge",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 2,
-    "retail": 3,
-    "service": 4,
-    "quiet": 4
-  },
-  "signage": "projecting signs over the pavement and gold lettering on the glass",
-  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
   "stations": [
     {
       "name": "Ain Helwan",
@@ -68,17 +56,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 5,
+    "unfinished_brick": 0,
+    "painted_concrete": 3,
     "tiled_facade": 2,
-    "villa": 1
+    "villa": 5
   },
   "landmarks": [
+    "villa_compound",
     "mosque",
     "school",
     "pharmacy",
-    "workshop",
-    "villa_compound"
+    "church"
   ],
-  "_derivation": "Station district, line1 index 34 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 34 that gives density 0.73, 9.2-18.6 m and a 12.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 2,
+    "service": 4,
+    "quiet": 5
+  },
+  "signage": "a spa sign, a pharmacy cross and a few grocery boards",
+  "tone": "green and quiet, mineral water sold at the gate, the spring behind a fence",
+  "_authored_reference": {
+    "context": [
+      "https://beta.sis.gov.eg/en/egypt/tourism/theraupateic-tourism/ain-helwan/",
+      "https://cairo.gov.eg/en/tourism/tourism-destinations/therapeutic/"
+    ],
+    "design_note": "Ain Helwan is the spring suburb of Helwan, whose sulphur water made the town a therapeutic destination, with the Helwan spa at the district entrance reachable by metro. The district is authored as low, green and quiet around the spring rather than as the works and traffic of Helwan itself. Heights, widths and weights are game design values."
+  },
+  "name_ar": "عين حلوان",
+  "line": "1",
+  "station_index": 28
 }

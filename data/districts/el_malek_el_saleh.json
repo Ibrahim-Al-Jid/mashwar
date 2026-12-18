@@ -1,62 +1,49 @@
 {
   "id": "el_malek_el_saleh",
   "name": "El-Malek El-Saleh",
-  "name_ar": "",
-  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "feel": "Old downtown-edge blocks, balconies over a street of small trades",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 20,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    43,
-    70
+    40,
+    64
   ],
   "street_width_m": [
-    7.3,
-    10.8
+    7,
+    10
   ],
-  "main_street_width_m": 15.5,
+  "main_street_width_m": 14,
   "building_height_m": [
-    11.6,
-    26.8
+    11,
+    23
   ],
   "lot_depth_m": [
-    12,
-    22
+    9,
+    15
   ],
   "density": 0.9,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#c9b795",
+    "#b19c78",
+    "#ddccae",
+    "#8f7d5e",
+    "#d3c3a6"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "crate",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
     "water_tank": 3,
-    "satellite": 2,
+    "satellite": 3,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 2,
-    "talk": 3,
-    "retail": 3,
-    "service": 4,
-    "quiet": 3
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
   "stations": [
     {
       "name": "El-Malek El-Saleh",
@@ -68,16 +55,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 4,
-    "tiled_facade": 2,
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
+    "tiled_facade": 1,
     "villa": 1
   },
   "landmarks": [
     "mosque",
     "school",
     "pharmacy",
-    "workshop"
+    "workshop",
+    "market"
   ],
-  "_derivation": "Station district, line1 index 20 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.9, 11.6-26.8 m and a 15.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "small boards, a tailor's painted panel and a pharmacy cross",
+  "tone": "a street of small trades under old balconies, close to the Sayeda Zeinab crowd",
+  "_authored_reference": {
+    "context": [
+      "https://cairometro.org/line-1/el-malek-el-saleh/"
+    ],
+    "design_note": "The station stands between Sayeda Zeinab and Mar Girgis on the old southern edge of downtown, so the district is authored as a dense quarter of small trades and old balconies rather than a market or a suburb. The station page is the location source; heights, widths and weights are game design values."
+  },
+  "name_ar": "الملك الصالح",
+  "line": "1",
+  "station_index": 14
 }

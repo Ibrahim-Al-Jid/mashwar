@@ -1,62 +1,50 @@
 {
   "id": "dar_el_salam",
   "name": "Dar El-Salam",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "The tightest lanes on the line: brick, markets and washing across the street",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 23,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    41,
-    68
+    32,
+    52
   ],
   "street_width_m": [
-    7.1,
-    10.4
+    5.5,
+    8
   ],
-  "main_street_width_m": 14.8,
+  "main_street_width_m": 12,
   "building_height_m": [
-    11.1,
-    25.1
+    8,
+    17
   ],
   "lot_depth_m": [
-    11,
-    21
+    7,
+    12
   ],
-  "density": 0.86,
+  "density": 0.96,
   "palette": [
-    "#c4b295",
-    "#b09274",
-    "#d3c3ab",
-    "#9d8468",
-    "#c9bda6"
+    "#9a5a44",
+    "#b0745a",
+    "#7f4834",
+    "#c8a08c",
+    "#8d6b55"
   ],
   "props": [
-    "awning",
+    "brick_pile",
+    "crate",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
+    "water_tank": 4,
+    "satellite": 4,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 3,
-    "retail": 3,
-    "service": 4,
-    "quiet": 3
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
   "stations": [
     {
       "name": "Dar El-Salam",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 4,
-    "tiled_facade": 2,
-    "villa": 1
+    "unfinished_brick": 8,
+    "painted_concrete": 2,
+    "tiled_facade": 0,
+    "villa": 0
   },
   "landmarks": [
+    "market",
     "mosque",
+    "workshop",
     "school",
-    "pharmacy",
-    "workshop"
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 23 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 23 that gives density 0.86, 11.1-25.1 m and a 14.8 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 6,
+    "talk": 2,
+    "retail": 4,
+    "service": 3,
+    "quiet": 1
+  },
+  "signage": "goods hung over the lane, boards at first-floor height and nothing on the glass",
+  "tone": "three storeys of washing, a cart blocking the lane, a market that never closes",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%AF%D8%A7%D8%B1_%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85_(%D8%AD%D9%8A)"
+    ],
+    "design_note": "Dar El-Salam grew on farmland and desert edge south of Maadi and is one of Cairo's largest and most crowded housing concentrations, known for its markets and for the density of its lanes. That is why it carries the highest density, the shortest blocks and the smallest lots on the line. Heights, widths and weights are game design values."
+  },
+  "name_ar": "دار السلام",
+  "line": "1",
+  "station_index": 17
 }

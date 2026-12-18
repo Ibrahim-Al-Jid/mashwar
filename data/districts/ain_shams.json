@@ -1,7 +1,7 @@
 {
   "id": "ain_shams",
   "name": "Ain Shams",
-  "feel": "dense low-rise, workshops behind the street",
+  "feel": "Busy apartment and retail blocks opening onto a wider market road",
   "unlock": "start",
   "size_m": [
     760,
@@ -15,10 +15,10 @@
     7,
     10
   ],
-  "main_street_width_m": 14,
+  "main_street_width_m": 16,
   "building_height_m": [
-    8,
-    22
+    10,
+    25
   ],
   "lot_depth_m": [
     12,
@@ -49,10 +49,6 @@
     {
       "name": "Ain Shams",
       "line": "1"
-    },
-    {
-      "name": "Ezbet El-Nakhl",
-      "line": "1"
     }
   ],
   "station": {
@@ -60,25 +56,31 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 4,
-    "tiled_facade": 2,
-    "villa": 1
+    "unfinished_brick": 2,
+    "painted_concrete": 5,
+    "tiled_facade": 4,
+    "villa": 0
   },
   "landmarks": [
+    "market",
     "workshop",
     "mosque",
     "school",
-    "pharmacy",
-    "office"
+    "pharmacy"
   ],
   "shop_mix": {
     "food": 5,
-    "talk": 3,
-    "retail": 2,
-    "service": 5,
+    "talk": 2,
+    "retail": 7,
+    "service": 4,
     "quiet": 2
   },
   "signage": "painted boards and workshop plates, a pharmacy cross on the corner",
-  "tone": "dust, machine noise behind the frontage, washing on the balconies"
+  "tone": "dust, machine noise behind the frontage, washing on the balconies",
+  "_authored_reference": {
+    "context": [
+      "https://en.thingsincairo.com/cairo/ain-shams/"
+    ],
+    "design_note": "Commercial and residential character is referenced. Heights, widths and archetype weights are game design values, not surveyed measurements. The market represents the wider district and is not a surveyed location."
+  }
 }

@@ -1,62 +1,50 @@
 {
   "id": "saray_el_qobba",
   "name": "Saray El-Qobba",
-  "name_ar": "",
-  "feel": "a residential street with a shop every few doors and children in the road",
+  "feel": "Palace walls and wide avenues, gates, guards' boxes and old trees",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 8,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    38,
-    64
+    60,
+    95
   ],
   "street_width_m": [
-    6.6,
-    9.8
+    10,
+    14
   ],
-  "main_street_width_m": 13.6,
+  "main_street_width_m": 18,
   "building_height_m": [
-    10.2,
-    22.1
+    6,
+    14
   ],
   "lot_depth_m": [
-    11,
-    20
+    18,
+    26
   ],
-  "density": 0.8,
+  "density": 0.55,
   "palette": [
-    "#cdbfa8",
-    "#b6a288",
-    "#e0d4c0",
-    "#a3907a",
-    "#d6cab6"
+    "#ded7c6",
+    "#c8c0ad",
+    "#efe9da",
+    "#b0a793",
+    "#d5cebc"
   ],
   "props": [
-    "awning",
+    "hedge",
+    "tree",
+    "palm",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 3,
-    "retail": 2,
-    "service": 4,
-    "quiet": 4
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
   "stations": [
     {
       "name": "Saray El-Qobba",
@@ -68,17 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 3,
+    "unfinished_brick": 0,
+    "painted_concrete": 1,
     "tiled_facade": 2,
-    "villa": 1
+    "villa": 7
   },
   "landmarks": [
+    "villa_compound",
+    "office",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop",
-    "mall"
+    "church"
   ],
-  "_derivation": "Station district, line1 index 8 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 8 that gives density 0.8, 10.2-22.1 m and a 13.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 2,
+    "talk": 1,
+    "retail": 2,
+    "service": 4,
+    "quiet": 7
+  },
+  "signage": "almost none: gate plates and a green board for the palace entrance",
+  "tone": "long walls, gravel, a guard in the shade and traffic that does not stop",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%B3%D8%B1%D8%A7%D9%8A_%D8%A7%D9%84%D9%82%D8%A8%D8%A9"
+    ],
+    "design_note": "The shiakha holds Qobba Palace and Tahra Palace and was built around palace grounds, which is why this is the lowest, widest and greenest district on the line. The palace is the district's institutional landmark type, not a reconstruction of either building; heights, widths and weights are game design values."
+  },
+  "name_ar": "سراي القبة",
+  "line": "1",
+  "station_index": 8
 }

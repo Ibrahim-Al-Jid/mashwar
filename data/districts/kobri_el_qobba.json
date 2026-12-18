@@ -1,62 +1,50 @@
 {
   "id": "kobri_el_qobba",
   "name": "Kobri El-Qobba",
-  "name_ar": "",
-  "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "feel": "A transport junction with signs over every pavement and buses at the kerb",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 10,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    39,
+    40,
     65
   ],
   "street_width_m": [
-    6.8,
-    10.1
+    8,
+    11
   ],
-  "main_street_width_m": 14.1,
+  "main_street_width_m": 18,
   "building_height_m": [
-    10.6,
-    23.3
+    12,
+    26
   ],
   "lot_depth_m": [
-    11,
-    20
+    10,
+    17
   ],
-  "density": 0.83,
+  "density": 0.9,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#b6b3aa",
+    "#9e9b92",
+    "#cdc9c0",
+    "#8a877f",
+    "#dedbd2"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "crate",
+    "cafe_furniture",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 3,
+    "ac": 3
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 3,
-    "retail": 4,
-    "service": 2,
-    "quiet": 3
-  },
-  "signage": "projecting signs over the pavement and gold lettering on the glass",
-  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
   "stations": [
     {
       "name": "Kobri El-Qobba",
@@ -68,17 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 3,
-    "tiled_facade": 2,
-    "villa": 1
+    "unfinished_brick": 2,
+    "painted_concrete": 5,
+    "tiled_facade": 3,
+    "villa": 0
   },
   "landmarks": [
+    "office",
+    "market",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop",
-    "office"
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 10 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 10 that gives density 0.83, 10.6-23.3 m and a 14.1 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 4,
+    "talk": 4,
+    "retail": 4,
+    "service": 3,
+    "quiet": 1
+  },
+  "signage": "big painted boards, a bridge of shop signs over the pavement, a transport company's plate",
+  "tone": "engines idling, conductors calling the destination, people crossing between buses",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D9%83%D9%88%D8%A8%D8%B1%D9%8A_%D8%A7%D9%84%D9%82%D8%A8%D8%A9"
+    ],
+    "design_note": "Kobri El-Qobba sits in the middle of Cairo between Heliopolis, Nasr City, Abbassia and Hadayek El-Qobba, and most public transport passes through it, which is why the district is the tallest and most commercial on this stretch. Heights, widths and weights are game design values."
+  },
+  "name_ar": "كوبري القبة",
+  "line": "1",
+  "station_index": 10
 }

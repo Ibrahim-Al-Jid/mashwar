@@ -1,61 +1,50 @@
 {
   "id": "ghamra",
   "name": "Ghamra",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Market streets behind Ramses Road, shutters up and goods on the pavement",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 13,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    41,
+    42,
     68
   ],
   "street_width_m": [
-    7.1,
-    10.4
+    8,
+    11
   ],
-  "main_street_width_m": 14.8,
+  "main_street_width_m": 16,
   "building_height_m": [
-    11.1,
-    25.1
+    11,
+    24
   ],
   "lot_depth_m": [
-    11,
-    21
+    10,
+    17
   ],
-  "density": 0.86,
+  "density": 0.91,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#c6a377",
+    "#b08c60",
+    "#d9c2a2",
+    "#96764f",
+    "#cbb695"
   ],
   "props": [
-    "workshop",
-    "awning",
-    "ac",
-    "satellite",
     "crate",
-    "laundry"
+    "cafe_furniture",
+    "hand_cart",
+    "ac",
+    "water_tank",
+    "satellite"
   ],
   "roof_props": {
+    "water_tank": 3,
     "satellite": 2,
-    "ac": 2
+    "ac": 3
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 5,
-    "retail": 2,
-    "service": 2,
-    "quiet": 4
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "Ghamra",
@@ -67,16 +56,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 4,
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
     "tiled_facade": 2,
-    "villa": 1
+    "villa": 0
   },
   "landmarks": [
+    "market",
+    "office",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop"
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 13 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 13 that gives density 0.86, 11.1-25.1 m and a 14.8 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 5,
+    "service": 2,
+    "quiet": 1
+  },
+  "signage": "clothes and electronics boards stacked up the facade, prices painted on cardboard",
+  "tone": "market noise, a pavement of boxes, one metro stop from Al-Shohadaa",
+  "_authored_reference": {
+    "context": [
+      "https://www.propertyfinder.eg/en/area-insights/cairo/ghamra",
+      "https://dotryvisit.com/cairo/area/ghamra"
+    ],
+    "design_note": "Ghamra sits in eastern central Cairo beside Downtown and Abbassia, with Ramses Street as its artery and shopping streets of food, clothes and electronics off it. That retail-heavy mix is what the shop weights and the stacked boards carry. Heights, widths and weights are game design values."
+  },
+  "name_ar": "غمرة",
+  "line": "1",
+  "station_index": 13
 }

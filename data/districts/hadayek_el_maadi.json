@@ -1,62 +1,50 @@
 {
   "id": "hadayek_el_maadi",
   "name": "Hadayek El-Maadi",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Housing-estate blocks packed close, balconies, kiosks and a school wall",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 24,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    40,
-    67
+    38,
+    62
   ],
   "street_width_m": [
-    7.0,
-    10.3
+    6.5,
+    9.5
   ],
-  "main_street_width_m": 14.6,
+  "main_street_width_m": 13,
   "building_height_m": [
-    10.9,
-    24.5
+    10,
+    20
   ],
   "lot_depth_m": [
-    11,
-    21
+    9,
+    15
   ],
-  "density": 0.85,
+  "density": 0.92,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#c9b9a4",
+    "#b3a28c",
+    "#dcd0bd",
+    "#98876f",
+    "#d3c4b0"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "crate",
+    "hedge",
+    "tree",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
     "water_tank": 3,
-    "satellite": 2,
+    "satellite": 3,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 2,
-    "service": 3,
-    "quiet": 4
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "Hadayek El-Maadi",
@@ -69,15 +57,33 @@
   },
   "archetypes": {
     "unfinished_brick": 3,
-    "painted_concrete": 5,
+    "painted_concrete": 6,
     "tiled_facade": 1,
-    "villa": 1
+    "villa": 0
   },
   "landmarks": [
     "mosque",
     "school",
     "pharmacy",
+    "market",
     "workshop"
   ],
-  "_derivation": "Station district, line1 index 24 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 24 that gives density 0.85, 10.9-24.5 m and a 14.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 5,
+    "talk": 2,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "a bakery's lit box, painted grocery boards and a school sign",
+  "tone": "estate blocks with washing on every balcony and children in the road",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%AD%D8%AF%D8%A7%D8%A6%D9%82_%D8%A7%D9%84%D9%85%D8%B9%D8%A7%D8%AF%D9%8A"
+    ],
+    "design_note": "Hadayek El-Maadi was farmland on the edge of Maadi that was built over from the late 1970s and is now among the most crowded areas of Greater Cairo, third after Shubra and Dar El-Salam. It is authored as dense housing rather than the leafy villas of Maadi next door, which is the mistake the name invites. Heights, widths and weights are game design values."
+  },
+  "name_ar": "حدائق المعادي",
+  "line": "1",
+  "station_index": 18
 }

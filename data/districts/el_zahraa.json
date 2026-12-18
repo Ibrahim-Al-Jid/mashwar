@@ -1,62 +1,50 @@
 {
   "id": "el_zahraa",
   "name": "El-Zahraa",
-  "name_ar": "",
-  "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "feel": "Housing blocks and walled compounds under the ring road ramps",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 22,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    42,
-    69
+    40,
+    66
   ],
   "street_width_m": [
-    7.1,
-    10.5
+    7,
+    10
   ],
-  "main_street_width_m": 15.1,
+  "main_street_width_m": 16,
   "building_height_m": [
-    11.3,
-    25.6
+    10,
+    22
   ],
   "lot_depth_m": [
-    12,
-    21
+    10,
+    18
   ],
   "density": 0.87,
   "palette": [
-    "#cdbfa8",
-    "#b6a288",
-    "#e0d4c0",
-    "#a3907a",
-    "#d6cab6"
+    "#cfb49c",
+    "#b99a80",
+    "#e0cbb4",
+    "#a3856c",
+    "#d8c3ab"
   ],
   "props": [
-    "awning",
+    "brick_pile",
+    "crate",
     "ac",
     "water_tank",
     "satellite",
-    "crate",
-    "palm"
+    "tree"
   ],
   "roof_props": {
     "water_tank": 3,
     "satellite": 2,
-    "ac": 2
+    "ac": 3
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 4,
-    "retail": 2,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "projecting signs over the pavement and gold lettering on the glass",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "El-Zahraa",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 5,
-    "tiled_facade": 1,
-    "villa": 1
+    "unfinished_brick": 3,
+    "painted_concrete": 4,
+    "tiled_facade": 3,
+    "villa": 0
   },
   "landmarks": [
     "mosque",
     "school",
     "pharmacy",
+    "market",
     "workshop"
   ],
-  "_derivation": "Station district, line1 index 22 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 22 that gives density 0.87, 11.3-25.6 m and a 15.1 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 4,
+    "talk": 2,
+    "retail": 4,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "compound gates with metal lettering, a mall board and shop shutters",
+  "tone": "dust from the autostrad, a compound wall on one side and brick on the other",
+  "_authored_reference": {
+    "context": [
+      "https://www.goterra.ai/eg/cairo/el-basatin/zahraa-el-maadi"
+    ],
+    "design_note": "Zahraa El-Maadi is administratively part of the Basatin district and sits by the Ring Road and the autostrad, with residential compounds and retail on one side of the older brick housing, which is the mixed frontage authored here. Heights, widths and weights are game design values."
+  },
+  "name_ar": "الزهراء",
+  "line": "1",
+  "station_index": 16
 }

@@ -1,61 +1,51 @@
 {
   "id": "helwan_university",
   "name": "Helwan University",
-  "name_ar": "",
-  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "feel": "A campus edge: faculty gates, student kiosks and a wide empty road",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 33,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    35,
-    60
+    55,
+    90
   ],
   "street_width_m": [
-    6.2,
-    9.2
+    9,
+    13
   ],
-  "main_street_width_m": 12.5,
+  "main_street_width_m": 18,
   "building_height_m": [
-    9.4,
-    19.2
-  ],
-  "lot_depth_m": [
-    10,
+    9,
     18
   ],
-  "density": 0.74,
+  "lot_depth_m": [
+    16,
+    24
+  ],
+  "density": 0.6,
   "palette": [
-    "#cdbfa8",
-    "#b6a288",
-    "#e0d4c0",
-    "#a3907a",
-    "#d6cab6"
+    "#d9d2c0",
+    "#c2bba7",
+    "#ece6d6",
+    "#aba48f",
+    "#e0d9c7"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "tree",
+    "hedge",
+    "palm",
+    "cafe_furniture",
     "ac",
-    "satellite",
-    "crate",
-    "laundry"
+    "water_tank",
+    "satellite"
   ],
   "roof_props": {
-    "satellite": 2,
+    "water_tank": 2,
+    "satellite": 1,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 2,
-    "talk": 3,
-    "retail": 4,
-    "service": 4,
-    "quiet": 3
-  },
-  "signage": "projecting signs over the pavement and gold lettering on the glass",
-  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
   "stations": [
     {
       "name": "Helwan University",
@@ -67,17 +57,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 3,
-    "tiled_facade": 1,
-    "villa": 1
+    "unfinished_brick": 1,
+    "painted_concrete": 5,
+    "tiled_facade": 2,
+    "villa": 2
   },
   "landmarks": [
-    "mosque",
+    "office",
     "school",
+    "mosque",
     "pharmacy",
-    "workshop",
-    "villa_compound"
+    "market"
   ],
-  "_derivation": "Station district, line1 index 33 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 33 that gives density 0.74, 9.4-19.2 m and a 12.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 3,
+    "retail": 3,
+    "service": 4,
+    "quiet": 3
+  },
+  "signage": "faculty name plates, photocopy and stationery boards, a kiosk lit all night",
+  "tone": "students crossing in twos, a bus queue, the campus wall running to the corner",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Helwan_University"
+    ],
+    "design_note": "The station serves the university, a campus of over 350 acres with 23 faculties and research centres, now Capital University. The district is authored as a campus edge: institutional blocks, a wide road, and the shops students use rather than a residential market. Heights, widths and weights are game design values."
+  },
+  "name_ar": "جامعة حلوان",
+  "line": "1",
+  "station_index": 27
 }

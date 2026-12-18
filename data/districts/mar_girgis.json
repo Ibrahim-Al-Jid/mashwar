@@ -1,62 +1,50 @@
 {
   "id": "mar_girgis",
   "name": "Mar Girgis",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Stone walls and church courtyards inside the old Babylon fortress",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 21,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    42,
-    70
+    38,
+    62
   ],
   "street_width_m": [
-    7.2,
-    10.6
+    6,
+    9
   ],
-  "main_street_width_m": 15.3,
+  "main_street_width_m": 12,
   "building_height_m": [
-    11.5,
-    26.2
+    7,
+    14
   ],
   "lot_depth_m": [
-    12,
-    21
+    10,
+    16
   ],
-  "density": 0.88,
+  "density": 0.72,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#d9cfb6",
+    "#c3b795",
+    "#e8e0c9",
+    "#a89a78",
+    "#ddd4bd"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "tree",
+    "palm",
+    "hedge",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 3,
-    "service": 2,
-    "quiet": 4
-  },
-  "signage": "small painted boards, a koshary shop's lit front and workshop plates",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "Mar Girgis",
@@ -68,17 +56,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 5,
+    "unfinished_brick": 2,
+    "painted_concrete": 4,
     "tiled_facade": 1,
-    "villa": 1
+    "villa": 3
   },
   "landmarks": [
+    "church",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop",
-    "office"
+    "office",
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 21 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 21 that gives density 0.88, 11.5-26.2 m and a 15.3 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 3,
+    "service": 3,
+    "quiet": 5
+  },
+  "signage": "a tourist map board, church name plates and a few souvenir shutters",
+  "tone": "stone underfoot, bells and a lane that ends at the fortress wall",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Coptic_Cairo",
+      "https://ar.wikipedia.org/wiki/%D9%85%D8%A7%D8%B1_%D8%AC%D8%B1%D8%AC%D8%B3_(%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9)"
+    ],
+    "design_note": "Coptic Cairo holds the Babylon fortress, the Hanging Church, the Greek church of St George, the Coptic Museum and the synagogue, so this is the lowest, stoniest and quietest district on Line 1: low walls, courtyards and almost no shopfront over the pavement. The churches are landmark types, not models of those buildings; heights, widths and weights are game design values."
+  },
+  "name_ar": "مار جرجس",
+  "line": "1",
+  "station_index": 15
 }

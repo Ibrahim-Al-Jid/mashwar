@@ -1,83 +1,89 @@
 {
- "id": "sakiat_mekky",
- "name": "Sakiat Mekky",
- "name_ar": "",
- "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "unlock": "line2",
- "line": "2",
- "station_index": 19,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  35,
-  59
- ],
- "street_width_m": [
-  6.2,
-  9.2
- ],
- "main_street_width_m": 12.4,
- "building_height_m": [
-  9.3,
-  19.1
- ],
- "lot_depth_m": [
-  10,
-  18
- ],
- "density": 0.74,
- "palette": [
-  "#bfae96",
-  "#a99077",
-  "#cfc0a8",
-  "#96806a",
-  "#c6b7a1"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "satellite",
-  "crate",
-  "laundry"
- ],
- "roof_props": {
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 3,
-  "talk": 3,
-  "retail": 4,
-  "service": 3,
-  "quiet": 3
- },
- "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
- "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
- "stations": [
-  {
-   "name": "Sakiat Mekky",
-   "line": "2"
-  }
- ],
- "station": {
+  "id": "sakiat_mekky",
   "name": "Sakiat Mekky",
-  "line": "2"
- },
- "archetypes": {
-  "unfinished_brick": 3,
-  "painted_concrete": 4,
-  "tiled_facade": 1,
-  "villa": 0
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "villa_compound"
- ],
- "_derivation": "Station district, line2 index 19 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 19 that gives density 0.74, 9.3-19.1 m and a 12.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "Low lanes that thin out towards smallholdings and workshops",
+  "unlock": "line2",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    64
+  ],
+  "street_width_m": [
+    6.5,
+    9.5
+  ],
+  "main_street_width_m": 12.5,
+  "building_height_m": [
+    8,
+    16
+  ],
+  "lot_depth_m": [
+    10,
+    18
+  ],
+  "density": 0.85,
+  "palette": [
+    "#c8b28f",
+    "#b29a76",
+    "#dccaa9",
+    "#9a8362",
+    "#cfbb9a"
+  ],
+  "props": [
+    "brick_pile",
+    "crate",
+    "hand_cart",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "Sakiat Mekky",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "Sakiat Mekky",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 5,
+    "painted_concrete": 3,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "workshop",
+    "mosque",
+    "school",
+    "pharmacy",
+    "smallholding"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 2,
+    "retail": 2,
+    "service": 4,
+    "quiet": 4
+  },
+  "signage": "a workshop's painted gate, one grocery board and a school plate",
+  "tone": "dust, a lane that ends in open ground and a workshop with its doors up",
+  "_authored_reference": {
+    "context": [
+      "https://egypt-streets.openalfa.com/saqiyat-makki"
+    ],
+    "design_note": "Saqiyat Makki is a Giza area of the Ezbet Wali and Saqiyet Mekky quarters, still mixed housing and smallholdings rather than a built-up grid, which is why the smallholding is one of its landmarks and its density is below the Giza core. Heights, widths and weights are game design values."
+  },
+  "name_ar": "ساقية مكي",
+  "line": "2",
+  "station_index": 19
 }

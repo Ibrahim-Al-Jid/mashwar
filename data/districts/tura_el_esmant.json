@@ -1,62 +1,50 @@
 {
   "id": "tura_el_esmant",
   "name": "Tura El-Esmant",
-  "name_ar": "",
-  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "feel": "The cement works behind a wall, workers' housing in its dust",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 29,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    38,
-    63
+    44,
+    70
   ],
   "street_width_m": [
-    6.5,
-    9.7
+    7,
+    11
   ],
-  "main_street_width_m": 13.4,
+  "main_street_width_m": 15,
   "building_height_m": [
-    7.5,
-    16.0
+    7,
+    14
   ],
   "lot_depth_m": [
-    11,
-    19
+    12,
+    20
   ],
   "density": 0.68,
   "palette": [
-    "#b3ada4",
-    "#98918a",
-    "#c4beb4",
-    "#8b857d",
-    "#a8a29a"
+    "#cfcfc9",
+    "#b8b8b2",
+    "#e2e2dc",
+    "#a3a39d",
+    "#efefe9"
   ],
   "props": [
-    "awning",
+    "brick_pile",
+    "crate",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
     "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 2,
-    "talk": 3,
-    "retail": 3,
-    "service": 3,
-    "quiet": 5
-  },
-  "signage": "projecting signs over the pavement and gold lettering on the glass",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "Tura El-Esmant",
@@ -69,15 +57,34 @@
   },
   "archetypes": {
     "unfinished_brick": 4,
-    "painted_concrete": 5,
+    "painted_concrete": 4,
     "tiled_facade": 1,
     "villa": 1
   },
   "landmarks": [
+    "workshop",
+    "office",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop"
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 29 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 29 that gives density 0.79, 10.1-21.5 m and a 13.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 2,
+    "service": 5,
+    "quiet": 4
+  },
+  "signage": "the works' own board, a clinic plate and a shop or two",
+  "tone": "grey dust on every surface, kilns humming, a queue of lorries at the gate",
+  "_authored_reference": {
+    "context": [
+      "https://www.heidelbergmaterials.eg/en/tourah-portland-cement-company",
+      "https://cairometro.gov.eg/en/stations/9?information=1"
+    ],
+    "design_note": "Tura Portland Cement was Egypt's first cement company, established in 1927 and in production from 1929, with nine lines beside the station. The district is authored as the works and its workers' housing: grey walls, low heights, service shops and the office as the works' block. Heights, widths and weights are game design values."
+  },
+  "name_ar": "طرة الأسمنت",
+  "line": "1",
+  "station_index": 23
 }

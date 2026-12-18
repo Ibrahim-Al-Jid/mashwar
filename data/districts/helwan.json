@@ -1,62 +1,50 @@
 {
   "id": "helwan",
   "name": "Helwan",
-  "name_ar": "",
-  "feel": "a residential street with a shop every few doors and children in the road",
+  "feel": "The end of the line: works, workshops and a corniche road above the Nile",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 35,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    34,
-    58
+    40,
+    66
   ],
   "street_width_m": [
-    6.0,
-    9.0
+    8,
+    11
   ],
-  "main_street_width_m": 12.0,
+  "main_street_width_m": 16,
   "building_height_m": [
-    9.0,
-    18.0
+    10,
+    22
   ],
   "lot_depth_m": [
     10,
     18
   ],
-  "density": 0.72,
+  "density": 0.88,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#bfb49d",
+    "#a89d86",
+    "#d3c9b2",
+    "#8f8570",
+    "#c9bfa8"
   ],
   "props": [
-    "awning",
+    "crate",
+    "hand_cart",
+    "tree",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
     "water_tank": 3,
     "satellite": 2,
-    "ac": 2
+    "ac": 3
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 3,
-    "service": 3,
-    "quiet": 2
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
   "stations": [
     {
       "name": "Helwan",
@@ -69,15 +57,33 @@
   },
   "archetypes": {
     "unfinished_brick": 3,
-    "painted_concrete": 3,
-    "tiled_facade": 2,
-    "villa": 0
+    "painted_concrete": 5,
+    "tiled_facade": 1,
+    "villa": 1
   },
   "landmarks": [
+    "workshop",
+    "market",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop"
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 35 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 35 that gives density 0.72, 9.0-18.0 m and a 12.0 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "works boards, a market's painted front and the corniche's cafe signs",
+  "tone": "shift change at the works, a queue at the terminus, the river at the end of the street",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Helwan"
+    ],
+    "design_note": "Helwan is the southern terminus and the industrial town at the end of Line 1, with the steel works and the corniche along the Nile, and it is a dense district in its own right rather than a suburb of Cairo. Heights, widths and weights are game design values."
+  },
+  "name_ar": "حلوان",
+  "line": "1",
+  "station_index": 29
 }

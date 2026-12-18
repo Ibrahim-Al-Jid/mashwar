@@ -38,7 +38,7 @@ func setup(metro: MetroAlignment) -> void:
 	if metro == null:
 		return
 	if _font == null:
-		_font = ThemeDB.fallback_font
+		_font = load(Locale.FONT_PATH) as Font
 	for entry in MetroAlignment.all_lines():
 		var id := str(entry.get("id", ""))
 		var colour := Color.html(str(entry.get("colour", "#888888")))
@@ -56,7 +56,7 @@ func setup(metro: MetroAlignment) -> void:
 			previous = pos
 			rows.append({"name": name, "district": str(station.get("district", "")),
 				"pos": pos, "at_m": run})
-		if rows.size() < 2:
+		if rows.is_empty():
 			continue
 		# The whole line's roster, in line order and across every district, so the two names either
 		# side of the player are the two places the line joins even when only one district of it is
@@ -65,9 +65,30 @@ func setup(metro: MetroAlignment) -> void:
 		for station in entry.get("stations", []):
 			roster.append({"name": str(station.get("name", "")),
 				"district": str(station.get("district", ""))})
+		var tangent := Vector2.ZERO
+		if rows.size() == 1:
+			tangent = _single_station_heading(roster, str(rows[0]["name"]))
+			run = SHOW_WITHIN_M * 2.0
+			rows[0]["at_m"] = run * 0.5
 		lines.append({"id": id, "name": str(entry.get("name", id)), "colour": colour,
-			"stations": rows, "length_m": run, "roster": roster})
+			"stations": rows, "length_m": run, "roster": roster, "tangent": tangent})
 	visible = false
+
+
+## A one-station district still has a direction. Read it from the real neighbouring station
+## positions, never from invented track geometry in the playable district.
+func _single_station_heading(roster: Array, name: String) -> Vector2:
+	var points := {}
+	for station in WorldLayout.shared().stations:
+		points[station["name"]] = station["pos"]
+	for i in roster.size():
+		if str(roster[i]["name"]) != name:
+			continue
+		var here: Vector2 = points.get(name, Vector2.ZERO)
+		var before: Vector2 = points.get(roster[maxi(0, i - 1)]["name"], here)
+		var next: Vector2 = points.get(roster[mini(roster.size() - 1, i + 1)]["name"], here)
+		return (next - before).normalized()
+	return Vector2.ZERO
 
 
 ## Where the player is: the nearest line wins, his place on it is the point of the polyline he is
@@ -121,6 +142,13 @@ func set_player(pos: Vector2, facing: Vector2) -> void:
 ## it belongs to and the direction the line runs there.
 func _project(line: Dictionary, pos: Vector2) -> Dictionary:
 	var stations: Array = line["stations"]
+	if stations.size() == 1:
+		var station: Dictionary = stations[0]
+		var offset: Vector2 = pos - (station["pos"] as Vector2)
+		var tangent: Vector2 = line["tangent"]
+		var length_m := float(line["length_m"])
+		return {"distance": offset.length(), "along": clampf(float(station["at_m"]) + offset.dot(tangent), 0.0, length_m),
+			"index": 0, "station": station["name"], "tangent": tangent}
 	var best := {"distance": INF, "along": 0.0, "index": 0, "station": "", "tangent": Vector2.RIGHT}
 	for i in range(1, stations.size()):
 		var a: Dictionary = stations[i - 1]
@@ -195,7 +223,7 @@ func _draw() -> void:
 		draw_rect(Rect2(x - 2.0, rail_y - (12.0 if near else 7.0), 4.0,
 			(24.0 if near else 14.0)), INK if near else MUTED)
 		if near:
-			var label := str(station["name"])
+			var label := Locale.shared().station(str(station["name"]))
 			var width := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			draw_string(_font, Vector2(clampf(x - width * 0.5, rail_left, rail_right - width),
 				rail_y - 16.0), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
@@ -209,7 +237,7 @@ func _draw() -> void:
 	draw_circle(Vector2(px, rail_y), 3.0, Color(1, 1, 1, 0.9))
 	# The line's own name, in its own colour, at the left end of the strip.
 	draw_rect(Rect2(PAD, size.y * 0.5 - 9.0, 6.0, 18.0), colour)
-	draw_string(_font, Vector2(PAD + 12.0, size.y * 0.5 + 5.0), str(line["name"]),
+	draw_string(_font, Vector2(PAD + 12.0, size.y * 0.5 + 5.0), Locale.shared().station_line(str(line["id"])),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK)
 	# The districts either side of him, under the rail: what is on his left and what is ahead.
 	if not left_district.is_empty() or not right_district.is_empty():
@@ -222,4 +250,4 @@ func _district_word(id: String) -> String:
 	if id.is_empty():
 		return "-"
 	var pretty := id.replace("_", " ").capitalize()
-	return pretty
+	return Locale.shared().district(id, pretty)

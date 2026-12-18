@@ -1,49 +1,50 @@
 {
   "id": "matariya",
-  "name": "Matariya",
-  "feel": "market streets, mixed use, goods on the pavement",
-  "unlock": "rep 20",
+  "name": "El-Matareyya",
+  "feel": "Old market streets over the ruins of Heliopolis, brick housing pressed against the shops",
+  "unlock": "line1",
   "size_m": [
-    820,
-    680
+    720,
+    600
   ],
   "block_size_m": [
     45,
-    80
+    78
   ],
   "street_width_m": [
-    8,
-    12
+    7,
+    10.5
   ],
   "main_street_width_m": 16,
   "building_height_m": [
-    9,
-    18
+    8,
+    17
   ],
   "lot_depth_m": [
-    10,
-    18
+    9,
+    16
   ],
-  "density": 0.86,
+  "density": 0.88,
   "palette": [
-    "#c2a179",
-    "#a8865f",
-    "#d6bfa0",
-    "#8f7350",
-    "#bfa887"
+    "#c79a63",
+    "#b3834e",
+    "#dcc59a",
+    "#9c7444",
+    "#cfb083"
   ],
   "props": [
     "market_stall",
-    "awning",
     "crate",
-    "shop_sign",
-    "ac",
     "hand_cart",
+    "tree",
+    "palm",
+    "awning",
+    "ac",
     "water_tank",
     "satellite"
   ],
   "roof_props": {
-    "water_tank": 2,
+    "water_tank": 3,
     "satellite": 2,
     "ac": 3
   },
@@ -58,25 +59,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 2,
+    "unfinished_brick": 4,
     "painted_concrete": 4,
-    "tiled_facade": 3,
+    "tiled_facade": 1,
     "villa": 1
   },
   "landmarks": [
     "market",
     "mosque",
     "school",
-    "pharmacy",
-    "workshop"
+    "workshop",
+    "pharmacy"
   ],
   "shop_mix": {
-    "food": 6,
+    "food": 5,
     "talk": 3,
     "retail": 4,
     "service": 3,
     "quiet": 1
   },
-  "signage": "hand-painted market boards, hanging plastic signs, a loudspeaker on the corner",
-  "tone": "goods on the pavement and a market that runs past the shopfronts"
+  "signage": "hand-painted boards over the shutters, and a market lane that signs itself with goods",
+  "tone": "dust, cart wheels and the smell of bread; the ruins sit behind a fence at the end of the street",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/El_Matareya,_Cairo",
+      "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D8%B7%D8%B1%D9%8A%D8%A9_(%D8%AD%D9%8A)"
+    ],
+    "design_note": "The district holds the ruins of ancient Heliopolis and is one of Cairo's oldest quarters, so the street reads as an old popular market district rather than a new one: brick and painted concrete over a market, with the palms as a cue for the archaeological ground. Heights, widths, densities and archetype weights are game design values, not surveyed measurements, and the market is the district's type, not one real market."
+  },
+  "name_ar": "المطرية",
+  "line": "1",
+  "station_index": 5
 }
