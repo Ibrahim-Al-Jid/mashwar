@@ -300,6 +300,15 @@ func can_offer_at_shop(shop: int, metro_leg: bool = false) -> bool:
 	return availability == null or availability.can_offer(shop, metro_leg)
 
 
+## Throws away an offer nobody has taken. The garage uses it when the vehicle changes under an
+## offer: the new vehicle may not fit the streets that job needs, and a job in hand is a job the
+## player has accepted, not one the game is showing.
+func drop_offer() -> void:
+	if state == State.OFFERED:
+		current = null
+		state = State.NONE
+
+
 func accept() -> bool:
 	if state != State.OFFERED or current == null:
 		return false

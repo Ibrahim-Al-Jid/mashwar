@@ -54,6 +54,10 @@ var _auto_replan := 0.0
 var _unstuck := 0.0
 var _autoplay := OS.has_environment("MASHWAR_AUTOPLAY")
 var _backgrounded_at := 0
+## A phone can be killed at any moment and there is no callback for that, so what the player is
+## doing is written down every few seconds as well as at every state change.
+const AUTOSAVE_SECONDS := 5.0
+var _autosave := 0.0
 var _autoplay_press := false
 var _interact_was_down := false
 var _spawn_position := Vector3.ZERO
@@ -179,6 +183,19 @@ func _start_jobs(saved: Dictionary) -> void:
 			# only the ground-plane coordinates are trusted.
 			vehicle.position = _road_position(Vector2(float(pos[0]), float(pos[2])))
 			vehicle.rotation.y = float(vehicle_data.get("rot_y", 0.0))
+		# The tank and the body are the player's, not the session's: a save that has them puts
+		# them back, and one written before they were kept leaves the vehicle as it was built.
+		if vehicle_data.has("fuel_l"):
+			vehicle.fuel_l = clampf(float(vehicle_data["fuel_l"]), 0.0, vehicle.fuel_capacity_l)
+		if vehicle_data.has("body_health"):
+			vehicle.body_health = clampf(float(vehicle_data["body_health"]), 0.0, 1.0)
+		# A job that was loaded when the app was killed comes back loaded, with its load in the
+		# back and the damage that load has taken.
+		if jobs.state == JobSystem.State.LOADED:
+			var cargo_data: Dictionary = saved.get("loaded_cargo", {})
+			if not cargo_data.is_empty():
+				jobs.loaded_cargo = Cargo.from_dict(cargo_data)
+				vehicle.carry(jobs.loaded_cargo)
 	if jobs.current == null:
 		jobs.offer()
 
@@ -225,6 +242,8 @@ func _spawn_vehicle() -> void:
 		return
 	vehicle = built
 	add_child(vehicle)
+	# A vehicle the save has driven before comes back with its own tank and body.
+	state.restore_vehicle(vehicle)
 	var spawn: Vector2 = city["spawn"]
 	_spawn_position = Vector3(spawn.x, 0.05, spawn.y)
 	vehicle.position = _road_position(spawn)
@@ -483,20 +502,28 @@ func _close_garage() -> void:
 ## Swap the vehicle under the player without losing where they are or what the camera was
 ## following.
 func _on_vehicle_chosen(vehicle_id: String) -> void:
-	if jobs.state != JobSystem.State.NONE:
+	# A job in hand is one the player has accepted; an offer on screen is not, and changing
+	# vehicles between jobs is what the garage is for. The offer is dropped and made again for
+	# the vehicle being taken out, which may not fit the streets the old one did.
+	if jobs.state == JobSystem.State.ACCEPTED or jobs.state == JobSystem.State.LOADED:
 		print("[mashwar] garage refused: a job is in hand")
 		return
+	jobs.drop_offer()
 	if vehicle_id == state.vehicle_id:
 		return
 	var pose := vehicle.position
 	var yaw := vehicle.rotation.y
 	var old := vehicle
+	# The vehicle being parked keeps its own damage and fuel, and the one being taken out comes
+	# back with what it had: swapping is not a free repair.
+	state.remember_vehicle(old)
 	vehicle = VehicleSpec.make(vehicle_id)
 	if vehicle == null:
 		vehicle = old
 		return
 	state.vehicle_id = vehicle_id
 	add_child(vehicle)
+	state.restore_vehicle(vehicle)
 	vehicle.position = pose
 	vehicle.rotation.y = yaw
 	vehicle.collided.connect(_on_vehicle_collided)
@@ -632,6 +659,10 @@ func _physics_process(delta: float) -> void:
 		# Held state, once a frame: the node sounds on the press and cuts on the release.
 		vehicle_audio.set_horn_held(_horn_held or Input.is_action_pressed("horn"))
 	jobs.tick(delta)
+	_autosave += delta
+	if _autosave >= AUTOSAVE_SECONDS:
+		_autosave = 0.0
+		_save_now()
 	_interact(delta)
 	_towed_if_stranded()
 	_update_markers()
@@ -969,6 +1000,9 @@ func _reset_vehicle() -> void:
 func _save_now() -> void:
 	if vehicle == null:
 		return
+	# The vehicle in hand is put away with its own tank and body before anything is written, so
+	# the save and the fleet always agree about the machine the player is sitting in.
+	state.remember_vehicle(vehicle)
 	var payload := {
 		"day_clock": life.clock.to_dict() if life != null else {},
 		"state": state.to_dict(),
@@ -976,7 +1010,15 @@ func _save_now() -> void:
 		"job": jobs.current.to_dict() if jobs.current != null else {},
 		"job_state": int(jobs.state),
 		"job_accepted_at": jobs.current.accepted_at if jobs.current != null else -1.0,
-		"vehicle": {"pos": [vehicle.position.x, Vehicle.ROAD_Y, vehicle.position.z], "rot_y": vehicle.rotation.y},
+		"vehicle": {
+			"pos": [vehicle.position.x, Vehicle.ROAD_Y, vehicle.position.z],
+			"rot_y": vehicle.rotation.y,
+			"fuel_l": vehicle.fuel_l,
+			"body_health": vehicle.body_health,
+		},
+		# What is in the back, with the condition it has taken so far: a damaged load has to come
+		# back damaged, or a crash is a way to make a fragile delivery pay full price.
+		"loaded_cargo": jobs.loaded_cargo.to_dict() if jobs.loaded_cargo != null else {},
 		"upgrades": upgrade_levels.to_dict(),
 	}
 	# The sections this file owns, under the keys the phase 5 reader looks for. The reputation
@@ -1037,7 +1079,7 @@ func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 		var rep_change := reputation.delivered(district, float(quote.get("condition", 1.0)), bool(quote.get("on_time", false)))
 		shift.record_delivery(quote, float(quote.get("driven_distance_m", 0.0)), rep_change)
 		print("[mashwar] %s rep %d, now %d" % [district, int(rep_change["delta"]), int(rep_change["after"])])
-	vehicle.load_fraction = 0.0
+	vehicle.carry(null)
 	hud.toast(Locale.shared().tf("game.delivered", [int(round(float(quote["net"])))]))
 	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
 		job.cargo_name(), float(quote["net"]), float(quote["base"]), float(quote["bonus"]), float(quote["fuel"])])
@@ -1058,8 +1100,9 @@ func _on_job_expired(job: Job) -> void:
 
 
 func _on_job_loaded(_job: Job) -> void:
-	var slots := int(jobs.current.cargo.get("slots", 1))
-	vehicle.load_fraction = clampf(float(slots) / maxf(float(vehicle.spec.get("cargo_slots", 1)), 1.0), 0.0, 1.0)
+	# The load in the back is the cargo object itself: its weight sets how heavy the vehicle
+	# feels on the brakes and it is drawn on the vehicle until it is handed over.
+	vehicle.carry(jobs.loaded_cargo)
 	_save_now()
 
 
@@ -1073,6 +1116,9 @@ func _on_vehicle_collided(impact_speed: float) -> void:
 	if jobs.loaded_cargo != null:
 		cargo_loss = jobs.loaded_cargo.take_impact(impact_speed, float(vehicle.spec.get("fragile_multiplier", 1.0)), float(vehicle.spec.get("body_strength", 80.0)))
 	print("[mashwar] impact at %.1f m/s: body -%.2f, cargo -%.2f" % [impact_speed, body_loss, cargo_loss])
+	# Damage is the thing a player would mind losing to a kill, so it is written down now
+	# rather than at the next autosave.
+	_save_now()
 	if _autodrive:
 		_unstuck = 1.2
 		_auto_replan = 0.0
