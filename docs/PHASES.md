@@ -277,9 +277,11 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 ## Phase 4 — The clock, traffic, people and the timetable
 
-**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them. The phase is
-not closed by that count: two things are still owed inside boxes that are already done, a modelled
-body per vehicle kind (4.2) and the honk (4.7, which leaves it to 7.1).
+**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them. Two extras
+that the boxes name as future work are recorded rather than left as an open account: a modelled
+body per vehicle kind, which 4.2 builds from each kind's own spec until the models land, and the
+honk itself, which 4.7 leaves to 7.1 and which is synthesized today. Neither is part of a box's
+done-when and neither holds the phase.
 
 Goal: the city keeps the hour, moves, and runs its trains to a real timetable rather than on a
 loop.
