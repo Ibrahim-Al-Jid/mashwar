@@ -421,16 +421,10 @@ func _build_landmarks() -> void:
 	var station_rect: Rect2 = city["station"]["rect"]
 	var plaza := Vector3(station_rect.get_center().x, 0.24, station_rect.get_center().y)
 	_box(Vector3(station_rect.size.x, 0.1, station_rect.size.y), plaza, Color(0.55, 0.53, 0.50))
-	var canopy_height := 7.0
-	_box(Vector3(station_rect.size.x * 0.55, 0.5, station_rect.size.y * 0.5), plaza + Vector3(0, canopy_height, 0), STATION_COLOUR, true)
-	for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
-		var offset: Vector3 = Vector3(corner.x * station_rect.size.x * 0.24, canopy_height * 0.5, corner.z * station_rect.size.y * 0.22)
-		_box(Vector3(0.8, canopy_height, 0.8), plaza + offset, Color(0.62, 0.60, 0.56), true)
-
-	# The garage: where the player starts, marked so it can be found again.
-	var garage_rect: Rect2 = city["garage"]["rect"]
-	_box(Vector3(garage_rect.size.x * 0.5, 5.0, garage_rect.size.y * 0.5),
-		Vector3(garage_rect.get_center().x, 2.7, garage_rect.get_center().y), GARAGE_COLOUR, true)
+	# The canopy and the garage are buildings now, not markers: Landmarks returns the boxes and this
+	# draws them, so the geometry is one list a test can read.
+	for box in Landmarks.build(city):
+		_box(box["size"], box["pos"], box["colour"], bool(box["collide"]))
 
 	# The petrol station.
 	var petrol_node: int = city["petrol"]["node"]

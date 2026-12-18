@@ -8,6 +8,15 @@ extends CanvasLayer
 
 const MARGIN := 24.0
 const LINE_HEIGHT := 34.0
+## The money chip: a score in a fixed place, not a line of text. It is the one number the player
+## looks at between jobs, so it is the biggest thing on the overlay after the road.
+const CHIP_BACK := Color(0.07, 0.08, 0.10, 0.86)
+const CHIP_EDGE := Color(0.98, 0.80, 0.35, 0.9)
+const MONEY_INK := Color(0.99, 0.87, 0.42)
+const MONEY_SIZE := 34
+const CHIP_MIN := Vector2(200, 86)
+const PANEL_BACK := Color(0.07, 0.08, 0.10, 0.78)
+const PANEL_EDGE := Color(0.92, 0.93, 0.95, 0.22)
 ## The minimap sits in the corner under the lines, at a fixed size and a fixed scale, with the
 ## button that opens the map screen beneath it. It is a window on the same drawing the map screen
 ## makes, so the corner and the page cannot show two different cities.
@@ -20,10 +29,14 @@ const BUTTON_HEIGHT := 44.0
 ## owns the screen stack connects this, the same way the pause menu's own map line works.
 signal map_requested
 
+## The money chip: the balance, and the deliveries under it.
+var _chip: PanelContainer
 var _info: Label
+var _deliveries: Label
+## The objective card: what the player is doing and the state of the vehicle doing it.
+var _card: PanelContainer
 var _job: Label
 var _status: Label
-var _hint: Label
 var _toast: Label
 var _minimap: Minimap
 ## The metro strip along the bottom of the screen: the line the player is nearest to, where he is
@@ -38,9 +51,6 @@ var _job_text := ""
 ## The last line drawn, kept so a change of language redraws it in the new words instead of
 ## leaving one English line under three Arabic ones.
 var _info_values: Array = []
-## Whether the hint is still the game's own line, which is the only case a language change
-## rewrites it: a hint a caller set is the caller's to change.
-var _hint_is_default := true
 
 
 ## The language is followed from the moment the overlay exists rather than from _ready, so an
@@ -51,13 +61,85 @@ func _init() -> void:
 
 func _ready() -> void:
 	layer = 3
-	_info = _label(18, 24, Color(1, 1, 1))
-	_job = _label(56, 22, Color(0.96, 0.94, 0.88))
-	_status = _label(86, 19, Color(0.80, 0.79, 0.74))
-	_hint = _label(684, 18, Color(0.85, 0.83, 0.78))
+	_chip = _panel(CHIP_MIN, CHIP_BACK, CHIP_EDGE)
+	_info = _chip_label(_chip, MONEY_SIZE, MONEY_INK)
+	_deliveries = _chip_label(_chip, 14, Color(0.86, 0.85, 0.80))
+	_card = _panel(Vector2(420, 84), PANEL_BACK, PANEL_EDGE)
+	_job = _chip_label(_card, 20, Color(0.97, 0.95, 0.90))
+	# The objective is a sentence, and a sentence has to wrap inside its card rather than run out of
+	# it: the card is the frame, not a clipping box.
+	_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_job.custom_minimum_size = Vector2(388, 0)
+	_status = _chip_label(_card, 14, Color(0.80, 0.79, 0.74))
 	_toast = _label(140, 28, Color(0.98, 0.86, 0.45))
 	_toast.visible = false
+	_place_chips()
 	apply_language()
+	get_viewport().size_changed.connect(_place_chips)
+
+
+## A rounded slab with a rim: the shape every reading on this overlay sits in, so the overlay reads
+## as a game's furniture rather than as text printed on the road.
+func _panel(min_size: Vector2, back: Color, edge: Color) -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = back
+	style.set_corner_radius_all(14)
+	style.set_border_width_all(2)
+	style.border_color = edge
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 3)
+	style.content_margin_left = 16.0
+	style.content_margin_right = 16.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	panel.add_theme_stylebox_override("panel", style)
+	panel.custom_minimum_size = min_size
+	panel.size = min_size
+	add_child(panel)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.add_theme_constant_override("separation", 0)
+	panel.add_child(column)
+	return panel
+
+
+## A line inside a panel. The panel is anchored, so these are laid out by the box and never by a
+## screen coordinate.
+func _chip_label(panel: PanelContainer, font_size: int, colour: Color) -> Label:
+	var label := Label.new()
+	Locale.shared().themed(label)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", colour)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55))
+	label.add_theme_constant_override("outline_size", 3)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	(panel.get_node("Column") as VBoxContainer).add_child(label)
+	return label
+
+
+## The chip and the card hang off the top-left corner with anchors, so they keep their place at any
+## canvas size, and the card follows the chip's own height rather than a number typed beside it.
+func _place_chips() -> void:
+	if _chip != null:
+		_chip.anchor_left = 0.0
+		_chip.anchor_right = 0.0
+		_chip.anchor_top = 0.0
+		_chip.anchor_bottom = 0.0
+		_chip.offset_left = MARGIN
+		_chip.offset_right = MARGIN + CHIP_MIN.x
+		_chip.offset_top = MARGIN
+		_chip.offset_bottom = MARGIN + CHIP_MIN.y
+	if _card != null:
+		_card.anchor_left = 0.0
+		_card.anchor_right = 0.0
+		_card.anchor_top = 0.0
+		_card.anchor_bottom = 0.0
+		_card.offset_left = MARGIN
+		_card.offset_right = MARGIN + 420.0
+		_card.offset_top = MARGIN + CHIP_MIN.y + 10.0
+		_card.offset_bottom = MARGIN + CHIP_MIN.y + 10.0 + 84.0
 
 
 func _label(y: float, font_size: int, colour: Color) -> Label:
@@ -81,13 +163,22 @@ func _label(y: float, font_size: int, colour: Color) -> Label:
 ## because the rect already spans the screen; nothing is moved, so nothing can drift.
 func apply_language() -> void:
 	var align := HORIZONTAL_ALIGNMENT_RIGHT if Locale.shared().is_rtl() else HORIZONTAL_ALIGNMENT_LEFT
-	for child in get_children():
-		if child is Label:
-			(child as Label).horizontal_alignment = align
+	for label in _all_labels(self):
+		label.horizontal_alignment = align
 	if _map_button != null:
 		_map_button.text = Locale.shared().t("hud.map")
-	if _hint != null and _hint_is_default:
-		_hint.text = Locale.shared().t("hud.hint.drive")
+	_draw_info()
+
+
+## Every label the overlay owns, panels included: the money and the objective live inside slabs, so
+## a mirror pass that only looked at direct children would leave them pointing the wrong way.
+func _all_labels(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Label:
+			out.append(child)
+		out.append_array(_all_labels(child))
+	return out
 
 
 func _on_language_changed(_language: String) -> void:
@@ -219,7 +310,38 @@ func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> 
 	_draw_info()
 	if _money >= 0 and money > _money:
 		_sound("payout")
+		# The score moves when it is paid: the chip jumps under the eye and settles, so a payout is
+		# seen even when the player is looking at the road.
+		_pulse_money()
 	_money = money
+
+
+## The card is as tall as the sentence in it. A wrapped objective is two lines on a narrow screen
+## and one on a wide one, and a card with a fixed height would cut the second line off.
+func _fit_card() -> void:
+	if _card == null:
+		return
+	await get_tree().process_frame
+	if _card == null:
+		return
+	var height: float = maxf(84.0, _card.get_combined_minimum_size().y)
+	_card.offset_bottom = _card.offset_top + height
+
+
+## The money chip's own animation: a quick scale and a flash of the rim, then back.
+func _pulse_money() -> void:
+	if _chip == null:
+		return
+	_chip.pivot_offset = _chip.size * 0.5
+	var tween := _chip.create_tween()
+	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_chip, "scale", Vector2(1.12, 1.12), 0.10)
+	tween.tween_property(_chip, "scale", Vector2.ONE, 0.18)
+	if _info != null:
+		_info.add_theme_color_override("font_color", Color(1, 1, 1))
+		var back := _info.create_tween()
+		back.tween_interval(0.12)
+		back.tween_callback(func() -> void: _info.add_theme_color_override("font_color", MONEY_INK))
 
 
 func _draw_info() -> void:
@@ -227,9 +349,13 @@ func _draw_info() -> void:
 		return
 	var locale := Locale.shared()
 	var deliveries := int(_info_values[3])
-	_info.text = locale.tf("hud.info", [
-		String(_info_values[0]), int(_info_values[1]), _thousands(int(_info_values[2])), deliveries,
-		locale.t("hud.delivery_one" if deliveries == 1 else "hud.delivery_many")])
+	# The balance is the score, in its own chip, with the district and the count under it: a player
+	# reads money first and everything else second.
+	_info.text = locale.tf("hud.money", [_thousands(int(_info_values[2]))])
+	if _deliveries != null:
+		_deliveries.text = "%s · %s" % [String(_info_values[0]),
+			locale.t("hud.delivery_one" if deliveries == 1 else "hud.delivery_many")] 			if deliveries <= 1 else "%s · %d %s" % [String(_info_values[0]), deliveries,
+			locale.t("hud.delivery_many")]
 
 
 ## 12450 reads as 12,450: five and six figure balances have to stay legible at a glance.
@@ -249,6 +375,7 @@ func _thousands(value: int) -> String:
 ## how they are driving without it shouting.
 func set_status(text: String) -> void:
 	_status.text = text
+	_fit_card()
 
 
 func set_job(text: String) -> void:
@@ -256,13 +383,14 @@ func set_job(text: String) -> void:
 		_sound("job_offer")
 	_job_text = text
 	_job.text = text
+	_fit_card()
 
 
-func set_hint(text: String, y: float) -> void:
-	_hint_is_default = text == Locale.shared().t("hud.hint.drive")
-	_hint.text = text
-	_hint.offset_top = y
-	_hint.offset_bottom = y + LINE_HEIGHT
+## The old controls line is gone: the pad on a phone and the keys on a keyboard are learned once,
+## and a paragraph of instructions over the road is the debug overlay this replaced. The call stays
+## so a caller that still sets a hint compiles and does nothing.
+func set_hint(_text: String, _y: float) -> void:
+	pass
 
 
 func toast(text: String) -> void:
