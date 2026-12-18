@@ -290,17 +290,35 @@ func _try_step_down() -> bool:
 	return true
 
 
-## A kerb is a step, a facade is a wall: 30 cm up and a quarter metre forward if there is room.
+## A kerb is a step and a stair riser is a step: the surface ahead is sampled at the height a foot
+## could reach, and if it is up to 30 cm above the feet with room to stand on it, the walker is put
+## on it and keeps walking. The old rule only fired against a wall, which a 29 cm riser is not - the
+## capsule reads it as an edge of the floor, so climbing a station stair never started.
 func _try_step_up() -> bool:
-	if not is_on_wall():
+	if speed < 0.05:
 		return false
-	var lift := Vector3(0.0, STEP_UP_M, 0.0)
-	if test_move(global_transform, lift):
+	var world := get_world_3d()
+	if world == null:
 		return false
-	var ahead := Vector3(facing().x, 0.0, facing().z) * 0.25
-	if test_move(global_transform.translated(lift), ahead):
+	var space := world.direct_space_state
+	if space == null:
 		return false
-	global_position += lift + ahead
+	var ahead := Vector3(facing().x, 0.0, facing().z).normalized() * (BODY_RADIUS + 0.10)
+	var from := global_position + ahead + Vector3(0.0, STEP_UP_M + 0.06, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_UP_M + 0.12), 0.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var at: Vector3 = hit["position"]
+	var rise := at.y - global_position.y
+	if rise <= 0.02 or rise > STEP_UP_M:
+		return false
+	# Room to stand: a body placed on the step must not start inside the riser above it.
+	if test_move(Transform3D(global_transform.basis, at + Vector3(0.0, 0.02, 0.0)), Vector3.ZERO):
+		return false
+	global_position.y = at.y + 0.02
 	return true
 
 
