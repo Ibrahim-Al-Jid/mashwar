@@ -34,6 +34,7 @@ var city: Dictionary = {}
 
 var _materials: Dictionary = {}
 var _collision: StaticBody3D
+var _station_floor: StaticBody3D
 var _static_boxes: Array = []
 var _built := false
 
@@ -1202,14 +1203,17 @@ func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) 
 		var entry: Dictionary = e
 		if not bool(entry.get("walk", false)):
 			continue
-		if _collision == null:
-			_collision = StaticBody3D.new()
-			_collision.name = "StationFloor"
-			# The station's own floors are below the street at a tunnel station, so the walker has to
-			# be able to tell them from the road plane it pins itself to.
-			_collision.add_to_group("station_floor")
-			add_child(_collision)
-		_add_collision(entry["size"], entry["pos"], _collision)
+		# The station's floors get a body of their own, in their own group: the city's collision body
+		# already exists by the time the metro is built, and a walker standing four metres under the
+		# street has to be able to tell a platform from the road plane it pins itself to.
+		if _station_floor == null:
+			_station_floor = StaticBody3D.new()
+			_station_floor.name = "StationFloor"
+			_station_floor.collision_layer = 1
+			_station_floor.collision_mask = 1
+			_station_floor.add_to_group("station_floor")
+			add_child(_station_floor)
+		_add_collision(entry["size"], entry["pos"], _station_floor)
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var multimesh := MultiMesh.new()
