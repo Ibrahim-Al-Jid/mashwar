@@ -135,6 +135,10 @@ func _ready() -> void:
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
 	_build_station_crowds()
+	# The metro strip is built from the alignment the city just built, so it draws the line the
+	# player can actually reach.
+	if view != null and view.metro != null:
+		hud.setup_line_strip(view.metro)
 	_build_session(saved)
 	Locale.shared().set_language(settings.language)
 	_apply_settings()
@@ -635,6 +639,20 @@ func _open_map() -> void:
 	var screen := MapScreen.open(self, city)
 	if life != null:
 		screen.set_clock(life.clock.minute_of_day())
+	# The map is opened to answer two questions - where am I and where am I going - so the page is
+	# handed both: his place and heading, and the pickup and drop the job is asking him to reach.
+	# Without them it drew a correct map of a city with nobody in it.
+	var here := Vector2(vehicle.position.x, vehicle.position.z)
+	screen.set_player(here, vehicle.rotation.y)
+	var markers: Array = []
+	if jobs.state == JobSystem.State.ACCEPTED:
+		markers.append({"pos": jobs.pickup_position(), "colour": "#f0991f"})
+	elif jobs.state == JobSystem.State.LOADED:
+		markers.append({"pos": jobs.drop_position(), "colour": "#33b3b8"})
+	screen.set_markers(markers)
+	if not markers.is_empty():
+		var graph: CityGraph = jobs.graph
+		screen.route_to(graph.nearest_node(markers[0]["pos"]))
 	screens.push(screen)
 
 
@@ -645,6 +663,11 @@ func _district_of(point: Vector2) -> String:
 ## A screen is up, so the HUD's own text and markers step out of its way.
 func _on_screens_depth(depth: int) -> void:
 	hud.visible = depth == 0
+	# The pad goes with the HUD: a map or a garage page is read, not driven, and five buttons on
+	# top of it are five buttons on top of the page he opened.
+	if touch != null:
+		touch.visible = depth == 0 and (DisplayServer.is_touchscreen_available()
+			or OS.has_feature("mobile") or OS.has_environment("MASHWAR_FORCE_TOUCH"))
 
 
 ## The last screen closed, so the player is back where they opened it from.
@@ -1021,6 +1044,8 @@ func _update_hud() -> void:
 	]))
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 	hud.set_minimap_player(pos, vehicle.rotation.y)
+	var forward := -vehicle.global_transform.basis.z
+	hud.set_line_player(pos, Vector2(forward.x, forward.z))
 	var pickup_at := jobs.pickup_position() if jobs.state == JobSystem.State.ACCEPTED else Vector2.INF
 	var drop_at := jobs.drop_position() if jobs.state == JobSystem.State.LOADED else Vector2.INF
 	hud.set_minimap_markers(pickup_at, drop_at)

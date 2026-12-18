@@ -26,6 +26,9 @@ var _status: Label
 var _hint: Label
 var _toast: Label
 var _minimap: Minimap
+## The metro strip along the bottom of the screen: the line the player is nearest to, where he is
+## on it and which way he is going. It hides itself when no line is near.
+var _line_strip: LineStrip
 var _map_button: Button
 var _toast_left := 0.0
 ## The last money and job the overlay drew, so a payout and a new offer can be heard the moment
@@ -137,6 +140,48 @@ func _place_at_corner(control: Control, top: float, height: float) -> void:
 	control.offset_bottom = top + height
 	control.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	control.grow_vertical = Control.GROW_DIRECTION_END
+
+
+## The metro strip, built once from the alignment the game already has and placed in the gap
+## between the two control clusters along the bottom edge.
+func setup_line_strip(metro: MetroAlignment) -> void:
+	if _line_strip != null or metro == null:
+		return
+	_line_strip = LineStrip.new()
+	_line_strip.name = "LineStrip"
+	add_child(_line_strip)
+	_line_strip.setup(metro)
+	_place_line_strip()
+
+
+func _place_line_strip() -> void:
+	if _line_strip == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	# The strip lives between the steering pad and the pedals, so it is as wide as the gap and
+	# never under a thumb.
+	var left_pad := TouchControls.BUTTON_SIZE.x * 2.0 + TouchControls.GAP + TouchControls.MARGIN
+	var right_pad := TouchControls.BUTTON_SIZE.x * 3.0 + TouchControls.GAP * 2.0 + TouchControls.MARGIN
+	var width: float = clampf(screen.x - left_pad - right_pad - 48.0, 300.0, 680.0)
+	_line_strip.anchor_left = 0.5
+	_line_strip.anchor_right = 0.5
+	_line_strip.anchor_top = 1.0
+	_line_strip.anchor_bottom = 1.0
+	# Centred in the gap between the clusters, not on the screen, so it never sits under a thumb.
+	var gap_centre := left_pad + (screen.x - left_pad - right_pad) * 0.5
+	var shift := gap_centre - screen.x * 0.5
+	_line_strip.offset_left = shift - width * 0.5
+	_line_strip.offset_right = shift + width * 0.5
+	_line_strip.offset_top = -(TouchControls.MARGIN + LineStrip.HEIGHT)
+	_line_strip.offset_bottom = -TouchControls.MARGIN
+	_line_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_line_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+
+func set_line_player(pos: Vector2, facing: Vector2) -> void:
+	if _line_strip == null:
+		return
+	_line_strip.set_player(pos, facing)
 
 
 func set_minimap_player(pos: Vector2, heading: float) -> void:
