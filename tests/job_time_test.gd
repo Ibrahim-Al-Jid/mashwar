@@ -95,7 +95,9 @@ func _initialize() -> void:
 		offers += 1
 		if clean <= offer.time_limit_s:
 			achievable += 1
-		if clean <= offer.time_limit_s * 0.6:
+		# The bonus line is the data's, not a number written here: it is re-derived in
+		# data/economy.json and this check has to follow it.
+		if clean <= offer.time_limit_s * Payout.rate("time_bonus_threshold", 0.9):
 			reachable += 1
 		if offer.time_limit_s >= 90.0 - 0.001 and offer.time_limit_s <= 600.0 + 0.001:
 			inside_clamp += 1

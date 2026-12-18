@@ -74,8 +74,11 @@ func test_multipliers(tuk: Dictionary, bike: Dictionary, bus: Dictionary) -> voi
 
 func test_bonus_edges(tuk: Dictionary) -> void:
 	var gross := Payout.gross(50.0, 1000.0, tuk)
-	check(Payout.time_bonus(gross, 180.0, 300.0) > 0.0, "exactly 60 percent of the limit still earns the bonus")
-	check(Payout.time_bonus(gross, 180.5, 300.0) == 0.0, "a second over 60 percent earns nothing")
+	# The line is read from the data rather than written here, so re-deriving it moves this check
+	# with it instead of leaving a stale 60 percent behind.
+	var line := Payout.rate("time_bonus_threshold", 0.9) * 300.0
+	check(Payout.time_bonus(gross, line, 300.0) > 0.0, "exactly %.0f percent of the limit still earns the bonus" % (line / 3.0))
+	check(Payout.time_bonus(gross, line + 0.5, 300.0) == 0.0, "a second over %.0f percent earns nothing" % (line / 3.0))
 	check(Payout.time_bonus(gross, 10.0, 0.0) == 0.0, "a job with no time limit earns no bonus")
 	check(absf(Payout.time_bonus(gross, 10.0, 300.0) - Payout.money(gross * 0.25)) < 0.005, "the bonus is a quarter of the gross")
 
@@ -83,7 +86,8 @@ func test_bonus_edges(tuk: Dictionary) -> void:
 func test_damage(tuk: Dictionary) -> void:
 	var quote := Payout.quote(50.0, 1000.0, tuk, 60.0, 300.0, 0.5)
 	check(absf(float(quote["damage"]) - float(quote["gross"]) * 0.5) < 0.005, "half the load lost takes half the gross (%.2f)" % float(quote["damage"]))
-	var ruined := Payout.quote(50.0, 1000.0, tuk, 200.0, 300.0, 0.0)
+	# Late enough that no bonus is in the quote: the run is ruined and out of time.
+	var ruined := Payout.quote(50.0, 1000.0, tuk, 290.0, 300.0, 0.0)
 	check(absf(float(ruined["damage"]) - float(ruined["gross"])) < 0.005, "a load ruined takes the whole gross")
 	check(float(ruined["net"]) < 0.0, "a ruined load leaves the player out of pocket on the run (%.2f)" % float(ruined["net"]))
 
