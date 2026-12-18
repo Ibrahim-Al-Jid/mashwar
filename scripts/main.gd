@@ -60,6 +60,9 @@ const AUTOSAVE_SECONDS := 5.0
 var _autosave := 0.0
 var _autoplay_press := false
 var _interact_was_down := false
+## The passenger side of the station: the board, the ticket and the gate line, at the station the
+## player is standing in.
+var station_access = preload("res://scripts/metro/station_access.gd").new()
 var _spawn_position := Vector3.ZERO
 var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 var _minimap_marker := Vector2.INF
@@ -143,6 +146,9 @@ func _ready() -> void:
 		trains.setup(view.metro, life.metro)
 		add_child(trains)
 	_build_station_crowds()
+	# The ticket office and the gate line, reachable from the street: the furniture is drawn by
+	# StationBuilder, this is what a press near it means.
+	station_access.setup(view.station_reports, view.ticket_offices)
 	# The metro strip is built from the alignment the city just built, so it draws the line the
 	# player can actually reach.
 	if view != null and view.metro != null:
@@ -890,6 +896,15 @@ func _interact(delta: float) -> void:
 		or (touch != null and touch.visible and touch.interact)
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 
+	if down and not _interact_was_down:
+		# The station comes first: a press at a machine opens its board, a press at the gate line
+		# reads the ticket in hand, and only when neither is in reach does the press fall through
+		# to the job on offer.
+		var pressed: Dictionary = station_access.press(Vector3(pos.x, vehicle.position.y, pos.y))
+		if String(pressed.get("action", "nothing")) != "nothing":
+			_interact_was_down = true
+			hud.toast(String(pressed.get("sentence", "")))
+			return
 	if down and not _interact_was_down and jobs.state == JobSystem.State.OFFERED:
 		jobs.accept()
 	_interact_was_down = down
