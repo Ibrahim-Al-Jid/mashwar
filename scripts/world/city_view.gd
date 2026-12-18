@@ -448,7 +448,7 @@ func _clear_corridor_right_of_way() -> void:
 	if metro_corridor_runs.is_empty():
 		return
 	var corridor := preload("res://scripts/metro/corridor.gd")
-	var half := corridor.half_width() + 1.0
+	var half := corridor.reserve_half_width()
 	var bands: Array = []
 	for run in metro_corridor_runs:
 		bands.append([run["a"], run["b"], half])
@@ -473,10 +473,18 @@ func _clear_corridor_right_of_way() -> void:
 		removed += lots.size() - kept.size()
 		var anchor := int(block.get("anchor_lot", -1))
 		block["anchor_lot"] = kept.find(anchor)
+		# Copy the lists before they are rebuilt: the block is its own source, and clearing a list
+		# before reading it leaves nothing to read.
+		var previous := {}
 		for key in ["lots", "heights", "colours", "kinds"]:
-			block[key] = []
+			previous[key] = (block.get(key, []) as Array).duplicate()
+		for key in ["lots", "heights", "colours", "kinds"]:
+			var rebuilt: Array = []
 			for i in kept:
-				(block[key] as Array).append(source[key][i])
+				var values: Array = previous[key]
+				if i < values.size():
+					rebuilt.append(values[i])
+			block[key] = rebuilt
 	corridor_lots_removed = removed
 
 
@@ -752,8 +760,18 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 	var b_station: Dictionary = metro.station_named(str(seg["to"]))
 	if a_station.is_empty() or b_station.is_empty():
 		return
-	var a: Vector2 = a_station["pos"]
-	var b: Vector2 = b_station["pos"]
+	# The line has its own land: the chord between the two stations is moved off the street they
+	# front on and into the blocks beside it, so the street keeps its traffic and the railway keeps
+	# its walls, its catenary and a road on each side.
+	var street_a: Vector2 = a_station["pos"]
+	var street_b: Vector2 = b_station["pos"]
+	var run_street := street_a.distance_to(street_b)
+	if run_street < 8.0:
+		return
+	var street_dir := street_a.direction_to(street_b)
+	var shift := Vector2(street_dir.y, -street_dir.x) * corridor.reserve_offset_m()
+	var a: Vector2 = street_a + shift
+	var b: Vector2 = street_b + shift
 	var run := a.distance_to(b)
 	if run < 8.0:
 		return

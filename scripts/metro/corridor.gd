@@ -21,6 +21,11 @@ const WALL := Color("a89c8a")
 const WALL_CAP := Color("8f8577")
 const ROAD := Color("4a4b4d")
 const PLATFORM := Color("b9b2a4")
+const HALL := Color("cfc7b6")
+const HALL_ROOF := Color("8d8577")
+const MACHINE := Color("3d4a52")
+const GATE := Color("6a7074")
+const GATE_ARM := Color("d8d3c4")
 const STAIR := Color("9c968a")
 const PAINT := Color("e6e2d6")
 
@@ -215,3 +220,70 @@ static func half_width() -> float:
 	var spacing := float(cfg.get("tracks", {}).get("centre_spacing_m", 4.2))
 	var gauge := float(cfg.get("gauge_m", 1.435))
 	return spacing * 0.5 + gauge * 0.5 + float(cfg.get("boundary", {}).get("offset_from_outer_rail_m", 3.0)) + 0.15
+
+## The station's ticket hall, built on the pavement side of one platform: the room, the machines
+## along its back wall, the ticket window beside them, and the gate line across the far end with
+## entry gates on one side and exit gates on the other. The hall is the step between the street and
+## the platform, so it is built with the platform and not somewhere else.
+static func hall_boxes(start: Vector3, forward: Vector2, side: float = 1.0) -> Array:
+	var cfg := table()
+	if cfg.is_empty():
+		return []
+	var station: Dictionary = cfg.get("station", {})
+	var out: Array = []
+	var dir := forward.normalized()
+	var across := Vector2(dir.y, -dir.x)
+	var yaw := atan2(dir.x, dir.y)
+	var spacing := float(cfg.get("tracks", {}).get("centre_spacing_m", 4.2))
+	var gauge := float(cfg.get("gauge_m", 1.435))
+	var edge := spacing * 0.5 + gauge * 0.5
+	var platform_w := float(station.get("platform_width_m", 3.0))
+	var platform_h := float(station.get("platform_height_m", 1.0))
+	var hall_w := 9.0
+	var hall_l := 14.0
+	var hall_h := 3.6
+	var centre := start + _across(across, float(side) * (edge + platform_w + hall_w * 0.5 + 1.0)) \
+		+ Vector3(0, platform_h + hall_h * 0.5, 0)
+	# Floor, roof and the two end walls: the side facing the platform is left open, which is where
+	# the gate line stands.
+	out.append(_box(centre - Vector3(0, hall_h * 0.5, 0), Vector3(hall_w, 0.18, hall_l), yaw, HALL))
+	out.append(_box(centre + Vector3(0, hall_h * 0.5, 0), Vector3(hall_w, 0.2, hall_l), yaw, HALL_ROOF))
+	for end in [-1.0, 1.0]:
+		var at := centre + _along(dir, float(end) * hall_l * 0.5)
+		out.append(_box(at, Vector3(hall_w, hall_h, 0.24), yaw, HALL))
+	# The back wall carries the machines and the window.
+	var back := centre - _across(across, float(side) * (hall_w * 0.5 - 0.12))
+	out.append(_box(back, Vector3(0.24, hall_h, hall_l), yaw, HALL))
+	for i in 3:
+		var at := back + _along(dir, (float(i) - 1.0) * 3.2) + _across(across, float(side) * 0.55)
+		out.append(_box(at - Vector3(0, hall_h * 0.5 - 0.75, 0), Vector3(0.7, 1.5, 0.9), yaw, MACHINE))
+	# The ticket window: a counter in the wall with a gap above it.
+	var window_at := back - _across(across, float(side) * 0.35) + _along(dir, hall_l * 0.28)
+	out.append(_box(window_at - Vector3(0, hall_h * 0.5 - 1.0, 0), Vector3(0.5, 1.1, 2.2), yaw, GATE))
+	# The gate line across the platform side of the hall: entry gates on one half, exit on the other,
+	# each a cabinet with an arm, and a gap between the gates a person walks through.
+	var gate_line := centre + _across(across, float(side) * (hall_w * 0.5 - 0.4))
+	var gates := 4
+	for i in gates * 2:
+		var lane := (float(i) - float(gates * 2 - 1) * 0.5) * 1.1
+		var at := gate_line + _along(dir, lane)
+		out.append(_box(at - Vector3(0, hall_h * 0.5 - 0.55, 0), Vector3(0.36, 1.1, 0.9), yaw, GATE))
+		out.append(_box(at - Vector3(0, hall_h * 0.5 - 1.0, 0) + _across(across, float(side) * 0.42),
+			Vector3(0.1, 0.1, 0.75), yaw, GATE_ARM))
+	return out
+
+
+## How far the corridor stands off the street its stations front on. A railway has its own land:
+## the two running tracks, the boundary on each side and the road beyond each boundary, with the
+## street the station serves left where it is. This is the offset that puts the corridor into the
+## blocks beside that street instead of on top of it.
+static func reserve_offset_m() -> float:
+	var cfg := table()
+	var road_w := float(cfg.get("parallel_road", {}).get("width_m", 12.0))
+	var gap := float(cfg.get("parallel_road", {}).get("offset_from_wall_m", 2.0))
+	return half_width() + gap + road_w + 1.0
+
+
+## The land the corridor keeps clear of buildings: the tracks, both boundaries and both roads.
+static func reserve_half_width() -> float:
+	return reserve_offset_m()
