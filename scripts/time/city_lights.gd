@@ -167,19 +167,27 @@ func _build_lamps(centre: Vector2) -> void:
 	var graph: CityGraph = city.get("graph")
 	var count := 0
 	if graph != null:
-		var rng := RandomNumberGenerator.new()
-		for node_id in graph.nodes_of_kind(CityGraph.NodeKind.JUNCTION):
+		# Place the lit layer beside an actual graph edge. An angle picked around a junction
+		# can put a night-only pole in the player's lane or directly through the chase camera.
+		for edge in graph.edges:
 			if count >= MAX_LAMP_HEADS:
 				break
-			var pos: Vector2 = graph.node_pos(node_id)
-			if pos.distance_to(centre) > ring_radius():
+			if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
 				continue
-			# A lamp stands on the pavement, not in the lane: it is pushed out from the
-			# junction on a bearing that only depends on the node, so it never moves.
-			rng.seed = 4099 + node_id * 7919
-			var bearing := rng.randf_range(0.0, TAU)
-			var offset := Vector2(cos(bearing), sin(bearing)) * 4.2
-			var foot := pos + offset
+			var from := graph.node_pos(int(edge["a"]))
+			var to := graph.node_pos(int(edge["b"]))
+			if from.distance_to(to) < 14.0:
+				continue
+			var width := float(edge["width"])
+			var parts := StreetSection.of(width)
+			var sidewalk: float = parts["sidewalk"]
+			if sidewalk < 0.45:
+				continue
+			var normal := from.direction_to(to).orthogonal()
+			var side := -1.0 if int(edge["a"]) % 2 else 1.0
+			var foot := from.lerp(to, 0.5) + normal * side * (width * 0.5 - sidewalk * 0.40)
+			if foot.distance_to(centre) > ring_radius():
+				continue
 			var basis := Basis(Vector3.RIGHT * 0.16, Vector3.UP * 4.4, Vector3.BACK * 0.16)
 			_posts.multimesh.set_instance_transform(count, Transform3D(basis, Vector3(foot.x, 2.2, foot.y)))
 			_posts.multimesh.set_instance_color(count, Color(0.22, 0.23, 0.25))

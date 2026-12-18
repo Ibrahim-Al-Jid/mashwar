@@ -76,7 +76,6 @@ func _run() -> void:
 	life.sky.sun.light_energy = 0.89
 	life.sky.world_environment.environment.ambient_light_energy = 0.45
 	life.sky.world_environment.environment.fog_enabled = false
-	(game.get_node("Sun") as DirectionalLight3D).hide()
 	game.process_mode = Node.PROCESS_MODE_DISABLED
 	flight = Camera3D.new()
 	root.add_child(flight)

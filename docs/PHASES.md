@@ -622,10 +622,16 @@ vehicle is at the same kerb when the next day starts.
   ships in 4.1. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`, `assets/materials/`. Done
   when: noon and 22:00 look like different games, the night reads as lit rather than dark, and
   both hold the frame budget.
+  Progress: the running scene uses one sky and sun instead of retaining the static daylight
+  layer at night. Lit lamp posts sit on the pavement. The rendered noon, 18:00, and 22:00 frames
+  look different; the overall frame budget and the material/occlusion pass remain open.
 - [ ] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
   district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
   10.3. Owns: `scripts/time/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
   recognisable from a screenshot and the haze costs no more than one quality step.
+  Progress: the 14:00 khamsin is visibly ochre and lowers the camera's far plane from 320 m to
+  112 m in the same lane. The matched clear/haze/khamsin capture in `docs/PERF.md` measures
+  448 / 421 / 384 draw calls in software OpenGL. A mobile quality-tier run remains open.
 - [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.

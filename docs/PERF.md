@@ -116,3 +116,20 @@ and the per-instance props - and that is where the batching has to happen.
 Frame time here says nothing about the phone. The software driver on this machine draws the same
 frame in 472 ms that a phone GPU draws in single-digit milliseconds, so no frame rate is claimed
 from these figures; the draw call and triangle counts are what a phone's cost scales with.
+
+
+### Matched weather frame
+
+`weather_frame_probe.gd` boots the game and compares the same chase camera at 14:00 in Ain Shams,
+with the same seed and viewport, with only the in-game weather overrides changed. Median of 12
+frames in the Compatibility renderer at 960×540, on software OpenGL:
+
+| Weather | Camera far plane | Draw calls | Triangles | Frame time |
+|---|---:|---:|---:|---:|
+| Clear | 320 m | 448 | 644,406 | 417.3 ms |
+| Haze | 242 m | 421 | 644,082 | 411.2 ms |
+| Khamsin | 112 m | 384 | 637,312 | 404.9 ms |
+
+These measurements show the weather effect adds no render work in this view; the shorter view
+reduces it. The software times cannot establish the quality-tier cost or frame rate on a phone.
+All three views are above the 220-draw-call budget. This is not the moving autoplay baseline.

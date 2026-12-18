@@ -117,7 +117,6 @@ func _ready() -> void:
 		spec["id"], graph.nodes.size(), graph.edges.size(), city["blocks"].size(),
 		city["shops"].size(), city["homes"].size(), graph.fingerprint().substr(0, 16),
 	])
-	_build_environment()
 	view = CityView.new()
 	view.name = "City"
 	add_child(view)
@@ -134,6 +133,10 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	# CityLife supplies its own WorldEnvironment and sun. The static setup is a fallback,
+	# otherwise its daylight keeps lighting walls after the clock has turned the sun off.
+	if life == null or life.sky == null:
+		_build_environment()
 	if life != null and life.metro != null:
 		var trains := preload("res://scripts/metro/metro_trains.gd").new()
 		trains.name = "MetroTrains"
@@ -278,6 +281,7 @@ func _build_city_life(saved: Dictionary) -> void:
 		saved_clock = saved.get("day_clock", {})
 	if not life.setup(city, vehicle, state.district, saved_clock):
 		push_error("the city's day did not build; the game runs without a clock")
+		life.queue_free()
 		life = null
 		return
 	print("[mashwar] %s, %s, %s" % [life.clock.clock_text(), life.service_state(), life.clock.mode_name() + " clock"])
@@ -732,6 +736,9 @@ func _on_settings_closed() -> void:
 func _physics_process(delta: float) -> void:
 	if vehicle == null or jobs.graph == null:
 		return
+	if life != null and camera != null:
+		# The 5x5 road ring fits inside the clear view; a midday khamsin clips the far ring.
+		camera.far = 320.0 * life.visibility_scale()
 	if _autoplay:
 		_autoplay_step()
 	if Input.is_action_just_pressed("enter_exit"):
