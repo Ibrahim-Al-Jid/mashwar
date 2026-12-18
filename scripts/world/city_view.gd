@@ -854,7 +854,20 @@ func _build_metro() -> void:
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	metro_boxes = boxes
-	_flush_boxes(boxes, "Metro")
+	# A station interior is a cavity: the sky reaches only its mouth, so a hall painted bright still
+	# reads as a shadow. Its own surfaces are drawn with the interior material, which is lit by its
+	# own colour the way a shop interior is, and the rest of the metro stays lit by the world.
+	var outside: Array = []
+	var inside: Array = []
+	for box_value in boxes:
+		var box: Dictionary = box_value
+		if bool(box.get("interior", false)):
+			inside.append(box)
+		else:
+			outside.append(box)
+	_flush_boxes(outside, "Metro")
+	if not inside.is_empty():
+		_flush_boxes(inside, "MetroInterior", true, Chunk.interior_material())
 
 
 ## The corridor from every at-grade station in this district to the edge of the map, along the
@@ -1200,7 +1213,8 @@ func _level_crossings(boxes: Array) -> void:
 
 ## Anything static that is drawn once rather than streamed goes through here: one MultiMesh,
 ## one draw call, colour carried on the instance.
-func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) -> void:
+func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true,
+		material: Material = null) -> void:
 	if entries.is_empty():
 		return
 	# A box marked walkable is somewhere the player stands: the concourse floor, a stair tread, a
@@ -1236,7 +1250,7 @@ func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) 
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multimesh
-	instance.material_override = Chunk.shared_material()
+	instance.material_override = material if material != null else Chunk.shared_material()
 	if not casts_shadow:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)

@@ -46,7 +46,35 @@ func _initialize() -> void:
 	for i in 6:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("/downloads/station-hall.png")
+	# What is above the camera: every metro box near it, with its height, so the dark surface is named.
+	var above := 0
+	for box_value in view.metro_boxes:
+		var box: Dictionary = box_value
+		var at: Vector3 = box["pos"]
+		if at.y < 2.6 or Vector2(at.x - camera.global_position.x, at.z - camera.global_position.z).length() > 14.0:
+			continue
+		above += 1
+		if above <= 12:
+			print("[above] y %.2f at %.1f %.1f size %s colour %s interior %s" % [at.y, at.x, at.z,
+				str(box["size"]), str(box["colour"]), str(box.get("interior", false))])
+	print("[above] %d boxes over the camera" % above)
+	var hall_image := root.get_texture().get_image()
+	hall_image.save_png("/downloads/station-hall.png")
+	for probe_at in [Vector2i(480, 40), Vector2i(480, 140), Vector2i(120, 60), Vector2i(480, 300)]:
+		print("[pixel] %s = %s" % [str(probe_at), str(hall_image.get_pixelv(probe_at))])
+	# What is actually up there: three rays from the camera into the black band, named.
+	var space := camera.get_world_3d().direct_space_state
+	for tilt in [8.0, 20.0, 40.0]:
+		var dir := -camera.global_transform.basis.z
+		dir = dir.rotated(camera.global_transform.basis.x.normalized(), deg_to_rad(tilt))
+		var q := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + dir * 60.0)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			print("[band] tilt %.0f: nothing (sky)" % tilt)
+		else:
+			var col: Variant = hit["collider"]
+			print("[band] tilt %.0f: %s at %s" % [tilt, str((col as Node).get_path()) if col is Node else str(col),
+				str(hit["position"])])
 	var platforms: Array = report.get("platforms", [])
 	if not platforms.is_empty():
 		var platform: Vector3 = platforms[0]

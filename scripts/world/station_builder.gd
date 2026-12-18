@@ -219,6 +219,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		layout: Dictionary = {}) -> Dictionary:
 	if layout.is_empty():
 		layout = layout_for(station)
+	var first_box := out.size()
 	var kit_parts: Dictionary = kit().get("parts", {})
 	var part := func(id: String) -> Dictionary: return kit_parts.get(id, {})
 	var frame_kit: Dictionary = part.call("structure")
@@ -496,10 +497,39 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# and what shows through that gap is the dark roof above.
 	_add(out, Vector3(long_m - 0.1, 0.14, deep_m - 0.1),
 		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height), yaw, HALL_CEILING)
+	out[out.size() - 1]["interior"] = true
 	for fitting in [-1.0, -0.34, 0.34, 1.0]:
 		_add(out, Vector3(1.6, 0.12, 0.9),
 			_place(centre, direction, across, float(fitting) * long_m * 0.24, 0.2,
 				CONCOURSE_Y + hall_height - 0.09), yaw, LAMP)
+	out[out.size() - 1]["interior"] = true
+	# The bore the platforms stand in. A tunnel station that stops at the end of its platform is a
+	# room with a black hole either side of it: the running tunnel carries on in both directions, so
+	# it is drawn as a tube - a floor, a ceiling and two walls - past the platform and into the dark.
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		var bore_reach := half_long + 34.0
+		var bore_y: float = TUNNEL_PLATFORM_Y + 3.9
+		_add(out, Vector3(15.0, 0.3, bore_reach * 2.0),
+			_place(centre, direction, across, 0.0, 0.0, bore_y), yaw, TUNNEL_BORE)
+		_add(out, Vector3(15.0, 0.3, bore_reach * 2.0),
+			_place(centre, direction, across, 0.0, 0.0, TUNNEL_PLATFORM_Y - 0.35), yaw, TUNNEL_BORE)
+		for bore_side in [-1.0, 1.0]:
+			_add(out, Vector3(0.35, 4.2, bore_reach * 2.0),
+				_place(centre, direction, across, bore_side * 7.6, 0.0, TUNNEL_PLATFORM_Y + 1.9), yaw, TUNNEL_BORE)
+	# A tunnel station's hall is enclosed: its only way out is the door. The structure is built with an
+	# open front so a street-level station reads from the pavement, and under the street that open
+	# front looks straight out at the night sky, which no lamp can fill.
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		var door_gap := door_w * 0.5 + float(inside_kit.get("jamb_m", 0.35))
+		for wall_side in [-1.0, 1.0]:
+			var seg_len: float = half_long - door_gap
+			if seg_len > 0.3:
+				_add(out, Vector3(seg_len, hall_height, 0.24),
+					_place(centre, direction, across, wall_side * (door_gap + seg_len * 0.5), front,
+						CONCOURSE_Y + hall_height * 0.5), yaw, HALL_WALL)
+		_add(out, Vector3(door_gap * 2.0, hall_height - door_h, 0.24),
+			_place(centre, direction, across, 0.0, front,
+				CONCOURSE_Y + door_h + (hall_height - door_h) * 0.5), yaw, HALL_WALL)
 	# The tiled band along both walls, at the height a passenger's eye runs along them.
 	for wall_side in [-1.0, 1.0]:
 		_add(out, Vector3(long_m - 1.4, 1.0, 0.06),
@@ -714,6 +744,13 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(float(light_kit.get("width_m", 1.6)), 0.16, float(light_kit.get("depth_m", 0.6))),
 			_place(centre, direction, across, s * half_long * 0.4, -1.0, roof_y - 0.5), yaw, LAMP)
 	report["parts"].append("light")
+	# Everything a tunnel station draws is interior: the hall, the gate line, the machines, the stair
+	# and the platform are all inside the ground, and a surface in a cavity lit only by its mouth
+	# reads as a shadow however bright it is painted. Marking the whole station lets it be drawn with
+	# the interior material, the same way a shop's inside is.
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		for i in range(first_box, out.size()):
+			(out[i] as Dictionary)["interior"] = true
 
 	# The footprint reaches the platform on the track side, where both of an interchange's
 	# platforms stand, and no further.
