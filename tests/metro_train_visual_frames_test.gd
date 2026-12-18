@@ -76,7 +76,11 @@ func _run() -> void:
 	service.trains = [running]
 	draws._process(0.0)
 	var view = draws.get_child(0)
-	_check(view != null and view.car_count == 9 and view.get_child_count() == 3, "Line 1's nine cars use three draw batches")
+	# Nine cars in a handful of batches rather than nine: the body, the sliding doors, the interior
+	# the carriage now has, and the set's own layer. The number is a budget, not a law, so it is
+	# held at four and a fifth would be a question for whoever adds it.
+	_check(view != null and view.car_count == 9 and view.get_child_count() <= 4,
+		"Line 1's nine cars are drawn in %d batches, no more than four" % (view.get_child_count() if view != null else -1))
 	if view != null:
 		var doors: MultiMesh = view.get_node("SlidingDoors").multimesh
 		var before := doors.get_instance_transform(0).origin
@@ -85,9 +89,12 @@ func _run() -> void:
 		running["state"] = TrainService.State.RUNNING
 		draws._process(0.0)
 		var after := doors.get_instance_transform(0).origin
-		_check(before.distance_to(after) > float(rail["length"]) * 0.4 and is_equal_approx(after.y, 0.48),
-			"train moves along the set of rails, at rail height (%.0f m of the %.0f m segment)" % [
-				before.distance_to(after), float(rail["length"])])
+		# The height is the segment's own: downtown's Line 1 runs in tunnel, so a set there rides at
+		# the depth of the tunnel and not at the 0.48 m of an at grade line.
+		_check(before.distance_to(after) > float(rail["length"]) * 0.4 \
+				and absf(after.y - float(rail["y"])) < 0.01,
+			"train moves along the set of rails, at the height of its own segment (%.0f m of %.0f m, y %.2f)" % [
+				before.distance_to(after), float(rail["length"]), after.y])
 		_check(open > doors.mesh.get_aabb().size.z + 1.0, "doors stay shut while the set moves")
 	draws.free()
 	_end()
