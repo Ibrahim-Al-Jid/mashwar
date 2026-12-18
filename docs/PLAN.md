@@ -121,7 +121,7 @@ order the metro reaches them, because a district is worth unlocking when its lin
 
 | District | Feel | Metro | Block size | Street width | Density | Unlock |
 |---|---|---|---|---|---|---|
-| Ain Shams | dense low-rise, workshops | Line 1: Ain Shams, Ezbet El-Nakhl | 40 to 70 m | 7 to 10 m | high | start |
+| Ain Shams | dense low-rise, workshops | Line 1: Ain Shams | 40 to 70 m | 7 to 10 m | high | start |
 | Matariya | market streets, mixed use | Line 1: El-Matareyya | 45 to 80 m | 8 to 12 m | high | rep 20 |
 | El Marg and New El Marg | palms, smallholdings, low brick houses | Line 1: El Marg, New El Marg | 40 to 90 m | 6 to 12 m | high | rep 30 |
 | Shubra | very dense, narrow alleys | Line 2: Shubra Al Khaimah to Rod El-Farag | 30 to 55 m | 5 to 8 m | extreme | rep 50 |
@@ -225,7 +225,9 @@ brick houses with unfinished upper floors, donkey carts, dust and sand along eve
 dusty terminus forecourt with a tuk-tuk rank, a market street off it, produce and building
 material in the back of pickups. Traffic police are rare here. Street cats are everywhere.
 
-**Ain Shams.** Line 1: Ain Shams, Ezbet El-Nakhl
+**Ain Shams.** Line 1: Ain Shams
+
+Ezbet El-Nakhl has its own district, the next station north on Line 1, and is built as one.
 
 Where the game starts. Workshops, small factories and repair yards behind the main street, 7 to 10 metre roads, 40 to 70 metre blocks, high traffic and no room to turn around. Cargo is machine parts, furniture, scrap and second-hand goods: heavy, awkward, and worth carrying three streets rather than three districts.
 

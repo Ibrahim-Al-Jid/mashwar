@@ -32,10 +32,10 @@ graph: the offers the game would make, in order, with the drive from the last dr
 pickup measured on the road graph, at 6 m/s, which is the pace the job system's own time limits
 assume. It stops when the next delivery would not finish inside the hour.
 
-The measured hour with the tuk-tuk: 19 deliveries, 19.87 km, 12 of the 19 inside 60 percent of
-their limit and so earning the time bonus, 1,037.64 EGP of gross, 162.72 of bonus, 14.21 of
-fuel, 178.39 of wear, 15.00 of rent, 992.76 kept, which is 1,001.74 per hour. The band is 800 to
-1,100, so the hour is inside it and five percent over the target.
+The measured hour with the tuk-tuk: 17 deliveries, 19.57 km, all 17 inside 90 percent of their
+limit and so earning the time bonus, 949.79 EGP of gross, 237.48 of bonus, 13.97 of fuel, 174.53
+of wear, 15.00 of rent, 983.77 kept, which is 1,014.63 per hour. The band is 800 to 1,100, so the
+hour is inside it.
 
 The cargo fees are the plan's six, and they are what hold the gross where it is: a fee table a
 few pounds higher would carry the hour past the band's ceiling.
@@ -46,7 +46,7 @@ body costs two and a half times as much to put right, and this hour's jobs are t
 
 ## The time limit has to pay for the empty leg
 
-The plan gives a quarter of the gross for a delivery inside 60 percent of its time limit, so the
+The plan gives a quarter of the gross for a delivery inside a share of its time limit, so the
 limit has to be reachable by a clean run and no more. A limit built from the loaded distance
 alone is not: delivery time is measured from the moment the job is accepted, which includes the
 drive to the pickup. On sixty real offers the empty leg ran from 0 to 994 m, a mean of 516,
@@ -55,8 +55,17 @@ before the cargo is aboard, and the bonus never fires.
 
 So the limit is `(loaded distance + 600 m) / 6 * 1.7`, clamped to 90 and 600 seconds: 600 m of
 empty leg for the mean, a fifth of the time again for the traffic the pace does not model, and
-1.7 times a clean run so that 60 percent of it is a good drive rather than an impossible one.
-With that, twelve of the hour's nineteen deliveries earn the bonus.
+1.7 times a clean run.
+
+**The bonus line is 0.9, re-derived, not the plan's 0.6.** 1.7 times a clean run means a clean
+run already uses about 59 percent of the limit, and more whenever the empty leg runs longer than
+the 600 m allowance. Measured over the forty offers the generator writes from the real graph, a
+clean run uses **0.37 to 0.84 of its limit, median 0.60**: at the plan's 0.6 line the bonus was a
+coin flip on the pace alone, nineteen of forty, and no delivery could be both clean and reliably
+paid. At 0.9 every clean run earns it - seventeen of the hour's seventeen - and a run that spends
+more than a tenth of the limit standing still does not. The derivation is written beside the
+number in `data/economy.json` under `payout._why.time_bonus_threshold`, and
+`tests/job_time_test.gd` reads the line from there rather than writing 0.6 into the test.
 
 The band and the limits move together, and `tests/economy_test.gd` is what says so: it goes red
 before the two drift apart in silence.

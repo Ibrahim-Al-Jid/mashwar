@@ -294,7 +294,7 @@ loop.
 | 4.2 | done | `street_life_test` 69 checks: the morning rush puts 30 cars in the street and 60 people on the pavement, ten minutes of game time, every car covered at least 120 m (worst 1954 m), no deadlock and no pile-up ||nothing |
 | 4.3 | done | `junction_test`: 1603 crossings of a controlled junction, 0 on a light that was not their own, 7356 car-steps held at a red, every car still got somewhere (worst 2655 m in ten minutes) ||nothing |
 | 4.4 | done | `street_life_test` (60 people on the pavement, 190 crossings at junctions, 0 crossings on a red, the wait happens 5.6 m off the centreline), `station_crowd_test` ||nothing |
-| 4.5 | done | `timetable_test`: 3.5 minute headway in the morning rush, no train leaves between 01:00 and 05:00, the last train at or before 01:00, the trunk runs 199 against the west legs' 98, formations 9 / 8 / 8 ||nothing |
+| 4.5 | done | `timetable_test`: the operator's sourced figures - 3.5 minute Line 1 peak and 4.0 off peak, 2.45 and 3.0 on Line 2, 9 and 13 on each Line 3 branch, first trains 05:15, last trains 01:00 / 00:00 / 23:33, nothing leaving between the last train and 05:15, formations 9 / 8 / 8; the two branches each run their own list (98 against 98) and `train_test` measures their 4.5 minute interleave at Kit-Kat ||nothing |
 | 4.6 | done | `train_agent_test`: the follower never closes (295.4 m clear, 147.7 m with the leader held), a held set costs the queue behind it 138 s, no set ever passes the one ahead ||nothing |
 | 4.7 | done | `traffic_reactions_test`: a near miss at a metre and a half counted on its own, a hit takes reputation from -5 to -7, a held-up car honks, the report reads 1 hit, 1 near miss, 3 honks, 0.3456 damage | the honk itself belongs to 7.1 and is synthesized |
 | 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
@@ -616,7 +616,8 @@ vehicle is at the same kerb when the next day starts.
   layers, in slots past the vendors, so the pavement costs the same 43 draw calls at the rush as
   it did before, and `street_life_test` asserts both the standing pose and the unchanged count
   (80 checks).
-  Still open here: which tuk-tuk door, and whether anyone stands at a stall as a customer.
+  Two pieces of polish are open and are carried in 6.4's list rather than left under a ticked
+  box: which tuk-tuk door, and whether anyone stands at a stall as a customer.
   **Done when: the three vehicles read at a glance and the wheels sit on the ground at every
   suspension travel.** The wheels are `tests/wheel_contact_test.gd` and
   `tests/vehicle_model_bounds_test.gd` (42 checks, the model inside its own collision box), and
@@ -631,6 +632,10 @@ vehicle is at the same kerb when the next day starts.
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
   register entry and no photograph ships in the APK.
+  In progress on the station lane, which has the interior, the ceiling, the tiling, the platform
+  walls and the platform-edge strip. Two pieces of vehicle and street polish carried here from
+  6.3 so they are not lost under a ticked box: **which of the tuk-tuk's doors is the driver's**,
+  and **whether anyone stands at a stall as a customer** rather than only vendors behind them.
   Builds: entrance canopy, stairs, signage, line colours, platforms, track bed, third rail,
   tunnel portals, viaduct piers, route boards, ticket gates and turnstiles, and the station
   kiosks and seating.
