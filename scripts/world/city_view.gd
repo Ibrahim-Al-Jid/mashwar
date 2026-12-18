@@ -34,6 +34,7 @@ var city: Dictionary = {}
 
 var _materials: Dictionary = {}
 var _collision: StaticBody3D
+var _static_boxes: Array = []
 var _built := false
 
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
@@ -91,6 +92,8 @@ func build(city_data: Dictionary) -> void:
 	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
 	# before it would be a bay at a station that does not exist yet.
 	_build_station_parking()
+	_flush_boxes(_static_boxes, "CityFixtures", false)
+	_static_boxes.clear()
 	streamer = ChunkManager.new()
 	streamer.name = "Chunks"
 	add_child(streamer)
@@ -119,7 +122,10 @@ func _process(_delta: float) -> void:
 
 func _build_ground() -> void:
 	var size: Vector2 = city["size"]
-	_box(Vector3(size.x + 160.0, 0.4, size.y + 160.0), Vector3(size.x * 0.5, -0.2, size.y * 0.5), ASPHALT, true)
+	var slab := Vector3(size.x + 160.0, 0.4, size.y + 160.0)
+	var origin := Vector3(size.x * 0.5, -0.2, size.y * 0.5)
+	_flush_boxes([{"size": slab, "pos": origin, "colour": ASPHALT}], "Ground", false)
+	_add_collision(slab, origin, null)
 
 
 ## Draws one block's buildings. A chunk calls this so the meshes and their collision live
@@ -716,6 +722,7 @@ func _station_signs(reports: Array) -> void:
 		if r.has("band_box"):
 			var band_spec: Dictionary = r["band_box"]
 			var frame := MeshInstance3D.new()
+			frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			frame.name = "StationBand_%d" % station_signs.size()
 			var frame_mesh := BoxMesh.new()
 			frame_mesh.size = band_spec.get("size", Vector3(5.0, 1.15, 0.35))
@@ -727,6 +734,7 @@ func _station_signs(reports: Array) -> void:
 		if r.has("face_box"):
 			var box_spec: Dictionary = r["face_box"]
 			var panel := MeshInstance3D.new()
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			panel.name = "StationFace_%d" % station_signs.size()
 			# The face is placed with the same basis the chunks use for their boxes, so the painted
 			# panel and the band it sits on are oriented by one piece of arithmetic, not two.
@@ -754,6 +762,7 @@ func _station_signs(reports: Array) -> void:
 			# The face itself: a lit panel in the board's frame, because a painted panel in the shade
 			# of a platform reads grey and the name stops being legible. A metro board is a light box.
 			var panel := MeshInstance3D.new()
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			panel.name = "StationBoardFace_%d_%d" % [station_signs.size(), board_index]
 			var panel_mesh := BoxMesh.new()
 			panel_mesh.size = Vector3(float(board["width"]), float(board["height"]), 0.03)
@@ -889,7 +898,7 @@ func _level_crossings(boxes: Array) -> void:
 
 ## Anything static that is drawn once rather than streamed goes through here: one MultiMesh,
 ## one draw call, colour carried on the instance.
-func _flush_boxes(entries: Array, node_name: String) -> void:
+func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) -> void:
 	if entries.is_empty():
 		return
 	var box := BoxMesh.new()
@@ -909,6 +918,8 @@ func _flush_boxes(entries: Array, node_name: String) -> void:
 	instance.name = node_name
 	instance.multimesh = multimesh
 	instance.material_override = Chunk.shared_material()
+	if not casts_shadow:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 
 
@@ -927,6 +938,13 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 		(host as Chunk).add_box(size, pos, colour)
 		if collide:
 			(host as Chunk).add_collider(size, pos)
+		return null
+	if host == null:
+		# Home doors, job-address markers, landmarks and bay paint never move. Preserve their
+		# transforms and collisions, but do not allocate a renderer object and shadow per piece.
+		_static_boxes.append({"size": size, "pos": pos, "colour": colour})
+		if collide:
+			_add_collision(size, pos, body)
 		return null
 	var mesh := BoxMesh.new()
 	mesh.size = size

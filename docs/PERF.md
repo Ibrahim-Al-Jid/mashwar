@@ -134,3 +134,27 @@ These measurements show the weather effect adds no render work in this view; the
 reduces it. The software times cannot establish the quality-tier cost or frame rate on a phone.
 All three views are above the 220-draw-call budget. This is not the moving autoplay baseline.
 The revised traffic meshes add 3,240 triangles to this view without adding a draw call.
+
+### Static batching and shadow pass
+
+The original real-scene autoplay probe (`MASHWAR_AUTOPLAY=1 MASHWAR_PERF_SHORT=1`, Godot 4.7.2,
+Compatibility / llvmpipe, 1280×720, fresh save data, 20 warm-up frames and 35 measured frames)
+now reads **163 average, 210 p95, 212 peak draw calls**, compared to the old recorded average
+of 601. The sampled frame also averages 356,070 triangles and reports 55 MiB video memory.
+Median software-rendered frame time is 361.25 ms (about 2.8 frames per second on this renderer)
+and scene instantiate through `_ready` is 487.8 ms, not process launch time. Reported engine heap
+is 110.1 MiB, not total operating-system RSS. These are not Android claims.
+
+The main change keeps the city fixture geometry and collision, but batches the district's fixed
+pieces instead of drawing and shadowing each address marker, door member, bay line and landmark
+piece as a separate object. Visible 3D shops and station names remain. The sun still casts the
+street's large shadows, with two splits out to 65 m. The building masses, station kit, tall lamps
+and market stalls cast shadows; fine trim and many small objects receive them but do not redraw
+into the shadow maps.
+
+The autoplay probe automates delivery by moving the vehicle onto job markers; it is useful for
+continuity with the old benchmark, not a driving demonstration. In the real driver's view,
+`driving_budget_frames_test` kept every sampled frame under 220: peak 166 at the first offer, 168
+while holding the touch throttle and moving down the street, and 162 at night with headlights.
+This is the default Ain Shams scene at those sampled moments. It does not guarantee that every
+viewpoint, district, density or Android hardware configuration holds those numbers.

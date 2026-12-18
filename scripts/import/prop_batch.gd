@@ -94,6 +94,10 @@ func _instances_for(kind: String, transforms: Array) -> Array:
 	var node := MultiMeshInstance3D.new()
 	node.name = "Prop_%s_0" % kind
 	node.multimesh = multi
+	# The street and building masses cast the shadows that matter at driving speed. Small
+	# dressing still receives them but does not redraw in each directional shadow cascade.
+	if kind not in ["lamp", "market_stall"]:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return [node]
 
 

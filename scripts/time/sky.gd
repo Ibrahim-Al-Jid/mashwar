@@ -55,7 +55,9 @@ func setup(sky_data: Dictionary, clock: GameClock) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_split_1 = 0.30
+	sun.directional_shadow_max_distance = 65.0
 	add_child(sun)
 
 	moon = DirectionalLight3D.new()
