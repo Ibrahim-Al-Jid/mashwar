@@ -1367,6 +1367,11 @@ func _station_lighting() -> void:
 		var out := Vector2(sin(face), cos(face))
 		var along := Vector2(-out.y, out.x)
 		_add_station_fill(Vector3(centre.x, 2.2, centre.y))
+		# The stairwell: a passenger walking down four metres under the street is in a shaft with no
+		# sky in it, and without a fitting of its own the flight is a black hole between two lit rooms.
+		if report.has("stair_pos"):
+			var stair: Vector3 = report["stair_pos"]
+			_add_station_lamp(Vector3(stair.x, stair.y + 2.2, stair.z))
 		for step: float in [-5.0, 0.0, 5.0]:
 			var at: Vector2 = centre + along * step
 			_add_station_lamp(Vector3(at.x, 3.1, at.y))

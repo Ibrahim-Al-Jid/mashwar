@@ -29,6 +29,9 @@ var _ride_local := Vector3.ZERO
 var _ride_pose: Dictionary = {}
 ## Where the carriage he is riding in stood on the last frame. His feet belong on its floor.
 var ride_frame := Transform3D.IDENTITY
+## The frame of the leading carriage of each set drawn on the last frame, for anything that has to
+## sit inside a carriage (the camera, in a recorded take).
+var last_frames := {}
 var _boarding_volume := BoxShape3D.new()
 var _boarding_place := Transform3D.IDENTITY
 const DOOR_WALK_M := 1.5
@@ -115,6 +118,8 @@ func _process(_delta: float) -> void:
 				var remain := float(train["timer"])
 				open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
 			_views[id].pose(rail["points"], t * float(rail["length"]), dir, Visual.TRACK_LANE_M * dir, float(rail["y"]), open)
+			last_frames[id] = _views[id].car_frame(rail["points"], t * float(rail["length"]), dir,
+				Visual.TRACK_LANE_M * dir, float(rail["y"]), 0)
 			shown[id] = true
 	for id in _views.keys():
 		if not shown.has(id):
@@ -276,6 +281,8 @@ func _pose_at_platform() -> bool:
 		# The rails are drawn where the carriage stands, which is a floor's thickness below the
 		# platform surface, so a passenger steps across rather than up.
 		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]) + CAR_FLOOR_M, open)
+		last_frames[id] = _views[id].car_frame(points, along, int(train["dir"]), 0.0,
+			float(best["y"]) + CAR_FLOOR_M, 0)
 		shown[id] = true
 		if state == TrainService.State.DWELLING and open > 0.6:
 			_open_doorway(best, points, along, int(train["dir"]), id, route_index)

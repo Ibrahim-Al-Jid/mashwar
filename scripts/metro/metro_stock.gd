@@ -13,6 +13,7 @@ const METAL := Color("777e82")
 const LIGHT := Color("fff5cc")
 const DOOR_W := 1.44
 static var _material: StandardMaterial3D
+static var _cabin: StandardMaterial3D
 static var _templates := {}
 
 
@@ -135,6 +136,41 @@ static func _side_panel(t: SurfaceTool, x: float, start: float, finish: float, b
 	for i in windows:
 		var pitch := room / float(windows)
 		_box(t, Vector3(x * 1.01, 2.21, start + (float(i) + 0.5) * pitch), Vector3(0.137, 0.73, maxf(0.28, pitch - 0.26)), GLASS)
+
+
+## The inside of a carriage: floor, ceiling, two walls and the light strip down the middle. It is
+## drawn unshaded for the same reason a shop interior is - a room lit only by its own fittings
+## reads as a shadow if it is shaded - and it is what a passenger sitting in the set sees.
+static func interior(spec: Dictionary) -> ArrayMesh:
+	var size: Vector3 = spec["size"]
+	var width := size.x - 0.34
+	var length := size.z - 0.7
+	var t := SurfaceTool.new()
+	t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	t.set_material(_cabin_paint())
+	var floor_y := 0.86
+	_box(t, Vector3(0.0, floor_y, 0.0), Vector3(width, 0.08, length), Color("b9b4a6"))
+	_box(t, Vector3(0.0, floor_y + 2.35, 0.0), Vector3(width, 0.08, length), Color("d8d3c4"))
+	for side in [-1.0, 1.0]:
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.04), floor_y + 1.2, 0.0),
+			Vector3(0.08, 2.4, length), Color("cfc9b8"))
+		# A bench down each side, and the window band above it.
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.32), floor_y + 0.52, 0.0),
+			Vector3(0.5, 0.12, length * 0.8), Color("4a5a72"))
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.02), floor_y + 1.72, 0.0),
+			Vector3(0.05, 0.72, length * 0.9), Color("2b3a4a"))
+	_box(t, Vector3(0.0, floor_y + 2.28, 0.0), Vector3(0.45, 0.06, length * 0.85), Color("fff6d8"))
+	return t.commit()
+
+
+static func _cabin_paint() -> StandardMaterial3D:
+	if _cabin == null:
+		_cabin = StandardMaterial3D.new()
+		_cabin.vertex_color_use_as_albedo = true
+		_cabin.vertex_color_is_srgb = true
+		_cabin.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_cabin.roughness = 0.9
+	return _cabin
 
 
 static func _paint() -> StandardMaterial3D:

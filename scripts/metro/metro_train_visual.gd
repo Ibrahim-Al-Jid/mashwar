@@ -13,6 +13,7 @@ var pitch_m := 0.0
 var _cab_bodies: MultiMesh
 var _trailer_bodies: MultiMesh
 var _doors: MultiMesh
+var _interior: MultiMesh
 var _door_phase := -1
 
 
@@ -25,6 +26,7 @@ func setup(stock: String, cars: int) -> void:
 	_cab_bodies = _batch("Cabs", Stock.body(stock, true), 2)
 	_trailer_bodies = _batch("Trailers", Stock.body(stock, false), car_count - 2)
 	_doors = _batch("SlidingDoors", Stock.doors(stock, 0.0), car_count)
+	_interior = _batch("Interior", Stock.interior(Stock.PROFILES[stock]), car_count)
 
 
 func _invalid_formation(cars: int) -> bool:
@@ -46,6 +48,7 @@ func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: f
 		else:
 			_trailer_bodies.set_instance_transform(i - 1, xf)
 		_doors.set_instance_transform(i, xf)
+		_interior.set_instance_transform(i, xf)
 
 
 ## Where one carriage of the set stands. The passenger riding in it is pinned to this frame, so the
