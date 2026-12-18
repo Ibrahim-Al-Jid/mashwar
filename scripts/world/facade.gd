@@ -81,11 +81,14 @@ const AWNING_STRIPED_KIND := "awning_striped"
 const AWNING_STRIPED_ONE_IN := 4
 ## The canvas colours a shop can have. One canvas colour for the whole street reads as a texture;
 ## four of them, keyed to the shop, reads as a street of shops that were bought at different times.
+## Every canvas is a saturated shop colour: a pale one reads as bare renderer geometry at
+## pavement level, which is the slab the street shows up in a screenshot.
 const AWNING_CANVAS := [
-	Color(0.62, 0.31, 0.22),
-	Color(0.28, 0.40, 0.34),
-	Color(0.74, 0.68, 0.54),
-	Color(0.34, 0.40, 0.58),
+	Color(0.58, 0.24, 0.18),
+	Color(0.19, 0.34, 0.27),
+	Color(0.55, 0.36, 0.16),
+	Color(0.24, 0.31, 0.52),
+	Color(0.45, 0.19, 0.28),
 ]
 const AWNING_DROP := 0.75
 const AWNING_HALF_PROJECT := 0.55
