@@ -1,84 +1,90 @@
 {
- "id": "rod_el_farag_corridor",
- "name": "Rod El Farag Corridor",
- "name_ar": "",
- "feel": "a residential street with a shop every few doors and children in the road",
- "unlock": "line3",
- "line": "3",
- "station_index": 1,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  34,
-  58
- ],
- "street_width_m": [
-  6.0,
-  9.0
- ],
- "main_street_width_m": 12.0,
- "building_height_m": [
-  9.0,
-  18.0
- ],
- "lot_depth_m": [
-  10,
-  18
- ],
- "density": 0.72,
- "palette": [
-  "#cbb6a0",
-  "#b59a80",
-  "#ded0bc",
-  "#a08a72",
-  "#d2c4ae"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 4,
-  "talk": 2,
-  "retail": 4,
-  "service": 3,
-  "quiet": 4
- },
- "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
- "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
- "stations": [
-  {
-   "name": "Rod El Farag Corridor",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "rod_el_farag_corridor",
   "name": "Rod El Farag Corridor",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 3,
-  "painted_concrete": 3,
-  "tiled_facade": 2,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "villa_compound"
- ],
- "_derivation": "Station district, line3 index 1 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 1 that gives density 0.72, 9.0-18.0 m and a 12.0 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "An old popular district cut open by the new corridor road",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    38,
+    62
+  ],
+  "street_width_m": [
+    7,
+    10
+  ],
+  "main_street_width_m": 20,
+  "building_height_m": [
+    10,
+    20
+  ],
+  "lot_depth_m": [
+    9,
+    16
+  ],
+  "density": 0.9,
+  "palette": [
+    "#c0a184",
+    "#a9886a",
+    "#d3b99c",
+    "#907052",
+    "#c9ae92"
+  ],
+  "props": [
+    "crate",
+    "hand_cart",
+    "cafe_furniture",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 3,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "Rod El Farag Corridor",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Rod El Farag Corridor",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 4,
+    "tiled_facade": 1,
+    "villa": 1
+  },
+  "landmarks": [
+    "market",
+    "church",
+    "mosque",
+    "school",
+    "workshop"
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 3,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "old painted boards, a theatre's panel and market awnings",
+  "tone": "a wide new road under old balconies, churches and a market that moved away",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Rod_El_Farag",
+      "https://ar.wikipedia.org/wiki/%D8%B1%D9%88%D8%B6_%D8%A7%D9%84%D9%81%D8%B1%D8%AC"
+    ],
+    "design_note": "Rod El Farag is an old popular northern district on the Nile, once the centre of Cairo's theatres and the site of its central vegetable market, with many churches and mission schools because of its Christian population. The corridor road is why its main street is the widest here while the side streets stay narrow. Heights, widths and weights are game design values."
+  },
+  "name_ar": "محور روض الفرج",
+  "line": "3",
+  "station_index": 1
 }
