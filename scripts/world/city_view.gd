@@ -1299,9 +1299,34 @@ const STATION_LIGHT_ENERGY := 3.4
 const STATION_LIGHT_RANGE_M := 16.0
 
 
+## The station the player is standing in is the one that has to be lit. The fittings are capped at
+## three stations, so which three matters: taking them in build order lit whichever stations happened
+## to be built first and left the rest of the network as caves. Set the focus to the player's
+## position before the build and the cap falls on the nearest stations instead.
+var lighting_focus := Vector2.ZERO
+var has_lighting_focus := false
+
+
+## Re-aim the station fittings at the room the player is in. The lights are rebuilt rather than
+## accumulated, so a walk through the network does not leave a lamp behind at every station passed.
+func relight_for(focus: Vector2) -> void:
+	for node in find_children("StationLamp", "OmniLight3D", false, false):
+		node.queue_free()
+	for node in find_children("StationFill", "OmniLight3D", false, false):
+		node.queue_free()
+	lighting_focus = focus
+	has_lighting_focus = true
+	_station_lighting()
+
+
 func _station_lighting() -> void:
 	var placed := 0
-	for report_value in station_reports:
+	var ordered: Array = station_reports
+	if has_lighting_focus:
+		ordered = station_reports.duplicate()
+		ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return (a.get("centre", Vector2.ZERO) as Vector2).distance_to(lighting_focus) 				< (b.get("centre", Vector2.ZERO) as Vector2).distance_to(lighting_focus))
+	for report_value in ordered:
 		var report: Dictionary = report_value
 		if not report.has("stair_drop_m"):
 			continue
@@ -1318,6 +1343,9 @@ func _station_lighting() -> void:
 			_add_station_lamp(Vector3(at.x, 3.1, at.y))
 		for platform_value in (report.get("platforms", []) as Array):
 			var platform: Vector3 = platform_value
+			# The platform is long and its lamps are spread thin: without a fill under it the far end
+			# of the ceiling is a black band, because nothing in the room faces the lamp.
+			_add_station_fill(Vector3(platform.x, platform.y + 2.0, platform.z))
 			for step: float in [-8.0, 0.0, 8.0]:
 				_add_station_lamp(Vector3(platform.x + step, platform.y + 3.0, platform.z))
 

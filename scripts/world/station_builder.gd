@@ -744,6 +744,14 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_add(out, Vector3(platform_len + 2.0, 1.9, 0.35),
 				Vector3(plat.x, plat.y + 2.4, plat.z - 4.6), yaw, HALL_WALL)
 			out[out.size() - 1]["interior"] = true
+			# The wall behind the passenger closes the room: without it the platform looks across the
+			# bore at the far side of the tunnel instead of at its own tiled side.
+			_add(out, Vector3(platform_len + 2.0, 1.5, 0.35),
+				Vector3(plat.x, plat.y + 0.75, plat.z + 2.6), yaw, TILE)
+			out[out.size() - 1]["interior"] = true
+			_add(out, Vector3(platform_len + 2.0, 1.9, 0.35),
+				Vector3(plat.x, plat.y + 2.4, plat.z + 2.6), yaw, HALL_WALL)
+			out[out.size() - 1]["interior"] = true
 			_add(out, Vector3(platform_len + 2.0, 0.8, 0.4),
 				Vector3(plat.x, plat.y + 2.5, plat.z - 4.55), yaw, line_colour)
 			out[out.size() - 1]["interior"] = true

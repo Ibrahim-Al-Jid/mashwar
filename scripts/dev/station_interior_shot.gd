@@ -27,9 +27,10 @@ func _initialize() -> void:
 	world.environment.background_mode = Environment.BG_SKY
 	world.environment.sky = Sky.new()
 	world.environment.sky.sky_material = ProceduralSkyMaterial.new()
-	world.environment.ambient_light_energy = 0.6
+	world.environment.ambient_light_energy = 1.1
 	root.add_child(world)
 	var centre: Vector2 = report.get("centre", Vector2.ZERO)
+	view.relight_for(centre)
 	var face := float(report.get("face_yaw", 0.0))
 	var out := Vector2(sin(face), cos(face))
 	var along := Vector2(-out.y, out.x)
@@ -78,12 +79,22 @@ func _initialize() -> void:
 	var platforms: Array = report.get("platforms", [])
 	if not platforms.is_empty():
 		var platform: Vector3 = platforms[0]
-		camera.look_at_from_position(Vector3(platform.x + out.x * 2.0 - along.x * 9.0, platform.y + 1.7,
-			platform.z + out.y * 2.0 - along.y * 9.0), Vector3(platform.x + along.x * 20.0, platform.y + 1.5,
-			platform.z + along.y * 20.0), Vector3.UP)
+		camera.look_at_from_position(Vector3(platform.x + out.x * 0.4 - along.x * 12.0, platform.y + 1.7,
+			platform.z + out.y * 0.4 - along.y * 12.0), Vector3(platform.x + along.x * 26.0 - out.x * 0.5,
+			platform.y + 1.6, platform.z + along.y * 26.0 - out.y * 0.5), Vector3.UP)
 		for i in 6:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/downloads/station-platform.png")
+		var near := 0
+		for node in view.find_children("*", "OmniLight3D", true, false):
+			var light := node as OmniLight3D
+			var gap := Vector2(light.global_position.x - platform.x, light.global_position.z - platform.z).length()
+			if gap < 14.0:
+				near += 1
+				if near <= 8:
+					print("[lamp] %s energy %.1f range %.1f at %s gap %.1f" % [light.name, light.light_energy,
+						light.omni_range, str(light.global_position.round()), gap])
+		print("[lamp] %d lamps within 14 m of the platform centre, platform at %s" % [near, str(platform.round())])
 	print("[interior] saved")
 	quit(0)
