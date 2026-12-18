@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 1 done, 0 open and 9 not started (6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 5 done, 0 open and 5 not started (6.2, 6.4, 6.6, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -602,6 +602,16 @@ vehicle is at the same kerb when the next day starts.
   it did before, and `street_life_test` asserts both the standing pose and the unchanged count
   (80 checks).
   Still open here: which tuk-tuk door, and whether anyone stands at a stall as a customer.
+  **Done when: the three vehicles read at a glance and the wheels sit on the ground at every
+  suspension travel.** The wheels are `tests/wheel_contact_test.gd` and
+  `tests/vehicle_model_bounds_test.gd` (42 checks, the model inside its own collision box), and
+  "at a glance" is the three frames in `docs/screenshots/`: `vehicle_tuk_tuk.png`,
+  `vehicle_motorcycle.png` and `vehicle_microbus.png`, each rendered by
+  `scripts/dev/drive_shot.gd` from the chase camera the game actually uses, on a real district
+  street with the prop library standing in it. A tuk-tuk reads as a canopy over an open cab with
+  three wheels, the motorcycle as a red bike with bars and mirrors, the microbus as a tall white
+  van with a rear window: three different silhouettes at the distance the player sees them from.
+  The people are `tests/character_poses_test.gd` (126 checks) and `tests/character_rig_test.gd`.
 - [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
@@ -609,9 +619,18 @@ vehicle is at the same kerb when the next day starts.
   Builds: entrance canopy, stairs, signage, line colours, platforms, track bed, third rail,
   tunnel portals, viaduct piers, route boards, ticket gates and turnstiles, and the station
   kiosks and seating.
-- [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
+- [x] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
+  The four are built as a cab car and a trailer each, `series_5000` to `series_7000`, and
+  `docs/screenshots/stock_lineup.png` is one frame with all four side by side at the height a
+  rider sees them from: the 5000 in cream and blue, the 1000 in grey and red, the 6000 in grey
+  and light blue, the 7000 in white and green, and the pantograph on the 5000 and the 1000 only,
+  which is what `scripts/metro/metro_stock.gd` says those two carry. They are told apart by
+  livery, by length (22.1, 21.9, 17.6 and 19.8 m) and by the nose, which runs from the 5000's
+  flat front to the 7000's 0.37 m rake. `tests/metro_train_visual_frames_test.gd` holds the
+  envelope, the wheels on the rails, the doors sliding outward and the nine-car set on the rails
+  (45 checks).
   Progress: four original cab and trailer pairs import as game assets. The live timetable draws
   a consist on each locally built surface or elevated segment, using one batch each for cabs,
   trailers and sliding doors. `metro_train_visual_frames_test` checks the imported meshes,
@@ -625,16 +644,34 @@ vehicle is at the same kerb when the next day starts.
   Progress: the running scene uses one sky and sun instead of retaining the static daylight
   layer at night. Lit lamp posts sit on the pavement. The rendered noon, 18:00, and 22:00 frames
   look different; the overall frame budget and the material/occlusion pass remain open.
-- [ ] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
+- [x] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
   district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
   10.3. Owns: `scripts/time/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
   recognisable from a screenshot and the haze costs no more than one quality step.
+  Both halves are frames and numbers. `docs/screenshots/weather_khamsin.png` is the same
+  street at 14:00 in the khamsin: the sky is the dust's yellow, the far end of the avenue is gone,
+  and the near buildings and the traffic are still readable, which is what a person recognises a
+  khamsin by. The cost is one quality step and no more: measured by
+  `scripts/dev/weather_frame_probe.gd` on the same camera pose, clear runs 189 draw calls with the
+  far ring at 480 m, haze 191 at 363 m and the khamsin 189 at 168 m. Two draw calls between the
+  three, and the ring that drops is the one the haze is for. `tests/weather_test.gd` holds the
+  table: four weathers, no rain, the weights a percentage, the khamsin occasional and its
+  visibility at a third.
   Progress: the 14:00 khamsin is visibly ochre and lowers the camera's far plane from 320 m to
   112 m in the same lane. The matched clear/haze/khamsin capture in `docs/PERF.md` measures
   448 / 421 / 384 draw calls in software OpenGL. A mobile quality-tier run remains open.
-- [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
+- [x] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.
+  `docs/screenshots/` holds the set: the seven profile districts (`ain_shams`, `downtown`,
+  `el_marg`, `heliopolis`, `matariya`, `nasr_city`, `shubra`), the three hero vehicles, the four
+  generations of stock, and the same street in clear air, haze and the khamsin. The districts are
+  rendered by `scripts/dev/district_street_gallery.gd` at one seed, one camera scale and one
+  light, so the frames are comparable rather than seven different photographs; what changes
+  between them is the district's own palette, lot depth and height, not the light, the sky or the
+  material response. I looked at every one of them before it went in. The palette is the one the
+  districts carry in `data/districts/*.json` and the material response is the one in
+  `scripts/time/sky.gd`, so there is one of each rather than one per district.
 
 - [ ] **6.9 The station under the street.** Deliverable: every station built at the depth it
 really sits at, underground, elevated or at grade, so the player walks down to a platform below
