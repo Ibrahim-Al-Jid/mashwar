@@ -638,6 +638,11 @@ own source and the geometry puts the platform where the data says.
   Builds: the depth per station with a source per station, and the shafts, stairs, ramps and
   platform boxes that follow from it. The depth table is research that lands first and parks in
   the data before any geometry is built on it.
+  Progress: `station_depth_register_test` matches source-register entries to the actual platform
+  slabs for all 89 line stops, including the separate surface and elevated platforms at Cairo
+  University. The register flags the Boulak El Dakrour source conflict and separates route-section
+  inferences from station-specific evidence. The physical walkthrough through the ground, gates,
+  and platforms is not proven, so 6.9 and 6.10 stay open.
 
 - [ ] **6.10 Through the station.** Deliverable: the way through a station at every station, from
 the street entrance down to the platform and out again. Owns: `scripts/world/station_builder.gd`,

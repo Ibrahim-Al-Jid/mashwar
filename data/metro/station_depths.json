@@ -1,0 +1,755 @@
+{
+ "_note": "Per-line platform classifications, not physical depths in metres. Named evidence, inference from the published alignment, and conflicts are recorded separately. No source image is shipped.",
+ "sources": {
+  "cairo_governorate": {
+   "url": "https://www.cairo.gov.eg/en/governorate-services/transportation-services/metro/",
+   "title": "Cairo Governorate, Metro",
+   "coverage": "Line 1 and Line 2 totals; station-by-station descriptions by construction phase for Line 3."
+  },
+  "line1_tunnel": {
+   "url": "https://en.wikipedia.org/wiki/Line_1_(Cairo_Metro)",
+   "title": "Line 1 construction history",
+   "coverage": "Names the five underground stations. All other Line 1 stations are surface stations in the governorate count."
+  },
+  "line2_national_authority": {
+   "url": "https://web.archive.org/web/20190916110446/http:/www.nat.org.eg/english/Line2.html",
+   "title": "National Authority for Tunnels, Line 2",
+   "coverage": "Twelve underground stations, six at grade, two elevated."
+  },
+  "line2_ebrd": {
+   "url": "https://www.ebrd.com/content/dam/ebrd_dxp/documents/project/52385/project-grcf2--w2-cml-2-sustainable-urban-transport-loan-nts.pdf",
+   "title": "EBRD, Cairo Metro Line 2 Environmental and Social Audit and Assessment",
+   "coverage": "The six surface stations are in Giza. Confirms the NAT count."
+  },
+  "line3_egis": {
+   "url": "https://www.egis-group.com/projects/the-greater-cairo-metro-line-3-phase-3",
+   "title": "Egis, The Greater Cairo Metro Line 3 Phase 3",
+   "coverage": "Cross-check for 3B and Cairo University; describes Boulak El Dakrour as elevated, in conflict with Cairo Governorate."
+  },
+  "line3_egyts": {
+   "url": "https://egyts.org/line-3-phase-3/",
+   "title": "Egyptian Tunnelling Society, Line 3 Phase 3",
+   "coverage": "Cross-check for 3C; describes Boulak El Dakrour as overground and Cairo University as elevated."
+  }
+ },
+ "lines": {
+  "line1": {
+   "New El Marg": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "El Marg": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Ezbet El-Nakhl": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Ain Shams": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "El-Matareyya": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Helmeyet El-Zaitoun": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Hadayeq El-Zaitoun": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Saray El-Qobba": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Hammamat El-Qobba": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Kobri El-Qobba": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Manshiet El-Sadr": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "El-Demerdash": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Ghamra": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Al-Shohadaa": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "named"
+   },
+   "Orabi": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "named"
+   },
+   "Nasser": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "named"
+   },
+   "Sadat": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "named"
+   },
+   "Saad Zaghloul": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "named"
+   },
+   "Al-Sayeda Zeinab": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "El-Malek El-Saleh": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Mar Girgis": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "El-Zahraa": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Dar El-Salam": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Hadayek El-Maadi": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Maadi": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Sakanat El-Maadi": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Tora El-Balad": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Kozzika": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Tura El-Esmant": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Elmasraa": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Hadayek Helwan": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Wadi Hof": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Helwan University": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Ain Helwan": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   },
+   "Helwan": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line1_tunnel"
+    ],
+    "evidence": "section_inference"
+   }
+  },
+  "line2": {
+   "Shubra Al Khaimah": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Koliet El-Zeraa": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Mezallat": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Khalafawy": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "St. Teresa": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Rod El-Farag": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Masarra": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Al-Shohadaa": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Attaba": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Mohamed Naguib": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Sadat": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Opera": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Dokki": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "El Bohoth": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Cairo University": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference",
+    "note": "Line 2 is treated as surface from the EBRD six-Giza-surface-stations count; Line 3 uses a distinct elevated platform."
+   },
+   "Faisal": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Giza": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Omm El-Masryeen": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "Sakiat Mekky": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   },
+   "El Monib": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line2_national_authority",
+     "line2_ebrd"
+    ],
+    "evidence": "section_inference"
+   }
+  },
+  "line3": {
+   "Rod El Farag Corridor": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Ring Road": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "El-Qawmia": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "El-Bohy": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Imbaba": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Sudan": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Cairo University": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Boulak El Dakrour": {
+    "depth": "at_grade",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis",
+     "line3_egyts"
+    ],
+    "evidence": "conflicting",
+    "note": "The governorate and Egyptian Tunnelling Society report a surface/overground stop; the contractor Egis describes it as elevated. The game uses the governorate classification pending a definitive surveyed section."
+   },
+   "Gamat El Dowal": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Wadi El Nile": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Tawfikia": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate",
+     "line3_egis"
+    ],
+    "evidence": "named"
+   },
+   "Kit-Kat": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Safaa Hegazy": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Maspero": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Nasser": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Attaba": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Bab El Shaariya": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "El-Geish": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Abdou Pasha": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Abbassiya": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Fair Zone": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Stadium EM": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Koleyet El-Banat": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Al-Ahram": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Haroun": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Heliopolis": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Alf Masken": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "El Shams Club": {
+    "depth": "underground",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "El Nozha": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Hesham Barakat": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Qubaa": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Omar Ibn El Khattab": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Haykestep": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   },
+   "Adly Mansour": {
+    "depth": "elevated",
+    "sources": [
+     "cairo_governorate"
+    ],
+    "evidence": "named"
+   }
+  }
+ }
+}

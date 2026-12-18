@@ -269,10 +269,15 @@ stations.
 - Shift pattern: the 05:00 to 01:00 operating window is published; splitting it into three shifts is our assumption.
 - Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses its own banded fare, a game number, not a claim about the real tariff.
 
-- Per-station depth: the sources give line totals only (4.7 km of Line 1 underground, 13 km
-  of Line 2 in tunnel, Line 3 mixed). Which station sits on which side of a portal is our
-  reading of those totals plus the station-specific facts that are published, and is recorded
-  as an assumption in `docs/DECISIONS.md` D-020.
+- Per-station depth: `data/metro/station_depths.json` gives 89 platform entries and their
+  sources. The Cairo Governorate names the Line 3 sections and types, and Line 1's five named
+  underground platforms match the governorate total. The 12 underground, six surface and two
+  elevated entries on Line 2 are assigned from the published totals and the EBRD's location of
+  the six surface platforms in Giza. Maps and descriptions disagree about Boulak El Dakrour;
+  the game uses the governorate's surface classification and flags that dispute in the register.
+  The source entries distinguish named evidence, section inferences and disagreements. Simulated
+  deck heights and stairs are not surveyed measurements, and below-grade geometry does not
+  yet prove the walker can reach the platform through the current ground collision.
 - Station positions in the game: a district is its own generated rectangle, so a station's
   place inside it is a placement in the game that keeps the published order and the published
   interchanges, not the real geography. See `docs/DECISIONS.md` D-021.

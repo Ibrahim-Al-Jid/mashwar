@@ -24,6 +24,9 @@ const SIGN_BAND_M := 1.15
 const FRONTAGE_GAP_M := 0.4
 const PLATFORM_WIDTH_M := 3.4
 const PLATFORM_Y := 0.95
+# Playable section elevations, not surveyed platform depths. The roster determines the section.
+const TUNNEL_PLATFORM_Y := -4.2
+const PLATFORM_SLAB_M := 0.35
 
 const WALL := Color(0.80, 0.78, 0.73)
 const WALL_DARK := Color(0.62, 0.60, 0.56)
@@ -414,21 +417,19 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	report["steps"] = _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, kerb, CONCOURSE_Y, yaw)
 	report["parts"].append("stairs")
 
-	var platform_y := PLATFORM_Y
-	if depth == MetroAlignment.DEPTH_ELEVATED:
-		platform_y = MetroAlignment.DECK_HEIGHT_M
+	var surface_elevation := float(platform_kit.get("y_m", PLATFORM_Y))
+	var platform_y := _platform_elevation(depth, surface_elevation)
 	# Down to the platform: below the street for a tunnel station, up the viaduct for an
 	# elevated one, at street level for a station at grade.
 	var platform_offset := half_deep + PLATFORM_WIDTH_M * 0.5 + 1.0
-	var drop := CONCOURSE_Y - platform_y
 	if depth == MetroAlignment.DEPTH_UNDERGROUND:
 		# The way down is a dark well with steps in it, and a lit handrail either side.
 		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, float(shaft_kit.get("depth_m", 5.0))),
 			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
-		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, -4.2, yaw)
+		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += descent
 	else:
-		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y, yaw)
+		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += rise
 	report["parts"].append("escalator")
 
@@ -439,23 +440,41 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var platform_len := long_m * 0.44 if two else long_m + 4.0
 	var slots: Array = [-1.0, 1.0] if two else [0.0]
 	var platform_centres: Array = []
-	for slot in slots:
-		var along := float(slot) * long_m * 0.24
-		var platform_centre := _place(centre, direction, across, along, platform_offset * side, platform_y * 0.5 + kerb)
-		_add(out, Vector3(platform_len, platform_y, PLATFORM_WIDTH_M), platform_centre, yaw, WALL_DARK)
+	var platform_depths: Array[String] = []
+	var depth_by_line: Dictionary = station.get("depth_by_line", {})
+	for i in slots.size():
+		var along := float(slots[i]) * long_m * 0.24
+		var line_id := str(lines[i]) if i < lines.size() else ""
+		var this_depth := str(depth_by_line.get(line_id, depth))
+		var elevation := _platform_elevation(this_depth, surface_elevation)
+		var deck_top := elevation + kerb
+		var slab := PLATFORM_SLAB_M if this_depth != MetroAlignment.DEPTH_AT_GRADE else elevation
+		if this_depth != depth:
+			report["steps"] += _stairs(out, centre, direction, across,
+				along, 0.0, CONCOURSE_Y, deck_top, yaw)
+		var platform_centre := _place(centre, direction, across, along, platform_offset * side, deck_top)
+		_add(out, Vector3(platform_len, slab, PLATFORM_WIDTH_M),
+			platform_centre - Vector3.UP * slab * 0.5, yaw, WALL_DARK)
+		if this_depth == MetroAlignment.DEPTH_ELEVATED:
+			for footing in [-0.3, 0.3]:
+				var pier_height := deck_top - slab
+				_add(out, Vector3(1.1, pier_height, 1.1), _place(centre, direction, across,
+					along + footing * platform_len, platform_offset * side, pier_height * 0.5), yaw, WALL_DARK)
 		_add(out, Vector3(platform_len, 0.06, 0.5),
-			_place(centre, direction, across, along, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, platform_y + kerb + 0.05),
+			_place(centre, direction, across, along, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, deck_top + 0.05),
 			yaw, PAINT)
 		_add(out, Vector3(platform_len, 0.4, 0.12),
-			_place(centre, direction, across, along, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, platform_y + 0.5),
+			_place(centre, direction, across, along, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, deck_top + 0.5),
 			yaw, line_colour)
-		for i in int(platform_kit.get("lamps", 4)):
+		for lamp_index in int(platform_kit.get("lamps", 4)):
 			_add(out, Vector3(0.9, 0.16, 0.5),
-				_place(centre, direction, across, along - platform_len * 0.3 + float(i) * platform_len * 0.2,
-					platform_offset * side, platform_y + kerb + float(platform_kit.get("lamp_m", 1.6))), yaw, LAMP)
+				_place(centre, direction, across, along - platform_len * 0.3 + float(lamp_index) * platform_len * 0.2,
+					platform_offset * side, deck_top + float(platform_kit.get("lamp_m", 1.6))), yaw, LAMP)
 		platform_centres.append(platform_centre)
+		platform_depths.append(this_depth)
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
+	report["platform_depths"] = platform_depths
 
 	# Direction boards. A rider standing on a platform has to know which line this platform serves
 	# and where that line goes, so one board hangs over each platform in the line's own colour,
@@ -482,7 +501,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var board_h := 0.9
 		var board_along := float(slots[i]) * long_m * 0.24
 		var board_lateral := (platform_offset - 0.4) * side
-		var board_y := platform_y + kerb + float(platform_kit.get("lamp_m", 1.6)) + 1.2
+		var deck_top: float = (platform_centres[i] as Vector3).y
+		var board_y := deck_top + float(platform_kit.get("lamp_m", 1.6)) + 1.2
 		# Facing the platform, not the wall: the board hangs on the building side of the platform, so
 		# the rider reading it stands on the platform and looks back toward the station.
 		var face_dir := across * side
@@ -500,7 +520,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		# It stands on two posts from the platform deck. There is no ceiling over an at grade
 		# platform for a hanger to hold on to, and a board hanging from nothing reads as a bug.
 		var post_top := board_y - board_h * 0.5
-		var post_foot := platform_y + kerb
+		var post_foot := deck_top
 		for post in [-1.0, 1.0]:
 			_add(out, Vector3(0.07, post_top - post_foot, 0.07),
 				_place(centre, direction, across, board_along + post * board_w * 0.32, board_lateral,
@@ -589,6 +609,13 @@ static func _side_of(street: Dictionary, pos: Vector2) -> float:
 	if absf(from_street.dot(across)) < 0.5:
 		return float(street.get("side_sign", 1.0))
 	return _sign(from_street.dot(across))
+
+
+static func _platform_elevation(depth: String, surface_elevation: float) -> float:
+	match depth:
+		MetroAlignment.DEPTH_UNDERGROUND: return TUNNEL_PLATFORM_Y
+		MetroAlignment.DEPTH_ELEVATED: return MetroAlignment.DECK_HEIGHT_M
+		_: return surface_elevation
 
 
 ## The height the layout asks for, in storeys: a headhouse is lower because the station itself is

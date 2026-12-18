@@ -5,7 +5,7 @@
    "id": "line1",
    "index": 13,
    "district": "ghamra",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5

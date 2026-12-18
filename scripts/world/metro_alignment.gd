@@ -186,6 +186,7 @@ func build(city: Dictionary) -> void:
 				stations.append(station)
 			if not station["lines"].has(str(entry["id"])):
 				station["lines"].append(str(entry["id"]))
+				station["depth_by_line"][str(entry["id"])] = str(s.get("depth", DEPTH_AT_GRADE))
 				# A second line at a station gets its own platform, joined to the first by a
 				# footpath inside the building: an interchange is one place, not two stations
 				# that happen to be near each other.
@@ -202,7 +203,7 @@ func build(city: Dictionary) -> void:
 			segments.append({
 				"line": str(entry["id"]),
 				"from": str(a["name"]), "to": str(b["name"]),
-				"depth": _deeper(str(a["depth"]), str(b["depth"])),
+				"depth": _deeper(str(a["depth_by_line"][entry["id"]]), str(b["depth_by_line"][entry["id"]])),
 				"length": route["length"], "points": route["points"],
 				"straight": route["straight"],
 			})
@@ -245,7 +246,7 @@ func _add_station(graph: CityGraph, name: String, pos: Vector2, depth: String) -
 	if junction >= 0:
 		graph.add_edge(entrance, junction, CityGraph.EdgeKind.FOOTPATH, 3.0)
 	return {"name": name, "name_ar": arabic_name(name), "pos": pos, "depth": depth, "lines": [],
-		"entrance": entrance, "platform": platform, "platforms": [platform]}
+		"entrance": entrance, "platform": platform, "platforms": [platform], "depth_by_line": {}}
 
 
 func _add_platform(graph: CityGraph, station: Dictionary) -> void:

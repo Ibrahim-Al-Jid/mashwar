@@ -5,7 +5,7 @@
    "id": "line3",
    "index": 7,
    "district": "cairo_university",
-   "depth": "underground",
+   "depth": "elevated",
    "at": [
     0.5,
     0.5
@@ -17,7 +17,7 @@
    "id": "line2",
    "index": 15,
    "district": "cairo_university",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5

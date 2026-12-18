@@ -134,7 +134,7 @@
    "name": "Ghamra",
    "index": 13,
    "district": "ghamra",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5
@@ -194,7 +194,7 @@
    "name": "Al-Sayeda Zeinab",
    "index": 19,
    "district": "downtown",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.32,
     0.72
@@ -204,7 +204,7 @@
    "name": "El-Malek El-Saleh",
    "index": 20,
    "district": "el_malek_el_saleh",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5
