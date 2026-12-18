@@ -50,7 +50,7 @@
     "price": 0,
     "fragile_multiplier": 1.3,
     "roll": 0.18,
-    "min_street_width_m": 3.0,
+    "min_street_width_m": 3.2,
     "fuel_capacity_l": 8.0,
     "load_brake_distance_penalty": 0.05,
     "repair_full_egp": 6000,
@@ -58,7 +58,8 @@
     "camera_distance_m": 7.2,
     "camera_height_m": 3.4,
     "camera_fov_deg": 68.0,
-    "payload_note": "payload_kg is the weight at which the brakes feel a full load: the heaviest order this vehicle can take. Furniture is 90 kg and three slots, so a tuk-tuk carrying furniture is fully loaded."
+    "payload_note": "payload_kg is the weight at which the brakes feel a full load: the heaviest order this vehicle can take. Furniture is 90 kg and three slots, so a tuk-tuk carrying furniture is fully loaded.",
+    "min_width_note": "The narrowest street the tuk-tuk accepts. It is 1.36 m wide but 2.78 m long with a rear overhang, so it needs a street it can swing into, and 3.2 m is the smallest one: the motorcycle's 3 m gap is closed to it, and the 3.5 m alleys the city builds are open."
   },
   "microbus": {
     "id": "microbus",

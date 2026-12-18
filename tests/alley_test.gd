@@ -42,6 +42,27 @@ func _initialize() -> void:
 	bike.set_vehicle(VehicleSpec.load_one("motorcycle"))
 	check(bike.offer() != null, "the motorcycle takes a 3.5 m alley")
 
+	# The box's own case: a gap of exactly 3 m is the motorcycle's and not the tuk-tuk's. At
+	# the boundary the two have to separate, or "the motorcycle threads a gap the tuk-tuk
+	# cannot" is not true anywhere.
+	var gap := CityGraph.new()
+	var gs := gap.add_node(CityGraph.NodeKind.SHOP, Vector2.ZERO)
+	var gh := gap.add_node(CityGraph.NodeKind.HOME, Vector2(0, 420))
+	gap.add_edge(gs, gh, CityGraph.EdgeKind.ROAD, 3.0)
+	var gap_city := {"graph": gap, "shops": [gs], "homes": [gh]}
+
+	var gap_bike := JobSystem.new()
+	root.add_child(gap_bike)
+	gap_bike.setup(gap_city, 4)
+	gap_bike.set_vehicle(VehicleSpec.load_one("motorcycle"))
+	check(gap_bike.offer() != null, "the motorcycle fits a 3 m gap")
+
+	var gap_tuk := JobSystem.new()
+	root.add_child(gap_tuk)
+	gap_tuk.setup(gap_city, 4)
+	gap_tuk.set_vehicle(VehicleSpec.load_one("tuk_tuk"))
+	check(gap_tuk.offer() == null, "the tuk-tuk cannot use the same 3 m gap")
+
 	# A tighter alley: only the motorcycle.
 	var tight := CityGraph.new()
 	var s2 := tight.add_node(CityGraph.NodeKind.SHOP, Vector2.ZERO)
