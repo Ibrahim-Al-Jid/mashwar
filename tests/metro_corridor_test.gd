@@ -11,6 +11,7 @@ extends SceneTree
 
 const PATH := "res://data/metro/corridor.json"
 const STOCK := preload("res://scripts/metro/metro_stock.gd")
+const Corridor := preload("res://scripts/metro/corridor.gd")
 
 var _failures := 0
 
@@ -106,6 +107,59 @@ func _initialize() -> void:
 	check(half * 2.0 + float(road.get("width_m", 0.0)) * 2.0 > 0.0,
 		"the corridor's total width is the tracks, both boundaries and both roads (%.1f m)" % [
 			half * 2.0 + float(road.get("width_m", 0.0)) * 2.0])
+
+	# The geometry itself, built on a straight run with no city: two tracks at the gauge, a mast
+	# and a wire above them, a wall on each side, a road beyond each wall, and a station whose
+	# stair crosses the tracks.
+	var boxes: Array = Corridor.boxes(Vector3.ZERO, Vector2(0, 1), 180.0, [90.0])
+	check(boxes.size() > 100, "a 180 m run builds its corridor (%d pieces)" % boxes.size())
+	var rails := 0
+	var walls := 0
+	var wires := 0
+	var masts := 0
+	var roads := 0
+	for value in boxes:
+		var piece: Dictionary = value
+		var size: Vector3 = piece["size"]
+		if size.x < 0.1 and size.y < 0.1 and size.z > 100.0:
+			wires += 1
+		elif size.y < 0.2 and size.x < 0.2 and size.z > 100.0:
+			rails += 1
+		elif size.x > 0.25 and size.x < 0.5 and size.y > 2.0:
+			walls += 1
+		elif is_equal_approx(size.x, 0.24) and is_equal_approx(size.z, 0.24):
+			masts += 1
+		elif is_equal_approx(size.y, 0.08) and size.x > 7.0:
+			roads += 1
+	check(rails == 4, "four rails, two per direction (%d)" % rails)
+	check(wires == 2, "a contact wire over each track (%d)" % wires)
+	check(masts >= 4, "masts stand along the run (%d)" % masts)
+	check(walls == 4, "the boundary is built on both sides, in two runs either side of the crossing (%d)" % walls)
+	check(roads == 2, "a main road runs beyond each boundary (%d)" % roads)
+
+	# A crossing takes the boundary out of the road: no wall stands across the level crossing.
+	var solid := 0.0
+	for value in boxes:
+		var piece: Dictionary = value
+		var size: Vector3 = piece["size"]
+		if size.x > 0.25 and size.x < 0.5 and size.y > 2.0:
+			var centre: Vector3 = piece["pos"]
+			if centre.z > 80.0 and centre.z < 100.0:
+				solid += 1.0
+	check(solid == 0.0, "and the crossing is left open for the road (%d wall pieces in it)" % int(solid))
+
+	var station_pieces: Array = Corridor.station_boxes(Vector3.ZERO, Vector2(0, 1), 80.0)
+	var platforms := 0
+	var deck := 0
+	for value in station_pieces:
+		var piece: Dictionary = value
+		var size: Vector3 = piece["size"]
+		if is_equal_approx(size.y, 1.0) and size.x > 2.0:
+			platforms += 1
+		elif size.y > 0.2 and size.y < 0.3 and size.x > 6.0:
+			deck += 1
+	check(platforms == 2, "a station builds a platform for each direction (%d)" % platforms)
+	check(deck == 1, "and a stair deck across the tracks joining them (%d)" % deck)
 	_finish()
 
 
