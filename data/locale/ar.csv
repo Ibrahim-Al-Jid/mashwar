@@ -305,6 +305,7 @@ ticket.reason.covers,هذه التذكرة تغطي %d محطة والرحلة %
 ticket.reason.excess,ركبت %d محطة وهذه التذكرة تغطي %d. الـ%d الزائدة تُشترى من الشباك.
 ticket.reason.in_use,هذه التذكرة مستخدمة بالفعل من %s.
 ticket.reason.no_gate,هذه التذكرة لم تمر على بوابة دخول.
+ticket.reason.no_clerk,الشباك مغلق ولا يوجد موظف للشراء منه.
 ticket.reason.no_ticket,تحتاج تذكرة للدخول. اشترِ واحدة من الشباك.
 ticket.reason.not_journey,هذه ليست رحلة.
 ticket.reason.nothing,لا توجد تذكرة لتُفقد.

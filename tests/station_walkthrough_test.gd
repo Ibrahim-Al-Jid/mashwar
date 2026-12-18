@@ -44,22 +44,37 @@ func _initialize() -> void:
 		var platform: Vector3 = platforms[0]
 		check(platform.y > 0.5, "the platform stands above the street at %.2f m, so the stair has a rise" % platform.y)
 
+	# The office at this station: the board a passenger reads, the machine they buy from, and the
+	# gate that reads what the machine sold.
+	var office = preload("res://scripts/metro/ticket_office.gd").new()
+	var names: Array = []
+	for station_row in (MetroAlignment.line(LINE).get("stations", []) as Array):
+		names.append(String((station_row as Dictionary)["name"]))
+	check(office.setup(FROM, LINE, names), "the station has a ticket office with a board")
+	var board: Array = office.destinations()
+	check(board.size() == names.size() - 1, "the board lists the %d stations a passenger can reach" % board.size())
+
 	var ticket := MetroTicket.new()
 	var six := MetroFares.fare(6)
 	check(absf(six - 10.0) < 0.01, "six stations cost the 10 EGP band (%.0f)" % six)
-	var bought := ticket.buy(6)
-	check(bool(bought["ok"]), "the window sells a ticket for six stations")
-	check(absf(float(bought["charged"]) - 10.0) < 0.01, "and charges 10 EGP for it")
+	var six_stop := ""
+	for entry_value in board:
+		if int((entry_value as Dictionary)["stations"]) == 6:
+			six_stop = String((entry_value as Dictionary)["name"])
+	check(six_stop != "", "the board carries a destination six stops away (%s)" % six_stop)
+	var bought := office.buy_at_machine(ticket, six_stop)
+	check(bool(bought["ok"]), "the machine sells a ticket to %s" % six_stop)
+	check(absf(float(bought["charged"]) - 10.0) < 0.01, "and charges the 10 EGP band for it")
 	check(ticket.held(), "the passenger holds the ticket after buying it")
 
 	var empty := MetroTicket.new()
 	var refused := empty.enter(FROM)
 	check(not bool(refused["ok"]), "the gate refuses a passenger with no ticket")
 	check(String(refused["reason"]) != "", "and says why: %s" % String(refused["reason"]))
-	var through := ticket.enter(FROM)
-	check(bool(through["ok"]), "the gate opens for the ticket")
-	var again := ticket.enter(FROM)
-	check(not bool(again["ok"]), "and a ticket already in use does not open it twice")
+	var through := office.gate_in(ticket)
+	check(bool(through["open"]), "the gate opens for the ticket")
+	var again := office.gate_in(ticket)
+	check(not bool(again["open"]), "and a ticket already in use does not open it twice")
 
 	var tt := Timetable.new()
 	check(tt.load_file(), "the timetable loads")
@@ -92,8 +107,8 @@ func _initialize() -> void:
 			check(wait >= 0.0 and wait <= tt.headway_minutes(LINE, 8.0 * 60.0) + 0.01,
 				"a set leaves inside the peak headway (%.1f minutes to wait)" % wait)
 
-	var done := ticket.exit(6)
-	check(bool(done["ok"]) and bool(done["journey_done"]), "the exit gate takes the ticket at six stations")
+	var done := office.gate_out(ticket, 6)
+	check(bool(done["open"]) and bool(done["journey_done"]), "the exit gate takes the ticket at six stations")
 	var over := MetroTicket.new()
 	over.buy(6)
 	over.enter(FROM)

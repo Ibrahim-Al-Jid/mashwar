@@ -305,6 +305,7 @@ ticket.reason.covers,This ticket covers %d stations and that journey is %d.
 ticket.reason.excess,You rode %d stations and this ticket covers %d. The %d extra has to be bought at the window.
 ticket.reason.in_use,This ticket is already in use from %s.
 ticket.reason.no_gate,This ticket has not been through an entry gate.
+ticket.reason.no_clerk,The window is closed and there is no clerk to buy from.
 ticket.reason.no_ticket,You need a ticket to get through. Buy one at the window.
 ticket.reason.not_journey,That is not a journey.
 ticket.reason.nothing,There is no ticket to forfeit.
