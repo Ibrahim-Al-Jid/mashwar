@@ -15,7 +15,8 @@ var speed := 0.0  # metres per second, signed: negative is reverse
 var body_health := 1.0  # 1.0 is straight off the lot, 0.0 is scrap
 var fuel_l := 0.0
 var fuel_capacity_l := 0.0
-var load_fraction := 0.0  # 0 empty, 1 full, from the cargo in the back
+var load_fraction := 0.0  # 0 empty, 1 full, from the weight of the cargo in the back
+var cargo_kg := 0.0
 
 ## Height every vehicle sits at: the city is one flat plane.
 const ROAD_Y := 0.05
@@ -122,6 +123,79 @@ func _box(size: Vector3, pos: Vector3, colour: Color) -> void:
 	_body_root.add_child(instance)
 
 
+## The load goes in the back: its weight is what the brakes and the sound feel, and it is drawn
+## on the vehicle so the player can see what is being carried. Slots decide what fits; weight is
+## what makes a full load a different drive from an empty one.
+func carry(cargo: Cargo) -> void:
+	if cargo == null:
+		cargo_kg = 0.0
+		load_fraction = 0.0
+		_draw_load(null)
+		return
+	cargo_kg = maxf(cargo.weight_kg, 0.0)
+	var payload := maxf(float(spec.get("payload_kg", 50.0)), 1.0)
+	load_fraction = clampf(cargo_kg / payload, 0.0, 1.0)
+	_draw_load(cargo)
+
+
+## The node the load is drawn under, or null when nothing is being carried. The tests and the
+## HUD ask here rather than guessing the model's own node names.
+func load_node() -> Node3D:
+	if _body_root == null:
+		return null
+	return _body_root.get_node_or_null("Load") as Node3D
+
+
+## The load as the player sees it: one crate per slot the order takes, sitting in the back. It
+## hangs off the body root, so it leans and rolls with the rest of the vehicle.
+func _draw_load(cargo: Cargo) -> void:
+	if _body_root == null:
+		return
+	var old := _body_root.get_node_or_null("Load")
+	if old != null:
+		# Removed now, not at the end of the frame: what the vehicle is carrying is a fact
+		# about it, and nothing should be able to read a load that has already been handed over.
+		_body_root.remove_child(old)
+		old.queue_free()
+	if cargo == null:
+		return
+	var load := Node3D.new()
+	load.name = "Load"
+	_body_root.add_child(load)
+	var length := VehicleSpec.dimension(spec, "length_m")
+	var width := VehicleSpec.dimension(spec, "width_m")
+	var height := VehicleSpec.dimension(spec, "height_m")
+	var slots := maxi(cargo.slots, 1)
+	var crate := minf(width * 0.34, 0.5)
+	var across := 2 if slots > 1 else 1
+	for i in slots:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(crate, crate * 0.8, crate)
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = _cargo_colour(cargo)
+		material.roughness = 0.8
+		instance.material_override = material
+		var column := i % across
+		var row := i / across
+		instance.position = Vector3(
+			(column - (across - 1) * 0.5) * (crate + 0.06),
+			height * 0.62 + row * crate * 0.85,
+			length * 0.16)
+		load.add_child(instance)
+
+
+func _cargo_colour(cargo: Cargo) -> Color:
+	match cargo.id:
+		"food": return Color(0.86, 0.72, 0.38)
+		"water_crates": return Color(0.32, 0.55, 0.78)
+		"gas_cylinder": return Color(0.78, 0.30, 0.24)
+		"furniture": return Color(0.55, 0.36, 0.22)
+		"electronics": return Color(0.24, 0.26, 0.30)
+		_: return Color(0.72, 0.62, 0.46)
+
+
 func speed_kmh() -> float:
 	return absf(speed) * 3.6
 
@@ -139,8 +213,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		speed = move_toward(speed, 0.0, _acceleration * 0.45 * delta)
 
-	# Full steering authority at walking pace, less as speed builds: this is what lets a
-	# tuk-tuk turn inside its own length and still feel stable at 50 km/h.
 	var authority := authority_at(speed)
 	if absf(speed) > 0.05:
 		rotate_y(-steer * _turn_rate * authority * delta * signf(speed))

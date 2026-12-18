@@ -10,6 +10,7 @@
     "braking_mps2": 9.0,
     "reverse_kmh": 6,
     "cargo_slots": 1,
+    "payload_kg": 25,
     "length_m": 2.05,
     "width_m": 0.78,
     "height_m": 1.15,
@@ -25,7 +26,8 @@
     "repair_full_egp": 4000,
     "camera_distance_m": 4.5,
     "camera_height_m": 1.8,
-    "camera_fov_deg": 58.0
+    "camera_fov_deg": 58.0,
+    "payload_note": "payload_kg is the weight at which the brakes feel a full load: the heaviest order this vehicle can take. A gas cylinder is 25 kg, so a bike with one on the rack is fully loaded."
   },
   "tuk_tuk": {
     "id": "tuk_tuk",
@@ -38,6 +40,7 @@
     "braking_mps2": 7.0,
     "reverse_kmh": 18,
     "cargo_slots": 3,
+    "payload_kg": 90,
     "length_m": 2.78,
     "width_m": 1.36,
     "height_m": 1.71,
@@ -54,7 +57,8 @@
     "dims_note": "Measured from the shipped model assets/models/vehicles/hero/tuk_tuk.glb, not estimated. The body was traced from a Cairo reference photograph (CREDITS.md reference table), and its tail carries the rear overhang the photograph shows, which is 0.08 m past the 2.70 m the first estimate guessed. Collision and the vehicle code read these three numbers; nothing carries its own copy.",
     "camera_distance_m": 7.2,
     "camera_height_m": 3.4,
-    "camera_fov_deg": 68.0
+    "camera_fov_deg": 68.0,
+    "payload_note": "payload_kg is the weight at which the brakes feel a full load: the heaviest order this vehicle can take. Furniture is 90 kg and three slots, so a tuk-tuk carrying furniture is fully loaded."
   },
   "microbus": {
     "id": "microbus",
@@ -67,6 +71,7 @@
     "braking_mps2": 3.5,
     "reverse_kmh": 12,
     "cargo_slots": 6,
+    "payload_kg": 90,
     "length_m": 4.84,
     "width_m": 1.88,
     "height_m": 2.1,
@@ -82,6 +87,7 @@
     "repair_full_egp": 15000,
     "camera_distance_m": 8.6,
     "camera_height_m": 3.8,
-    "camera_fov_deg": 68.0
+    "camera_fov_deg": 68.0,
+    "payload_note": "payload_kg is the weight at which the brakes feel a full load: the heaviest order this vehicle can take. The cargo table's heaviest order is 90 kg, so a microbus carrying furniture is fully loaded and the 15 percent braking penalty is a state the player can reach."
   }
 }
