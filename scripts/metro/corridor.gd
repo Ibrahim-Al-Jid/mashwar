@@ -204,3 +204,14 @@ static func _along(dir: Vector2, distance: float) -> Vector3:
 
 static func _across(across: Vector2, offset: float) -> Vector3:
 	return Vector3(across.x * offset, 0.0, across.y * offset)
+
+
+## Half the corridor's own width: the outer rail, the boundary offset, and half the wall. This is
+## the land the railway occupies, which is what a block has to keep clear of.
+static func half_width() -> float:
+	var cfg := table()
+	if cfg.is_empty():
+		return 6.0
+	var spacing := float(cfg.get("tracks", {}).get("centre_spacing_m", 4.2))
+	var gauge := float(cfg.get("gauge_m", 1.435))
+	return spacing * 0.5 + gauge * 0.5 + float(cfg.get("boundary", {}).get("offset_from_outer_rail_m", 3.0)) + 0.15

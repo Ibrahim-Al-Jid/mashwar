@@ -49,6 +49,8 @@ const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 var metro_boxes: Array = []  # the metro boxes this view committed, for the tests to read
 ## Every at-grade stretch built as a protected corridor, with the streets that cross it.
 var metro_corridor_runs: Array = []
+## How many lots the corridor took out of their blocks, so a test can prove it reserved its land.
+var corridor_lots_removed := 0
 var station_reports: Array = []
 ## What each depot station's yard placed, so a test can check the yard rather than trust it.
 var depot_reports: Array = []
@@ -89,6 +91,7 @@ func build(city_data: Dictionary) -> void:
 	_build_ground()
 	_build_landmarks()
 	_build_metro()
+	_clear_corridor_right_of_way()
 	_clear_station_frontages()
 	_build_anchor_markers()
 	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
@@ -436,6 +439,58 @@ func _build_landmarks() -> void:
 	_box(Vector3(14.0, 1.2, 10.0), Vector3(petrol_pos.x, 0.9, petrol_pos.y), PETROL_COLOUR, true)
 
 
+## Reserve the corridor's own land before anything is built on it. The line is a railway with a
+## wall on each side, so a building standing in the corridor is not a building beside a railway: it
+## is a building on the tracks. The band is the corridor's own half-width plus a metre, and every
+## lot inside it is taken out of its block before the block is dressed, exactly as a station parcel
+## is.
+func _clear_corridor_right_of_way() -> void:
+	if metro_corridor_runs.is_empty():
+		return
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var half := corridor.half_width() + 1.0
+	var bands: Array = []
+	for run in metro_corridor_runs:
+		bands.append([run["a"], run["b"], half])
+	var removed := 0
+	for block in city["blocks"]:
+		var lots: Array = block.get("lots", [])
+		if lots.is_empty():
+			continue
+		var source: Dictionary = block
+		var kept: Array = []
+		for i in lots.size():
+			var lot: Rect2 = lots[i]
+			var inside := false
+			for band in bands:
+				if _lot_touches_band(lot, band[0], band[1], float(band[2])):
+					inside = true
+					break
+			if not inside:
+				kept.append(i)
+		if kept.size() == lots.size():
+			continue
+		removed += lots.size() - kept.size()
+		var anchor := int(block.get("anchor_lot", -1))
+		block["anchor_lot"] = kept.find(anchor)
+		for key in ["lots", "heights", "colours", "kinds"]:
+			block[key] = []
+			for i in kept:
+				(block[key] as Array).append(source[key][i])
+	corridor_lots_removed = removed
+
+
+## Whether a lot stands inside the band the corridor reserves, measured to the lot's own edge.
+func _lot_touches_band(lot: Rect2, a: Vector2, b: Vector2, half: float) -> bool:
+	var dir := a.direction_to(b)
+	var across := Vector2(dir.y, -dir.x)
+	var centre := lot.get_center()
+	var along := clampf((centre - a).dot(dir), 0.0, a.distance_to(b))
+	var nearest := a + dir * along
+	var reach := absf(lot.size.x * across.x) * 0.5 + absf(lot.size.y * across.y) * 0.5
+	return centre.distance_to(nearest) < half + reach
+
+
 ## Reserve the station parcel before the chunk builds its facades. Without this pass a standard
 ## lot can put its balconies, shopfront and collision inside the station's name band and doors.
 ## The old block-wide placeholder plot can return to normal dressing where it is not occupied.
@@ -720,7 +775,7 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 	for piece in corridor_boxes:
 		boxes.append(piece)
 	metro_corridor_runs.append({"from": str(seg["from"]), "to": str(seg["to"]),
-		"length": run, "crossings": crossings.size()})
+		"length": run, "crossings": crossings.size(), "a": a, "b": b})
 	# The platforms sit inside the corridor at each station, on the outside of each track, with the
 	# stair between them. The station's own street frontage is built by StationBuilder from the
 	# graph, so the entrance still opens onto the street it serves.
