@@ -18,13 +18,26 @@ Cairo districts, take customer orders and get them delivered.
 
 ## Status
 
-Plan stage. This repo holds the plan and nothing else: no game code has been written yet,
-by design. The plan covers seven districts and the Cairo Metro as a working system, and
-`docs/METRO.md` records the metro data with its sources and the numbers that could not be
-verified. `docs/PHASES.md` is the checklist that starts moving once the owner says go.
+Phases 1 and 2 are done. That is the playable core, a tuk-tuk in one Ain Shams block-out with
+a job taken, carried and paid, a save that survives the app being killed, and then the three
+vehicles with cargo: the motorcycle, the tuk-tuk and the microbus, each with its own handling,
+tank and body, and the load in the back drawn on the vehicle. Phase 3, the city and the metro,
+is in progress. `docs/PHASES.md` is the checklist and says, box by box, what each one ships
+and what proves it.
+
+The game is in `scripts/`, the numbers it runs on are in `data/`, and the tests that prove it
+are in `tests/`. The whole suite runs headless in one command:
+
+```
+bash tests/run_all.sh
+```
 
 ## What is in here
 
+- `scripts/`: the game. The application root is `scripts/main.gd` and `scenes/main.tscn` is what
+  it boots.
+- `data/`: the numbers. Vehicle specs, cargo, districts, streets, the metro, shop names, locale.
+- `tests/`: the headless suite. Every `*_test.gd` in it is run by `tests/run_all.sh`.
 - `docs/PLAN.md`: the design and engineering plan.
 - `docs/PHASES.md`: ten phases, their sub-phases, what each one ships, and what the gate at the end of each phase tests.
 - `docs/METRO.md`: the three metro lines station by station, the fleet, the headways, and every number with its source or its stated assumption.
@@ -33,8 +46,6 @@ verified. `docs/PHASES.md` is the checklist that starts moving once the owner sa
 - `CREDITS.md`: asset licence register and the rules the pipeline follows.
 
 ## Layout
-
-Planned layout, created as each sub-phase lands:
 
 ```
 scripts/core/      game state, save, balance, quality
