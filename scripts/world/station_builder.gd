@@ -44,6 +44,16 @@ const HALL_TILE := Color(0.62, 0.70, 0.72)
 const HALL_FLOOR := Color(0.52, 0.53, 0.55)
 const HALL_CEILING := Color(0.90, 0.89, 0.85)
 const TUNNEL_BORE := Color(0.30, 0.29, 0.28)
+## The finishes the Cairo stations actually wear: a cream tile floor with dark joints, a yellow
+## tactile strip along the platform lip, cream wall tiles to chest height and a deep green band above
+## them, and a coffered ceiling with lit panels inside the grid.
+const TILE_M := 1.2
+const TILE := Color(0.87, 0.83, 0.74)
+const GROUT := Color(0.45, 0.43, 0.40)
+const TACTILE := Color(0.86, 0.72, 0.18)
+const BAND := Color(0.10, 0.30, 0.26)
+const CEIL_PANEL := Color(0.90, 0.89, 0.85)
+const CEIL_GRID := Color(0.55, 0.54, 0.51)
 const SKIN := Color(0.62, 0.46, 0.34)
 ## The lettering on a direction board. Near black on the white face: a board is read from across a
 ## platform, so the face carries the contrast and the line colour is the border around it.
@@ -413,6 +423,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(long_m - 1.2, 0.2, floor_depth),
 			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 		out[out.size() - 1]["walk"] = true
+		_tile_field(out, centre, direction, across, -(long_m - 1.2) * 0.5, (long_m - 1.2) * 0.5,
+			-floor_depth * 0.5 + 0.2, floor_depth * 0.5 + 0.2, CONCOURSE_Y + 0.1, yaw)
 	else:
 		# The slot is cut where the stair actually is: its centre is the stair's own x along the
 		# hall, not half the hall away from it.
@@ -424,11 +436,16 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_add(out, Vector3(near_len, 0.2, floor_depth),
 				_place(centre, direction, across, -half_len + near_len * 0.5, 0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 			out[out.size() - 1]["walk"] = true
+			_tile_field(out, centre, direction, across, -half_len, -half_len + near_len,
+				-floor_depth * 0.5 + 0.2, floor_depth * 0.5 + 0.2, CONCOURSE_Y + 0.1, yaw)
 		if far_len > 0.4:
 			_add(out, Vector3(far_len, 0.2, floor_depth),
 				_place(centre, direction, across, slot_centre + stair_width * 0.5 + far_len * 0.5,
 					0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 			out[out.size() - 1]["walk"] = true
+			_tile_field(out, centre, direction, across, slot_centre + stair_width * 0.5,
+				slot_centre + stair_width * 0.5 + far_len, -floor_depth * 0.5 + 0.2,
+				floor_depth * 0.5 + 0.2, CONCOURSE_Y + 0.1, yaw)
 	var gate_kit: Dictionary = kit_parts.get("gates", {})
 	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
 	var gate_gap := float(gate_kit.get("gap_m", GATE_GAP_M))
@@ -496,8 +513,20 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	# The soffit covers the whole hall: a ceiling narrower than the room leaves a gap all round it,
 	# and what shows through that gap is the dark roof above.
 	_add(out, Vector3(long_m - 0.1, 0.14, deep_m - 0.1),
-		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height), yaw, HALL_CEILING)
+		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height), yaw, CEIL_GRID)
 	out[out.size() - 1]["interior"] = true
+	# Coffered: panels set into the grid, each one a little below the beams, so the ceiling has depth
+	# instead of being one flat lid.
+	var panel := 1.5
+	var cols := int(floor((long_m - 1.0) / panel))
+	var rows := int(floor((deep_m - 1.0) / panel))
+	for c in cols:
+		for r in rows:
+			var px := -(long_m - 1.0) * 0.5 + (float(c) + 0.5) * panel
+			var pz := -(deep_m - 1.0) * 0.5 + (float(r) + 0.5) * panel
+			_add(out, Vector3(panel - 0.16, 0.10, panel - 0.16),
+				_place(centre, direction, across, px, pz, CONCOURSE_Y + hall_height - 0.06), yaw, CEIL_PANEL)
+			out[out.size() - 1]["interior"] = true
 	for fitting in [-1.0, -0.34, 0.34, 1.0]:
 		_add(out, Vector3(1.6, 0.12, 0.9),
 			_place(centre, direction, across, float(fitting) * long_m * 0.24, 0.2,
@@ -530,14 +559,20 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(door_gap * 2.0, hall_height - door_h, 0.24),
 			_place(centre, direction, across, 0.0, front,
 				CONCOURSE_Y + door_h + (hall_height - door_h) * 0.5), yaw, HALL_WALL)
-	# The tiled band along both walls, at the height a passenger's eye runs along them.
+	# The walls: cream tiles to chest height, a deep green band above them, cream again to the ceiling.
 	for wall_side in [-1.0, 1.0]:
-		_add(out, Vector3(long_m - 1.4, 1.0, 0.06),
-			_place(centre, direction, across, 0.0,
-				(wall_side) * (deep_m * 0.5 - 0.85), CONCOURSE_Y + 1.55), yaw, HALL_TILE)
-		_add(out, Vector3(long_m - 1.4, 1.1, 0.06),
-			_place(centre, direction, across, 0.0,
-				(wall_side) * (deep_m * 0.5 - 0.85), CONCOURSE_Y + 2.6), yaw, HALL_WALL)
+		var wall_z: float = wall_side * (deep_m * 0.5 - 0.85)
+		var tile_cols := int(floor((long_m - 1.4) / 0.6))
+		for c in tile_cols:
+			var tx := -(long_m - 1.4) * 0.5 + (float(c) + 0.5) * 0.6
+			for row in 2:
+				_add(out, Vector3(0.56, 0.56, 0.06),
+					_place(centre, direction, across, tx, wall_z,
+						CONCOURSE_Y + 0.9 + float(row) * 0.6), yaw, TILE)
+		_add(out, Vector3(long_m - 1.4, 0.75, 0.07),
+			_place(centre, direction, across, 0.0, wall_z, CONCOURSE_Y + 2.2), yaw, BAND)
+		_add(out, Vector3(long_m - 1.4, 0.9, 0.06),
+			_place(centre, direction, across, 0.0, wall_z, CONCOURSE_Y + 3.0), yaw, HALL_WALL)
 	report["clerk"] = true
 	report["window_pos"] = _place(centre, direction, across, clerk_x,
 		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
@@ -615,9 +650,29 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(platform_len, 0.06, 0.5),
 			_place(centre, direction, across, along, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.3) * side, deck_top + 0.05),
 			yaw, PAINT)
-		_add(out, Vector3(platform_len, 0.4, 0.12),
-			_place(centre, direction, across, along, (platform_offset + PLATFORM_WIDTH_M * 0.5 - 0.1) * side, deck_top + 0.5),
-			yaw, line_colour)
+		# The lip carries a yellow tactile strip, not a painted line: that is what the Cairo platforms
+		# have, and it is the band a passenger reads as the edge.
+		_add(out, Vector3(platform_len, 0.06, 0.45),
+			_place(centre, direction, across, along, (platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.28) * side,
+				deck_top + 0.05), yaw, TACTILE)
+		_tile_field(out, centre, direction, across, along - platform_len * 0.5, along + platform_len * 0.5,
+			(platform_offset - PLATFORM_WIDTH_M * 0.5 + 0.6) * side,
+			(platform_offset + PLATFORM_WIDTH_M * 0.5) * side, deck_top + 0.02, yaw, 0.9)
+		# Columns, a bench and a bin: a platform with nothing on it is a corridor.
+		for column_at in [-0.35, 0.0, 0.35]:
+			_add(out, Vector3(0.42, 3.2, 0.42),
+				_place(centre, direction, across, along + platform_len * float(column_at),
+					(platform_offset + PLATFORM_WIDTH_M * 0.2) * side, deck_top + 1.6), yaw, HALL_TILE)
+		_add(out, Vector3(2.2, 0.12, 0.55),
+			_place(centre, direction, across, along - platform_len * 0.18,
+				(platform_offset + PLATFORM_WIDTH_M * 0.28) * side, deck_top + 0.45), yaw, HALL_WALL)
+		for leg in [-0.9, 0.9]:
+			_add(out, Vector3(0.1, 0.45, 0.5),
+				_place(centre, direction, across, along - platform_len * 0.18 + leg,
+					(platform_offset + PLATFORM_WIDTH_M * 0.28) * side, deck_top + 0.22), yaw, STEEL)
+		_add(out, Vector3(0.45, 0.9, 0.45),
+			_place(centre, direction, across, along + platform_len * 0.3,
+				(platform_offset + PLATFORM_WIDTH_M * 0.3) * side, deck_top + 0.45), yaw, BAND)
 		for lamp_index in int(platform_kit.get("lamps", 4)):
 			_add(out, Vector3(0.9, 0.16, 0.5),
 				_place(centre, direction, across, along - platform_len * 0.3 + float(lamp_index) * platform_len * 0.2,
@@ -831,6 +886,27 @@ static func _line_colour(lines: Array) -> Color:
 ## One flight, described: where a passenger steps onto it, where it puts them down, which way it runs
 ## and how far it drops. A station has two - the street up to the concourse, and the concourse down
 ## to the platform - and a test that walks "the stair" has to be able to name which one it means.
+## A field of tiles: a dark substrate with the tiles laid on it, so the joints read as joints rather
+## than as a flat colour. Used for the hall floor and the platform floor.
+static func _tile_field(out: Array, centre: Vector2, direction: Vector2, across: Vector2,
+		x0: float, x1: float, z0: float, z1: float, y: float, yaw: float, tile_size: float = TILE_M) -> int:
+	var laid := 0
+	var cols := int(floor((x1 - x0) / tile_size))
+	var rows := int(floor((z1 - z0) / tile_size))
+	if cols <= 0 or rows <= 0:
+		return 0
+	_add(out, Vector3(x1 - x0, 0.05, z1 - z0),
+		_place(centre, direction, across, (x0 + x1) * 0.5, (z0 + z1) * 0.5, y), yaw, GROUT)
+	for c in cols:
+		for r in rows:
+			var tx := x0 + (float(c) + 0.5) * tile_size
+			var tz := z0 + (float(r) + 0.5) * tile_size
+			_add(out, Vector3(tile_size - 0.07, 0.07, tile_size - 0.07),
+				_place(centre, direction, across, tx, tz, y + 0.04), yaw, TILE)
+			laid += 1
+	return laid
+
+
 static func _flight(centre: Vector2, direction: Vector2, across: Vector2, x: float, z: float,
 		from_y: float, to_y: float, steps: int) -> Dictionary:
 	var stair_kit: Dictionary = kit().get("parts", {}).get("stairs", {})
