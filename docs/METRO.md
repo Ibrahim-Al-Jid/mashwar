@@ -287,8 +287,9 @@ stations.
   the six surface platforms in Giza. Maps and descriptions disagree about Boulak El Dakrour;
   the game uses the governorate's surface classification and flags that dispute in the register.
   The source entries distinguish named evidence, section inferences and disagreements. Simulated
-  deck heights and stairs are not surveyed measurements, and below-grade geometry does not
-  yet prove the walker can reach the platform through the current ground collision.
+  deck heights and stairs are not surveyed measurements. The geometry is checked against the
+  register for all 89 line stops; whether the walker can walk the descent is 6.10's, and that is
+  not yet proven.
 - Station positions in the game: a district is its own generated rectangle, so a station's
   place inside it is a placement in the game that keeps the published order and the published
   interchanges, not the real geography. See `docs/DECISIONS.md` D-021.

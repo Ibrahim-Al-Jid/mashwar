@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 6 done, 0 open and 4 not started (6.4, 6.6, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 7 done, 0 open and 3 not started (6.4, 6.6, 6.10).** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -693,7 +693,7 @@ vehicle is at the same kerb when the next day starts.
   districts carry in `data/districts/*.json` and the material response is the one in
   `scripts/time/sky.gd`, so there is one of each rather than one per district.
 
-- [ ] **6.9 The station under the street.** Deliverable: every station built at the depth it
+- [x] **6.9 The station under the street.** Deliverable: every station built at the depth it
 really sits at, underground, elevated or at grade, so the player walks down to a platform below
 the street it serves or up to one above it. Owns: `scripts/world/station_builder.gd`,
 `data/metro/station_depths.json`. Done when: every station's depth in the data file matches its
@@ -703,9 +703,14 @@ own source and the geometry puts the platform where the data says.
   the data before any geometry is built on it.
   Progress: `station_depth_register_test` matches source-register entries to the actual platform
   slabs for all 89 line stops, including the separate surface and elevated platforms at Cairo
-  University. The register flags the Boulak El Dakrour source conflict and separates route-section
-  inferences from station-specific evidence. The physical walkthrough through the ground, gates,
-  and platforms is not proven, so 6.9 and 6.10 stay open.
+  University, and it fails on any entry without a source URL, on a platform built at a different
+  class from its entry, on a platform at the wrong height for that class, and on a platform with
+  no slab to stand on. The register flags the Boulak El Dakrour source conflict and separates
+  route-section inferences from station-specific evidence. The way down is a well cut through the
+  concourse and the change hall floor, a flight with a nosing on every tread, and a shaft whose
+  ceiling starts where someone on the steps has headroom under it, so the descent can be walked
+  and shot from the head of the well. The walkthrough itself, ground to gate to platform, is
+  6.10's, and it is where that proof lives.
 
 - [ ] **6.10 Through the station.** Deliverable: the way through a station at every station, from
 the street entrance down to the platform and out again. Owns: `scripts/world/station_builder.gd`,
