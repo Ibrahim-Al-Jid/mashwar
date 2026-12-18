@@ -38,6 +38,16 @@ const TEXTURE_MAX_PX := {"props": 1024, "buildings": 1024, "vehicles": 2048, "ch
 const LIBRARY_MAX_BYTES := 60 * 1024 * 1024
 const MAX_FILE_BYTES := 8 * 1024 * 1024
 const MAX_MATERIALS := 4
+## Materials per band, because what a material costs depends on how many of the thing are in the
+## frame. A prop is placed by the hundred by the dressing, so its four surfaces are four hundred
+## draw calls and the ceiling stays at four. A hero vehicle is one object the camera never leaves:
+## six surfaces on it are six draw calls in the whole frame, and its trim, glass, metal and livery
+## are what make it read as a vehicle rather than a box. A train car is the same argument at a
+## bigger size, and its livery and window band are what tell the four generations apart.
+const MATERIALS := {
+	"props": 4, "buildings": 4, "characters": 4, "vehicles": 4, "vehicles/fleet": 4,
+	"vehicles/hero": 6, "trains": 6,
+}
 ## Triangle ceilings, counted on the shipped file: one number for what the player is close to and one
 ## for what is far away, per band. A band is a folder under `assets/models`: a model that cannot name
 ## its band is a fault, because a ceiling only means something if the file knows which one it is in.
@@ -147,8 +157,10 @@ static func check(m: Dictionary, category: String, lod := 0, previous: Dictionar
 		faults.append("Draco-compressed mesh: the loader support this game needs is not there")
 	if int(m.get("bytes", 0)) > MAX_FILE_BYTES:
 		faults.append("%.1f MB is over the 8 MB a model may take" % (float(m["bytes"]) / 1048576.0))
-	if int(m.get("materials", 0)) > MAX_MATERIALS:
-		faults.append("%d materials, the convention allows %d" % [int(m["materials"]), MAX_MATERIALS])
+	var max_materials := materials_for(band if not band.is_empty() else category)
+	if int(m.get("materials", 0)) > max_materials:
+		faults.append("%d materials, the convention allows %d in this band" % [
+			int(m["materials"]), max_materials])
 	var px: int = int(TEXTURE_MAX_PX.get(category, MAX_TEXTURE_PX))
 	for size in m.get("textures", []):
 		var s: Vector2i = size
@@ -168,6 +180,11 @@ static func check(m: Dictionary, category: String, lod := 0, previous: Dictionar
 
 ## The ceiling for a band at a distance from the player, or -1 when the band has no ceiling, which
 ## is a fault rather than a pass: an unbanded model is one nobody has decided a number for.
+## The materials a band may use, or the flat convention for a band nobody has decided for.
+static func materials_for(band: String) -> int:
+	return int(MATERIALS.get(band, MAX_MATERIALS))
+
+
 static func ceiling_for(band: String, distance_m := 0.0) -> int:
 	if not CEILINGS.has(band):
 		return -1
