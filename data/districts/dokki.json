@@ -1,84 +1,89 @@
 {
- "id": "dokki",
- "name": "Dokki",
- "name_ar": "",
- "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
- "unlock": "line2",
- "line": "2",
- "station_index": 13,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  41,
-  68
- ],
- "street_width_m": [
-  7.1,
-  10.5
- ],
- "main_street_width_m": 14.9,
- "building_height_m": [
-  11.2,
-  25.4
- ],
- "lot_depth_m": [
-  11,
-  21
- ],
- "density": 0.87,
- "palette": [
-  "#cbb6a0",
-  "#b59a80",
-  "#ded0bc",
-  "#a08a72",
-  "#d2c4ae"
- ],
- "props": [
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate",
-  "palm"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 5,
-  "talk": 2,
-  "retail": 2,
-  "service": 2,
-  "quiet": 4
- },
- "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
- "tone": "a residential street with a shop every few doors and children in the road",
- "stations": [
-  {
-   "name": "Dokki",
-   "line": "2"
-  }
- ],
- "station": {
+  "id": "dokki",
   "name": "Dokki",
-  "line": "2"
- },
- "archetypes": {
-  "unfinished_brick": 4,
-  "painted_concrete": 4,
-  "tiled_facade": 1,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "office"
- ],
- "_derivation": "Station district, line2 index 13 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 13 that gives density 0.87, 11.2-25.4 m and a 14.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "Institutional blocks, embassies and cafes on wide grey streets",
+  "unlock": "line2",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    50,
+    80
+  ],
+  "street_width_m": [
+    10,
+    14
+  ],
+  "main_street_width_m": 18,
+  "building_height_m": [
+    14,
+    26
+  ],
+  "lot_depth_m": [
+    14,
+    22
+  ],
+  "density": 0.84,
+  "palette": [
+    "#d2d0c8",
+    "#bab8b0",
+    "#e6e4dc",
+    "#a09e96",
+    "#efede6"
+  ],
+  "props": [
+    "tree",
+    "hedge",
+    "cafe_furniture",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 2,
+    "ac": 3
+  },
+  "stations": [
+    {
+      "name": "Dokki",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "Dokki",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 0,
+    "painted_concrete": 6,
+    "tiled_facade": 3,
+    "villa": 1
+  },
+  "landmarks": [
+    "office",
+    "school",
+    "mosque",
+    "pharmacy",
+    "mall"
+  ],
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "office plates, a cafe's painted board and a bank's lit sign",
+  "tone": "wide streets, doormen, a cafe terrace and traffic coming off the bridge",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Dokki"
+    ],
+    "design_note": "Dokki is one of the nine districts of Giza on the west bank directly across from Downtown, a major residential and commercial district with the roads that connect the two halves of the city. That is why its streets are the widest on Line 2 and its lots the deepest. Heights, widths and weights are game design values."
+  },
+  "name_ar": "الدقي",
+  "line": "2",
+  "station_index": 13
 }

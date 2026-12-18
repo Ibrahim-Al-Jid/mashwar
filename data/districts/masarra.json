@@ -1,83 +1,90 @@
 {
- "id": "masarra",
- "name": "Masarra",
- "name_ar": "",
- "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
- "unlock": "line2",
- "line": "2",
- "station_index": 7,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  40,
-  67
- ],
- "street_width_m": [
-  6.9,
-  10.3
- ],
- "main_street_width_m": 14.5,
- "building_height_m": [
-  10.9,
-  24.3
- ],
- "lot_depth_m": [
-  11,
-  21
- ],
- "density": 0.85,
- "palette": [
-  "#bfae96",
-  "#a99077",
-  "#cfc0a8",
-  "#96806a",
-  "#c6b7a1"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "satellite",
-  "crate",
-  "laundry"
- ],
- "roof_props": {
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 5,
-  "talk": 3,
-  "retail": 2,
-  "service": 4,
-  "quiet": 2
- },
- "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
- "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "stations": [
-  {
-   "name": "Masarra",
-   "line": "2"
-  }
- ],
- "station": {
+  "id": "masarra",
   "name": "Masarra",
-  "line": "2"
- },
- "archetypes": {
-  "unfinished_brick": 5,
-  "painted_concrete": 5,
-  "tiled_facade": 1,
-  "villa": 0
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "mall"
- ],
- "_derivation": "Station district, line2 index 7 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.85, 10.9-24.3 m and a 14.5 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "Dense Shubra blocks with a church tower over the shopfronts",
+  "unlock": "line2",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    66
+  ],
+  "street_width_m": [
+    7,
+    10
+  ],
+  "main_street_width_m": 15,
+  "building_height_m": [
+    11,
+    22
+  ],
+  "lot_depth_m": [
+    10,
+    17
+  ],
+  "density": 0.9,
+  "palette": [
+    "#b9a084",
+    "#a68d70",
+    "#cdb99e",
+    "#8d7659",
+    "#c4ae92"
+  ],
+  "props": [
+    "crate",
+    "cafe_furniture",
+    "hand_cart",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 3
+  },
+  "stations": [
+    {
+      "name": "Masarra",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "Masarra",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
+    "tiled_facade": 2,
+    "villa": 0
+  },
+  "landmarks": [
+    "church",
+    "mosque",
+    "school",
+    "pharmacy",
+    "market"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "painted boards over the shutters, a church notice board and a bakery's lit box",
+  "tone": "the tram end of Shubra, a church behind a wall and shops that stay open late",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/St._Mary%27s_Coptic_Orthodox_Church_Massarra",
+      "https://en.wikipedia.org/wiki/Shubra"
+    ],
+    "design_note": "Massarra is part of Shubra, the densest of the northern districts, with the Coptic church of Saint Mary as its landmark. The district is authored as dense commercial frontage around a church rather than as a residential estate. Heights, widths and weights are game design values."
+  },
+  "name_ar": "المسرة",
+  "line": "2",
+  "station_index": 7
 }
