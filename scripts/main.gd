@@ -1040,7 +1040,7 @@ func _update_hud() -> void:
 		repair = Locale.shared().tf("game.status.repair", [int(Balance.repair_cost(vehicle.body_health, vehicle.spec))])
 	hud.set_status(Locale.shared().tf("game.status", [
 		life.clock.clock_text() if life != null else "--:--",
-		String(vehicle.spec.get("name", "")),
+		Locale.shared().t("vehicle." + str(vehicle.spec.get("id", VEHICLE_ID))),
 		vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1) * 100.0,
 		vehicle.body_health * 100.0,
 		"" if jobs.loaded_cargo == null else Locale.shared().tf("game.status.cargo", [jobs.loaded_cargo.condition * 100.0]),

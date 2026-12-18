@@ -1,4 +1,11 @@
 key,en
+cargo.electronics,Electronics
+cargo.furniture,Furniture
+cargo.food,Food
+cargo.gas_cylinder,Gas cylinder
+cargo.generic,Cargo
+cargo.parcel,Parcel
+cargo.water_crates,Water crates
 board.empty,No order on the board
 board.leave,Leave it
 board.list_sep,", "

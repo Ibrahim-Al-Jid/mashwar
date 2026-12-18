@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["stats.row.", "stats.across.", "stats.delivered.", "summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["stats.row.", "stats.across.", "stats.delivered.", "summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language.", "vehicle."]
 
 var _checks := 0
 var _failures := 0
@@ -40,6 +40,7 @@ func _initialize() -> void:
 	test_table(locale)
 	test_asks(locale)
 	test_game_lines(locale)
+	test_generated_cargo(locale)
 	test_fallback(locale)
 	await test_mirroring(locale)
 	test_widths(locale)
@@ -197,6 +198,19 @@ func test_game_lines(locale: Locale) -> void:
 					bad.append("%s lost %s (%s)" % [key, str(a), code])
 	locale.set_language("ar")
 	check(bad.is_empty(), "every in-game line fills with its arguments in both languages (%d lines, %s)" % [cases.size(), "all of them" if bad.is_empty() else str(bad.slice(0, 5))])
+
+
+func test_generated_cargo(locale: Locale) -> void:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/cargo.json"))
+	for cargo in table["cargo"]:
+		var job := Job.new()
+		job.cargo = cargo
+		locale.set_language("en")
+		check(job.cargo_name() == str(cargo["name"]), "English cargo title retains its name: %s" % cargo["id"])
+		locale.set_language("ar")
+		var line := locale.tf("game.job.offer", [job.cargo_name(), 471, 37])
+		check(not line.contains(str(cargo["name"])) and line.contains("471 م") and line.contains("37 ج.م"),
+			"Arabic cargo, distance and payout keep their meaning and numbers: %s" % cargo["id"])
 
 
 ## A key that is not in the table is a fault that is recorded, not a blank on the screen.

@@ -1,4 +1,11 @@
 key,ar
+cargo.electronics,إلكترونيات
+cargo.furniture,أثاث
+cargo.food,أكل
+cargo.gas_cylinder,أنبوبة غاز
+cargo.generic,حمولة
+cargo.parcel,طرد
+cargo.water_crates,صناديق مياه
 board.empty,لا يوجد طلب على اللوحة
 board.leave,اتركها
 board.list_sep,، 
