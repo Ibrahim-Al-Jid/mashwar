@@ -162,7 +162,10 @@ func _place_line_strip() -> void:
 	# never under a thumb.
 	var left_pad := TouchControls.BUTTON_SIZE.x * 2.0 + TouchControls.GAP + TouchControls.MARGIN
 	var right_pad := TouchControls.BUTTON_SIZE.x * 3.0 + TouchControls.GAP * 2.0 + TouchControls.MARGIN
-	var width: float = clampf(screen.x - left_pad - right_pad - 48.0, 300.0, 680.0)
+	# It is only ever as wide as the gap between the clusters: on a short screen it narrows rather
+	# than sliding under a thumb.
+	var gap: float = maxf(screen.x - left_pad - right_pad, 0.0)
+	var width: float = clampf(gap - 40.0, 150.0, 680.0)
 	_line_strip.anchor_left = 0.5
 	_line_strip.anchor_right = 0.5
 	_line_strip.anchor_top = 1.0
