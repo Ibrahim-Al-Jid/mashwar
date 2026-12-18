@@ -23,6 +23,15 @@ order, deliver it, and find the money still there when you reopen the game.
 
 **Gate (end of phase).** A signed APK installs on your phone. The headless suite is green. A ten minute session accepts, picks up, delivers, and survives the app being killed. The manifest dump shows no permissions.
 
+**What proves it.** `bash tests/run_all.sh` runs every test in `tests/` headless on Godot
+4.7.2. `tests/vehicle_spec_test.gd` drives each vehicle and measures 0 to 40, top speed,
+braking distance and turn radius against `data/vehicle_specs.json` inside the 10 percent the
+box states; `tests/save_kill_test.gd` kills the real game mid-job in another process, with a
+loaded and crashed cargo aboard, and boots it again on the save. The APK is the one thing this
+pass could not rebuild: the Android SDK and the signing keystore are not on the machine that
+ran the suite, so `docs/BUILD.md` is the record of the last build, signed and with no
+permissions declared.
+
 - [x] **1.1 Project skeleton and build pipeline.** Deliverable: a Godot project that
   exports a signed APK from a one-line script, with the Android manifest carrying no
   permissions. Owns: `project.godot`, `export_presets.cfg`, `scripts/build_android.sh`,
@@ -61,6 +70,14 @@ order, deliver it, and find the money still there when you reopen the game.
 Goal: the same job feels like three different games.
 
 **Gate (end of phase).** One job driven end to end in all three vehicles. 0 to 40 times and braking distances within 10 percent of the spec table. The microbus refuses a 3.5 m alley. The same crash costs three different amounts. APK installs.
+
+**What proves it.** `tests/three_vehicle_job_test.gd` drives one job end to end in each of the
+three vehicles. `tests/load_brake_test.gd` measures the full-load stop through the vehicle's
+own braking code: the microbus stops 15 percent longer with furniture aboard, the tuk-tuk and
+the motorcycle 5 percent, each from its own table. `tests/alley_test.gd` holds the 3 m gap to
+the motorcycle and the 3.5 m alley to the tuk-tuk. `tests/damage_test.gd` is the same crash
+costing three different amounts, and `tests/vehicle_swap_test.gd` proves a parked vehicle keeps
+its own tank and body.
 
 - [x] **2.1 Vehicle spec resource and garage selection.** Deliverable: specs live in data,
   the player can switch vehicles between jobs. Owns: `data/vehicle_specs.json`,
