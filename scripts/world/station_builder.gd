@@ -230,7 +230,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var report := {
 		"name": name, "parts": [], "footprint": Rect2(),
 		"street_width": width, "street_class": String(parts["id"]),
-		"gates": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
+		"gates": 0, "machines": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
 		"centre": centre, "long_m": long_m, "deep_m": deep_m,
 		"layout": String(layout.get("id", "ordinary")), "platforms": [],
 		"name_ar": str(station.get("name_ar", "")), "sign_pos": Vector3.ZERO,
@@ -411,6 +411,34 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
 	report["gates"] = gates * gate_lines
 	report["parts"].append("gates")
+
+	# The ticket machines stand in the concourse on the street side of the gate line, in a bank of
+	# their own beside the wall, with the staffed window in the wall next to them. Every station
+	# gets the same kit; the district decides the finishes, the kit decides the structure.
+	var machine_kit: Dictionary = kit_parts.get("ticket_machines", {})
+	var bank := int(machine_kit.get("bank", 3))
+	var machine_w := float(machine_kit.get("width_m", 0.78))
+	var machine_h := float(machine_kit.get("height_m", 1.55))
+	var machine_d := float(machine_kit.get("depth_m", 0.62))
+	var screen_h := float(machine_kit.get("screen_m", 0.34))
+	var bank_x := -(gate_span * 0.5 + machine_w * 1.9)
+	for i in bank:
+		var row := gate_offset + (float(i) - float(bank - 1) * 0.5) * (machine_d + 0.5)
+		var at := _place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.5 + 0.1)
+		_add(out, Vector3(machine_w, machine_h, machine_d), at, yaw, DARK)
+		_add(out, Vector3(machine_w * 0.8, screen_h, 0.06),
+			_place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.72), yaw, GLASS)
+		_add(out, Vector3(machine_w * 0.7, 0.1, 0.12),
+			_place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.45), yaw, STEEL)
+	report["machines"] = bank
+	report["parts"].append("ticket_machines")
+	var window_w := float(machine_kit.get("window_m", 2.4))
+	var window_h := float(machine_kit.get("window_h_m", 1.15))
+	_add(out, Vector3(window_w, window_h, 0.16),
+		_place(centre, direction, across, bank_x - machine_w * 1.6, gate_offset,
+			CONCOURSE_Y + 1.1 + window_h * 0.5), yaw, GLASS)
+	_add(out, Vector3(window_w + 0.3, 0.16, 0.5),
+		_place(centre, direction, across, bank_x - machine_w * 1.6, gate_offset, CONCOURSE_Y + 1.05), yaw, STEEL)
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of
 	# steps reads as a stair and as an escalator at the distance the player sees it from.

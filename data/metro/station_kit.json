@@ -8,6 +8,7 @@
   "door",
   "interior",
   "gates",
+  "ticket_machines",
   "stairs",
   "escalator",
   "platform",
@@ -95,6 +96,16 @@
    "jamb_m": 0.35,
    "back_wall_m": 0.2,
    "lamp_m": 0.14
+  },
+  "ticket_machines": {
+   "bank": 3,
+   "width_m": 0.78,
+   "height_m": 1.55,
+   "depth_m": 0.62,
+   "screen_m": 0.34,
+   "window_m": 2.4,
+   "window_h_m": 1.15,
+   "_note": "A bank of ticket machines in the concourse beside the gate line, plus the staffed window in the wall. The count and the fare they take come from data/metro/station_sequence.json."
   }
  },
  "layouts": {

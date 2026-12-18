@@ -2,7 +2,7 @@ extends Node3D
 ## Projects timetable sets onto the visible local segments. If a district does not carry a
 ## complete segment, it has no visible set yet; it does not invent a carriage on a random road.
 const Visual = preload("res://scripts/metro/metro_train_visual.gd")
-const MAX_VISIBLE := 3
+const MAX_VISIBLE := 6
 var service: TrainService
 var segments: Array = []
 var _views := {}
@@ -12,9 +12,11 @@ func setup(alignment: MetroAlignment, timetable_service: TrainService) -> void:
 	service = timetable_service
 	if alignment == null or service == null:
 		return
+	# Every stretch of every line carries its sets, the tunnels included: a set running underground
+	# is out of sight from the street, which is what a tunnel is, but it is on the line and it comes
+	# out of the tunnel at the far end of it. Skipping the underground here left the tunnelled core
+	# of all three lines with no train in it at all.
 	for segment in alignment.segments:
-		if segment["depth"] == MetroAlignment.DEPTH_UNDERGROUND:
-			continue
 		var points: PackedVector2Array = Visual.display_path(segment["points"])
 		for route_index in service.routes.size():
 			var route: Dictionary = service.routes[route_index]

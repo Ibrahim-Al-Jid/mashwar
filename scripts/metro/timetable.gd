@@ -12,6 +12,7 @@ const PATH := "res://data/time/metro_service.json"
 
 var bands: Array = []
 var lines: Dictionary = {}
+var dwell_stations: Dictionary = {}
 
 
 func load_file(path: String = PATH) -> bool:
@@ -25,6 +26,7 @@ func load_file(path: String = PATH) -> bool:
 	var data: Dictionary = parsed
 	bands = data.get("bands", [])
 	lines = data.get("lines", {})
+	dwell_stations = data.get("dwell_stations", {})
 	return not lines.is_empty()
 
 
@@ -95,8 +97,28 @@ func run_minutes(line: String, west_leg: bool = false) -> float:
 	return float(row.get("run_min", 40.0))
 
 
-func dwell_seconds(line: String) -> float:
-	return float((lines.get(line, {}) as Dictionary).get("dwell_s", 25.0))
+## The dwell at a platform, in seconds: the measured peak figure during a peak band and the
+## measured off-peak figure outside one. The field study at El-Shohada and El-Sadaat measured 26.5 s
+## in the morning peak, 22.3 s in the evening and 24.3 s at night, over a 20 to 40 s range at the
+## busiest station, so the line average is the default and the two surveyed stations carry their
+## own measured number.
+func dwell_seconds(line: String, at_minutes: float = -1.0, station: String = "") -> float:
+	var row: Dictionary = lines.get(line, {})
+	var peak := is_peak(at_minutes) if at_minutes >= 0.0 else true
+	if not station.is_empty():
+		var measured: Dictionary = dwell_stations.get(station, {})
+		if not measured.is_empty():
+			return float(measured.get("peak" if peak else "off_peak", row.get("dwell_s", 26.5)))
+	return float(row.get("dwell_s" if peak else "dwell_off_peak_s", 26.5))
+
+
+## The dwell a route spends at each of its stops, in order: the two measured stations take their
+## own figure and every other stop takes the line's.
+func dwell_per_stop(line: String, stops: Array, at_minutes: float = 8.0 * 60.0) -> Array:
+	var out: Array = []
+	for stop_value in stops:
+		out.append(dwell_seconds(line, at_minutes, String((stop_value as Dictionary).get("name", ""))))
+	return out
 
 
 ## Every departure of one line over a full game day, as minutes of the day, starting at the

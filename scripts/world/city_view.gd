@@ -887,8 +887,8 @@ func _corridor_from_stations(boxes: Array) -> void:
 		# stands inside the corridor instead of only being described in data.
 		for piece in corridor.station_boxes(Vector3(start.x, 0.0, start.y), outward, 70.0):
 			boxes.append(piece)
-		for piece in corridor.hall_boxes(Vector3(start.x, 0.0, start.y), outward, -1.0):
-			boxes.append(piece)
+		# The hall itself is the station building's, built once by StationBuilder for every station
+		# whatever its depth: one owner, so no station ends up with two halls.
 		metro_corridor_runs.append({"from": String(station.get("name", "")), "to": "map edge",
 			"length": length, "crossings": 0, "a": start, "b": start + outward * length})
 
@@ -944,11 +944,8 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 		var station_boxes: Array = corridor.station_boxes(Vector3(pos.x, 0.0, pos.y), forward, 70.0)
 		for piece in station_boxes:
 			boxes.append(piece)
-		# The hall stands on the street side of the platforms: the corridor was moved off the street
-		# by `shift`, so the street is the opposite side from the shift and the hall faces it.
-		var hall: Array = corridor.hall_boxes(Vector3(pos.x, 0.0, pos.y), forward, -1.0)
-		for piece in hall:
-			boxes.append(piece)
+		# The hall is the station building's, as everywhere else: the corridor carries the tracks, the
+		# platforms and the stair between them, and the building carries the hall.
 
 
 ## The station's door and platforms are where the building draws them: the graph's entrance node
