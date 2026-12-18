@@ -193,63 +193,49 @@ static func measure(image: Image) -> Dictionary:
 	# what keeps the trace on one edge: the lowest qualifying edge in a column can be the floor
 	# junction in one column and the hairline in the next, and a fit over that mixture measures
 	# nothing. If the band's edge steps, the trace steps with it, which is the thing being measured.
-	var candidates := {}
-	var strongest := -1
-	var strongest_drop := 0.0
-	for x in range(int(w * 0.20), int(w * 0.80)):
-		var best_row := -1
-		var best_drop := 0.0
-		# The hairline is a dark line with wall on both sides of it: bright above, near-black in it,
-		# and the plinth band below it. A step down into the floor is dark below with nothing under
-		# it, which is why the first version of this traced the floor junction instead.
-		for y in range(top, bottom - 4):
-			var here := _luma(image.get_pixel(x, y))
-			var above := _luma(image.get_pixel(x, y - 2))
-			var below := _luma(image.get_pixel(x, y + 3))
-			var dark := (above + below) * 0.5 - here
-			if here < 0.30 and above - here > 0.03 and below - here > 0.02 and dark > best_drop:
-				best_drop = dark
-				best_row = y
-		if best_row < 0:
-			continue
-		candidates[x] = best_row
-		if best_drop > strongest_drop:
-			strongest_drop = best_drop
-			strongest = x
-	var xs := PackedInt32Array()
-	var rows := PackedInt32Array()
-	var steps := PackedFloat32Array()
-	if strongest < 0:
-		return {}
+	# The column the trace starts from, and then the edge followed from it one column at a time.
+	# At each column the edge is the darkest pixel within a few rows of where it was in the
+	# column beside it: that is what keeps a trace on one edge when the frame also holds a floor
+	# junction, a window and a shadow. The hairline is near-black in both of the box's views; only
+	# its thickness changes with the camera, which is why the trace follows the dark run rather
+	# than looking for a line of a particular width.
 	var left := int(w * 0.20)
 	var right := int(w * 0.80) - 1
-	var row := int(candidates[strongest])
-	xs.append(strongest)
-	rows.append(row)
-	for x in range(strongest + 1, right + 1):
-		var found := -1
-		for y in range(row - 6, row + 7):
-			if candidates.get(x, -1) == y:
-				found = y
+	var mid := int(w * 0.50)
+	var mid_row := -1
+	var mid_dark := 1e9
+	for y in range(top, bottom - 8):
+		var v := _luma(image.get_pixel(mid, y))
+		if v < mid_dark:
+			mid_dark = v
+			mid_row = y
+	if mid_row < 0 or mid_dark > 0.22:
+		return {}
+	var xs := PackedInt32Array()
+	var rows := PackedInt32Array()
+	xs.append(mid)
+	rows.append(mid_row)
+	for direction in [1, -1]:
+		var row := mid_row
+		var x := mid
+		while true:
+			x += direction
+			if x < left or x > right:
 				break
-		if found < 0:
-			break
-		xs.append(x)
-		rows.append(found)
-		steps.append(absf(_luma(image.get_pixel(x, found)) - _luma(image.get_pixel(x - 1, found))))
-		row = found
-	row = int(candidates[strongest])
-	for x in range(strongest - 1, left - 1, -1):
-		var found := -1
-		for y in range(row - 6, row + 7):
-			if candidates.get(x, -1) == y:
-				found = y
+			var found := -1
+			var darkest := 1e9
+			for y in range(row - 5, row + 6):
+				if y < top or y >= bottom:
+					continue
+				var v := _luma(image.get_pixel(x, y))
+				if v < darkest:
+					darkest = v
+					found = y
+			if found < 0 or darkest > 0.22:
 				break
-		if found < 0:
-			break
-		xs.append(x)
-		rows.append(found)
-		row = found
+			xs.append(x)
+			rows.append(found)
+			row = found
 	if xs.is_empty():
 		return {}
 	# A line reads as a line: the edge row against the column is a straight line in a perspective
@@ -282,8 +268,6 @@ static func measure(image: Image) -> Dictionary:
 			off += 1
 	var rms := sqrt(sum_sq / n)
 	var worst_step := 0.0
-	for i in steps.size():
-		worst_step = maxf(worst_step, steps[i])
 	# The box's own measurement: a run of columns wider than two pixels whose tone steps by more
 	# than two levels from the column beside it. A single column that jumps is the hairline ending,
 	# which the box allows; a run of them is a staircase, which it does not.
@@ -300,6 +284,7 @@ static func measure(image: Image) -> Dictionary:
 		var there: int = int(order[k - 1])
 		var step := absf(_luma(image.get_pixel(xs[here], rows[here])) - _luma(image.get_pixel(xs[there], rows[there])))
 		tone_steps.append(step)
+		worst_step = maxf(worst_step, step)
 		if step > 2.0 / 255.0:
 			run += 1
 			if run > longest:
