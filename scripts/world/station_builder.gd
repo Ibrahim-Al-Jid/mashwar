@@ -470,6 +470,11 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1), yaw, STEEL)
 			_add(out, Vector3(gate_width * 0.5, 0.1, 0.1),
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
+	# The gap between two gates, nearest the middle of the hall: a passenger walks through it, so
+	# anything recording the flow - a camera, most of all - needs the gap rather than the row.
+	var walk_gap := gate_start + (float(int(gates * 0.5)) + 0.5) * (gate_width + gate_gap) - gate_gap * 0.5
+	report["gate_gap"] = _place(centre, direction, across, walk_gap, gate_offset, CONCOURSE_Y + 0.12)
+	report["gate_row"] = gate_offset
 	report["gates"] = gates * gate_lines
 	report["parts"].append("gates")
 

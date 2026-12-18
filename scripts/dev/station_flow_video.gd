@@ -61,6 +61,9 @@ func _initialize() -> void:
 		return
 	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
 		print("[flow] station %s lip %s platform %s along %s toward %s" % [STATION, str(lip.round()), str(platform.round()), str(along_axis), str(toward)])
+		print("[flow] door %s centre %s gate gap %s row %.2f flight %s" % [str((report.get("door", Vector2.ZERO) as Vector2).round()),
+			str((report.get("centre", Vector2.ZERO) as Vector2).round()), str((report.get("gate_gap", Vector3.ZERO) as Vector3).round()),
+			float(report.get("gate_row", 0.0)), str(report.get("flight_platform", {}).get("mouth", Vector3.ZERO).round())])
 		var tr: Dictionary = report["platform_tracks"][0]
 		print("[flow] track %s points %s station_m %.1f y %.2f" % [str(tr["name"]), str(tr["points"]), float(tr["station_m"]), float(tr["y"])])
 	marker = Node3D.new()
@@ -255,8 +258,10 @@ func _frame(t: float) -> void:
 			# above the origin. He rides in the carriage he walked into, in the aisle, and walks
 			# forward down it as the train runs so the take arrives at the doors with him.
 			var ride := clampf((t - T_SEATED) / maxf(CUT_T - T_SEATED, 1.0), 0.0, 1.0)
-			var eye := xf * Vector3(-0.30, 1.52, lerpf(5.0, -7.0, ride))
-			var look := xf * Vector3(0.45, 1.24, lerpf(-11.0, -23.0, ride))
+			# Off the near wall and across the car, so the window band runs away down the carriage and
+			# the gangway at the end is what the eye is carried to.
+			var eye := xf * Vector3(0.0, 2.30, lerpf(5.0, -7.0, ride))
+			var look := xf * Vector3(0.0, 2.04, lerpf(-13.0, -25.0, ride))
 			if OS.has_environment("MASHWAR_RIDE_ABOVE"):
 				eye = xf * Vector3(0.0, 2.0, 26.0)
 				look = xf * Vector3(0.0, 1.5, 0.0)
@@ -329,14 +334,18 @@ func _keys() -> Array:
 		door.y + out.y * 22.0 + along.y * 14.0), "look": Vector3(door.x + out.x * 4.0, 2.6, door.y + out.y * 4.0)})
 	keys.append({"t": 5.0, "pos": Vector3(door.x + out.x * 10.0 + along.x * 4.0, 1.7,
 		door.y + out.y * 10.0 + along.y * 4.0), "look": Vector3(door.x, 2.4, door.y)})
-	keys.append({"t": 8.0, "pos": Vector3(door.x + out.x * 2.4, 1.8, door.y + out.y * 2.4),
-		"look": Vector3(centre.x, 2.0, centre.y)})
-	keys.append({"t": 10.0, "pos": Vector3(door.x - out.x * 1.5 - along.x * 2.0, 2.2,
-		door.y - out.y * 1.5 - along.y * 2.0), "look": Vector3(centre.x - out.x * 1.5 + along.x * 6.0,
-		1.7, centre.y - out.y * 1.5 + along.y * 6.0)})
-	keys.append({"t": 13.0, "pos": Vector3(door.x - out.x * 4.0 - along.x * 1.0, 2.1,
-		door.y - out.y * 4.0 - along.y * 1.0), "look": Vector3(centre.x - out.x * 2.0 + along.x * 8.0,
-		1.5, centre.y - out.y * 2.0 + along.y * 8.0)})
+	# Through the door and across the concourse, at eye height and looking where he is going: the
+	# gate line is something he walks through, not something the camera looks down on.
+	var gap: Vector3 = report.get("gate_gap", Vector3(centre.x, 0.65, centre.y))
+	var eye_y := gap.y + 1.35
+	keys.append({"t": 8.0, "pos": Vector3(door.x + out.x * 1.2, eye_y, door.y + out.y * 1.2),
+		"look": Vector3(centre.x - out.x * 4.0, eye_y - 0.1, centre.y - out.y * 4.0)})
+	keys.append({"t": 10.0, "pos": Vector3(door.x - out.x * 3.0, eye_y, door.y - out.y * 3.0),
+		"look": Vector3(gap.x, eye_y - 0.15, gap.z)})
+	keys.append({"t": 13.0, "pos": Vector3(gap.x + out.x * 2.6, eye_y, gap.z + out.y * 2.6),
+		"look": Vector3(gap.x - out.x * 6.0, eye_y - 0.15, gap.z - out.y * 6.0)})
+	keys.append({"t": 15.0, "pos": Vector3(gap.x - out.x * 2.4, eye_y, gap.z - out.y * 2.4),
+		"look": Vector3(mouth.x, mouth.y + 1.3, mouth.z)})
 	# Down the flight: the mouth of the well, then the foot of it.
 	keys.append({"t": 16.0, "pos": Vector3(mouth.x, mouth.y + 1.6, mouth.z),
 		"look": Vector3(bottom.x, bottom.y + 1.2, bottom.z)})
@@ -345,11 +354,11 @@ func _keys() -> Array:
 	keys.append({"t": 24.0, "pos": Vector3(bottom.x, bottom.y + 1.6, bottom.z),
 		"look": Vector3(pl.x + along.x * 18.0, platform.y + 1.5, pl.y + along.y * 18.0)})
 	# Along the platform to the doorway, and holding there while the set comes in.
-	keys.append({"t": 26.0, "pos": Vector3(lip.x - toward.x * 2.6 + along_axis.x * 3.0, platform.y + 1.65,
-		lip.y - toward.y * 2.6 + along_axis.y * 3.0), "look": Vector3(lip.x + along_axis.x * 60.0,
+	keys.append({"t": 26.0, "pos": Vector3(lip.x - toward.x * 2.6 + along_axis.x * 9.0, platform.y + 1.65,
+		lip.y - toward.y * 2.6 + along_axis.y * 9.0), "look": Vector3(lip.x + along_axis.x * 60.0,
 		platform.y + 1.4, lip.y + along_axis.y * 60.0)})
-	keys.append({"t": T_STOP, "pos": Vector3(lip.x - toward.x * 5.0 + along_axis.x * 6.0, platform.y + 1.7,
-		lip.y - toward.y * 5.0 + along_axis.y * 6.0), "look": Vector3(lip.x - toward.x * 1.0 + along_axis.x * 22.0,
+	keys.append({"t": T_STOP, "pos": Vector3(lip.x - toward.x * 5.0 + along_axis.x * 10.0, platform.y + 1.7,
+		lip.y - toward.y * 5.0 + along_axis.y * 10.0), "look": Vector3(lip.x - toward.x * 1.0 + along_axis.x * 22.0,
 		platform.y + 1.5, lip.y - toward.y * 1.0 + along_axis.y * 22.0)})
 	keys.append({"t": T_STEP, "pos": Vector3(lip.x - toward.x * 3.2 + along_axis.x * 6.0, platform.y + 1.7,
 		lip.y - toward.y * 3.2 + along_axis.y * 6.0), "look": Vector3(lip.x + toward.x * 0.4 + along_axis.x * 10.0,

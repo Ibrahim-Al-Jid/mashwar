@@ -153,10 +153,10 @@ static func interior(spec: Dictionary) -> ArrayMesh:
 	var t := SurfaceTool.new()
 	t.begin(Mesh.PRIMITIVE_TRIANGLES)
 	t.set_material(_cabin_paint())
-	var floor_y := 1.0
-	var ceil_y := 2.95
+	var floor_y := 0.95
+	var ceil_y := 2.80
 	var sill := floor_y + 0.52
-	var head := minf(floor_y + 1.98, ceil_y - 0.35)
+	var head := minf(floor_y + 1.92, ceil_y - 0.32)
 	var skin := 0.08
 	_box(t, Vector3(0.0, floor_y, 0.0), Vector3(width, skin, length), Color("b9b4a6"))
 	_box(t, Vector3(0.0, ceil_y, 0.0), Vector3(width, skin, length), Color("d8d3c4"))
@@ -166,13 +166,22 @@ static func interior(spec: Dictionary) -> ArrayMesh:
 	# window band is a band of glass rather than a painted stripe.
 	var bays := maxi(1, int(round(length / 3.2)))
 	var bay_pitch := length / float(bays)
+	# The near wall and the far wall are the same colour in the same light, and the cabin is unshaded,
+	# so without a tone that falls away along the car the two walls read as one flat panel. Each bay
+	# carries a slightly deeper tone than the one in front of it.
+	var deep := Color("6f6a5e")
 	for side in [-1.0, 1.0]:
 		var x := float(side) * (width * 0.5 - skin * 0.5)
-		_box(t, Vector3(x, (floor_y + sill) * 0.5, 0.0), Vector3(skin, sill - floor_y, length), Color("cfc9b8"))
-		_box(t, Vector3(x, (head + ceil_y) * 0.5, 0.0), Vector3(skin, ceil_y - head, length), Color("cfc9b8"))
-		for i in bays + 1:
-			_box(t, Vector3(x, (sill + head) * 0.5, -length * 0.5 + float(i) * bay_pitch),
-				Vector3(skin, head - sill, 0.7), Color("cfc9b8"))
+		for i in bays:
+			var z0 := -length * 0.5 + float(i) * bay_pitch
+			var tone: Color = Color("cfc9b8").lerp(deep, 0.42 * float(i) / float(maxi(bays - 1, 1)))
+			var shade: Color = Color("b4ada0").lerp(deep, 0.42 * float(i) / float(maxi(bays - 1, 1)))
+			_box(t, Vector3(x, (floor_y + sill) * 0.5, z0 + bay_pitch * 0.5),
+				Vector3(skin, sill - floor_y, bay_pitch), shade)
+			_box(t, Vector3(x, (head + ceil_y) * 0.5, z0 + bay_pitch * 0.5),
+				Vector3(skin, ceil_y - head, bay_pitch), tone)
+			_box(t, Vector3(x, (sill + head) * 0.5, z0), Vector3(skin, head - sill, 0.7), tone)
+		_box(t, Vector3(x, (sill + head) * 0.5, length * 0.5), Vector3(skin, head - sill, 0.7), deep)
 		for i in bays:
 			var zc := -length * 0.5 + (float(i) + 0.5) * bay_pitch
 			_box(t, Vector3(x, (sill + head) * 0.5, zc),
