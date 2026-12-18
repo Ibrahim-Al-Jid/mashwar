@@ -36,7 +36,7 @@ var weather_fog_tint := Color.WHITE
 var weather_sky_tint := Color.WHITE
 ## How far the frame can see, which the fog is measured against. `main.gd` sets it with the
 ## camera's far plane; the default is the clear-day distance.
-var view_distance_m := 320.0
+var view_distance_m := 480.0
 var weather_sun_scale := 1.0
 var weather_visibility := 1.0
 
@@ -130,8 +130,8 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	# before the far plane, and the sky's own horizon is the same colour, so the distance
 	# dissolves into the sky instead of into a white band.
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_depth_begin = view_distance_m * 0.14
-	environment.fog_depth_end = view_distance_m * 0.92
+	environment.fog_depth_begin = view_distance_m * 0.45
+	environment.fog_depth_end = view_distance_m * 0.98
 	environment.fog_density = float(sample["fog_density"]) * weather_fog_scale
 
 	var v := sun_vector(latitude_deg, now)

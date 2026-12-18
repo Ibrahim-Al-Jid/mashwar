@@ -158,3 +158,28 @@ continuity with the old benchmark, not a driving demonstration. In the real driv
 while holding the touch throttle and moving down the street, and 162 at night with headlights.
 This is the default Ain Shams scene at those sampled moments. It does not guarantee that every
 viewpoint, district, density or Android hardware configuration holds those numbers.
+
+
+### A longer view, at a lower cost
+
+The camera now draws to 480 m instead of 320 m, and the blockout ring streams out to 7x7 chunks
+instead of 5x5 so there is city to see at that distance rather than sky past the ring. The fog
+starts at 45 per cent of the view and saturates at 98 per cent, and its colour is the sky's own
+horizon colour, so the far plane is never a visible edge. Weather still scales the view: haze
+draws 363 m and khamsin 168 m, both tinted.
+
+Measured on the same machine, software OpenGL:
+
+| | Before (320 m, 5x5) | After (480 m, 7x7) |
+|---|---|---|
+| Probe draw calls, 960x540, 14:00 | 448 | 195 |
+| Probe triangles | 647,646 | 360,162 |
+| Probe frame time, median | 428.3 ms | 306.0 ms |
+| Driver view peak, first offer | 166 | 200 |
+| Driver view peak, driving | 168 | 202 |
+| Driver view peak, night | 162 | 190 |
+
+The view grew by half and the frame got cheaper, because the batching and the two-split shadow
+pass landed in the same change. The driver view is the tight one: 202 of the 220 draw call
+budget, so there are 18 calls of headroom left and no more. Nothing here is an Android
+measurement.

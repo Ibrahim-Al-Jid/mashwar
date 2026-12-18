@@ -738,7 +738,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if life != null and camera != null:
 		# The 5x5 road ring fits inside the clear view; a midday khamsin clips the far ring.
-		camera.far = 320.0 * life.visibility_scale()
+		camera.far = 480.0 * life.visibility_scale()
 		if life.sky != null:
 			life.sky.set_view_distance(camera.far)
 	if _autoplay:

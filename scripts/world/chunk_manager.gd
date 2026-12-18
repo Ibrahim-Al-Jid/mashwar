@@ -1,12 +1,13 @@
 class_name ChunkManager
 extends Node3D
 ## Streams the district in 64 m chunks: a full-detail ring of 3x3 around the player, a
-## blockout ring out to 5x5, and nothing beyond. At most one chunk is built per frame, and
+## blockout ring out to 7x7, and nothing beyond. The blockout ring is what the longer view has to
+## look at: a far plane past the outer ring draws sky where the city should be. At most one chunk is built per frame, and
 ## every build is timed so the rebuild budget can be proven rather than assumed.
 
 const SIZE_M := 64.0
 const FULL_RADIUS := 1
-const OUTER_RADIUS := 2
+const OUTER_RADIUS := 3
 ## The slice of a frame one rebuild may take. A 60 fps frame is 16.6 ms and the streamer builds
 ## at most one chunk per frame, so a rebuild is a slice of a frame rather than the whole of it.
 ## The slowest chunk in Nasr City rebuilds in 1.8 to 2.2 ms with the flanks dressed, and in Ain
