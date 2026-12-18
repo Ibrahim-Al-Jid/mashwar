@@ -39,6 +39,8 @@ const WALL := Color(0.80, 0.78, 0.73)
 const WALL_DARK := Color(0.62, 0.60, 0.56)
 const ROOF := Color(0.52, 0.51, 0.49)
 const FLOOR := Color(0.70, 0.69, 0.65)
+## The lip on each tread, dark enough to separate one step from the next in a flat-lit stair.
+const NOSING := Color(0.40, 0.39, 0.36)
 const GLASS := Color(0.34, 0.44, 0.50)
 const STEEL := Color(0.58, 0.60, 0.62)
 const DARK := Color(0.10, 0.10, 0.11)
@@ -607,10 +609,6 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		# The way down is a dark well with steps in it, and a lit handrail either side. The dark
 		# surround stops at the mouth of the flight: a slab over the top of the steps is a lid, and
 		# a passenger walking down would meet it with their head instead of walking under it.
-		var shaft_kit_depth := float(shaft_kit.get("depth_m", 5.0))
-		_add(out, Vector3(float(shaft_kit.get("width_m", 4.6)), 0.3, shaft_kit_depth),
-			_place(centre, direction, across, -half_long * 0.45, -shaft_kit_depth * 0.5,
-				CONCOURSE_Y - 0.15), yaw, DARK)
 		# The shaft: two walls and a ceiling over the flight, so the stair is a stairwell and not a
 		# flight of steps hanging in the dark. The ceiling starts where a passenger on the steps has
 		# headroom under it, so the top of the flight is open to the hall the way a stairwell is.
@@ -879,8 +877,21 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var hall: Dictionary = kit_parts.get("change_hall", {})
 		var hall_deep := float(hall.get("depth_m", 6.0))
 		var hall_wide := long_m * float(hall.get("width_fraction", 0.8))
-		_add(out, Vector3(hall_wide, 0.2, hall_deep),
-			_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + 0.1), yaw, FLOOR)
+		# The change hall's floor leaves the same slot the concourse floor leaves. Laid whole it
+		# roofs the top of the well, and a passenger standing at the head of the stair looks at a
+		# grey floor instead of down the flight.
+		var slot_half := stair_width * 0.5
+		var slot_here := -half_long * 0.45
+		var hall_x0 := -hall_wide * 0.5
+		var hall_x1 := hall_wide * 0.5
+		var near_w: float = (slot_here - slot_half) - hall_x0 if stair_slot > 0.0 else hall_wide
+		var far_w: float = hall_x1 - (slot_here + slot_half) if stair_slot > 0.0 else 0.0
+		if near_w > 0.4:
+			_add(out, Vector3(near_w, 0.2, hall_deep),
+				_place(centre, direction, across, hall_x0 + near_w * 0.5, 0.0, CONCOURSE_Y + 0.1), yaw, FLOOR)
+		if far_w > 0.4:
+			_add(out, Vector3(far_w, 0.2, hall_deep),
+				_place(centre, direction, across, hall_x1 - far_w * 0.5, 0.0, CONCOURSE_Y + 0.1), yaw, FLOOR)
 		_add(out, Vector3(hall_wide * 0.9, 0.3, hall_deep * 0.6),
 			_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + float(hall.get("ceiling_m", 4.2))), yaw, ROOF)
 		for i in int(hall.get("benches", 4)):
@@ -1044,6 +1055,11 @@ static func _stairs(out: Array, centre: Vector2, direction: Vector2, across: Vec
 		_add(out, Vector3(width, absf(step_rise), run_step),
 			_place(centre, direction, across, x, z + run + run_step * 0.5, y), yaw, FLOOR)
 		out[out.size() - 1]["walk"] = true
+		# A nosing on the lip of each tread. Tread and riser are one colour and the interior is
+		# drawn unshaded, so without it a flight reads as a single grey ramp instead of as steps.
+		_add(out, Vector3(width, 0.05, 0.12),
+			_place(centre, direction, across, x, z + run + run_step - 0.06,
+				y + absf(step_rise) * 0.5 + 0.02), yaw, NOSING)
 	# Handrails either side of the flight, which is what makes it read as an escalator.
 	var length := float(count) * STEP_RUN_M
 	for s in [-1.0, 1.0]:

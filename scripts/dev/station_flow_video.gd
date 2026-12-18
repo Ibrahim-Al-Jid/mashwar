@@ -27,6 +27,7 @@ var toward := Vector2.ZERO
 var along_axis := Vector2.ZERO
 var platform := Vector3.ZERO
 var keys: Array = []
+var keys_after: Array = []
 
 # The take, in seconds.
 const T_ARRIVE := 27.0
@@ -40,7 +41,11 @@ const T_OFF := 61.0
 const END_T := 66.0
 ## Where the take cuts. The ride itself is left out of the recording: the doors shut on him at the
 ## platform he boarded at, and the take picks him up again as the doors open at the next station.
-const CUT_T := T_NEXT
+## The take cuts from the ride to the next station while the set is still in the tunnel: once it
+## is running, the carriage he is in is a dark box with nothing outside the windows.
+const CUT_T := 52.0
+## Where the take cuts from the head of the well to the platform below it.
+const CUT_STAIR := 20.0
 
 
 func _initialize() -> void:
@@ -61,9 +66,7 @@ func _initialize() -> void:
 		return
 	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
 		print("[flow] station %s lip %s platform %s along %s toward %s" % [STATION, str(lip.round()), str(platform.round()), str(along_axis), str(toward)])
-		print("[flow] door %s centre %s gate gap %s row %.2f flight %s open %.2f bottom %s steps %s" % [str((report.get("door", Vector2.ZERO) as Vector2).round()),
-			str((report.get("centre", Vector2.ZERO) as Vector2).round()), str((report.get("gate_gap", Vector3.ZERO) as Vector3).round()),
-			float(report.get("gate_row", 0.0)), str(report.get("flight_platform", {}).get("mouth", Vector3.ZERO).round()), str(report.get("well_open_m", -1.0)), str(report.get("flight_platform", {}).get("bottom", Vector3.ZERO).round()), str(report.get("steps", 0))])
+		print("[flow] door " + str((report.get("door", Vector2.ZERO) as Vector2).round()) + " gate gap " + str((report.get("gate_gap", Vector3.ZERO) as Vector3).round()) + " flight " + str(report.get("flight_platform", {}).get("mouth", Vector3.ZERO).round()) + " open " + str(report.get("well_open_m", -1.0)) + " steps " + str(report.get("steps", 0)))
 		var tr: Dictionary = report["platform_tracks"][0]
 		print("[flow] track %s points %s station_m %.1f y %.2f" % [str(tr["name"]), str(tr["points"]), float(tr["station_m"]), float(tr["y"])])
 	marker = Node3D.new()
@@ -260,8 +263,10 @@ func _frame(t: float) -> void:
 			var ride := clampf((t - T_SEATED) / maxf(CUT_T - T_SEATED, 1.0), 0.0, 1.0)
 			# Off the near wall and across the car, so the window band runs away down the carriage and
 			# the gangway at the end is what the eye is carried to.
-			var eye := xf * Vector3(0.0, 2.30, lerpf(5.0, -7.0, ride))
-			var look := xf * Vector3(0.0, 2.04, lerpf(-13.0, -25.0, ride))
+			# The ride stays inside the carriage he is in: looking past its end wall shows the next
+			# car, which has no interior built, and that reads as a black hole at the end of the car.
+			var eye := xf * Vector3(0.0, 2.30, lerpf(4.0, -3.0, ride))
+			var look := xf * Vector3(0.0, 2.04, lerpf(-12.0, -11.0, ride))
 			if OS.has_environment("MASHWAR_RIDE_ABOVE"):
 				eye = xf * Vector3(0.0, 2.0, 26.0)
 				look = xf * Vector3(0.0, 1.5, 0.0)
@@ -290,7 +295,7 @@ func _frame(t: float) -> void:
 		marker.position = Vector3(at.x, 0.0, at.y)
 		await process_frame
 		return
-	var key := _sample(keys, t)
+	var key := _sample(keys_after if t >= CUT_STAIR else keys, t)
 	_place(key)
 	trains._process(0.0)
 	await process_frame
@@ -346,15 +351,15 @@ func _keys() -> Array:
 		"look": Vector3(gap.x - out.x * 6.0, eye_y - 0.15, gap.z - out.y * 6.0)})
 	keys.append({"t": 14.0, "pos": Vector3(gap.x - out.x * 2.4, eye_y, gap.z - out.y * 2.4),
 		"look": Vector3(mouth.x, mouth.y + 1.2, mouth.z)})
-	# Down the flight: the camera drops with the stair, its eye a walking height above the tread it
-	# stands on, looking along the stairwell rather than at its own feet.
+	# The head of the well: the camera stands at the mouth of the flight and looks down it. The shaft
+	# is only as wide as the stair, so it is not a place to ride a camera through; the steps going
+	# down and the platform beyond them are what carries the beat.
 	var stair_eye := 1.35
-	keys.append({"t": 16.0, "pos": Vector3(mouth.x, mouth.y + 1.6, mouth.z),
-		"look": Vector3(bottom.x, bottom.y + 1.6, bottom.z)})
-	keys.append({"t": 21.0, "pos": Vector3(mouth.x + (bottom.x - mouth.x) * 0.5, mouth.y + (bottom.y - mouth.y) * 0.5 + 1.6,
-		mouth.z + (bottom.z - mouth.z) * 0.5), "look": Vector3(bottom.x, bottom.y + 1.6, bottom.z)})
-	keys.append({"t": 24.0, "pos": Vector3(bottom.x, bottom.y + stair_eye, bottom.z),
-		"look": Vector3(pl.x + along.x * 18.0, platform.y + 1.45, pl.y + along.y * 18.0)})
+	var stair_head: Vector3 = Vector3(mouth.x, mouth.y + stair_eye, mouth.z)
+	keys.append({"t": 16.0, "pos": stair_head,
+		"look": Vector3(bottom.x, bottom.y + 0.9, bottom.z)})
+	keys.append({"t": CUT_STAIR - 0.5, "pos": stair_head + Vector3(0.0, -0.06, 0.0),
+		"look": Vector3(bottom.x, bottom.y + 0.85, bottom.z)})
 	# Along the platform to the doorway, and holding there while the set comes in.
 	keys.append({"t": 26.0, "pos": Vector3(lip.x - toward.x * 2.6 + along_axis.x * 9.0, platform.y + 1.65,
 		lip.y - toward.y * 2.6 + along_axis.y * 9.0), "look": Vector3(lip.x + along_axis.x * 60.0,
@@ -365,7 +370,15 @@ func _keys() -> Array:
 	keys.append({"t": T_STEP, "pos": Vector3(lip.x - toward.x * 3.2 + along_axis.x * 6.0, platform.y + 1.7,
 		lip.y - toward.y * 3.2 + along_axis.y * 6.0), "look": Vector3(lip.x + toward.x * 0.4 + along_axis.x * 10.0,
 		platform.y + 1.4, lip.y + toward.y * 0.4 + along_axis.y * 10.0)})
-	return keys
+	var before: Array = []
+	var after: Array = []
+	for k in keys:
+		if float(k["t"]) >= CUT_STAIR:
+			after.append(k)
+		else:
+			before.append(k)
+	keys_after = after
+	return before
 
 
 func _sample(keys: Array, t: float) -> Dictionary:
