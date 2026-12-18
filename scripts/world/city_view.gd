@@ -1298,6 +1298,7 @@ func _station_lighting() -> void:
 		var face := float(report.get("face_yaw", 0.0))
 		var out := Vector2(sin(face), cos(face))
 		var along := Vector2(-out.y, out.x)
+		_add_station_fill(Vector3(centre.x, 2.2, centre.y))
 		for step: float in [-5.0, 0.0, 5.0]:
 			var at: Vector2 = centre + along * step
 			_add_station_lamp(Vector3(at.x, 3.1, at.y))
@@ -1305,6 +1306,18 @@ func _station_lighting() -> void:
 			var platform: Vector3 = platform_value
 			for step: float in [-8.0, 0.0, 8.0]:
 				_add_station_lamp(Vector3(platform.x + step, platform.y + 3.0, platform.z))
+
+
+## A dim fill in the middle of the room, standing in for the light that bounces off a tiled floor and
+## back up. Six point lamps and no fill leave every corner of a hall black.
+func _add_station_fill(at: Vector3) -> void:
+	var fill := OmniLight3D.new()
+	fill.position = at
+	fill.light_energy = 1.1
+	fill.omni_range = 26.0
+	fill.light_color = Color(0.93, 0.95, 1.0)
+	fill.name = "StationFill"
+	add_child(fill)
 
 
 func _add_station_lamp(at: Vector3) -> void:

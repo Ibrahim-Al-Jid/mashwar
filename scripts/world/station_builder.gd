@@ -37,6 +37,13 @@ const STEEL := Color(0.58, 0.60, 0.62)
 const DARK := Color(0.10, 0.10, 0.11)
 const SIGN_FACE := Color(0.95, 0.95, 0.93)
 const UNIFORM := Color(0.20, 0.28, 0.40)
+## The hall's own surfaces: a tiled wall, a darker floor and a panelled ceiling, so the room reads as
+## a station interior rather than as the same grey box as everything else.
+const HALL_WALL := Color(0.88, 0.87, 0.83)
+const HALL_TILE := Color(0.62, 0.70, 0.72)
+const HALL_FLOOR := Color(0.52, 0.53, 0.55)
+const HALL_CEILING := Color(0.90, 0.89, 0.85)
+const TUNNEL_BORE := Color(0.30, 0.29, 0.28)
 const SKIN := Color(0.62, 0.46, 0.34)
 ## The lettering on a direction board. Near black on the white face: a board is read from across a
 ## platform, so the face carries the contrast and the line colour is the border around it.
@@ -403,7 +410,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var floor_depth := deep_m - 1.4
 	if stair_slot <= 0.0:
 		_add(out, Vector3(long_m - 1.2, 0.2, floor_depth),
-			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
+			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 		out[out.size() - 1]["walk"] = true
 	else:
 		# The slot is cut where the stair actually is: its centre is the stair's own x along the
@@ -414,12 +421,12 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var far_len: float = half_len - (slot_centre + stair_width * 0.5)
 		if near_len > 0.4:
 			_add(out, Vector3(near_len, 0.2, floor_depth),
-				_place(centre, direction, across, -half_len + near_len * 0.5, 0.2, CONCOURSE_Y), yaw, FLOOR)
+				_place(centre, direction, across, -half_len + near_len * 0.5, 0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 			out[out.size() - 1]["walk"] = true
 		if far_len > 0.4:
 			_add(out, Vector3(far_len, 0.2, floor_depth),
 				_place(centre, direction, across, slot_centre + stair_width * 0.5 + far_len * 0.5,
-					0.2, CONCOURSE_Y), yaw, FLOOR)
+					0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
 			out[out.size() - 1]["walk"] = true
 	var gate_kit: Dictionary = kit_parts.get("gates", {})
 	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
@@ -482,11 +489,25 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.35), yaw, UNIFORM)
 	_add(out, Vector3(0.24, 0.26, 0.24),
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.76), yaw, SKIN)
-	# The fittings over the concourse: a lit panel in the ceiling, which is what makes a hall read as
-	# a lit interior from inside instead of a room with a black lid.
-	for fitting in [-1.0, 0.0, 1.0]:
-		_add(out, Vector3(2.2, 0.10, 1.2),
-			_place(centre, direction, across, float(fitting) * long_m * 0.22, 0.0, CONCOURSE_Y + 3.45), yaw, LAMP)
+	# The ceiling of the hall: a panelled soffit under the roof, with a lit fitting between each pair
+	# of panels. Without a surface here the room is lit on the floor and black above it.
+	var hall_height := 3.5
+	# The soffit covers the whole hall: a ceiling narrower than the room leaves a gap all round it,
+	# and what shows through that gap is the dark roof above.
+	_add(out, Vector3(long_m - 0.1, 0.14, deep_m - 0.1),
+		_place(centre, direction, across, 0.0, 0.0, CONCOURSE_Y + hall_height), yaw, HALL_CEILING)
+	for fitting in [-1.0, -0.34, 0.34, 1.0]:
+		_add(out, Vector3(1.6, 0.12, 0.9),
+			_place(centre, direction, across, float(fitting) * long_m * 0.24, 0.2,
+				CONCOURSE_Y + hall_height - 0.09), yaw, LAMP)
+	# The tiled band along both walls, at the height a passenger's eye runs along them.
+	for wall_side in [-1.0, 1.0]:
+		_add(out, Vector3(long_m - 1.4, 1.0, 0.06),
+			_place(centre, direction, across, 0.0,
+				(wall_side) * (deep_m * 0.5 - 0.85), CONCOURSE_Y + 1.55), yaw, HALL_TILE)
+		_add(out, Vector3(long_m - 1.4, 1.1, 0.06),
+			_place(centre, direction, across, 0.0,
+				(wall_side) * (deep_m * 0.5 - 0.85), CONCOURSE_Y + 2.6), yaw, HALL_WALL)
 	report["clerk"] = true
 	report["window_pos"] = _place(centre, direction, across, clerk_x,
 		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
