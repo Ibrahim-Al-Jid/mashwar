@@ -35,7 +35,7 @@ func _initialize() -> void:
 		print("FAIL frontage coverage %d/%d; missing sidewalk, apron or Arabic name: %s; queue off sidewalk: %s" % [coverage.size(), expected, failed, errors])
 		quit(1)
 		return
-	print("== station frontage test: %d line entries have a named entrance, apron and pavement queue" % coverage.size())
+	print("== station frontage test: %d line entries have a named entrance, apron and pavement queue, 0 failures" % coverage.size())
 	quit(0)
 
 
