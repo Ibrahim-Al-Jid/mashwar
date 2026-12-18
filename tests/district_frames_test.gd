@@ -1,7 +1,7 @@
 extends SceneTree
 ## The seven districts have to look different, not only carry different numbers. This renders one
 ## frame of each from the same camera height and compares what the frames actually contain: a coarse
-## colour histogram and an edge density, so two districts that share a profile signature but paint
+## colour histogram and a spatial edge map, so two districts that share a profile signature but paint
 ## the same city are caught by the picture rather than by the data.
 ##   xvfb-run -a godot --path . --script res://tests/district_frames_test.gd
 
@@ -9,15 +9,12 @@ const DISTRICTS := ["ain_shams", "nasr_city", "heliopolis", "matariya", "shubra"
 const SEED := 555000111
 const CAMERA_HEIGHT := 240.0
 const SHOT_SIZE := Vector2i(640, 360)
-## How far apart two frames have to be: the colour histogram as a fraction of the frame, and the
-## edge density as a fraction of the edge the busiest frame carries. The colour distance is the
-## primary separation and the edge distance the secondary one, by nature: seen from 240 m straight
-## down every district is rooftop clutter, so edge density separates the closest pair only slightly
-## (0.006) while colour separates it at 0.23. The edge bar is there to catch two districts
-## collapsing onto the same picture, and it is proved able to do that below, where a frame scored
-## against itself has to trip both bars.
+## Histogram separation measures the palette; a grid of edge densities measures the layout.
+## Equal total edge counts alone do not imply equal pictures (two different street grids can
+## have the same number of edges), so compare the densities tile by tile.
 const MIN_COLOUR_DISTANCE := 0.02
-const MIN_EDGE_DISTANCE := 0.004
+const MIN_EDGE_DISTANCE := 0.035
+const EDGE_GRID := Vector2i(8, 6)
 
 var _failures := 0
 
@@ -122,9 +119,7 @@ func _run() -> void:
 			var a: Dictionary = shots[ids[i]]
 			var b: Dictionary = shots[ids[j]]
 			var colour := _colour_distance(a["hist"], b["hist"])
-			var grad_a := float(a["edge_sum"])
-			var grad_b := float(b["edge_sum"])
-			var edge := absf(grad_a - grad_b) / maxf(maxf(grad_a, grad_b), 0.000001)
+			var edge := _edge_distance(a["edge_map"], b["edge_map"])
 			if colour < worst_colour:
 				worst_colour = colour
 				worst_pair = "%s and %s" % [ids[i], ids[j]]
@@ -138,21 +133,26 @@ func _run() -> void:
 	# is the case where two districts are the same picture: it has to trip both.
 	var same: Dictionary = shots[ids[0]]
 	var self_colour := _colour_distance(same["hist"], same["hist"])
-	var self_edge := absf(float(same["edge_sum"]) - float(same["edge_sum"])) / maxf(float(same["edge_sum"]), 0.000001)
+	var self_edge := _edge_distance(same["edge_map"], same["edge_map"])
+	# The probe must detect spatial structure even at the same mean (equal gradients rearranged).
+	check(_edge_distance(PackedFloat32Array([0.1, 0.5]), PackedFloat32Array([0.5, 0.1])) > MIN_EDGE_DISTANCE,
+		"the edge test sees different arrangements with identical total density")
 	check(self_colour <= MIN_COLOUR_DISTANCE and self_edge <= MIN_EDGE_DISTANCE,
 		"and the bars trip when two districts are the same picture (colour %.4f, edge %.4f against bars %.3f and %.3f)" % [
 			self_colour, self_edge, MIN_COLOUR_DISTANCE, MIN_EDGE_DISTANCE])
 	_finish()
 
 
-## A 4x4x4 colour histogram over the frame and the edge density of it, both as fractions.
+## A 4x4x4 colour histogram and per-tile gradient magnitude over the same samples.
 func _measure(image: Image) -> Dictionary:
 	var hist := PackedFloat32Array()
 	hist.resize(64)
+	var edge_map := PackedFloat32Array()
+	edge_map.resize(EDGE_GRID.x * EDGE_GRID.y)
+	var tile_samples := PackedInt32Array()
+	tile_samples.resize(edge_map.size())
 	var step := 4
 	var samples := 0
-	var edges := 0
-	var edge_sum := 0.0
 	for y in range(0, image.get_height() - step, step):
 		for x in range(0, image.get_width() - step, step):
 			var c := image.get_pixel(x, y)
@@ -161,16 +161,31 @@ func _measure(image: Image) -> Dictionary:
 			var b := mini(int(c.b * 4.0), 3)
 			hist[r * 16 + g * 4 + b] += 1.0
 			samples += 1
-			var next := image.get_pixel(x + step, y)
-			var luma := c.r * 0.299 + c.g * 0.587 + c.b * 0.114
-			var luma_next := next.r * 0.299 + next.g * 0.587 + next.b * 0.114
-			var diff := absf(luma - luma_next)
-			edge_sum += diff
-			if diff > 0.08:
-				edges += 1
+			var row := y * EDGE_GRID.y / image.get_height()
+			var column := x * EDGE_GRID.x / image.get_width()
+			var tile := row * EDGE_GRID.x + column
+			var horizontal := absf(_luma(c) - _luma(image.get_pixel(x + step, y)))
+			var vertical := absf(_luma(c) - _luma(image.get_pixel(x, y + step)))
+			edge_map[tile] += (horizontal + vertical) * 0.5
+			tile_samples[tile] += 1
 	for i in hist.size():
-		hist[i] = hist[i] / float(maxi(samples, 1))
-	return {"hist": hist, "edge": float(edges) / float(maxi(samples, 1)), "edge_sum": edge_sum / float(maxi(samples, 1))}
+		hist[i] /= float(maxi(samples, 1))
+	for i in edge_map.size():
+		edge_map[i] /= float(maxi(tile_samples[i], 1))
+	return {"hist": hist, "edge_map": edge_map}
+
+
+func _luma(colour: Color) -> float:
+	return colour.r * 0.299 + colour.g * 0.587 + colour.b * 0.114
+
+
+func _edge_distance(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	var change := 0.0
+	var total := 0.0
+	for i in a.size():
+		change += absf(a[i] - b[i])
+		total += maxf(a[i], b[i])
+	return change / maxf(total, 0.00001)
 
 
 func _colour_distance(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
