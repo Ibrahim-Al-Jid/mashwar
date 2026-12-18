@@ -74,6 +74,16 @@ func _initialize() -> void:
 	# and a body placed before the mouth falls past the stair instead of onto it.
 	walker.global_position = top + Vector3(0.0, 0.12, 0.0)
 	walker._apply_mode()
+	# What the walker's own body would find under it, with the mask it actually uses.
+	for i in 3:
+		await physics_frame
+	var space := walker.get_world_3d().direct_space_state
+	var probe := PhysicsRayQueryParameters3D.create(walker.global_position + Vector3(0.0, 1.0, 0.0),
+		walker.global_position + Vector3(0.0, -6.0, 0.0))
+	probe.collision_mask = walker.collision_mask
+	probe.exclude = [walker.get_rid()]
+	var under := space.intersect_ray(probe)
+	print("[stair] under the walker with his own mask: %s" % (str(under.get("position", "nothing"))))
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.fov = 70.0
@@ -83,8 +93,9 @@ func _initialize() -> void:
 		walker.move_input = Vector2(0.0, -1.0) if step < 400 else Vector2.ZERO
 		await physics_frame
 		if step % 40 == 0:
-			print("[stair] step %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
-				walker.global_position.x, walker.global_position.z, str(walker.is_on_floor())])
+			print("[stair] step %d  y %.3f  xz %.1f %.1f  floor %s  vy %.2f  hits %d  speed %.2f" % [
+				step, walker.global_position.y, walker.global_position.x, walker.global_position.z,
+				str(walker.is_on_floor()), walker.velocity.y, walker.get_slide_collision_count(), walker.speed])
 			camera.look_at_from_position(walker.global_position + Vector3(2.6, 1.8, 2.6),
 				walker.global_position + Vector3(0.0, 0.6, 0.0), Vector3.UP)
 			for f in 2:

@@ -202,12 +202,19 @@ func _physics_process(delta: float) -> void:
 	if wanted != Vector3.ZERO:
 		var wanted_heading := atan2(-wanted.x, -wanted.z)
 		heading = rotate_toward(heading, wanted_heading, TURN_RATE * delta)
+	# Gravity accumulates: the fall speed used to be rebuilt from zero every frame, so the player
+	# sank at about a fifth of a metre a second instead of falling, and never landed hard enough to
+	# be on the floor. A step down onto a stair tread needs a real fall behind it.
+	var falling := velocity.y
 	velocity = facing() * speed
-	velocity.y -= _gravity * delta
+	velocity.y = falling - _gravity * delta
+	if is_on_floor() and velocity.y < 0.0:
+		velocity.y = -0.2
 	move_and_slide()
 	if speed > 0.05:
 		_walked += speed * delta
 		_try_step_up()
+		_try_step_down()
 		# He faces where he is walking, so the head anchor the camera follows turns with him.
 		rotation.y = heading
 	_pin_to_road()
@@ -245,6 +252,39 @@ func _pin_to_road() -> void:
 		if collider is Node and (collider as Node).is_in_group("station_floor"):
 			return
 	global_position.y = ROAD_Y
+
+
+## A stair is a descent, not a fall. Walking forward with the surface ahead up to a stride's drop
+## below the feet, the walker steps down onto it and stays on the tread instead of dropping off the
+## edge and catching on the next riser. This is the descent half of the same rule the step-up uses,
+## and it leaves the street's kerb tolerance alone: going up still takes a 30 cm step, coming down
+## takes anything up to 45 cm that is inside the stride.
+const STEP_DOWN_M := 0.45
+
+
+func _try_step_down() -> bool:
+	if speed < 0.05 or not is_on_floor():
+		return false
+	var world := get_world_3d()
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	if space == null:
+		return false
+	var ahead := Vector3(facing().x, 0.0, facing().z).normalized() * (BODY_RADIUS + 0.10)
+	var from := global_position + ahead + Vector3(0.0, 0.25, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_DOWN_M + 0.30), 0.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var at: Vector3 = hit["position"]
+	var drop := global_position.y - at.y
+	if drop <= 0.02 or drop > STEP_DOWN_M:
+		return false
+	global_position.y = at.y + 0.02
+	return true
 
 
 ## A kerb is a step, a facade is a wall: 30 cm up and a quarter metre forward if there is room.
