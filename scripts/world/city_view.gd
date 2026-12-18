@@ -826,6 +826,11 @@ func _build_metro() -> void:
 						"pos": Vector3(p.x, y, p.y + 6.0 * float(k) - 14.0), "yaw": 0.0,
 						"colour": METRO_CONCRETE})
 
+	# A railway does not stop at a district boundary, and the authored map puts each station in its
+	# own district, so there is no in-district segment left to carry the corridor. Each district
+	# therefore builds the corridor from its own at-grade station outward along the line, to the
+	# edge of its map: one owner per station, so no stretch is built twice.
+	_corridor_from_stations(boxes)
 	_level_crossings(boxes)
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
@@ -838,6 +843,54 @@ func _build_metro() -> void:
 	_station_signs(station_reports)
 	metro_boxes = boxes
 	_flush_boxes(boxes, "Metro")
+
+
+## The corridor from every at-grade station in this district to the edge of the map, along the
+## bearing the line leaves the station on. The station's neighbour is on the roster rather than in
+## this scene, so the bearing comes from the station's own place in the line and the run stops at
+## the map edge.
+func _corridor_from_stations(boxes: Array) -> void:
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var size: Vector2 = city["size"]
+	var centre := size * 0.5
+	for station_value in metro.stations:
+		var station: Dictionary = station_value
+		if String(station.get("depth", "")) != MetroAlignment.DEPTH_AT_GRADE:
+			continue
+		var pos: Vector2 = station["pos"]
+		# The line runs out of the district through this station: the bearing is the one that takes
+		# the corridor away from the district's middle, which is the way the neighbour lies.
+		var outward := pos - centre
+		if outward.length() < 1.0:
+			outward = Vector2(0, 1)
+		outward = outward.normalized()
+		var across := Vector2(outward.y, -outward.x)
+		var street_side := pos - across * corridor.reserve_offset_m()
+		var start: Vector2 = street_side
+		# How far the corridor can run before it leaves the map, less the station itself.
+		var reach := INF
+		for axis in [Vector2(outward.x, 0.0), Vector2(0.0, outward.y)]:
+			if absf(axis.x) > 0.01:
+				reach = minf(reach, (0.0 if axis.x < 0.0 else size.x) - start.x if axis.x < 0.0 else size.x - start.x)
+			if absf(axis.y) > 0.01:
+				reach = minf(reach, start.y if axis.y < 0.0 else size.y - start.y)
+		if reach == INF or reach < 20.0:
+			continue
+		var length := minf(reach - 2.0, 240.0)
+		if length < 20.0:
+			continue
+		var pieces: Array = corridor.boxes(Vector3(start.x, 0.0, start.y), outward, length, [])
+		for piece in pieces:
+			boxes.append(piece)
+		# The station itself: a platform for each direction, the stair between them, and the hall
+		# with its machines and gate line on the street side, so the sequence a passenger walks
+		# stands inside the corridor instead of only being described in data.
+		for piece in corridor.station_boxes(Vector3(start.x, 0.0, start.y), outward, 70.0):
+			boxes.append(piece)
+		for piece in corridor.hall_boxes(Vector3(start.x, 0.0, start.y), outward, -1.0):
+			boxes.append(piece)
+		metro_corridor_runs.append({"from": String(station.get("name", "")), "to": "map edge",
+			"length": length, "crossings": 0, "a": start, "b": start + outward * length})
 
 
 ## One at-grade stretch of the line as a protected corridor: the chord between the two stations,
