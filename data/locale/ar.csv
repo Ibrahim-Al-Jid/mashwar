@@ -332,3 +332,8 @@ yard.row,%s%s    %d كم/س    %s    الهيكل %d    %s
 yard.title,الجراج
 yard.yours,ملكك
 yard.yours_tag,   (ملكك)
+ticket.board.open,اللوحة مفتوحة في %s. اختر وجهة.
+ticket.board.line,%s، %d جنيه. %d من %d.
+ticket.sold,تذكرة إلى %s، %d جنيه.
+ticket.gate.open,البوابة مفتوحة.
+ticket.gate.done,البوابة أخذت التذكرة. انتهت الرحلة.

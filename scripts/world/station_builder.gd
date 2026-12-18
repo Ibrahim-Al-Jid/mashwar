@@ -434,6 +434,10 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.45), yaw, STEEL)
 	report["machines"] = bank
 	report["parts"].append("ticket_machines")
+	# Where a passenger stands to use the bank, so the game knows what a press near it means.
+	report["machine_pos"] = _place(centre, direction, across, bank_x,
+		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
+	report["gate_pos"] = _place(centre, direction, across, 0.0, gate_offset, CONCOURSE_Y + 1.0)
 	var window_w := float(machine_kit.get("window_m", 2.4))
 	var window_h := float(machine_kit.get("window_h_m", 1.15))
 	_add(out, Vector3(window_w, window_h, 0.16),
@@ -452,6 +456,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	_add(out, Vector3(0.24, 0.26, 0.24),
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.76), yaw, SKIN)
 	report["clerk"] = true
+	report["window_pos"] = _place(centre, direction, across, clerk_x,
+		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
 	report["parts"].append("clerk")
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of

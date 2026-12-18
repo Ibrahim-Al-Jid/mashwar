@@ -332,3 +332,8 @@ yard.row,%s%s    %d km/h    %s    body %d    %s
 yard.title,Garage
 yard.yours,yours
 yard.yours_tag,   (yours)
+ticket.board.open,The board opens at %s. Choose a destination.
+ticket.board.line,"%s, %d EGP. %d of %d."
+ticket.sold,"Ticket to %s, %d EGP."
+ticket.gate.open,The gate opens.
+ticket.gate.done,The gate takes the ticket. Journey done.
