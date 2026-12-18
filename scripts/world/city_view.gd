@@ -136,6 +136,7 @@ func _process(_delta: float) -> void:
 			signs.update_from(streamer.target.global_position, streamer.chunks)
 		if plates != null and streamer.target != null:
 			plates.update_from(streamer.target.global_position, streamer.chunks)
+	_light_follow()
 
 
 func _build_ground() -> void:
@@ -849,7 +850,6 @@ func _build_metro() -> void:
 		if not yard.is_empty():
 			depot_reports.append(yard)
 	_ticket_offices()
-	_station_lighting()
 	_ground_with_holes()
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
@@ -1295,6 +1295,7 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 ## under it gets none at all: without its own lights the busiest room in the district is a cave. The
 ## fittings are placed from the station's own report, over the concourse and along the platform, and
 ## the count is kept small because every one of them is a light the renderer has to carry.
+const STATION_LIGHT_GROUP := "station_light"
 const STATION_LIGHT_ENERGY := 3.4
 const STATION_LIGHT_RANGE_M := 16.0
 
@@ -1307,13 +1308,41 @@ var lighting_focus := Vector2.ZERO
 var has_lighting_focus := false
 
 
+var _last_light_at := Vector2(INF, INF)
+
+
+## Keep the lit room where the player is. The fittings are capped at three stations' worth, so a
+## fixed choice leaves the other eleven stations in the district dark; this re-aims them at the
+## nearest station whenever the player has moved far enough for it to matter.
+func _light_follow() -> void:
+	if streamer == null or streamer.target == null or station_reports.is_empty():
+		return
+	var at := Vector2(streamer.target.global_position.x, streamer.target.global_position.z)
+	if at.distance_to(_last_light_at) < 12.0:
+		return
+	_last_light_at = at
+	var nearest := at
+	var best := INF
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var centre: Vector2 = report.get("centre", Vector2.ZERO)
+		var gap := centre.distance_to(at)
+		if gap < best:
+			best = gap
+			nearest = centre
+	if best > 140.0:
+		return
+	relight_for(nearest)
+
+
 ## Re-aim the station fittings at the room the player is in. The lights are rebuilt rather than
 ## accumulated, so a walk through the network does not leave a lamp behind at every station passed.
 func relight_for(focus: Vector2) -> void:
-	for node in find_children("StationLamp", "OmniLight3D", false, false):
-		node.queue_free()
-	for node in find_children("StationFill", "OmniLight3D", false, false):
-		node.queue_free()
+	# By group, not by name: two lights with the same name are renamed by the scene tree, so a name
+	# search finds one and leaves the rest behind.
+	for node in get_tree().get_nodes_in_group(STATION_LIGHT_GROUP):
+		if is_ancestor_of(node):
+			node.queue_free()
 	lighting_focus = focus
 	has_lighting_focus = true
 	_station_lighting()
@@ -1359,6 +1388,7 @@ func _add_station_fill(at: Vector3) -> void:
 	fill.omni_range = 26.0
 	fill.light_color = Color(0.93, 0.95, 1.0)
 	fill.name = "StationFill"
+	fill.add_to_group(STATION_LIGHT_GROUP)
 	add_child(fill)
 
 
@@ -1369,6 +1399,7 @@ func _add_station_lamp(at: Vector3) -> void:
 	lamp.omni_range = STATION_LIGHT_RANGE_M
 	lamp.light_color = Color(1.0, 0.96, 0.88)
 	lamp.name = "StationLamp"
+	lamp.add_to_group(STATION_LIGHT_GROUP)
 	add_child(lamp)
 
 
