@@ -93,6 +93,25 @@ func _initialize() -> void:
 		root.add_child(view)
 		view.build(city)
 		view.streamer.build_all_full()
+		# The station frontage pass takes lots out before the chunks are built, and a removed
+		# neighbour changes the gap the ones beside it face. The rule is therefore read off the
+		# blocks the world actually built, not the list it was handed before the pass.
+		expected.clear()
+		for block in city["blocks"]:
+			var lots: Array = block.get("lots", [])
+			var kinds: Array = block.get("kinds", [])
+			var footprints: Array = []
+			for index in lots.size():
+				var kind_here := String(kinds[index]) if index < kinds.size() else "painted_concrete"
+				footprints.append(float(BuildingArchetypes.get_archetype(kind_here).get("footprint", 0.92)))
+			var setback := Facade.setback_of(lots, footprints)
+			var wide_gap := Facade.wide_gap_of(lots, footprints)
+			for index in lots.size():
+				var lot: Rect2 = lots[index]
+				for entry in Facade.flank_sides(lot, lots, setback, float(footprints[index]), footprints, wide_gap):
+					if bool((entry as Dictionary).get("plain", false)):
+						continue
+					expected[_key(lot, int((entry as Dictionary)["side"]))] = bool((entry as Dictionary)["rich"])
 		var dressed := {}
 		var thin: Array = []
 		var wrong: Array = []
