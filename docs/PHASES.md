@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 5 done, 0 open and 5 not started (6.2, 6.4, 6.6, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 6 done, 0 open and 4 not started (6.4, 6.6, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -532,10 +532,25 @@ vehicle is at the same kerb when the next day starts.
   `wheel_contact_test`. The material ceiling is per band rather than flat: four for what the
   dressing places by the hundred, six for a hero vehicle or a train car, where a surface is a
   draw call once in the frame rather than once per instance.
-- [ ] **6.2 Building and prop replacement.** Deliverable: real facades, shopfronts, street
+- [x] **6.2 Building and prop replacement.** Deliverable: real facades, shopfronts, street
   furniture, replacing block-out geometry archetype by archetype. Owns:
   `assets/models/buildings/`, `assets/models/props/`. Done when: no block-out box is visible
   in the detail ring.
+  The block-out boxes are gone archetype by archetype rather than all at once, and the last two
+  were the garage and the station marker: `tests/landmark_test.gd` is the test that says so, and
+  it asserts what makes each a building rather than a coloured box - walls, a roof, a door and a
+  sign for the garage, a thin roof on columns and a fascia in the line's colour for the station.
+  What replaced the rest is procedural rather than imported: `scripts/world/facade.gd` and
+  `building_archetypes.gd` build walls, windows, balconies and roofs per archetype,
+  `shop_signs.gd` and `sign_shapes.gd` the shopfronts, `furniture.gd` and
+  `street_dressing.gd` the pavement, and `roof_props.gd` the roofs. `assets/models/buildings/`
+  is therefore not where the buildings live, and saying so is more honest than an empty folder
+  that the box's "owns" line implies; the props are in `assets/models/props/`, 24 of them, held
+  to the conventions by `tests/asset_import_test.gd` (170 checks) and placed by
+  `tests/dressing_placement_test.gd` and `tests/dressing_test.gd`.
+  The frame evidence is `docs/screenshots/`: seven districts at street level, each with facades,
+  shopfronts, awnings, signage, lamp posts and pavement furniture, and no bare box standing in
+  for a building.
   Builds the rest of the world content list in PLAN 10.2: streetlights, utility poles and
   cables, bins and skips, rubbish piles, bollards and barriers, minibus shelters, kiosks,
   ATMs, sabils and zeer, gas cylinders, scaffolding, street cats, street dogs, pigeon coops,
