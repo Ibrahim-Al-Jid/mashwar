@@ -49,6 +49,8 @@ var heading := 0.0
 var doors: Array = []
 var move_input := Vector2.ZERO
 var _travel := Vector3.ZERO
+## Print why a step probe gave up. A diagnostic, off in the game.
+var debug_steps := false
 var sprinting := false
 var reference_yaw := 0.0
 var vehicle: Vehicle = null
@@ -303,6 +305,7 @@ func _try_step_down() -> bool:
 ## capsule reads it as an edge of the floor, so climbing a station stair never started.
 func _try_step_up() -> bool:
 	if speed < 0.05:
+		_step_note("speed")
 		return false
 	var world := get_world_3d()
 	if world == null:
@@ -322,16 +325,33 @@ func _try_step_up() -> bool:
 	query.exclude = [get_rid()]
 	var hit := space.intersect_ray(query)
 	if hit.is_empty():
+		_step_note("nothing ahead")
 		return false
 	var at: Vector3 = hit["position"]
 	var rise := at.y - global_position.y
 	if rise <= 0.02 or rise > STEP_UP_M:
+		_step_note("rise %.3f out of band" % rise)
 		return false
-	# Room to stand: a body placed on the step must not start inside the riser above it.
-	if test_move(Transform3D(global_transform.basis, at + Vector3(0.0, 0.02, 0.0)), Vector3.ZERO):
+	# Up onto the step and a stride along it: a capsule that only rises ends up hovering over the
+	# riser and falls back, because its own radius will not let it clear a 0.30 m tread. Moving it
+	# forward with the lift puts it on the tread, which is what a person does on a stair.
+	var lift := Vector3(0.0, rise + 0.02, 0.0)
+	var stride := travel.normalized() * 0.30
+	if not test_move(Transform3D(global_transform.basis, global_position + lift + stride), Vector3.ZERO):
+		_step_note("step up and on to %.3f" % at.y)
+		global_position += lift + stride
+		return true
+	if test_move(Transform3D(global_transform.basis, global_position + lift), Vector3.ZERO):
+		_step_note("no room at %.3f" % at.y)
 		return false
-	global_position.y = at.y + 0.02
+	_step_note("step up to %.3f" % at.y)
+	global_position += lift
 	return true
+
+
+func _step_note(what: String) -> void:
+	if debug_steps:
+		print("[step] %s at y %.3f z %.2f travel %s" % [what, global_position.y, global_position.z, str(_travel)])
 
 
 # --- the vehicle handoff -------------------------------------------------------------------

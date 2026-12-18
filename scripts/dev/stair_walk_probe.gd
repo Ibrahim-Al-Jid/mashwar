@@ -112,8 +112,14 @@ func _initialize() -> void:
 	# The return leg: the same flight walked the other way, which is what a passenger who got off
 	# at the platform and is leaving the station does.
 	walker.reference_yaw = atan2(-towards.x, -towards.y)
+	walker.debug_steps = true
+	var topped := false
+	walker.move_input = Vector2(0.0, -1.0)
 	for step in 900:
-		walker.move_input = Vector2(0.0, -1.0) if step < 700 else Vector2.ZERO
+		if step >= 700 or topped:
+			walker.move_input = Vector2.ZERO
+		if walker.global_position.y >= mouth.y - 0.15:
+			topped = true
 		await physics_frame
 		if step % 120 == 0:
 			print("[stair] up %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
