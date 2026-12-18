@@ -52,7 +52,12 @@ func _initialize() -> void:
 	var walker := Walker.new()
 	root.add_child(walker)
 	walker.setup(null, [])
-	var towards := Vector2(platform.x - top.x, platform.z - top.z).normalized()
+	# The flight runs along the station's own axis, so the walk follows the stair and not the
+	# straight line to the platform, which crosses the street exit first.
+	var axis: Vector2 = report.get("stair_dir", Vector2.ZERO)
+	var bottom: Vector3 = report.get("stair_bottom", platform)
+	var towards := axis.normalized() if axis.length() > 0.01 else Vector2(platform.x - top.x, platform.z - top.z).normalized()
+	print("[stair] mouth %.2f %.2f %.2f  bottom %.2f %.2f %.2f" % [top.x, top.y, top.z, bottom.x, bottom.y, bottom.z])
 	walker.state = Walker.State.ON_FOOT
 	walker.reference_yaw = atan2(towards.x, towards.y)
 	walker.global_position = top - Vector3(towards.x, 0.0, towards.y) * 1.5 + Vector3(0.0, 0.6, 0.0)

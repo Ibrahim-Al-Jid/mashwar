@@ -406,15 +406,20 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
 		out[out.size() - 1]["walk"] = true
 	else:
-		var near_len := (long_m - 1.2) * 0.5 - stair_slot - stair_width * 0.5
-		var far_len := (long_m - 1.2) * 0.5 + stair_slot - stair_width * 0.5
-		for side_of_slot in [-1.0, 1.0]:
-			var run_len := near_len if side_of_slot < 0.0 else far_len
-			if run_len <= 0.4:
-				continue
-			var mid: float = side_of_slot * (stair_width * 0.5 + run_len * 0.5)
-			_add(out, Vector3(run_len, 0.2, floor_depth),
-				_place(centre, direction, across, mid, 0.2, CONCOURSE_Y), yaw, FLOOR)
+		# The slot is cut where the stair actually is: its centre is the stair's own x along the
+		# hall, not half the hall away from it.
+		var half_len := (long_m - 1.2) * 0.5
+		var slot_centre := -half_long * 0.45
+		var near_len: float = (slot_centre - stair_width * 0.5) - (-half_len)
+		var far_len: float = half_len - (slot_centre + stair_width * 0.5)
+		if near_len > 0.4:
+			_add(out, Vector3(near_len, 0.2, floor_depth),
+				_place(centre, direction, across, -half_len + near_len * 0.5, 0.2, CONCOURSE_Y), yaw, FLOOR)
+			out[out.size() - 1]["walk"] = true
+		if far_len > 0.4:
+			_add(out, Vector3(far_len, 0.2, floor_depth),
+				_place(centre, direction, across, slot_centre + stair_width * 0.5 + far_len * 0.5,
+					0.2, CONCOURSE_Y), yaw, FLOOR)
 			out[out.size() - 1]["walk"] = true
 	var gate_kit: Dictionary = kit_parts.get("gates", {})
 	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
@@ -501,6 +506,14 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		# Where the descent starts: the top of the well a passenger walks down to the platform.
 		report["stair_pos"] = _place(centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y + 0.1)
 		report["stair_drop_m"] = CONCOURSE_Y - (platform_y + kerb)
+		# The way the flight runs: a passenger walks from the mouth of the well along this axis to
+		# reach the platform, which is not the straight line to the platform's centre.
+		var stair_kit_row: Dictionary = kit().get("parts", {}).get("stairs", {})
+		var tread_run := float(stair_kit_row.get("run_m", STEP_RUN_M))
+		var treads := int(maxi(1, int(report["steps"])))
+		report["stair_dir"] = across
+		report["stair_bottom"] = _place(centre, direction, across, -half_long * 0.45,
+			0.5 + tread_run * float(treads), platform_y + kerb)
 	else:
 		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += rise
@@ -548,6 +561,22 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 					platform_offset * side, deck_top + float(platform_kit.get("lamp_m", 1.6))), yaw, LAMP)
 		platform_centres.append(platform_centre)
 		platform_depths.append(this_depth)
+	# The landing at the foot of the descent. A tunnel station's stair drops four metres and lands
+	# short of the platform, so without a floor between the two the passenger reaches the bottom
+	# tread and steps into nothing.
+	if depth == MetroAlignment.DEPTH_UNDERGROUND and not platform_centres.is_empty():
+		var stair_kit_land: Dictionary = kit().get("parts", {}).get("stairs", {})
+		var land_run := float(stair_kit_land.get("run_m", STEP_RUN_M))
+		var foot := 0.5 + land_run * float(report.get("steps", 0))
+		var lip: float = platform_offset * side
+		var land_from := minf(foot, lip)
+		var land_to := maxf(foot, lip)
+		var land_len := maxf(land_to - land_from, 1.0)
+		_add(out, Vector3(float(stair_kit_land.get("width_m", 3.0)), 0.2, land_len),
+			_place(centre, direction, across, -half_long * 0.45, land_from + land_len * 0.5,
+				platform_y + kerb), yaw, FLOOR)
+		out[out.size() - 1]["walk"] = true
+		report["parts"].append("landing")
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
 	report["platform_depths"] = platform_depths
