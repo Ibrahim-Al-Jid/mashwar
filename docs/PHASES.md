@@ -108,7 +108,7 @@ its own tank and body.
 
 Goal: seven districts and three real metro lines in one place, holding their frame rate.
 
-**Boxes: 11, of which 9 done, 1 in progress and 1 not started (3.8, 3.11).** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
+**Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
 - [x] **3.1 District data and seven districts.** Deliverable: seven district files, each with
   its own block sizes, street widths, density, palette, prop set and station list. Owns:
   `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
