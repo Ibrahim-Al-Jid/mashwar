@@ -171,6 +171,80 @@ static func shop_count() -> int:
 ## along the block. A block has a handful of lots, so an index would deal out the first few names of
 ## the list over and over and a whole parade would come out the same trade. This spreads the draw
 ## over the whole list, and it is stable: the same lot carries the same shop across runs.
+## The trades a district's streets support, and the signage the district is painted with. A district
+## profile carries both; the facade reads them here so a Matariya market street and a Maadi villa
+## street draw from different trades instead of the same list in the same order.
+static var shop_mix: Dictionary = {}
+static var signage: String = ""
+static var _mix_pool: Array = []
+
+
+## Set from the district the view is building. An empty mix means "every trade", which is what a
+## district with no profile gets.
+static func set_district_shops(mix: Dictionary, signage_text: String) -> void:
+	shop_mix = mix
+	signage = signage_text
+	_mix_pool.clear()
+
+
+## Which of the mix's categories a trade belongs to. The mix in the district files is five coarse
+## groups, so every trade in data/shop_names.json has to land in exactly one of them.
+static func _category_of(trade: String) -> String:
+	match trade:
+		"grocery", "bakery", "koshary", "foul", "greengrocer", "butcher", "fish", "sweets", "juice":
+			return "food"
+		"cafe", "ahwa", "restaurant", "tea":
+			return "talk"
+		"pharmacy", "clinic", "optician", "laundry", "tailor", "workshop", "barber", "phone":
+			return "service"
+		"quiet":
+			return "quiet"
+		_:
+			return "retail"
+
+
+## The indices this district may draw from, weighted by its own shop_mix: a category with weight 5
+## appears five times in the pool, so the draw follows the mix rather than the file order.
+static func _pool() -> Array:
+	if not _mix_pool.is_empty():
+		return _mix_pool
+	_entry(0)
+	if shop_mix.is_empty():
+		for i in _names.size():
+			_mix_pool.append(i)
+		return _mix_pool
+	var by_category := {}
+	for i in _names.size():
+		var category := _category_of(String((_names[i] as Dictionary).get("trade", "")))
+		if not by_category.has(category):
+			by_category[category] = []
+		(by_category[category] as Array).append(i)
+	for category in by_category:
+		var weight := int(shop_mix.get(String(category), 0))
+		if weight <= 0:
+			continue
+		for repeat in weight:
+			for index in by_category[category]:
+				_mix_pool.append(index)
+	if _mix_pool.is_empty():
+		for i in _names.size():
+			_mix_pool.append(i)
+	return _mix_pool
+
+
+## The sign's own colour, from the district's signage text: two districts painted differently do
+## not come out with the same board.
+static func sign_tint() -> Color:
+	if signage.is_empty():
+		return Color(0.16, 0.22, 0.34)
+	var h := 2166136261
+	for i in signage.length():
+		h = (h ^ signage.unicode_at(i)) * 16777619
+		h = h & 0x7fffffff
+	var hue := float(h % 360) / 360.0
+	return Color.from_hsv(hue, 0.45, 0.42)
+
+
 static func shop_index_for(lot: Rect2) -> int:
 	# The lot's own rectangle, to the centimetre, and not a coarse grid of its position: lots sit
 	# a few centimetres apart, so rounding position alone gave neighbouring shops the same index,
@@ -179,7 +253,8 @@ static func shop_index_for(lot: Rect2) -> int:
 	var y := int(round(lot.position.y * 100.0))
 	var w := int(round(lot.size.x * 100.0))
 	var h := int(round(lot.size.y * 100.0))
-	return absi((x * 73856093) ^ (y * 19349663) ^ (w * 83492791) ^ (h * 2654435761)) % shop_count()
+	var pool := _pool()
+	return int(pool[absi((x * 73856093) ^ (y * 19349663) ^ (w * 83492791) ^ (h * 2654435761)) % pool.size()])
 
 
 static func _entry(index: int) -> Dictionary:

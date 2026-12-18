@@ -80,6 +80,10 @@ func build(city_data: Dictionary) -> void:
 	city = city_data
 	Facade.openings.clear()
 	Facade.boards.clear()
+	# The district's own trades and its own signage: a market street and a villa street draw their
+	# shops from different lists and paint their boards in different colours.
+	Facade.set_district_shops(city_data.get("spec", {}).get("shop_mix", {}),
+		String(city_data.get("spec", {}).get("signage", "")))
 	if _built:
 		for child in get_children():
 			child.queue_free()
