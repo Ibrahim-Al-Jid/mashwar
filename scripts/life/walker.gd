@@ -48,6 +48,7 @@ var speed := 0.0
 var heading := 0.0
 var doors: Array = []
 var move_input := Vector2.ZERO
+var _travel := Vector3.ZERO
 var sprinting := false
 var reference_yaw := 0.0
 var vehicle: Vehicle = null
@@ -195,6 +196,9 @@ func _physics_process(delta: float) -> void:
 	var wanted := Vector3.ZERO
 	if move_input.length() > 0.1:
 		wanted = (Basis(Vector3.UP, reference_yaw) * Vector3(move_input.x, 0.0, -move_input.y)).normalized()
+	# Where he is trying to go, kept for the step probes: velocity is zeroed by a blocked slide, so
+	# a probe that reads it looks nowhere exactly when the walker is pressed against a riser.
+	_travel = wanted
 	var target := 0.0
 	if wanted != Vector3.ZERO:
 		target = SPRINT_SPEED if sprinting else WALK_SPEED
@@ -274,7 +278,10 @@ func _try_step_down() -> bool:
 	var space := world.direct_space_state
 	if space == null:
 		return false
-	var ahead := Vector3(facing().x, 0.0, facing().z).normalized() * (BODY_RADIUS + 0.10)
+	var travel := _travel
+	if travel.length() < 0.01:
+		travel = Vector3(facing().x, 0.0, facing().z)
+	var ahead := travel.normalized() * (BODY_RADIUS + 0.10)
 	var from := global_position + ahead + Vector3(0.0, 0.25, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_DOWN_M + 0.30), 0.0))
 	query.collision_mask = collision_mask
@@ -303,7 +310,12 @@ func _try_step_up() -> bool:
 	var space := world.direct_space_state
 	if space == null:
 		return false
-	var ahead := Vector3(facing().x, 0.0, facing().z).normalized() * (BODY_RADIUS + 0.10)
+	# The direction he is trying to walk, not the drawn facing: the step probes have to look where
+	# he is going, and a blocked slide zeroes the velocity they used to read.
+	var travel := _travel
+	if travel.length() < 0.01:
+		travel = Vector3(facing().x, 0.0, facing().z)
+	var ahead := travel.normalized() * (BODY_RADIUS + 0.10)
 	var from := global_position + ahead + Vector3(0.0, STEP_UP_M + 0.06, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_UP_M + 0.12), 0.0))
 	query.collision_mask = collision_mask

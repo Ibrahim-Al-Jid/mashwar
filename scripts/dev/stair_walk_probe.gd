@@ -119,4 +119,25 @@ func _initialize() -> void:
 			print("[stair] up %d  y %.3f  xz %.1f %.1f  floor %s" % [step, walker.global_position.y,
 				walker.global_position.x, walker.global_position.z, str(walker.is_on_floor())])
 	print("[stair] up: ended at y %.3f, concourse at %.3f" % [walker.global_position.y, mouth.y])
+	# The step-up ray at the stall, printed exactly as the walker casts it.
+	var st := walker.get_world_3d().direct_space_state
+	var fwd := Vector3(sin(walker.reference_yaw), 0.0, cos(walker.reference_yaw))
+	var ahead := fwd.normalized() * (Walker.BODY_RADIUS + 0.10)
+	var from := walker.global_position + ahead + Vector3(0.0, Walker.STEP_UP_M + 0.06, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(Walker.STEP_UP_M + 0.12), 0.0))
+	q.collision_mask = walker.collision_mask
+	q.exclude = [walker.get_rid()]
+	var h := st.intersect_ray(q)
+	print("[stair] stall at y %.3f z %.2f: ray from %.3f to %.3f -> %s" % [walker.global_position.y,
+		walker.global_position.z, from.y, from.y - (Walker.STEP_UP_M + 0.12),
+		str(h.get("position", "nothing"))])
+	var room := walker.test_move(Transform3D(walker.global_transform.basis,
+		walker.global_position + Vector3(0.0, 0.31, 0.0)), Vector3.ZERO)
+	print("[stair] room one step up: blocked %s" % str(room))
+	for i in walker.get_slide_collision_count():
+		var hit := walker.get_slide_collision(i)
+		var col: Variant = hit.get_collider()
+		print("[stair] touching %s at %s normal %s" % [str((col as Node).get_path()) if col is Node else str(col),
+			str(hit.get_position()), str(hit.get_normal())])
+	print("[stair] travel %s speed %.2f" % [str(walker._travel), walker.speed])
 	quit(0)
