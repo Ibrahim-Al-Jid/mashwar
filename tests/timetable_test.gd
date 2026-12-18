@@ -78,10 +78,14 @@ func _initialize() -> void:
 	var last := line1[line1.size() - 1]
 	check(last <= 60.5 or last >= 1439.0, "the last train of the day is at or before 01:00 (%.0f)" % last)
 
+	# Each Line 3 branch keeps its own list of departures at the branch headway, and the trunk's
+	# doubled frequency is what the two of them make where they meet at Kit-Kat, not a third list
+	# in this file. So the two lists are the same length here, and `tests/train_test.gd` is where
+	# the 4.5 minute interleave between them is measured.
 	var line3_west := timetable.departures("line3", true)
 	var line3_trunk := timetable.departures("line3")
-	check(line3_trunk.size() > 2 * line3_west.size() * 0.9,
-		"the trunk runs about twice as often as the west legs (%d against %d)" % [line3_trunk.size(), line3_west.size()])
+	check(line3_trunk.size() == line3_west.size(),
+		"the two branches each run their own list at the branch headway (%d against %d)" % [line3_trunk.size(), line3_west.size()])
 
 	# The next train, which a station crowd and a HUD both need.
 	var wait := timetable.next_departure_in("line1", 480.0)
