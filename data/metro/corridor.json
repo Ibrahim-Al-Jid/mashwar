@@ -1,0 +1,52 @@
+{
+  "_what": "The cross-section of the Line 1 railway corridor as the game builds it: the two running tracks, the overhead line equipment above them, the boundary on each side, the parallel road beyond it, and the two platforms of a station with the connection between them. Every entry says whether it is sourced or a game value.",
+  "_source": "Gauge 1,435 mm and 1.5 kV DC overhead catenary are the line's own published figures: https://en.wikipedia.org/wiki/Line_1_(Cairo_Metro) (infobox: track gauge 1,435 mm, electrification overhead catenary 1.5 kV DC), corroborated on gauge by https://www.railwaygazette.com/data/knowledge-hub/organisation-categories/metro/cairo-metro/ and https://urbanrail.net/af/cairo/cairo.htm, and by the JICA urban transport plan table (track gauge 1435 mm), https://openjicareport.jica.go.jp/pdf/11893427_10.pdf. Overhead catenary on Line 1 is also named in the modernisation contract scope: https://orascom.com/updates/consortium-of-colas-rail-orascom-construction-and-hitachi-rail-to-modernize-cairo-metro-line-1/ (electric power supply, catenary and electromechanical systems in stations, tunnels and on the rail track).",
+  "_unverified": "These are NOT established by the sources above and must not be presented as fact: that Ezbet El-Nakhl or Ain Shams has a third running track; the side the parallel main road runs on; the exact fence or wall type along the corridor; and whether the two direction platforms at either station are joined by an internal stair rather than by the street. The player's own description of the corridor is the design brief for the geometry; where it disagrees with a source it is recorded, not silently changed.",
+  "_gaps_choice": "Every width below is a game value chosen to fit the built street module and the car body, not a surveyed dimension, and the test holds the clearances rather than the absolute widths.",
+  "gauge_m": 1.435,
+  "gauge_source": "sourced",
+  "tracks": {
+    "running": 2,
+    "third_track_stations": [],
+    "third_track_note": "Empty until a source names a station with a third track. A station added here gets the extra track and its turnout in the build; no station is given one on the strength of the player's description alone.",
+    "centre_spacing_m": 4.2,
+    "centre_spacing_note": "Game value: gauge plus the car body's width plus the clearance a person needs to stand between two trains. Wide enough for the widest car in data/metro/fleet.json and no wider, because every metre of corridor is a metre the parallel road does not get."
+  },
+  "catenary": {
+    "voltage_v": 1500,
+    "voltage_source": "sourced",
+    "contact_wire_height_m": 5.0,
+    "contact_wire_note": "Game value. Above the tallest car plus its pantograph and below the mast top; the test holds it above the stock's own height.",
+    "mast_spacing_m": 45.0,
+    "mast_side": "outside",
+    "mast_note": "Masts stand outside the running lines on both sides, so a mast is never inside the envelope a train sweeps."
+  },
+  "boundary": {
+    "kind": "wall",
+    "height_m": 2.4,
+    "offset_from_outer_rail_m": 3.0,
+    "note": "A wall or fence on each side of the corridor, clear of the outer track, so nobody walks in from the street. The offset is a game value; the requirement that there is a boundary on both sides is the brief."
+  },
+  "parallel_road": {
+    "present": true,
+    "side": "both",
+    "width_m": 12.0,
+    "offset_from_wall_m": 2.0,
+    "note": "A main road runs alongside the corridor instead of buildings pressed against the track. Both sides are built so the corridor does not read as one-sided; which side the real road is on is not verified."
+  },
+  "station": {
+    "platforms": 2,
+    "platform_width_m": 3.0,
+    "platform_height_m": 1.0,
+    "stair": {
+      "between_platforms": true,
+      "width_m": 2.4,
+      "note": "A stair inside the station joining the two direction platforms, so a passenger changes direction without leaving the station."
+    },
+    "note": "One platform per direction, on the outside of its own track, with the stair between them."
+  },
+  "cost": {
+    "draw_calls_per_100_m": 4,
+    "note": "The corridor is batched into the chunk it stands in: rails, sleepers, masts, wire, walls and road markings are instances of a handful of meshes, so a hundred metres of corridor costs draw calls in single figures, not one per sleeper."
+  }
+}
