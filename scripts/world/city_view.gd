@@ -1204,7 +1204,10 @@ func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true) 
 			continue
 		if _collision == null:
 			_collision = StaticBody3D.new()
-			_collision.name = "Collision"
+			_collision.name = "StationFloor"
+			# The station's own floors are below the street at a tunnel station, so the walker has to
+			# be able to tell them from the road plane it pins itself to.
+			_collision.add_to_group("station_floor")
 			add_child(_collision)
 		_add_collision(entry["size"], entry["pos"], _collision)
 	var box := BoxMesh.new()

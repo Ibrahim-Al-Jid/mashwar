@@ -54,13 +54,25 @@ func _initialize() -> void:
 	walker.setup(null, [])
 	# The flight runs along the station's own axis, so the walk follows the stair and not the
 	# straight line to the platform, which crosses the street exit first.
-	var axis: Vector2 = report.get("stair_dir", Vector2.ZERO)
-	var bottom: Vector3 = report.get("stair_bottom", platform)
+	# The flight down to the platform, by name: a station has two flights and only one of them ends
+	# where the train is.
+	var flight: Dictionary = report.get("flight_platform", {})
+	var mouth: Vector3 = flight.get("mouth", top)
+	var bottom: Vector3 = flight.get("bottom", platform)
+	var axis: Vector2 = flight.get("dir", Vector2.ZERO)
 	var towards := axis.normalized() if axis.length() > 0.01 else Vector2(platform.x - top.x, platform.z - top.z).normalized()
+	if Vector2(bottom.x - mouth.x, bottom.z - mouth.z).dot(towards) < 0.0:
+		towards = -towards
+	print("[stair] flight steps %d drop %.2f m, mouth %.2f %.2f %.2f, bottom %.2f %.2f %.2f" % [
+		int(flight.get("steps", 0)), float(flight.get("drop_m", 0.0)), mouth.x, mouth.y, mouth.z,
+		bottom.x, bottom.y, bottom.z])
+	top = mouth
 	print("[stair] mouth %.2f %.2f %.2f  bottom %.2f %.2f %.2f" % [top.x, top.y, top.z, bottom.x, bottom.y, bottom.z])
 	walker.state = Walker.State.ON_FOOT
 	walker.reference_yaw = atan2(towards.x, towards.y)
-	walker.global_position = top - Vector3(towards.x, 0.0, towards.y) * 1.5 + Vector3(0.0, 0.6, 0.0)
+	# He starts on the top tread of the flight, not a metre and a half short of it: the well is open
+	# and a body placed before the mouth falls past the stair instead of onto it.
+	walker.global_position = top + Vector3(0.0, 0.12, 0.0)
 	walker._apply_mode()
 	var camera := Camera3D.new()
 	root.add_child(camera)

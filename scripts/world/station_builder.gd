@@ -489,7 +489,10 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of
 	# steps reads as a stair and as an escalator at the distance the player sees it from.
-	report["steps"] = _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, kerb, CONCOURSE_Y, yaw)
+	var street_steps := _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, kerb, CONCOURSE_Y, yaw)
+	report["steps"] = street_steps
+	report["flight_street"] = _flight(centre, direction, across, 0.0, front + to_street * 1.7,
+		kerb, CONCOURSE_Y, street_steps)
 	report["parts"].append("stairs")
 
 	var surface_elevation := float(platform_kit.get("y_m", PLATFORM_Y))
@@ -503,6 +506,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
 		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += descent
+		report["flight_platform"] = _flight(centre, direction, across, -half_long * 0.45, 0.5,
+			CONCOURSE_Y, platform_y + kerb, descent)
 		# Where the descent starts: the top of the well a passenger walks down to the platform.
 		report["stair_pos"] = _place(centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y + 0.1)
 		report["stair_drop_m"] = CONCOURSE_Y - (platform_y + kerb)
@@ -517,6 +522,8 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	else:
 		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += rise
+		report["flight_platform"] = _flight(centre, direction, across, half_long * 0.3, 0.0,
+			CONCOURSE_Y, platform_y + kerb, rise)
 		# The foot of the stair, where a passenger starts down it from the hall.
 		report["stair_pos"] = _place(centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y + 0.1)
 	report["parts"].append("escalator")
@@ -744,6 +751,22 @@ static func _line_colour(lines: Array) -> Color:
 
 
 ## A run of steps from `from_y` to `to_y`. Returns how many steps it placed.
+## One flight, described: where a passenger steps onto it, where it puts them down, which way it runs
+## and how far it drops. A station has two - the street up to the concourse, and the concourse down
+## to the platform - and a test that walks "the stair" has to be able to name which one it means.
+static func _flight(centre: Vector2, direction: Vector2, across: Vector2, x: float, z: float,
+		from_y: float, to_y: float, steps: int) -> Dictionary:
+	var stair_kit: Dictionary = kit().get("parts", {}).get("stairs", {})
+	var run := float(stair_kit.get("run_m", STEP_RUN_M))
+	return {
+		"mouth": _place(centre, direction, across, x, z, from_y + 0.1),
+		"bottom": _place(centre, direction, across, x, z + run * float(steps), to_y),
+		"dir": across,
+		"steps": steps,
+		"drop_m": from_y - to_y,
+	}
+
+
 static func _stairs(out: Array, centre: Vector2, direction: Vector2, across: Vector2,
 		x: float, z: float, from_y: float, to_y: float, yaw: float) -> int:
 	var stair_kit: Dictionary = kit().get("parts", {}).get("stairs", {})

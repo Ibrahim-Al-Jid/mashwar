@@ -232,8 +232,19 @@ func _pin_to_road() -> void:
 	# world sits above the camera and nothing brings it back.
 	# Only from below: a kerb or a station step is a place the feet belong, and pinning to the
 	# road plane would make every step unwalkable.
-	if is_on_floor() and global_position.y < ROAD_Y - 0.001:
-		global_position.y = ROAD_Y
+	if not is_on_floor() or global_position.y >= ROAD_Y - 0.001:
+		return
+	# A station floor is a floor wherever it is: the concourse sits under the street and the
+	# platform four metres below it, and pinning the feet to the road plane there would make every
+	# tunnel station unwalkable.
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit == null:
+			continue
+		var collider := hit.get_collider()
+		if collider is Node and (collider as Node).is_in_group("station_floor"):
+			return
+	global_position.y = ROAD_Y
 
 
 ## A kerb is a step, a facade is a wall: 30 cm up and a quarter metre forward if there is room.
