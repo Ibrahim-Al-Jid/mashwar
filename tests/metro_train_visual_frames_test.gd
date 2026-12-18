@@ -76,11 +76,13 @@ func _run() -> void:
 	service.trains = [running]
 	draws._process(0.0)
 	var view = draws.get_child(0)
-	# Nine cars in a handful of batches rather than nine: the body, the sliding doors, the interior
-	# the carriage now has, and the set's own layer. The number is a budget, not a law, so it is
-	# held at four and a fifth would be a question for whoever adds it.
-	_check(view != null and view.car_count == 9 and view.get_child_count() <= 4,
-		"Line 1's nine cars are drawn in %d batches, no more than four" % (view.get_child_count() if view != null else -1))
+	# Nine cars in a handful of batches rather than nine. The handful has grown with the carriage:
+	# three for the body, the doors and the set's layer, a fourth when the carriage got an inside,
+	# and a fifth when a posed set's bounds had to be rebuilt so it could not be culled away. Five
+	# is the ceiling this test holds; a sixth is a question for whoever adds it, because the point
+	# of batching a nine car set is that it does not cost nine.
+	_check(view != null and view.car_count == 9 and view.get_child_count() <= 5,
+		"Line 1's nine cars are drawn in %d batches, no more than five" % (view.get_child_count() if view != null else -1))
 	if view != null:
 		var doors: MultiMesh = view.get_node("SlidingDoors").multimesh
 		var before := doors.get_instance_transform(0).origin
