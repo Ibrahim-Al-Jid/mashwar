@@ -1,0 +1,52 @@
+{
+  "_what": "The station as a sequence a player walks: pavement, entrance, ticket hall with machines, fare gates, stair or level change, platform, train. The fares, ticket kinds and gate behaviour are the real ones where a source states them; everything the game simplifies says so.",
+  "_sources": [
+    "https://cairo.gov.eg/en/governorate-services/transportation-services/metro/metro-tickets/ - the operator's own fare table: EGP 10 for up to 9 stations, 12 for 16, 15 for 23, 20 for 39; elderly over 60, military and police pay half; passengers with disabilities pay 5. Subscriptions are priced by zone: monthly 390 one zone to 600 for five or six, quarterly and annual tables also published.",
+    "https://www.mobilitycairo.com/en/tickets/choose-your-ticket - the ticket shop for the same network: single-use tickets sold as 9, 16, 23 and 39 station tickets at 10, 12, 15 and 20 LE, valid for one trip.",
+    "https://www.mobilitycairo.com/en/tickets/purchase-top - where a ticket is bought: all tickets at ticket offices, public tickets also at ticket vending machines in the stations between Haroun and Adly Mansour. A wallet card costs 80 LE with a minimum first top-up of 40 LE and can be charged 20 to 400 LE.",
+    "https://cairometro.org/fares-and-tickets/ - a second reading of the same four tiers, the 80 EGP card, and the statement that a paper ticket is bought for a specific trip while the contactless card is tapped at the gate on entry and exit, with the fare worked out from the distance travelled."
+  ],
+  "_simplifications": "These are game choices, not facts about the Cairo Metro, and are listed so nobody reads them as sourced: the ticket hall is one room rather than the real station's full concourse; the number of gates is sized to the crowd the game draws, not to a surveyed station; the turnstile animation is a single arm rather than the real gate cabinet; the train has no crowding model, so a ticket buys a seat without a queue; and the platform is one level down rather than modelling each station's real depth, which data/metro/station_depths.json already records separately.",
+  "fares": {
+    "currency": "EGP",
+    "tiers": [
+      {"id": "nine", "stations_max": 9, "public": 10, "elderly_or_uniformed": 5, "disabled": 5},
+      {"id": "sixteen", "stations_max": 16, "public": 12, "elderly_or_uniformed": 6, "disabled": 5},
+      {"id": "twentythree", "stations_max": 23, "public": 15, "elderly_or_uniformed": 8, "disabled": 5},
+      {"id": "thirtynine", "stations_max": 39, "public": 20, "elderly_or_uniformed": 10, "disabled": 5}
+    ],
+    "source": "sourced",
+    "note": "A fare is chosen by the number of stations travelled, which is what the game counts: the distance between the entry gate and the exit gate."
+  },
+  "tickets": [
+    {"id": "single", "kind": "paper", "where": "ticket office or vending machine", "valid": "one trip", "source": "sourced"},
+    {"id": "wallet", "kind": "contactless card", "price": 80, "min_top_up": 40, "top_up_range": [20, 400], "valid": "charged balance", "source": "sourced"},
+    {"id": "subscription", "kind": "seasonal card", "periods": ["monthly", "quarterly", "annual"], "source": "sourced"}
+  ],
+  "vending_machines": {
+    "sells": ["single", "wallet"],
+    "present": true,
+    "note": "In the real network the public tickets and wallet cards are on the machines only in the stations between Haroun and Adly Mansour, and at every ticket office. The game puts a machine in every station and says so here."
+  },
+  "gates": {
+    "entry_and_exit": true,
+    "reads": "a paper ticket at the entry gate, a contactless card at both the entry and the exit gate",
+    "separation": "entry gates on one side of the hall and exit gates on the other, so the two flows do not cross",
+    "turnstile": "one arm that turns once per accepted ticket",
+    "rejects": ["a ticket with no trip left", "a card with less balance than the fare to the exit", "a ticket read at the wrong side"],
+    "source": "sourced for the entry and exit reading, game for the arm"
+  },
+  "sequence": [
+    {"step": "pavement", "note": "the street on either side of the corridor, with people walking to the entrance"},
+    {"step": "entrance", "note": "one on each side of the line, each with its own gate position on the pavement"},
+    {"step": "ticket_hall", "note": "machines along one wall, a ticket window, and the gate line across the far end"},
+    {"step": "fare_gates", "note": "entry gates on the left of the hall, exit gates on the right"},
+    {"step": "stair", "note": "from the hall down to the platforms, at the start of the station"},
+    {"step": "platform", "note": "one platform per direction, on the outside of its own track"},
+    {"step": "train", "note": "the doors open on the platform side and the player boards"}
+  ],
+  "cost": {
+    "draw_calls_per_station": 6,
+    "note": "The hall, the gate line, the machines and the stair are batched into the station's own chunk: the whole sequence is a handful of draw calls, not one per gate."
+  }
+}
