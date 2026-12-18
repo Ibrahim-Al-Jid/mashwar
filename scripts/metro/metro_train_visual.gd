@@ -57,6 +57,24 @@ func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: f
 		_interior.set_instance_transform(i, xf)
 		if i == 0 and ride_car != null:
 			ride_car.transform = xf
+	_refresh_bounds()
+
+
+## Godot culls a MultiMesh by its AABB and never recomputes it when instance transforms move, so a
+## posed set keeps the bounds of wherever it was first built and vanishes as soon as it leaves them.
+## Rebuild the box from the instances' real places every pose, and keep a margin so a carriage on
+## the edge of the view never pops out.
+func _refresh_bounds() -> void:
+	for batch in [_cab_bodies, _trailer_bodies, _doors, _interior]:
+		var mm: MultiMesh = batch
+		if mm == null or mm.mesh == null or mm.instance_count == 0:
+			continue
+		var mesh_box: AABB = mm.mesh.get_aabb()
+		var box := AABB()
+		for i in mm.instance_count:
+			var here: AABB = mm.get_instance_transform(i) * mesh_box
+			box = here if i == 0 else box.merge(here)
+		mm.custom_aabb = box.grow(2.0)
 
 
 ## Where one carriage of the set stands. The passenger riding in it is pinned to this frame, so the

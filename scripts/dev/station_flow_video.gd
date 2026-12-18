@@ -40,7 +40,7 @@ const T_OFF := 61.0
 const END_T := 66.0
 ## Where the take cuts. The ride itself is left out of the recording: the doors shut on him at the
 ## platform he boarded at, and the take picks him up again as the doors open at the next station.
-const CUT_T := 48.0
+const CUT_T := T_NEXT
 
 
 func _initialize() -> void:
@@ -59,6 +59,8 @@ func _initialize() -> void:
 		print("[flow] no station %s here" % STATION)
 		quit(1)
 		return
+	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
+		print("[flow] station %s lip %s platform %s along %s toward %s" % [STATION, str(lip.round()), str(platform.round()), str(along_axis), str(toward)])
 	marker = Node3D.new()
 	root.add_child(marker)
 	view.streamer.target = marker
@@ -77,7 +79,7 @@ func _initialize() -> void:
 	camera.current = true
 	keys = _keys()
 	if mode == "stills":
-		for t in [2.0, 8.0, 12.0, 20.0, 25.0, T_STOP + 1.0, T_DOORS + 1.5, T_STEP + 2.0, 44.0, T_NEXT + 2.0, T_OFF + 3.0]:
+		for t in [2.0, 8.0, 12.0, 16.0, 18.0, 20.0, 22.0, 25.0, 40.0, 48.0, 52.0, 56.0, T_STOP + 1.0, T_DOORS + 1.5, T_STEP + 2.0, 44.0, T_NEXT + 2.0, T_OFF + 3.0]:
 			await _frame(float(t))
 			await RenderingServer.frame_post_draw
 			if OS.has_environment("MASHWAR_FLOW_DEBUG"):
@@ -223,6 +225,39 @@ func _drive(t: float) -> void:
 ## inside the carriage, so the world moves past the passenger instead of the passenger moving.
 func _frame(t: float) -> void:
 	_drive(t)
+	if t >= T_SEATED and t < CUT_T:
+		# The ride: the camera travels inside the carriage with him, so the tunnel and the next
+		# station come past the window instead of the passenger moving through a still world.
+		_drive(t)
+		trains._process(0.0)
+		var car := _car_node()
+		if OS.has_environment("MASHWAR_FLOW_DEBUG"):
+			print("[flow] ride at %.0f s car %s" % [t, "none" if car == null else str(car.global_position.round())])
+			for vid in trains._views.keys():
+				var vw = trains._views[vid]
+				print("[flow]   set %s cars %d at %s" % [str(vid), vw.car_count, str(vw.ride_car.global_position.round()) if vw.ride_car != null else "?"])
+			print("[flow]   riding %s ride_id %s" % [str(trains.riding), str(trains._ride_id)])
+			print("[flow]   platform car frame %s" % str(_platform_car_frame().origin.round()))
+			var vv = trains._views.get(str(service.trains[0]["id"]))
+			if vv != null:
+				for nm in ["Cabs", "Interior", "SlidingDoors"]:
+					var node = vv.get_node_or_null(nm)
+					if node != null:
+						print("[flow]   %s visible %s aabb %s" % [nm, node.visible, str(node.multimesh.custom_aabb)])
+				print("[flow]   view xf %s interior mesh %s" % [str(vv.global_transform.origin.round()), str(vv._interior.mesh != null)])
+		if car != null:
+			var xf := car.global_transform
+			# The car's origin sits on the rails and its floor is 0.85 m up; his eye is 1.6 m above that.
+			var eye := xf * Vector3(0.34, 2.45, 1.6)
+			var look := xf * Vector3(0.0, 2.15, -8.0)
+			if OS.has_environment("MASHWAR_RIDE_SIDE"):
+				eye = xf * Vector3(16.0, 5.0, 0.0)
+				look = xf * Vector3(0.0, 2.0, 0.0)
+			camera.look_at_from_position(eye, look, Vector3.UP)
+			view.streamer.update_for(Vector2(eye.x, eye.z))
+			marker.position = Vector3(eye.x, 0.0, eye.z)
+			await process_frame
+			return
 	if t >= CUT_T:
 		# The arrival at the next station, with the doors open and him stepping out.
 		marker.position = Vector3(next_platform.x, next_platform.y, next_platform.z)
@@ -244,6 +279,15 @@ func _frame(t: float) -> void:
 	_place(key)
 	trains._process(0.0)
 	await process_frame
+
+
+## The carriage the passenger rides in: a real node the set publishes in its lead car.
+func _car_node() -> Node3D:
+	var id := str(service.trains[0]["id"])
+	var view = trains._views.get(id)
+	if view != null and view.ride_car != null:
+		return view.ride_car
+	return null
 
 
 func _platform_car_frame() -> Transform3D:
