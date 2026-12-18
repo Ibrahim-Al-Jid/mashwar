@@ -26,7 +26,10 @@ const PLATFORM_WIDTH_M := 3.4
 ## How far the rails stand from the platform's lip, and how far the track runs past each end of the
 ## platform, so a set is seen arriving out of the tunnel and leaving into it.
 const TRACK_SETBACK_M := 1.55
-const TRACK_RUN_ON_M := 45.0
+## How far the rails run past each end of the platform. It has to hold the whole set: a nine-car
+## train is about 200 m long, and a line that stops 45 m past the platform leaves the far end of it
+## extrapolated into the tunnel behind the station.
+const TRACK_RUN_ON_M := 140.0
 const PLATFORM_Y := 0.95
 # Playable section elevations, not surveyed platform depths. The roster determines the section.
 const TUNNEL_PLATFORM_Y := -4.2

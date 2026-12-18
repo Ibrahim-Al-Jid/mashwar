@@ -215,6 +215,11 @@ func _frame(t: float) -> void:
 
 
 func _platform_car_frame() -> Transform3D:
+	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
+		var tk: Dictionary = report["platform_tracks"][0]
+		var pts: PackedVector2Array = tk["points"]
+		print("[flow] platform track %s -> %s station_m %.1f y %.2f" % [str(pts[0].round()), str(pts[1].round()),
+			float(tk["station_m"]), float(tk["y"])])
 	for child in trains.get_children():
 		if child.has_method("car_frame") and child.get("car_count") != null:
 			var points: PackedVector2Array = (report["platform_tracks"][0] as Dictionary)["points"]
