@@ -4,11 +4,11 @@
   {
    "id": "line1",
    "index": 3,
-   "district": "ain_shams",
+   "district": "ezbet_el_nakhl",
    "depth": "at_grade",
    "at": [
     0.5,
-    0.65
+    0.5
    ],
    "km_from_start": 3.066
   }

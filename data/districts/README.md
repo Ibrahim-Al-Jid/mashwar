@@ -43,3 +43,18 @@ Each profile records its own derivation in `_derivation`, so a number in it can 
 rule that produced it. `tests/station_districts_test.gd` holds the rule: every station of Line 1
 must have a district, every district must generate its blocks and its street graph from its profile,
 and it names the stations still without ground rather than letting them go missing.
+
+## Authored north Line 1 pilot
+
+- **Ezbet El-Nakhl:** Its own profile rather than sharing Ain Shams. Dense residential lanes,
+  mostly unfinished brick (6 of 10 archetype weights), 8–18 m nominal height, 6–9 m streets
+  and a 12 m main street. Food and neighbourhood shops dominate. A church is a neighbourhood
+  landmark type, with a few palms as a local cue. The station is the reference for the
+  east/west split; the generated streets and landmarks are not surveyed reconstructions.
+- **Ain Shams:** Taller painted and tiled apartment frontages, 10–25 m nominal height,
+  7–10 m side streets and a 16 m market road. Retail has the largest shop weight, alongside
+  food and repair services, with a market, workshop, school, mosque and pharmacy.
+
+The profile fields carry the references for the neighbourhood character. All sizes above
+are game design values. Cross-district rail continuity and a saved-job regression run are
+separate checks before the pilot can be merged.

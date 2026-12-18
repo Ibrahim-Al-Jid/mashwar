@@ -28,6 +28,9 @@ func _initialize() -> void:
 	strip.setup(metro)
 	check(not strip.lines.is_empty(), "the strip reads the lines the city built (%d)" % strip.lines.size())
 
+	if strip.lines.is_empty():
+		quit(1)
+		return
 	var first: Dictionary = strip.lines[0]
 	var stations: Array = first["stations"]
 	var middle: Dictionary = stations[int(stations.size() / 2)]
@@ -43,12 +46,11 @@ func _initialize() -> void:
 		"the districts either side are named (%s / %s)" % [strip.left_district, strip.right_district])
 	check(strip.summary().contains(String(middle["name"])), "the strip's own text reads (%s)" % strip.summary())
 
-	# The tangent at his station is the segment he is standing on, so the test uses the first two
-	# stations of the line: a line in one district can be two stations long.
-	var first_station: Dictionary = stations[0]
-	var second_station: Dictionary = stations[mini(1, stations.size() - 1)]
-	var tangent: Vector2 = (second_station["pos"] as Vector2) - (first_station["pos"] as Vector2)
-	middle = first_station
+	var tangent: Vector2 = first["tangent"]
+	if stations.size() > 1:
+		tangent = (stations[1]["pos"] as Vector2) - (stations[0]["pos"] as Vector2)
+	middle = stations[0]
+	check(tangent.length() > 0.0, "the roster supplies the heading even with one local station")
 	var facing := tangent.normalized()
 	strip.set_player(middle["pos"], facing)
 	var forward_dir := strip.direction
