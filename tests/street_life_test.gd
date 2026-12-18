@@ -331,7 +331,15 @@ func _initialize() -> void:
 	for id in street.kind_ids():
 		var mesh: Mesh = street.kind_mesh(String(id))
 		var size := mesh.get_aabb().size
-		var verts := (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var arrays := mesh.surface_get_arrays(0)
+		var verts := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var roles := {}
+		for colour in colours:
+			roles[colour] = true
+		check(colours.size() == verts and roles.size() >= 4, "%s carries paint, glass/frame and tyre colours in one mesh" % id)
+		if id in ["bus", "lorry", "microbus"]:
+			check(size.x <= 2.7, "%s stays inside the width of a road lane (%.2f m)" % [id, size.x])
 		shape[String(id)] = {"parts": int(verts / 24), "tall": size.y / size.z, "wide": size.x / size.z}
 		check(size.x > 0.0 and size.y > 0.0 and size.z > 0.0, "%s is a body with a size (%s)" % [id, str(size)])
 	var alike: Array = []

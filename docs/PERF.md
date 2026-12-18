@@ -126,10 +126,11 @@ frames in the Compatibility renderer at 960×540, on software OpenGL:
 
 | Weather | Camera far plane | Draw calls | Triangles | Frame time |
 |---|---:|---:|---:|---:|
-| Clear | 320 m | 448 | 644,406 | 417.3 ms |
-| Haze | 242 m | 421 | 644,082 | 411.2 ms |
-| Khamsin | 112 m | 384 | 637,312 | 404.9 ms |
+| Clear | 320 m | 448 | 647,646 | 428.3 ms |
+| Haze | 242 m | 421 | 647,322 | 418.9 ms |
+| Khamsin | 112 m | 384 | 640,552 | 406.4 ms |
 
 These measurements show the weather effect adds no render work in this view; the shorter view
 reduces it. The software times cannot establish the quality-tier cost or frame rate on a phone.
 All three views are above the 220-draw-call budget. This is not the moving autoplay baseline.
+The revised traffic meshes add 3,240 triangles to this view without adding a draw call.

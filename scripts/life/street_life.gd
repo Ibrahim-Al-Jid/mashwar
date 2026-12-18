@@ -179,70 +179,9 @@ func _build_kind_layers() -> void:
 		_kind_triangles.append(_mesh_triangles(mesh))
 
 
-## The body of one kind, in metres, standing on the road with its length along the local Z axis.
-## Every part is a box and the parts are merged into one mesh, so a kind still costs one draw call.
+## The visible body uses semantically coloured geometry and one batch per kind.
 func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
-	var length := float(kind.get("length_m", 4.4))
-	var width := maxf(length * 0.42, 0.9)
-	var parts: Array = []
-	match id:
-		"bicycle":
-			# Two wheels with a low frame between them and a rider over it: the gaps under the
-			# frame are what says bicycle rather than a small box.
-			parts = [
-				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, -length * 0.34)},
-				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, length * 0.34)},
-				{"size": Vector3(0.12, 0.14, length * 0.7), "centre": Vector3(0.0, 0.72, 0.0)},
-				{"size": Vector3(0.34, 0.62, 0.26), "centre": Vector3(0.0, 1.12, 0.0)},
-			]
-		"motorcycle":
-			# The same shape with weight on it: wider wheels, a tank between them and the rider
-			# sitting up over the middle.
-			parts = [
-				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, -length * 0.33)},
-				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, length * 0.33)},
-				{"size": Vector3(0.3, 0.34, length * 0.62), "centre": Vector3(0.0, 0.62, 0.0)},
-				{"size": Vector3(0.42, 0.78, 0.3), "centre": Vector3(0.0, 1.12, -0.02)},
-			]
-		"tuk_tuk":
-			# A narrow nose and a tall canopy behind it, which is the shape on every Cairo street.
-			parts = [
-				{"size": Vector3(width * 0.8, 0.75, length * 0.34), "centre": Vector3(0.0, 0.55, -length * 0.31)},
-				{"size": Vector3(width, 1.35, length * 0.62), "centre": Vector3(0.0, 1.05, length * 0.12)},
-			]
-		"microbus":
-			# One tall box with a short bonnet: a van reads as a slab next to a saloon.
-			parts = [
-				{"size": Vector3(width, 1.6, length * 0.82), "centre": Vector3(0.0, 1.15, length * 0.07)},
-				{"size": Vector3(width * 0.94, 0.7, length * 0.2), "centre": Vector3(0.0, 0.6, -length * 0.39)},
-			]
-		"pickup":
-			# A cab at the front, a low bed behind it and the tailgate that closes the bed.
-			parts = [
-				{"size": Vector3(width, 0.62, length), "centre": Vector3(0.0, 0.5, 0.0)},
-				{"size": Vector3(width, 0.9, length * 0.42), "centre": Vector3(0.0, 1.2, -length * 0.24)},
-				{"size": Vector3(width, 0.5, 0.06), "centre": Vector3(0.0, 0.95, length * 0.47)},
-			]
-		"lorry":
-			# A tall cab in front of a taller box.
-			parts = [
-				{"size": Vector3(width, 0.9, length), "centre": Vector3(0.0, 0.6, 0.0)},
-				{"size": Vector3(width, 1.6, length * 0.26), "centre": Vector3(0.0, 1.85, -length * 0.35)},
-				{"size": Vector3(width, 2.0, length * 0.66), "centre": Vector3(0.0, 1.8, length * 0.15)},
-			]
-		"bus":
-			# One long slab and the roof strip over it, taller than anything else on the road.
-			parts = [
-				{"size": Vector3(width, 2.5, length), "centre": Vector3(0.0, 1.55, 0.0)},
-				{"size": Vector3(width * 0.9, 0.2, length * 0.96), "centre": Vector3(0.0, 2.9, 0.0)},
-			]
-		_:
-			# A saloon or a taxi: a low body with a cabin set back over the middle.
-			parts = [
-				{"size": Vector3(width, 0.72, length), "centre": Vector3(0.0, 0.55, 0.0)},
-				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
-			]
-	return _merge_boxes(parts)
+	return preload("res://scripts/life/traffic_body.gd").build(id, float(kind.get("length_m", 4.4)))
 
 
 ## How many triangles a mesh really draws. The vertex count is not that number: a merged mesh is
@@ -250,18 +189,6 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 ## report a third of what the frame pays.
 func _mesh_triangles(mesh: Mesh) -> int:
 	return mesh.get_faces().size() / 3
-
-
-## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
-func _merge_boxes(parts: Array) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for part in parts:
-		var box := BoxMesh.new()
-		box.size = part["size"]
-		tool.append_from(box, 0, Transform3D(Basis(), part["centre"]))
-	tool.index()
-	return tool.commit()
 
 
 func _make_mesh_layer(layer_name: String, mesh: Mesh, capacity: int) -> MultiMeshInstance3D:
