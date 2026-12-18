@@ -65,6 +65,9 @@ const PAVEMENT := {
 	"palm": {"wide": false, "facing": "any"},
 	"brick_pile": {"wide": false, "facing": "along"},
 	"hand_cart": {"wide": false, "facing": "along"},
+	# A donkey cart is parked along the kerb, nose to tail with the street, and it is 3 m long, so
+	# it needs the wide pavement a stall needs.
+	"donkey_cart": {"wide": true, "facing": "along"},
 	"billboard": {"wide": true, "facing": "across"},
 	"workshop": {"wide": true, "facing": "across"},
 }
