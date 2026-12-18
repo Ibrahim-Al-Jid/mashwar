@@ -705,8 +705,17 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			track_offset, deck_top)
 		var track_ahead := _place(centre, direction, across, along + platform_len * 0.5 + TRACK_RUN_ON_M,
 			track_offset, deck_top)
+		var lip_point := _place(centre, direction, across, along,
+			(platform_offset - PLATFORM_WIDTH_M * 0.5) * side, deck_top)
+		# Square across the rails, pointing from the lip towards the track: the line runs past the
+		# platform at both ends, so the direction to its far end is not the way onto the train.
+		var rail_axis := Vector2(track_ahead.x - track_back.x, track_ahead.z - track_back.z).normalized()
+		var toward_track := Vector2(-rail_axis.y, rail_axis.x)
+		if toward_track.dot(Vector2(track_back.x - lip_point.x, track_back.z - lip_point.z)) < 0.0:
+			toward_track = -toward_track
 		platform_tracks.append({
 			"name": name, "line": line_id, "y": deck_top,
+			"lip": Vector2(lip_point.x, lip_point.z), "toward_track": toward_track,
 			"points": PackedVector2Array([Vector2(track_back.x, track_back.z), Vector2(track_ahead.x, track_ahead.z)]),
 			"station_m": platform_len * 0.5 + TRACK_RUN_ON_M})
 	# The landing at the foot of the descent. A tunnel station's stair drops four metres and lands

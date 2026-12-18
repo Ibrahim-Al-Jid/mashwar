@@ -2,6 +2,7 @@ extends Node3D
 ## Projects timetable sets onto the visible local segments. If a district does not carry a
 ## complete segment, it has no visible set yet; it does not invent a carriage on a random road.
 const Visual = preload("res://scripts/metro/metro_train_visual.gd")
+const Stock = preload("res://scripts/metro/metro_stock.gd")
 const MAX_VISIBLE := 6
 var service: TrainService
 var segments: Array = []
@@ -15,6 +16,16 @@ var focus: Node3D = null
 ## arrive comes out of the tunnel and stops at the lip he is standing on.
 var platform_tracks: Array = []
 var _station_m: Dictionary = {}
+## The open doorway at the platform, as something a passenger can walk through. It exists only
+## while the doors are open; when they close, anyone standing inside it is aboard.
+var _boarding: StaticBody3D = null
+var _boarding_key := ""
+var aboard: Node3D = null
+var _boarding_volume := BoxShape3D.new()
+var _boarding_place := Transform3D.IDENTITY
+const DOOR_WALK_M := 1.5
+const CAR_HALF_W_M := 1.435
+const CAR_FLOOR_DEPTH_M := 2.6
 var _views := {}
 const NEAR_PLATFORM_M := 140.0
 
@@ -199,11 +210,106 @@ func _pose_at_platform() -> bool:
 			open = clampf(minf(dwell - remain, remain) / 0.85, 0.0, 1.0)
 		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]), open)
 		shown[id] = true
+		if state == TrainService.State.DWELLING and open > 0.6:
+			_open_doorway(best, points, along, int(train["dir"]), id, route_index)
+		else:
+			_close_doorway()
 	for id in _views.keys():
 		if not shown.has(id):
 			_views[id].queue_free()
 			_views.erase(id)
+	if shown.is_empty():
+		_close_doorway()
 	return true
+
+
+## Where the passenger steps in: the nearest door of the set, on the platform side. The threshold
+## is a floor over the gap between the lip and the car, with a jamb either side and the car's far
+## wall behind it, so walking through a door is walking into a carriage rather than through a
+## painted panel.
+func _open_doorway(track: Dictionary, points: PackedVector2Array, along: float, dir: int,
+		id: String, route_index: int) -> void:
+	var view := _views.get(id) as Node3D
+	if view == null:
+		return
+	var stock := String(view.get("stock_name"))
+	if not Stock.PROFILES.has(stock):
+		return
+	var spec: Dictionary = Stock.PROFILES[stock]
+	var cars := int(view.get("car_count"))
+	var pitch: float = float(spec["size"].z) + 0.24
+	var doors := int(spec["doors"])
+	var door_local := float(spec["size"].z) * 0.32
+	var best_along := along
+	var best_gap := INF
+	var best_door := 0
+	for i in cars:
+		var car_along := along + (float(cars - 1) * 0.5 - float(i)) * pitch * float(dir)
+		var flip := -1.0 if i == cars - 1 else 1.0
+		for d in doors:
+			var offset := lerpf(-door_local, door_local, float(d) / float(maxi(doors - 1, 1)))
+			var at := car_along - offset * float(dir) * flip
+			var gap := absf(at - float(track.get("station_m", at)))
+			if gap < best_gap:
+				best_gap = gap
+				best_along = at
+				best_door = i * doors + d
+	var key := "%s|%d|%.2f" % [id, best_door, best_along]
+	if key == _boarding_key and _boarding != null:
+		return
+	var lip: Vector2 = track.get("lip", points[0])
+	var toward: Vector2 = track.get("toward_track", Vector2(0, 1))
+	var axis := (points[1] - points[0]).normalized()
+	var y := float(track["y"])
+	# The doorway runs from the lip inward: over the gap, then across the car's floor to its far wall.
+	var depth := CAR_FLOOR_DEPTH_M
+	var centre_line := lip + toward * (depth * 0.5 + 0.15)
+	_close_doorway()
+	var body := StaticBody3D.new()
+	body.name = "Boarding"
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var basis := Basis(Vector3(axis.x, 0.0, axis.y), Vector3.UP, Vector3(toward.x, 0.0, toward.y))
+	_add_box(body, Vector3(DOOR_WALK_M, 0.2, depth), Vector3(centre_line.x, y - 0.1, centre_line.y), basis)
+	for side in [-1.0, 1.0]:
+		var jamb: Vector2 = lip + toward * ((depth + 0.4) * 0.5) + axis * side * (DOOR_WALK_M * 0.5 + 0.06)
+		_add_box(body, Vector3(0.12, 2.2, depth + 0.4), Vector3(jamb.x, y + 1.0, jamb.y), basis)
+	var back: Vector2 = lip + toward * (depth + 0.3)
+	_add_box(body, Vector3(DOOR_WALK_M + 0.3, 2.2, 0.12), Vector3(back.x, y + 1.0, back.y), basis)
+	# What counts as standing inside the car: the room above the floor, not the floor itself.
+	_boarding_volume.size = Vector3(DOOR_WALK_M, 2.0, depth)
+	_boarding_place = Transform3D(basis, Vector3(centre_line.x, y + 1.0, centre_line.y))
+	add_child(body)
+	_boarding = body
+	_boarding_key = key
+
+
+func _add_box(body: StaticBody3D, size: Vector3, at: Vector3, basis: Basis) -> void:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.transform = Transform3D(basis, at)
+	body.add_child(shape)
+
+
+## The doors have shut. Anyone standing in the doorway is carried, not left behind on the platform.
+func _close_doorway() -> void:
+	if _boarding == null:
+		return
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _boarding_volume
+	query.transform = _boarding_place
+	query.collision_mask = 1
+	query.exclude = [_boarding.get_rid()]
+	for hit in space.intersect_shape(query, 8):
+		var collider: Variant = hit.get("collider")
+		if collider is CharacterBody3D:
+			aboard = collider as Node3D
+	_boarding.queue_free()
+	_boarding = null
+	_boarding_key = ""
 
 
 static func wheel_y(depth: String) -> float:

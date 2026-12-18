@@ -73,8 +73,10 @@ func _initialize() -> void:
 	var platforms: Array = report.get("platforms", [])
 	var platform: Vector3 = platforms[0]
 	for child in trains.get_children():
-		print("[train] child %s has %d parts stock '%s' cars %d" % [child.name, child.get_child_count(),
-			str((child as Node3D).get("stock_name")), int((child as Node3D).get("car_count"))])
+		if not child.has_method("pose"):
+			continue
+		print("[train] set %s has %d parts stock '%s' cars %d" % [child.name, child.get_child_count(),
+			str(child.get("stock_name")), int(child.get("car_count"))])
 		for part in child.get_children():
 			var multi := part as MultiMeshInstance3D
 			if multi != null:
@@ -89,9 +91,23 @@ func _initialize() -> void:
 	camera.fov = 74.0
 	camera.far = 200.0
 	camera.current = true
-	camera.look_at_from_position(Vector3(platform.x - out_dir.x * 1.0 - along.x * 26.0, platform.y + 2.2,
-		platform.z - out_dir.y * 1.0 - along.y * 26.0), Vector3(platform.x + out_dir.x * 2.2 + along.x * 8.0,
-		platform.y + 1.2, platform.z + out_dir.y * 2.2 + along.y * 8.0), Vector3.UP)
+	# Stand at the open doorway and look in: the frame a passenger sees as he steps aboard.
+	var boarding := trains.get_node_or_null("Boarding")
+	if boarding != null and boarding.get_child_count() > 0:
+		var floor_shape := boarding.get_child(0) as CollisionShape3D
+		var door_at := floor_shape.global_transform.origin
+		var track_toward: Vector2 = (report["platform_tracks"][0] as Dictionary)["toward_track"]
+		var along_track: Vector2 = (report["platform_tracks"][0] as Dictionary)["points"][1] - \
+			(report["platform_tracks"][0] as Dictionary)["points"][0]
+		along_track = along_track.normalized()
+		camera.look_at_from_position(Vector3(door_at.x - track_toward.x * 4.6 + along_track.x * 5.0, platform.y + 1.75,
+			door_at.z - track_toward.y * 4.6 + along_track.y * 5.0), Vector3(door_at.x + track_toward.x * 0.6,
+			platform.y + 1.45, door_at.z + track_toward.y * 0.6), Vector3.UP)
+		print("[train] doorway at %s" % str(door_at.round()))
+	else:
+		camera.look_at_from_position(Vector3(platform.x - out_dir.x * 1.0 - along.x * 26.0, platform.y + 2.2,
+			platform.z - out_dir.y * 1.0 - along.y * 26.0), Vector3(platform.x + out_dir.x * 2.2 + along.x * 8.0,
+			platform.y + 1.2, platform.z + out_dir.y * 2.2 + along.y * 8.0), Vector3.UP)
 	for i in 6:
 		await process_frame
 	await RenderingServer.frame_post_draw
