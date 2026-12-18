@@ -392,9 +392,30 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 
 	# The concourse floor and the gate line across it: gates with a gap a passenger walks
 	# through, which is what makes it a station and not a shed.
-	_add(out, Vector3(long_m - 1.2, 0.2, deep_m - 1.4),
-		_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
-	out[out.size() - 1]["walk"] = true
+	# The concourse floor. At an underground station the way down to the platform is a well cut
+	# through it, so the floor is laid as two slabs with the stair's own width between them: a
+	# single slab over the stair is a lid, and a player walking the hall would cross it and never
+	# find the descent.
+	var stair_slot := 0.0
+	var stair_width := float(kit().get("parts", {}).get("stairs", {}).get("width_m", 3.0))
+	if depth == MetroAlignment.DEPTH_UNDERGROUND:
+		stair_slot = long_m * 0.45
+	var floor_depth := deep_m - 1.4
+	if stair_slot <= 0.0:
+		_add(out, Vector3(long_m - 1.2, 0.2, floor_depth),
+			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, FLOOR)
+		out[out.size() - 1]["walk"] = true
+	else:
+		var near_len := (long_m - 1.2) * 0.5 - stair_slot - stair_width * 0.5
+		var far_len := (long_m - 1.2) * 0.5 + stair_slot - stair_width * 0.5
+		for side_of_slot in [-1.0, 1.0]:
+			var run_len := near_len if side_of_slot < 0.0 else far_len
+			if run_len <= 0.4:
+				continue
+			var mid: float = side_of_slot * (stair_width * 0.5 + run_len * 0.5)
+			_add(out, Vector3(run_len, 0.2, floor_depth),
+				_place(centre, direction, across, mid, 0.2, CONCOURSE_Y), yaw, FLOOR)
+			out[out.size() - 1]["walk"] = true
 	var gate_kit: Dictionary = kit_parts.get("gates", {})
 	var gate_width := float(gate_kit.get("width_m", GATE_WIDTH_M))
 	var gate_gap := float(gate_kit.get("gap_m", GATE_GAP_M))
@@ -477,6 +498,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, -half_long * 0.45, 0.0, CONCOURSE_Y - 0.15), yaw, DARK)
 		var descent := _stairs(out, centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += descent
+		# Where the descent starts: the top of the well a passenger walks down to the platform.
+		report["stair_pos"] = _place(centre, direction, across, -half_long * 0.45, 0.5, CONCOURSE_Y + 0.1)
+		report["stair_drop_m"] = CONCOURSE_Y - (platform_y + kerb)
 	else:
 		var rise := _stairs(out, centre, direction, across, half_long * 0.3, 0.0, CONCOURSE_Y, platform_y + kerb, yaw)
 		report["steps"] += rise
