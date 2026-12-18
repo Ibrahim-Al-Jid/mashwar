@@ -54,9 +54,10 @@ func nearest(where: Vector3) -> Dictionary:
 	return best
 
 
-## A press of the interact control at whatever the player is standing at. The first press at a
-## machine or a window opens the board; presses after that move the selection and sell; a press at
-## the gate line reads the ticket in hand and opens or refuses it.
+## A press of the interact control at whatever the player is standing at. One control does the whole
+## job, because that is what a phone has: the first press opens the board, every press after it steps
+## down the list with the destination under the cursor read out, and a hold of the same control buys
+## the destination the cursor is on. At the gate line a press reads the ticket in hand.
 func press(where: Vector3, control: String = "primary") -> Dictionary:
 	var near := nearest(where)
 	if near.is_empty():
@@ -69,25 +70,34 @@ func press(where: Vector3, control: String = "primary") -> Dictionary:
 		ticket = MetroTicket.new()
 	if kind == "gate":
 		return _press_gate(office, station_name, control)
-	# A machine or the window: open the board, step through it, then sell the destination chosen.
 	if mode != "board" or at_station != station_name or at_kind != kind:
 		mode = "board"
 		at_station = station_name
 		at_kind = kind
 		board = office.destinations()
 		chosen = 0
-		sentence = Locale.shared().tf("ticket.board.open", [station_name])
+		sentence = Locale.shared().tf("ticket.board.open", [station_name]) + " " + _board_line()
 		return {"action": "board", "sentence": sentence, "ticket": ticket, "board": board, "chosen": chosen}
 	if board.is_empty():
 		sentence = Locale.shared().t("ticket.reason.not_journey")
 		return {"action": "refused", "sentence": sentence, "ticket": ticket}
-	if control == "secondary":
-		chosen = posmod(chosen + 1, board.size())
-		sentence = _board_line()
-		return {"action": "choose", "sentence": sentence, "ticket": ticket, "board": board, "chosen": chosen}
+	chosen = posmod(chosen + 1, board.size())
+	sentence = _board_line()
+	return {"action": "choose", "sentence": sentence, "ticket": ticket, "board": board, "chosen": chosen}
+
+
+## The hold on the same control: buy the destination the cursor is on. A hold is what the game uses
+## for anything that costs money or time, so a press can be looked at without buying.
+func sell(where: Vector3) -> Dictionary:
+	var near := nearest(where)
+	if near.is_empty() or String(near["kind"]) == "gate":
+		return {"action": "nothing", "sentence": "", "ticket": ticket}
+	if mode != "board" or board.is_empty():
+		return {"action": "nothing", "sentence": "", "ticket": ticket}
+	var office = near["office"]
 	var entry: Dictionary = board[chosen]
-	var sold: Dictionary = office.buy_at_machine(ticket, String(entry["name"])) if kind == "machine" \
-		else office.buy_at_window(ticket, String(entry["name"]))
+	var sold: Dictionary = office.buy_at_machine(ticket, String(entry["name"])) \
+		if String(near["kind"]) == "machine" else office.buy_at_window(ticket, String(entry["name"]))
 	mode = "ticket" if bool(sold["ok"]) else "board"
 	sentence = Locale.shared().tf("ticket.sold", [String(entry["name"]), int(round(float(sold["charged"])))]) \
 		if bool(sold["ok"]) else String(sold["reason"])

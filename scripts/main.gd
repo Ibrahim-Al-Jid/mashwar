@@ -937,6 +937,17 @@ func _interact(delta: float) -> void:
 					hud.toast(Locale.shared().tf("game.repair.done", [int(round(float(bill["cost"])))]))
 		return
 
+	# A hold at a station machine buys the destination the cursor is on: the same hold the game uses
+	# for a refuel or a repair, so one control does the whole board on a phone.
+	if down and station_access.nearest(Vector3(pos.x, vehicle.position.y, pos.y)).get("kind", "") in ["machine", "window"]:
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			var bought: Dictionary = station_access.sell(Vector3(pos.x, vehicle.position.y, pos.y))
+			if String(bought.get("action", "nothing")) != "nothing":
+				hud.toast(String(bought.get("sentence", "")))
+				return
+
 	var holding := false
 	if down:
 		if jobs.state == JobSystem.State.ACCEPTED and jobs.in_pickup_range(pos):

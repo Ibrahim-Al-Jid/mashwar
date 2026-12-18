@@ -47,10 +47,21 @@ func _initialize() -> void:
 	check(String(opened["action"]) == "board", "the first press opens the board")
 	check((opened["board"] as Array).size() > 0, "and the board lists %d destinations" % (opened["board"] as Array).size())
 	check(String(opened["sentence"]) != "", "with a sentence: %s" % String(opened["sentence"]))
-	var moved := access.press(machine + Vector3(0.4, 0.0, 0.0), "secondary")
-	check(String(moved["action"]) == "choose", "a second control steps down the board")
-	var sold := access.press(machine + Vector3(0.4, 0.0, 0.0))
-	check(String(sold["action"]) == "sold", "and a press on the chosen destination sells the ticket")
+	var moved := access.press(machine + Vector3(0.4, 0.0, 0.0))
+	check(String(moved["action"]) == "choose", "the next press steps down the board")
+	check(int(moved["chosen"]) == 1, "to the second destination")
+	var line := String(moved["sentence"])
+	check(line.contains("2") and line.contains(str((opened["board"] as Array).size())),
+		"and reads it out with its place on the list: %s" % line)
+	var stepped := 0
+	for i in 40:
+		var again := access.press(machine + Vector3(0.4, 0.0, 0.0))
+		if String(again["action"]) == "choose":
+			stepped += 1
+	check(stepped == 40, "the board keeps stepping through all %d destinations" % (opened["board"] as Array).size())
+	check(access.chosen == 41 % (opened["board"] as Array).size(), "and wraps round the end of the list")
+	var sold := access.sell(machine + Vector3(0.4, 0.0, 0.0))
+	check(String(sold["action"]) == "sold", "a hold on the same control sells the destination under the cursor")
 	check(access.ticket != null and access.ticket.held(), "the passenger is holding a ticket")
 	check(String(sold["sentence"]) != "", "with a sentence: %s" % String(sold["sentence"]))
 
