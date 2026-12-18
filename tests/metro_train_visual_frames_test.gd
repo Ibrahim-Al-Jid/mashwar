@@ -26,18 +26,51 @@ func _run() -> void:
 	tt.load_file("res://data/time/metro_service.json")
 	var service := TrainService.new()
 	_check(service.setup(tt), "network timetable loads")
-	var city := CityGenerator.generate(DistrictSpec.load_id("ain_shams"), 555000111)
+	# Downtown, because it is the district that holds several adjacent pairs of its own: a line
+	# through one station proves nothing about how a segment is bound to the timetable.
+	var city := CityGenerator.generate(DistrictSpec.load_id("downtown"), 555000111)
 	var alignment := MetroAlignment.new()
 	alignment.build(city)
 	var draws := Trains.new()
 	root.add_child(draws)
 	draws.setup(alignment, service)
-	_check(draws.segments.size() == 1, "the Ezbet to Ain Shams segment is bound to the timetable")
-	if draws.segments.size() != 1:
+	var pairs := _adjacent_pairs_in("downtown")
+	_check(pairs.size() >= 2, "downtown holds more than one adjacent pair of stations (%d)" % pairs.size())
+	var bound := {}
+	for segment in draws.segments:
+		var route: Dictionary = service.routes[int(segment["route"])]
+		bound["%s|%s" % [_name_at(route, float(segment["from"])), _name_at(route, float(segment["to"]))]] = true
+	var unbound: Array = []
+	for pair in pairs:
+		if not bound.has("%s|%s" % [String(pair[0]), String(pair[1])]):
+			unbound.append(pair)
+	_check(unbound.is_empty(),
+		"every adjacent pair of stations in downtown is bound to the timetable (%d segments, %d pairs, unbound %s)" % [
+			draws.segments.size(), pairs.size(), str(unbound)])
+	if draws.segments.is_empty():
 		_end()
 		return
-	var rail: Dictionary = draws.segments[0]
-	_check(is_equal_approx(float(rail["length"]), 192.0), "straight local pair does not backtrack at the station")
+	# Each segment is the straight run between the two stations the alignment placed. A path that
+	# doubled back at a station would come out longer than the distance between them.
+	# A segment follows the street between its two stations, so it is never shorter than the
+	# straight line between them and never more than a street's detour longer: a segment that came
+	# out at twice the distance would be a path that ran past one station and doubled back.
+	var shortest := INF
+	var longest := 0.0
+	var rail: Dictionary = {}
+	for segment in draws.segments:
+		var route: Dictionary = service.routes[int(segment["route"])]
+		var straight := _pos_of(alignment, _name_at(route, float(segment["from"]))).distance_to(
+			_pos_of(alignment, _name_at(route, float(segment["to"]))))
+		var ratio := float(segment["length"]) / maxf(straight, 1.0)
+		shortest = minf(shortest, ratio)
+		longest = maxf(longest, ratio)
+		# Line 1's segment, because the car count and the batch count below are Line 1's nine.
+		if String(route["line"]) == "line1" and (rail.is_empty() or float(segment["length"]) > float(rail["length"])):
+			rail = segment
+	_check(shortest >= 0.999, "no segment is shorter than the stations it joins (shortest %.3f of the straight line)" % shortest)
+	_check(longest < 2.0, "and none doubles back past a station (longest %.3f of the straight line)" % longest)
+	_check(not rail.is_empty(), "Line 1 has a segment in downtown to put a set on")
 	var running := {"id":"test", "route":rail["route"], "state":TrainService.State.DWELLING, "dir":1,
 		"d":rail["from"], "timer":8.0}
 	service.trains = [running]
@@ -52,7 +85,9 @@ func _run() -> void:
 		running["state"] = TrainService.State.RUNNING
 		draws._process(0.0)
 		var after := doors.get_instance_transform(0).origin
-		_check(before.distance_to(after) > 80.0 and is_equal_approx(after.y, 0.48), "train moves along the set of rails, at rail height")
+		_check(before.distance_to(after) > float(rail["length"]) * 0.4 and is_equal_approx(after.y, 0.48),
+			"train moves along the set of rails, at rail height (%.0f m of the %.0f m segment)" % [
+				before.distance_to(after), float(rail["length"])])
 		_check(open > doors.mesh.get_aabb().size.z + 1.0, "doors stay shut while the set moves")
 	draws.free()
 	_end()
@@ -66,3 +101,30 @@ func _check(condition: bool, message: String) -> void:
 func _end() -> void:
 	print("== metro train visual test: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if not _failures else 1)
+
+
+## The adjacent pairs of stations that both stand in this district, counted from the line rosters
+## rather than from what the alignment happened to build.
+func _adjacent_pairs_in(district_id: String) -> Array:
+	var out: Array = []
+	for line_id in MetroAlignment.LINE_IDS:
+		var stations: Array = MetroAlignment.line(line_id).get("stations", [])
+		for i in range(1, stations.size()):
+			if String((stations[i - 1] as Dictionary).get("district", "")) == district_id \
+					and String((stations[i] as Dictionary).get("district", "")) == district_id:
+				out.append([String((stations[i - 1] as Dictionary)["name"]), String((stations[i] as Dictionary)["name"])])
+	return out
+
+
+func _name_at(route: Dictionary, metres: float) -> String:
+	for stop in route.get("stations", []):
+		if absf(float((stop as Dictionary)["m"]) - metres) <= 0.5:
+			return String((stop as Dictionary)["name"])
+	return ""
+
+
+func _pos_of(alignment: MetroAlignment, name: String) -> Vector2:
+	for station in alignment.stations:
+		if String((station as Dictionary)["name"]) == name:
+			return (station as Dictionary)["pos"]
+	return Vector2.ZERO

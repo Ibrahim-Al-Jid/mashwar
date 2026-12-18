@@ -30,11 +30,11 @@
     {
      "name": "Ezbet El-Nakhl",
      "index": 3,
-     "district": "ain_shams",
+     "district": "ezbet_el_nakhl",
      "depth": "at_grade",
      "pos": [
-      377.383697509766,
-      416.0
+      365.531524658203,
+      300.0
      ]
     },
     {
@@ -43,7 +43,7 @@
      "district": "ain_shams",
      "depth": "at_grade",
      "pos": [
-      377.383697509766,
+      379.383697509766,
       224.0
      ]
     },
@@ -53,8 +53,8 @@
      "district": "matariya",
      "depth": "at_grade",
      "pos": [
-      429.920806884766,
-      340.0
+      360.0,
+      297.011627197266
      ]
     },
     {
@@ -63,8 +63,8 @@
      "district": "helmeyet_el_zaitoun",
      "depth": "at_grade",
      "pos": [
-      348.244384765625,
-      300.0
+      360.0,
+      289.122833251953
      ]
     },
     {
@@ -73,7 +73,7 @@
      "district": "hadayeq_el_zaitoun",
      "depth": "at_grade",
      "pos": [
-      348.682159423828,
+      390.703887939453,
       300.0
      ]
     },
@@ -83,7 +83,7 @@
      "district": "saray_el_qobba",
      "depth": "at_grade",
      "pos": [
-      352.1669921875,
+      355.910339355469,
       300.0
      ]
     },
@@ -93,8 +93,8 @@
      "district": "hammamat_el_qobba",
      "depth": "at_grade",
      "pos": [
-      358.966979980469,
-      300.0
+      360.0,
+      284.015747070312
      ]
     },
     {
@@ -103,7 +103,7 @@
      "district": "kobri_el_qobba",
      "depth": "at_grade",
      "pos": [
-      359.828277587891,
+      372.459564208984,
       300.0
      ]
     },
@@ -113,7 +113,7 @@
      "district": "manshiet_el_sadr",
      "depth": "at_grade",
      "pos": [
-      366.628295898438,
+      364.895050048828,
       300.0
      ]
     },
@@ -123,17 +123,17 @@
      "district": "el_demerdash",
      "depth": "at_grade",
      "pos": [
-      370.113098144531,
-      300.0
+      360.0,
+      281.588439941406
      ]
     },
     {
      "name": "Ghamra",
      "index": 13,
      "district": "ghamra",
-     "depth": "underground",
+     "depth": "at_grade",
      "pos": [
-      376.813110351562,
+      385.244384765625,
       300.0
      ]
     },
@@ -191,7 +191,7 @@
      "name": "Al-Sayeda Zeinab",
      "index": 19,
      "district": "downtown",
-     "depth": "underground",
+     "depth": "at_grade",
      "pos": [
       204.800003051758,
       413.350952148438
@@ -201,10 +201,10 @@
      "name": "El-Malek El-Saleh",
      "index": 20,
      "district": "el_malek_el_saleh",
-     "depth": "underground",
+     "depth": "at_grade",
      "pos": [
-      360.0,
-      276.169616699219
+      360.674743652344,
+      300.0
      ]
     },
     {
@@ -214,7 +214,7 @@
      "depth": "at_grade",
      "pos": [
       360.0,
-      273.671478271484
+      300.565155029297
      ]
     },
     {
@@ -223,7 +223,7 @@
      "district": "el_zahraa",
      "depth": "at_grade",
      "pos": [
-      383.2744140625,
+      368.244384765625,
       300.0
      ]
     },
@@ -233,8 +233,8 @@
      "district": "dar_el_salam",
      "depth": "at_grade",
      "pos": [
-      376.813110351562,
-      300.0
+      360.0,
+      301.693389892578
      ]
     },
     {
@@ -243,8 +243,8 @@
      "district": "hadayek_el_maadi",
      "depth": "at_grade",
      "pos": [
-      370.113098144531,
-      300.0
+      360.0,
+      303.565155029297
      ]
     },
     {
@@ -253,7 +253,7 @@
      "district": "maadi",
      "depth": "at_grade",
      "pos": [
-      366.628295898438,
+      353.910339355469,
       300.0
      ]
     },
@@ -263,7 +263,7 @@
      "district": "sakanat_el_maadi",
      "depth": "at_grade",
      "pos": [
-      359.828277587891,
+      374.174743652344,
       300.0
      ]
     },
@@ -273,7 +273,7 @@
      "district": "tora_el_balad",
      "depth": "at_grade",
      "pos": [
-      358.966979980469,
+      360.674743652344,
       300.0
      ]
     },
@@ -283,8 +283,8 @@
      "district": "kozzika",
      "depth": "at_grade",
      "pos": [
-      352.1669921875,
-      300.0
+      360.0,
+      297.68701171875
      ]
     },
     {
@@ -293,8 +293,8 @@
      "district": "tura_el_esmant",
      "depth": "at_grade",
      "pos": [
-      348.682159423828,
-      300.0
+      360.0,
+      277.588439941406
      ]
     },
     {
@@ -303,8 +303,8 @@
      "district": "elmasraa",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      301.572723388672
+      357.174743652344,
+      300.0
      ]
     },
     {
@@ -313,8 +313,8 @@
      "district": "hadayek_helwan",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      296.138458251953
+      344.944549560547,
+      300.0
      ]
     },
     {
@@ -323,8 +323,8 @@
      "district": "wadi_hof",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      292.599395751953
+      388.128143310547,
+      300.0
      ]
     },
     {
@@ -333,8 +333,8 @@
      "district": "helwan_university",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      289.80419921875
+      332.910339355469,
+      300.0
      ]
     },
     {
@@ -343,8 +343,8 @@
      "district": "ain_helwan",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      286.165161132812
+      361.703887939453,
+      300.0
      ]
     },
     {
@@ -353,7 +353,7 @@
      "district": "helwan",
      "depth": "at_grade",
      "pos": [
-      375.944061279297,
+      373.244384765625,
       300.0
      ]
     }
@@ -377,7 +377,7 @@
      "name": "Koliet El-Zeraa",
      "index": 2,
      "district": "shubra",
-     "depth": "at_grade",
+     "depth": "elevated",
      "pos": [
       345.414886474609,
       132.0
@@ -429,7 +429,7 @@
      "district": "masarra",
      "depth": "underground",
      "pos": [
-      369.674407958984,
+      367.244384765625,
       300.0
      ]
     },
@@ -489,7 +489,7 @@
      "district": "dokki",
      "depth": "underground",
      "pos": [
-      377.074401855469,
+      375.128143310547,
       300.0
      ]
     },
@@ -499,7 +499,7 @@
      "district": "el_bohoth",
      "depth": "underground",
      "pos": [
-      369.674407958984,
+      324.944580078125,
       300.0
      ]
     },
@@ -507,10 +507,10 @@
      "name": "Cairo University",
      "index": 15,
      "district": "cairo_university",
-     "depth": "underground",
+     "depth": "at_grade",
      "pos": [
-      348.782165527344,
-      300.0
+      360.0,
+      284.536804199219
      ]
     },
     {
@@ -519,7 +519,7 @@
      "district": "faisal",
      "depth": "at_grade",
      "pos": [
-      352.266998291016,
+      372.244384765625,
       300.0
      ]
     },
@@ -529,8 +529,8 @@
      "district": "giza",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      301.9384765625
+      385.244384765625,
+      300.0
      ]
     },
     {
@@ -539,8 +539,8 @@
      "district": "omm_el_masryeen",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      295.638458251953
+      367.895050048828,
+      300.0
      ]
     },
     {
@@ -549,8 +549,8 @@
      "district": "sakiat_mekky",
      "depth": "at_grade",
      "pos": [
-      360.0,
-      286.765167236328
+      356.674743652344,
+      300.0
      ]
     },
     {
@@ -559,8 +559,8 @@
      "district": "el_monib",
      "depth": "at_grade",
      "pos": [
-      375.944061279297,
-      300.0
+      360.0,
+      292.68701171875
      ]
     }
    ]
@@ -575,7 +575,7 @@
      "district": "rod_el_farag_corridor",
      "depth": "at_grade",
      "pos": [
-      375.944061279297,
+      354.674743652344,
       300.0
      ]
     },
@@ -583,70 +583,70 @@
      "name": "Ring Road",
      "index": 2,
      "district": "ring_road",
-     "depth": "at_grade",
+     "depth": "elevated",
      "pos": [
       360.0,
-      286.165161132812
+      304.120269775391
      ]
     },
     {
      "name": "El-Qawmia",
      "index": 3,
      "district": "el_qawmia",
-     "depth": "at_grade",
+     "depth": "elevated",
      "pos": [
       360.0,
-      289.80419921875
+      289.416442871094
      ]
     },
     {
      "name": "El-Bohy",
      "index": 4,
      "district": "el_bohy",
-     "depth": "at_grade",
+     "depth": "elevated",
      "pos": [
-      360.0,
-      295.538482666016
+      367.895050048828,
+      300.0
      ]
     },
     {
      "name": "Imbaba",
      "index": 5,
      "district": "imbaba",
-     "depth": "at_grade",
+     "depth": "elevated",
      "pos": [
       360.0,
-      296.238464355469
+      289.693389892578
      ]
     },
     {
      "name": "Sudan",
      "index": 6,
      "district": "sudan",
-     "depth": "at_grade",
+     "depth": "underground",
      "pos": [
-      360.0,
-      301.838470458984
+      359.703887939453,
+      300.0
      ]
     },
     {
      "name": "Cairo University",
      "index": 7,
      "district": "cairo_university",
-     "depth": "underground",
+     "depth": "elevated",
      "pos": [
-      348.782165527344,
-      300.0
+      360.0,
+      284.536804199219
      ]
     },
     {
      "name": "Boulak El Dakrour",
      "index": 8,
      "district": "boulak_el_dakrour",
-     "depth": "underground",
+     "depth": "at_grade",
      "pos": [
-      352.266998291016,
-      300.0
+      360.0,
+      286.68701171875
      ]
     },
     {
@@ -655,7 +655,7 @@
      "district": "gamat_el_dowal",
      "depth": "underground",
      "pos": [
-      359.128295898438,
+      375.703887939453,
       300.0
      ]
     },
@@ -665,8 +665,8 @@
      "district": "wadi_el_nile",
      "depth": "underground",
      "pos": [
-      362.713104248047,
-      300.0
+      360.0,
+      303.2470703125
      ]
     },
     {
@@ -675,7 +675,7 @@
      "district": "tawfikia",
      "depth": "underground",
      "pos": [
-      366.628295898438,
+      367.244384765625,
       300.0
      ]
     },
@@ -685,8 +685,8 @@
      "district": "kit_kat",
      "depth": "underground",
      "pos": [
-      373.428283691406,
-      300.0
+      360.0,
+      298.565155029297
      ]
     },
     {
@@ -695,7 +695,7 @@
      "district": "safaa_hegazy",
      "depth": "underground",
      "pos": [
-      377.074401855469,
+      377.703887939453,
       300.0
      ]
     },
@@ -733,7 +733,7 @@
      "name": "Bab El Shaariya",
      "index": 17,
      "district": "downtown",
-     "depth": "at_grade",
+     "depth": "underground",
      "pos": [
       387.414886474609,
       156.800003051758
@@ -743,7 +743,7 @@
      "name": "El-Geish",
      "index": 18,
      "district": "downtown",
-     "depth": "at_grade",
+     "depth": "underground",
      "pos": [
       449.766326904297,
       190.399993896484
@@ -753,37 +753,37 @@
      "name": "Abdou Pasha",
      "index": 19,
      "district": "abdou_pasha",
-     "depth": "at_grade",
+     "depth": "underground",
      "pos": [
-      360.0,
-      278.571472167969
+      366.244384765625,
+      300.0
      ]
     },
     {
      "name": "Abbassiya",
      "index": 20,
      "district": "abbassiya",
-     "depth": "at_grade",
+     "depth": "underground",
      "pos": [
       360.0,
-      274.071472167969
+      281.536804199219
      ]
     },
     {
      "name": "Fair Zone",
      "index": 21,
      "district": "fair_zone",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
-      383.874389648438,
-      300.0
+      360.0,
+      311.742065429688
      ]
     },
     {
      "name": "Stadium EM",
      "index": 22,
      "district": "nasr_city",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       110.000007629395,
       286.575714111328
@@ -793,7 +793,7 @@
      "name": "Koleyet El-Banat",
      "index": 23,
      "district": "nasr_city",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       220.0,
       446.240539550781
@@ -803,7 +803,7 @@
      "name": "Al-Ahram",
      "index": 24,
      "district": "heliopolis",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       100.000007629395,
       412.65966796875
@@ -813,7 +813,7 @@
      "name": "Haroun",
      "index": 25,
      "district": "heliopolis",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       260.0,
       412.65966796875
@@ -823,7 +823,7 @@
      "name": "Heliopolis",
      "index": 26,
      "district": "heliopolis",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       420.0,
       412.65966796875
@@ -833,7 +833,7 @@
      "name": "Alf Masken",
      "index": 27,
      "district": "heliopolis",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       578.919128417969,
       410.0
@@ -843,7 +843,7 @@
      "name": "El Shams Club",
      "index": 28,
      "district": "heliopolis",
-     "depth": "elevated",
+     "depth": "underground",
      "pos": [
       740.0,
       412.65966796875
