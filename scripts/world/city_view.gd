@@ -93,6 +93,7 @@ func build(city_data: Dictionary) -> void:
 	_build_metro()
 	_clear_corridor_right_of_way()
 	_clear_station_frontages()
+	_settle_anchors()
 	_build_anchor_markers()
 	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
 	# before it would be a bay at a station that does not exist yet.
@@ -439,6 +440,62 @@ func _build_landmarks() -> void:
 	_box(Vector3(14.0, 1.2, 10.0), Vector3(petrol_pos.x, 0.9, petrol_pos.y), PETROL_COLOUR, true)
 
 
+## Every job anchor stands on its block's anchor lot. Two passes take lots out of blocks - the
+## corridor's reserve and the station parcels - and either can take the lot an anchor stood on, so
+## the invariant is settled once at the end rather than trusted to the order of the passes.
+func _settle_anchors() -> void:
+	var graph: CityGraph = city["graph"]
+	for node_id in (city["shops"] as Array) + (city["homes"] as Array):
+		var node: Dictionary = graph.nodes[int(node_id)]
+		var here: Vector2 = node["pos"]
+		var home := -1
+		var lot := -1
+		# The block the anchor actually stands in, if that block still has a building on it.
+		for i in city["blocks"].size():
+			var block: Dictionary = city["blocks"][i]
+			var lots: Array = block.get("lots", [])
+			if lots.is_empty():
+				continue
+			if not (block["rect"] as Rect2).has_point(here):
+				continue
+			for k in lots.size():
+				if (lots[k] as Rect2).has_point(here):
+					home = i
+					lot = k
+					break
+			if home < 0:
+				home = i
+				lot = 0
+			break
+		if home < 0:
+			# Nothing under the anchor keeps a building: take the nearest block that does, and
+			# stand on its anchor lot.
+			var best := INF
+			for i in city["blocks"].size():
+				var block: Dictionary = city["blocks"][i]
+				var lots: Array = block.get("lots", [])
+				if lots.is_empty():
+					continue
+				var centre := (block["rect"] as Rect2).get_center()
+				var distance := centre.distance_to(here)
+				if distance < best:
+					best = distance
+					home = i
+			if home < 0:
+				continue
+			var target: Dictionary = city["blocks"][home]
+			var target_lots: Array = target["lots"]
+			var anchor_lot := int(target.get("anchor_lot", 0))
+			lot = anchor_lot if anchor_lot >= 0 and anchor_lot < target_lots.size() else 0
+			graph.move_node(int(node_id), (target_lots[lot] as Rect2).get_center())
+		var settled: Dictionary = city["blocks"][home]
+		node["tags"]["block"] = home
+		settled["anchor_lot"] = lot
+		var placed: Vector2 = node["pos"]
+		if not (settled["lots"][lot] as Rect2).has_point(placed):
+			graph.move_node(int(node_id), (settled["lots"][lot] as Rect2).get_center())
+
+
 ## Reserve the corridor's own land before anything is built on it. The line is a railway with a
 ## wall on each side, so a building standing in the corridor is not a building beside a railway: it
 ## is a building on the tracks. The band is the corridor's own half-width plus a metre, and every
@@ -453,6 +510,15 @@ func _clear_corridor_right_of_way() -> void:
 	for run in metro_corridor_runs:
 		bands.append([run["a"], run["b"], half])
 	var removed := 0
+	# A job anchor is a node on the graph that stands on its block's anchor lot. Taking that lot
+	# out of the block without moving the node leaves a delivery marker standing in the corridor,
+	# so the node moves to the nearest lot the block keeps.
+	var graph: CityGraph = city["graph"]
+	var anchors_by_block := {}
+	for node in graph.nodes:
+		var tag := int(node["tags"].get("block", -1))
+		if tag >= 0:
+			anchors_by_block[tag] = int(node["id"])
 	for block in city["blocks"]:
 		var lots: Array = block.get("lots", [])
 		if lots.is_empty():
@@ -470,8 +536,27 @@ func _clear_corridor_right_of_way() -> void:
 				kept.append(i)
 		if kept.size() == lots.size():
 			continue
-		removed += lots.size() - kept.size()
 		var anchor := int(block.get("anchor_lot", -1))
+		if kept.is_empty():
+			# The corridor can cross a whole block. Its job anchor still has to stand somewhere,
+			# so the lot the anchor occupies is kept and the corridor goes round that one building.
+			kept.append(anchor if anchor >= 0 and anchor < lots.size() else 0)
+		removed += lots.size() - kept.size()
+		if kept.is_empty():
+			# A block whose every lot is taken by a station parcel still has a job anchor standing
+			# on it. Emptying the block would leave that anchor with nothing to stand on, so the
+			# lot it occupies is kept and the rest of the parcel goes.
+			kept.append(anchor if anchor >= 0 and anchor < lots.size() else 0)
+		if anchor >= 0 and not kept.has(anchor) and not kept.is_empty():
+			var old_position := (lots[anchor] as Rect2).get_center()
+			kept.sort_custom(func(a: int, b: int) -> bool:
+				return (lots[a] as Rect2).get_center().distance_squared_to(old_position) \
+					< (lots[b] as Rect2).get_center().distance_squared_to(old_position))
+			var block_index := int(block.get("index", -1))
+			if anchors_by_block.has(block_index):
+				graph.move_node(int(anchors_by_block[block_index]), (lots[kept[0]] as Rect2).get_center())
+			anchor = int(kept[0])
+			kept.sort()
 		block["anchor_lot"] = kept.find(anchor)
 		# Copy the lists before they are rebuilt: the block is its own source, and clearing a list
 		# before reading it leaves nothing to read.
