@@ -16,6 +16,9 @@ var focus: Node3D = null
 ## arrive comes out of the tunnel and stops at the lip he is standing on.
 var platform_tracks: Array = []
 var _station_m: Dictionary = {}
+## Which carriage of the set the passenger boards, and therefore the one he rides in. Set where the
+## doorway is built, so the car drawn around him and the car he walked into are the same car.
+var _ride_car_index := 0
 ## The open doorway at the platform, as something a passenger can walk through. It exists only
 ## while the doors are open; when they close, anyone standing inside it is aboard.
 var _boarding: StaticBody3D = null
@@ -286,7 +289,10 @@ func _pose_at_platform() -> bool:
 		if OS.has_environment("MASHWAR_POSE_DEBUG"):
 			print("[pose] platform %s along %.1f dir %d state %d views %d children %d" % [id, along,
 				int(train["dir"]), state, _views.size(), _views[id].get_child_count()])
-		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]) + CAR_FLOOR_M, open)
+		var spot := _boarding_spot(best, along, int(train["dir"]), id)
+		_ride_car_index = int(spot.get("car", 0))
+		_views[id].pose(points, along, int(train["dir"]), 0.0, float(best["y"]) + CAR_FLOOR_M, open,
+			_ride_car_index)
 		last_frames[id] = _views[id].car_frame(points, along, int(train["dir"]), 0.0,
 			float(best["y"]) + CAR_FLOOR_M, 0)
 		shown[id] = true
@@ -303,6 +309,34 @@ func _pose_at_platform() -> bool:
 	return true
 
 
+## The door a passenger boards at and the carriage it opens into. One computation, read both by the
+## doorway he walks through and by the camera that rides with him, so the car he steps into and the
+## car drawn around him are never two different cars.
+func _boarding_spot(track: Dictionary, along: float, dir: int, id: String) -> Dictionary:
+	var view := _views.get(id) as Node3D
+	if view == null:
+		return {}
+	var stock := String(view.get("stock_name"))
+	if not Stock.PROFILES.has(stock):
+		return {}
+	var spec: Dictionary = Stock.PROFILES[stock]
+	var cars := int(view.get("car_count"))
+	var pitch: float = float(spec["size"].z) + 0.24
+	var doors := int(spec["doors"])
+	var door_local := float(spec["size"].z) * 0.32
+	var best := {"car": 0, "door": 0, "along": along, "gap": INF}
+	for i in cars:
+		var car_along := along + (float(cars - 1) * 0.5 - float(i)) * pitch * float(dir)
+		var flip := -1.0 if i == cars - 1 else 1.0
+		for d in doors:
+			var offset := lerpf(-door_local, door_local, float(d) / float(maxi(doors - 1, 1)))
+			var at := car_along - offset * float(dir) * flip
+			var gap := absf(at - float(track.get("station_m", at)))
+			if gap < float(best["gap"]):
+				best = {"car": i, "door": i * doors + d, "along": at, "gap": gap}
+	return best
+
+
 ## Where the passenger steps in: the nearest door of the set, on the platform side. The threshold
 ## is a floor over the gap between the lip and the car, with a jamb either side and the car's far
 ## wall behind it, so walking through a door is walking into a carriage rather than through a
@@ -315,25 +349,12 @@ func _open_doorway(track: Dictionary, points: PackedVector2Array, along: float, 
 	var stock := String(view.get("stock_name"))
 	if not Stock.PROFILES.has(stock):
 		return
-	var spec: Dictionary = Stock.PROFILES[stock]
-	var cars := int(view.get("car_count"))
-	var pitch: float = float(spec["size"].z) + 0.24
-	var doors := int(spec["doors"])
-	var door_local := float(spec["size"].z) * 0.32
-	var best_along := along
-	var best_gap := INF
-	var best_door := 0
-	for i in cars:
-		var car_along := along + (float(cars - 1) * 0.5 - float(i)) * pitch * float(dir)
-		var flip := -1.0 if i == cars - 1 else 1.0
-		for d in doors:
-			var offset := lerpf(-door_local, door_local, float(d) / float(maxi(doors - 1, 1)))
-			var at := car_along - offset * float(dir) * flip
-			var gap := absf(at - float(track.get("station_m", at)))
-			if gap < best_gap:
-				best_gap = gap
-				best_along = at
-				best_door = i * doors + d
+	var spot := _boarding_spot(track, along, dir, id)
+	if spot.is_empty():
+		return
+	var best_along := float(spot["along"])
+	var best_door := int(spot["door"])
+	var best_car := int(spot["car"])
 	var key := "%s|%d|%.2f" % [id, best_door, best_along]
 	if key == _boarding_key and _boarding != null:
 		return
@@ -357,7 +378,9 @@ func _open_doorway(track: Dictionary, points: PackedVector2Array, along: float, 
 	var back: Vector2 = lip + toward * (depth + 0.3)
 	_add_box(body, Vector3(DOOR_WALK_M + 0.3, 2.2, 0.12), Vector3(back.x, y + 1.0, back.y), basis)
 	# What counts as standing inside the car: the room above the floor, not the floor itself.
-	_ride_pose = {"points": points, "along": along, "dir": dir, "y": y + CAR_FLOOR_M, "id": id, "track": track}
+	_ride_car_index = best_car
+	_ride_pose = {"points": points, "along": along, "dir": dir, "y": y + CAR_FLOOR_M, "id": id,
+		"track": track, "car": best_car}
 	_boarding_volume.size = Vector3(DOOR_WALK_M, 2.0, depth)
 	_boarding_place = Transform3D(basis, Vector3(centre_line.x, y + 1.0, centre_line.y))
 	add_child(body)

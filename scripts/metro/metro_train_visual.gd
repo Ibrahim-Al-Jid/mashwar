@@ -18,6 +18,7 @@ var _interior: MultiMesh
 ## recording a take, most of all - can be parented to it instead of recomputing where the car is.
 var ride_car: Node3D
 var _door_phase := -1
+var _batch_nodes: Array[MultiMeshInstance3D] = []
 
 
 func setup(stock: String, cars: int) -> void:
@@ -40,7 +41,7 @@ func _invalid_formation(cars: int) -> bool:
 
 
 func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: float,
-		deck_y: float, opening: float) -> void:
+		deck_y: float, opening: float, ride_index: int = 0) -> void:
 	if _cab_bodies == null or points.size() < 2:
 		return
 	var phase := clampi(roundi(opening * 5.0), 0, 5)
@@ -55,7 +56,10 @@ func pose(points: PackedVector2Array, centre_m: float, direction: int, lane_m: f
 			_trailer_bodies.set_instance_transform(i - 1, xf)
 		_doors.set_instance_transform(i, xf)
 		_interior.set_instance_transform(i, xf)
-		if i == 0 and ride_car != null:
+		# The carriage a passenger rides in is the one he stepped into, not the leading one: the
+		# lead car of a nine-car set stands nearly ninety metres up the platform from the door he
+		# boards at, so riding in it puts the camera off the end of the platform the take is about.
+		if i == clampi(ride_index, 0, car_count - 1) and ride_car != null:
 			ride_car.transform = xf
 	_refresh_bounds()
 
@@ -75,6 +79,11 @@ func _refresh_bounds() -> void:
 			var here: AABB = mm.get_instance_transform(i) * mesh_box
 			box = here if i == 0 else box.merge(here)
 		mm.custom_aabb = box.grow(2.0)
+		# The instance node culls by its own box, which it takes from the MultiMesh; it has to be
+		# told as well or the batch is dropped before the MultiMesh's box is ever consulted.
+		for node in _batch_nodes:
+			if node.multimesh == mm:
+				node.custom_aabb = box.grow(2.0)
 
 
 ## Where one carriage of the set stands. The passenger riding in it is pinned to this frame, so the
@@ -103,6 +112,7 @@ func _batch(label: String, mesh: Mesh, count: int) -> MultiMesh:
 	view.name = label
 	view.multimesh = batch
 	add_child(view)
+	_batch_nodes.append(view)
 	return batch
 
 

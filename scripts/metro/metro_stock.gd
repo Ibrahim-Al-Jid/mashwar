@@ -138,29 +138,73 @@ static func _side_panel(t: SurfaceTool, x: float, start: float, finish: float, b
 		_box(t, Vector3(x * 1.01, 2.21, start + (float(i) + 0.5) * pitch), Vector3(0.137, 0.73, maxf(0.28, pitch - 0.26)), GLASS)
 
 
-## The inside of a carriage: floor, ceiling, two walls and the light strip down the middle. It is
-## drawn unshaded for the same reason a shop interior is - a room lit only by its own fittings
-## reads as a shadow if it is shaded - and it is what a passenger sitting in the set sees.
+## The inside of a carriage. Not the outer shell seen from behind: its own inward-facing skin, with
+## a floor, a ceiling, two side walls pierced by a window band, and an end wall with a gangway in it,
+## so a look down the train sees through the set instead of at the back of a painted panel. It carries
+## its own unshaded material for the same reason a shop interior does - a room lit only by its own
+## fittings reads as a shadow if it is shaded - and it is what a passenger sitting in the set sees.
 static func interior(spec: Dictionary) -> ArrayMesh:
 	var size: Vector3 = spec["size"]
-	var width := size.x - 0.34
-	var length := size.z - 0.7
+	# Inset from the shell: a body is 3.6 to 3.8 m tall and its floor sits on the frame, so a cabin
+	# laid on the profile's own figures pokes through the roof and sinks through the floor. The
+	# numbers are the room inside a metro car, not the outside of one.
+	var width := size.x - 0.5
+	var length := size.z - 0.9
 	var t := SurfaceTool.new()
 	t.begin(Mesh.PRIMITIVE_TRIANGLES)
 	t.set_material(_cabin_paint())
-	var floor_y := 0.86
-	_box(t, Vector3(0.0, floor_y, 0.0), Vector3(width, 0.08, length), Color("b9b4a6"))
-	_box(t, Vector3(0.0, floor_y + 2.35, 0.0), Vector3(width, 0.08, length), Color("d8d3c4"))
+	var floor_y := 1.0
+	var ceil_y := 2.95
+	var sill := floor_y + 0.52
+	var head := minf(floor_y + 1.98, ceil_y - 0.35)
+	var skin := 0.08
+	_box(t, Vector3(0.0, floor_y, 0.0), Vector3(width, skin, length), Color("b9b4a6"))
+	_box(t, Vector3(0.0, ceil_y, 0.0), Vector3(width, skin, length), Color("d8d3c4"))
+	# The light strip down the middle of the ceiling, which is the light the cabin is read by.
+	_box(t, Vector3(0.0, ceil_y - 0.07, 0.0), Vector3(0.42, 0.05, length * 0.9), Color("fff6d8"))
+	# Side walls: a sill below the windows, a header above them, and a pier between each pair, so the
+	# window band is a band of glass rather than a painted stripe.
+	var bays := maxi(1, int(round(length / 3.2)))
+	var bay_pitch := length / float(bays)
 	for side in [-1.0, 1.0]:
-		_box(t, Vector3(float(side) * (width * 0.5 - 0.04), floor_y + 1.2, 0.0),
-			Vector3(0.08, 2.4, length), Color("cfc9b8"))
-		# A bench down each side, and the window band above it.
-		_box(t, Vector3(float(side) * (width * 0.5 - 0.32), floor_y + 0.52, 0.0),
-			Vector3(0.5, 0.12, length * 0.8), Color("4a5a72"))
-		_box(t, Vector3(float(side) * (width * 0.5 - 0.02), floor_y + 1.72, 0.0),
-			Vector3(0.05, 0.72, length * 0.9), Color("2b3a4a"))
-	_box(t, Vector3(0.0, floor_y + 2.28, 0.0), Vector3(0.45, 0.06, length * 0.85), Color("fff6d8"))
+		var x := float(side) * (width * 0.5 - skin * 0.5)
+		_box(t, Vector3(x, (floor_y + sill) * 0.5, 0.0), Vector3(skin, sill - floor_y, length), Color("cfc9b8"))
+		_box(t, Vector3(x, (head + ceil_y) * 0.5, 0.0), Vector3(skin, ceil_y - head, length), Color("cfc9b8"))
+		for i in bays + 1:
+			_box(t, Vector3(x, (sill + head) * 0.5, -length * 0.5 + float(i) * bay_pitch),
+				Vector3(skin, head - sill, 0.7), Color("cfc9b8"))
+		for i in bays:
+			var zc := -length * 0.5 + (float(i) + 0.5) * bay_pitch
+			_box(t, Vector3(x, (sill + head) * 0.5, zc),
+				Vector3(0.04, head - sill - 0.12, maxf(0.4, bay_pitch - 0.8)), GLASS)
+		# A bench down each side, its plinth, and a grab rail above the window.
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.44), floor_y + 0.46, 0.0),
+			Vector3(0.62, 0.1, length * 0.82), Color("4a5a72"))
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.44), floor_y + 0.24, 0.0),
+			Vector3(0.5, 0.36, length * 0.8), Color("33414f"))
+		_box(t, Vector3(float(side) * (width * 0.5 - 0.26), floor_y + 2.06, 0.0),
+			Vector3(0.05, 0.05, length * 0.8), Color("9aa3ad"))
+	# End walls, each with a gangway in it: a look down the carriage carries on into the next one.
+	for end in [-1.0, 1.0]:
+		var z := float(end) * (length * 0.5 - skin * 0.5)
+		var gangway := 1.1
+		var gangway_top := floor_y + 1.95
+		_box(t, Vector3(0.0, (floor_y + gangway_top) * 0.5, z),
+			Vector3(gangway, gangway_top - floor_y, skin), Color("7d8894"))
+		_box(t, Vector3(0.0, (gangway_top + ceil_y) * 0.5, z),
+			Vector3(gangway, ceil_y - gangway_top, skin), Color("cfc9b8"))
+		for side in [-1.0, 1.0]:
+			var wing := (width - gangway) * 0.5
+			_box(t, Vector3(float(side) * (gangway * 0.5 + wing * 0.5), (floor_y + ceil_y) * 0.5, z),
+				Vector3(wing, ceil_y - floor_y, skin), Color("cfc9b8"))
 	return t.commit()
+
+
+static func _stock_name(spec: Dictionary) -> String:
+	for name in PROFILES:
+		if String(PROFILES[name]["id"]) == String(spec["id"]):
+			return String(name)
+	return ""
 
 
 static func _cabin_paint() -> StandardMaterial3D:

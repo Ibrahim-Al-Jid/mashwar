@@ -61,6 +61,8 @@ func _initialize() -> void:
 		return
 	if OS.has_environment("MASHWAR_FLOW_DEBUG"):
 		print("[flow] station %s lip %s platform %s along %s toward %s" % [STATION, str(lip.round()), str(platform.round()), str(along_axis), str(toward)])
+		var tr: Dictionary = report["platform_tracks"][0]
+		print("[flow] track %s points %s station_m %.1f y %.2f" % [str(tr["name"]), str(tr["points"]), float(tr["station_m"]), float(tr["y"])])
 	marker = Node3D.new()
 	root.add_child(marker)
 	view.streamer.target = marker
@@ -245,11 +247,19 @@ func _frame(t: float) -> void:
 					if node != null:
 						print("[flow]   %s visible %s aabb %s" % [nm, node.visible, str(node.multimesh.custom_aabb)])
 				print("[flow]   view xf %s interior mesh %s" % [str(vv.global_transform.origin.round()), str(vv._interior.mesh != null)])
+				print("[flow]   cab0 %s ride_car %s interior0 %s" % [str(vv._cab_bodies.get_instance_transform(0).origin.round()),
+					str(vv.ride_car.transform.origin.round()), str(vv._interior.get_instance_transform(0).origin.round())])
 		if car != null:
 			var xf := car.global_transform
-			# The car's origin sits on the rails and its floor is 0.85 m up; his eye is 1.6 m above that.
-			var eye := xf * Vector3(0.34, 2.45, 1.6)
-			var look := xf * Vector3(0.0, 2.15, -8.0)
+			# The car's origin sits on the rails and its floor is 0.85 m up, so his eye is 1.55 m
+			# above the origin. He rides in the carriage he walked into, in the aisle, and walks
+			# forward down it as the train runs so the take arrives at the doors with him.
+			var ride := clampf((t - T_SEATED) / maxf(CUT_T - T_SEATED, 1.0), 0.0, 1.0)
+			var eye := xf * Vector3(-0.30, 1.52, lerpf(5.0, -7.0, ride))
+			var look := xf * Vector3(0.45, 1.24, lerpf(-11.0, -23.0, ride))
+			if OS.has_environment("MASHWAR_RIDE_ABOVE"):
+				eye = xf * Vector3(0.0, 2.0, 26.0)
+				look = xf * Vector3(0.0, 1.5, 0.0)
 			if OS.has_environment("MASHWAR_RIDE_SIDE"):
 				eye = xf * Vector3(16.0, 5.0, 0.0)
 				look = xf * Vector3(0.0, 2.0, 0.0)

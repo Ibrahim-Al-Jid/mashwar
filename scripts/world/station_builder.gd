@@ -710,6 +710,14 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			track_offset, deck_top)
 		var lip_point := _place(centre, direction, across, along,
 			(platform_offset - PLATFORM_WIDTH_M * 0.5) * side, deck_top)
+		# One point, one meaning. `station` is where a set stands: the point on this platform's own
+		# track, level with the middle of the platform, and `station_m` is how far along that line it
+		# is. The lip is not a second place - it is the kerb a passenger boards over, which sits at a
+		# fixed offset from the station point (across the tracks, never along them). Publishing the
+		# offset rather than a second absolute point is what stops a reader framing the platform at
+		# one place and standing the set at another.
+		var station_point := _place(centre, direction, across, along, track_offset, deck_top)
+		var lip_offset := Vector2(lip_point.x - station_point.x, lip_point.z - station_point.z)
 		# Square across the rails, pointing from the lip towards the track: the line runs past the
 		# platform at both ends, so the direction to its far end is not the way onto the train.
 		var rail_axis := Vector2(track_ahead.x - track_back.x, track_ahead.z - track_back.z).normalized()
@@ -718,7 +726,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			toward_track = -toward_track
 		platform_tracks.append({
 			"name": name, "line": line_id, "y": deck_top,
-			"lip": Vector2(lip_point.x, lip_point.z), "toward_track": toward_track,
+			"station": Vector2(station_point.x, station_point.z),
+			"lip": Vector2(station_point.x, station_point.z) + lip_offset,
+			"lip_offset": lip_offset, "toward_track": toward_track,
 			"points": PackedVector2Array([Vector2(track_back.x, track_back.z), Vector2(track_ahead.x, track_ahead.z)]),
 			"station_m": platform_len * 0.5 + TRACK_RUN_ON_M})
 	# The landing at the foot of the descent. A tunnel station's stair drops four metres and lands
