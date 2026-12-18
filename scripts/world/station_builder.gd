@@ -570,20 +570,31 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		platform_depths.append(this_depth)
 	# The landing at the foot of the descent. A tunnel station's stair drops four metres and lands
 	# short of the platform, so without a floor between the two the passenger reaches the bottom
-	# tread and steps into nothing.
+	# tread and steps into nothing. It is laid from the flight's foot to the platform's own centre,
+	# whichever way the two happen to lie, rather than from a guessed offset.
 	if depth == MetroAlignment.DEPTH_UNDERGROUND and not platform_centres.is_empty():
 		var stair_kit_land: Dictionary = kit().get("parts", {}).get("stairs", {})
 		var land_run := float(stair_kit_land.get("run_m", STEP_RUN_M))
-		var foot := 0.5 + land_run * float(report.get("steps", 0))
-		var lip: float = platform_offset * side
-		var land_from := minf(foot, lip)
-		var land_to := maxf(foot, lip)
-		var land_len := maxf(land_to - land_from, 1.0)
-		_add(out, Vector3(float(stair_kit_land.get("width_m", 3.0)), 0.2, land_len),
-			_place(centre, direction, across, -half_long * 0.45, land_from + land_len * 0.5,
-				platform_y + kerb), yaw, FLOOR)
-		out[out.size() - 1]["walk"] = true
-		report["parts"].append("landing")
+		var foot := _place(centre, direction, across, -half_long * 0.45,
+			0.5 + land_run * float(report.get("steps", 0)), platform_y + kerb)
+		# The platform the flight actually lands on: the one nearest its foot, not the first one
+		# built. An interchange has two platforms either side of the change hall, and a landing laid
+		# to the wrong one runs diagonally across the hall and catches nobody.
+		var plat: Vector3 = platform_centres[0]
+		for candidate in platform_centres:
+			var c: Vector3 = candidate
+			if Vector2(c.x - foot.x, c.z - foot.z).length() < Vector2(plat.x - foot.x, plat.z - foot.z).length():
+				plat = c
+		var span := Vector2(plat.x - foot.x, plat.z - foot.z).length()
+		if span > 0.4:
+			var mid := (foot + plat) * 0.5
+			var land_yaw := atan2(plat.x - foot.x, plat.z - foot.z)
+			# A floor slab is thick enough to stop a falling body: at 0.2 m a passenger coming off the
+			# flight at speed passes through it between two physics steps.
+			_add(out, Vector3(float(stair_kit_land.get("width_m", 3.0)), 0.7, span),
+				Vector3(mid.x, platform_y + kerb - 0.35, mid.z), land_yaw, FLOOR)
+			out[out.size() - 1]["walk"] = true
+			report["parts"].append("landing")
 	report["parts"].append("platform")
 	report["platforms"] = platform_centres
 	report["platform_depths"] = platform_depths

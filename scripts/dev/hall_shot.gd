@@ -37,16 +37,16 @@ func _initialize() -> void:
 	world.environment.sky = Sky.new()
 	world.environment.sky.sky_material = ProceduralSkyMaterial.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	world.environment.ambient_light_energy = 0.85
+	world.environment.ambient_light_energy = 1.0
 	root.add_child(world)
 	var camera := Camera3D.new()
 	root.add_child(camera)
 	camera.fov = 62.0
 	camera.far = 480.0
 	# Stand on the street side of the corridor, at eye height, looking into the hall.
-	var eye := here - across * 14.0 + dir * 4.0
-	camera.look_at_from_position(Vector3(eye.x, 2.8, eye.y),
-		Vector3(here.x - across.x * 5.0, 2.2, here.y - across.y * 5.0), Vector3.UP)
+	var eye := here - across * 26.0 + dir * 8.0
+	camera.look_at_from_position(Vector3(eye.x, 5.2, eye.y),
+		Vector3(here.x - across.x * 4.0, 1.8, here.y - across.y * 4.0), Vector3.UP)
 	camera.current = true
 	for i in 6:
 		await process_frame

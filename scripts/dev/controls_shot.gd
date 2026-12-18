@@ -13,6 +13,7 @@ func _initialize() -> void:
 	var pressed: bool = args.size() > 1 and args[1] == "pressed"
 	var at_station: bool = args.size() > 2 and args[2] == "station"
 	var show_map: bool = args.size() > 1 and args[1] == "map"
+	var at_garage: bool = args.size() > 1 and args[1] == "garage"
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	var game: Node = packed.instantiate()
 	root.add_child(game)
@@ -29,6 +30,14 @@ func _initialize() -> void:
 			var pos: Vector2 = station["pos"]
 			vehicle.global_position = Vector3(pos.x, vehicle.global_position.y, pos.y)
 			for i in 12:
+				await process_frame
+	if at_garage:
+		var city_data = game.get("city")
+		var vehicle_g = game.get("vehicle")
+		if city_data is Dictionary and vehicle_g != null:
+			var rect: Rect2 = city_data["garage"]["rect"]
+			vehicle_g.global_position = Vector3(rect.get_center().x, vehicle_g.global_position.y, rect.get_center().y + 22.0)
+			for i in 14:
 				await process_frame
 	if show_map:
 		# The whole-area page, opened the way the player opens it, so the frame is what he sees.

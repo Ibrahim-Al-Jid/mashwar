@@ -12,8 +12,8 @@ func _initialize() -> void:
 	await process_frame
 	root.size = Vector2i(960, 540)
 	var args := OS.get_cmdline_user_args()
-	var district := String(args[0]) if args.size() > 0 else "ain_shams"
-	var FROM := String(args[1]) if args.size() > 1 else "Ain Shams"
+	var district := String(args[1]) if args.size() > 1 else "ain_shams"
+	var FROM := String(args[2]) if args.size() > 2 else "Ain Shams"
 	var city := CityGenerator.generate(DistrictSpec.load_id(district), SEED)
 	var view := CityView.new()
 	root.add_child(view)
@@ -72,8 +72,10 @@ func _initialize() -> void:
 	walker.reference_yaw = atan2(towards.x, towards.y)
 	# He starts on the top tread of the flight, not a metre and a half short of it: the well is open
 	# and a body placed before the mouth falls past the stair instead of onto it.
-	walker.global_position = top + Vector3(0.0, 0.12, 0.0)
+	walker.global_position = top + Vector3(0.0, 0.40, 0.0)
 	walker._apply_mode()
+	for i in 4:
+		await physics_frame
 	# What the walker's own body would find under it, with the mask it actually uses.
 	for i in 3:
 		await physics_frame
@@ -92,6 +94,9 @@ func _initialize() -> void:
 	for step in 600:
 		walker.move_input = Vector2(0.0, -1.0) if step < 400 else Vector2.ZERO
 		await physics_frame
+		if step < 22:
+			print("[f] %02d y %.3f vy %.2f floor %s hits %d" % [step, walker.global_position.y,
+				walker.velocity.y, str(walker.is_on_floor()), walker.get_slide_collision_count()])
 		if step % 40 == 0:
 			print("[stair] step %d  y %.3f  xz %.1f %.1f  floor %s  vy %.2f  hits %d  speed %.2f" % [
 				step, walker.global_position.y, walker.global_position.x, walker.global_position.z,

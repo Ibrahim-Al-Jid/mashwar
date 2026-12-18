@@ -47,7 +47,7 @@ func _initialize() -> void:
 	body.add_child(shape)
 	body.collision_layer = 1
 	body.collision_mask = 1
-	body.global_position = mouth + Vector3(0.0, 0.6, 0.0)
+	body.global_position = Vector3(234.8, 1.0, 272.0)
 	await physics_frame
 	var vy := 0.0
 	for i in 60:

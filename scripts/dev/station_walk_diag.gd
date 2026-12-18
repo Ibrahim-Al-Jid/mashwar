@@ -12,7 +12,7 @@ func _initialize() -> void:
 			continue
 		var box := shape.shape as BoxShape3D
 		var p := shape.global_position
-		if Vector2(p.x - 234.5, p.z - 278.0).length() > 22.0:
+		if Vector2(p.x - 234.6, p.z - 274.0).length() > 8.0:
 			continue
 		rows.append({"y": p.y, "x": p.x, "z": p.z, "sx": box.size.x, "sy": box.size.y, "sz": box.size.z})
 	rows.sort_custom(func(a, b): return float(a["y"]) < float(b["y"]))
