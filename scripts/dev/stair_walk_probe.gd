@@ -40,15 +40,7 @@ func _initialize() -> void:
 	var top: Vector3 = report.get("stair_pos", Vector3.ZERO)
 	var platform: Vector3 = (report.get("platforms", [Vector3.ZERO]) as Array)[0]
 	print("[stair] top %.2f %.2f %.2f  platform %.2f %.2f %.2f" % [top.x, top.y, top.z, platform.x, platform.y, platform.z])
-	# The platform is under the street at an underground station and the sun never reaches it, so
-	# the fittings over the platform are what light the walk.
-	for lamp_x in [-8.0, 0.0, 8.0]:
-		var lamp := OmniLight3D.new()
-		lamp.position = Vector3(platform.x + lamp_x, platform.y + 3.2, platform.z)
-		lamp.light_energy = 1.6
-		lamp.omni_range = 12.0
-		lamp.light_color = Color(1.0, 0.96, 0.88)
-		root.add_child(lamp)
+	# The station's own fittings light it: this probe adds none, so the frame is what the game shows.
 	var walker := Walker.new()
 	root.add_child(walker)
 	walker.setup(null, [])

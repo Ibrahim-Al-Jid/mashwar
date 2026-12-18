@@ -482,6 +482,11 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.35), yaw, UNIFORM)
 	_add(out, Vector3(0.24, 0.26, 0.24),
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 1.76), yaw, SKIN)
+	# The fittings over the concourse: a lit panel in the ceiling, which is what makes a hall read as
+	# a lit interior from inside instead of a room with a black lid.
+	for fitting in [-1.0, 0.0, 1.0]:
+		_add(out, Vector3(2.2, 0.10, 1.2),
+			_place(centre, direction, across, float(fitting) * long_m * 0.22, 0.0, CONCOURSE_Y + 3.45), yaw, LAMP)
 	report["clerk"] = true
 	report["window_pos"] = _place(centre, direction, across, clerk_x,
 		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)

@@ -44,6 +44,9 @@ var signs: ShopSigns = null
 ## The street name plates pool. Its own, so a plate never takes a shop name off the street.
 var plates: ShopSigns = null
 var metro: MetroAlignment = null
+## How many stations in one district get interior fittings. A district holds one or two stations,
+## so this is a ceiling on the lights a district can add, not a sample.
+const MAX_LIT_STATIONS := 3
 const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
@@ -846,6 +849,7 @@ func _build_metro() -> void:
 		if not yard.is_empty():
 			depot_reports.append(yard)
 	_ticket_offices()
+	_station_lighting()
 	_ground_with_holes()
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
@@ -1271,6 +1275,46 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 	if collide:
 		_add_collision(size, pos, body)
 	return instance
+
+
+## The fittings inside a station. A hall under the street gets no sun, and a platform four metres
+## under it gets none at all: without its own lights the busiest room in the district is a cave. The
+## fittings are placed from the station's own report, over the concourse and along the platform, and
+## the count is kept small because every one of them is a light the renderer has to carry.
+const STATION_LIGHT_ENERGY := 3.4
+const STATION_LIGHT_RANGE_M := 16.0
+
+
+func _station_lighting() -> void:
+	var placed := 0
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		if not report.has("stair_drop_m"):
+			continue
+		if placed >= MAX_LIT_STATIONS:
+			break
+		placed += 1
+		var centre: Vector2 = report.get("centre", Vector2.ZERO)
+		var face := float(report.get("face_yaw", 0.0))
+		var out := Vector2(sin(face), cos(face))
+		var along := Vector2(-out.y, out.x)
+		for step: float in [-5.0, 0.0, 5.0]:
+			var at: Vector2 = centre + along * step
+			_add_station_lamp(Vector3(at.x, 3.1, at.y))
+		for platform_value in (report.get("platforms", []) as Array):
+			var platform: Vector3 = platform_value
+			for step: float in [-8.0, 0.0, 8.0]:
+				_add_station_lamp(Vector3(platform.x + step, platform.y + 3.0, platform.z))
+
+
+func _add_station_lamp(at: Vector3) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = at
+	lamp.light_energy = STATION_LIGHT_ENERGY
+	lamp.omni_range = STATION_LIGHT_RANGE_M
+	lamp.light_color = Color(1.0, 0.96, 0.88)
+	lamp.name = "StationLamp"
+	add_child(lamp)
 
 
 ## The ground collider, with a hole over every station well. A tunnel station's stair passes
