@@ -40,12 +40,14 @@ func _run() -> void:
 		await physics_frame
 	var rush: int = game._crowd_shown()
 	check(rush > 0, "the crowd is on the street at the rush (%d people)" % rush)
-	# The box's budget clause: two draw calls a station and no bodies but the player's.
+	# The box's budget clause: one draw call per shirt colour - three for a station, since the crowd
+	# is drawn from the pavement's own baked people rather than two grey boxes - and no bodies but
+	# the player's.
 	var calls := 0
 	for crowd_view in game.station_crowd_views:
 		calls += int(crowd_view.draw_calls())
-	check(calls == game.station_crowd_views.size() * 2,
-		"two draw calls a station and no bodies (%d calls for %d stations)" % [calls, game.station_crowd_views.size()])
+	check(calls == game.station_crowd_views.size() * StationCrowdView.SHIRTS,
+		"three draw calls a station and no bodies (%d calls for %d stations)" % [calls, game.station_crowd_views.size()])
 
 	# Midday is a lighter hour, and the crowd follows the game's clock rather than a number of
 	# its own: the same views, fewer people.

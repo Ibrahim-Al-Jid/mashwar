@@ -8,14 +8,17 @@ extends Node3D
 ## the crowd's own rate rather than every frame: the people move at walking pace, and a station
 ## of forty costs 2 draw calls and a third of a millisecond a refresh.
 
-const BODY_SIZE := Vector3(0.42, 1.30, 0.28)
-const HEAD_SIZE := Vector3(0.20, 0.22, 0.20)
+## The waiting people are drawn from the same baked poses the pavement uses - three shirt colours,
+## each one surface with its colours in the vertices - instead of two plain boxes. A crowd of grey
+## dominoes in a ring around the station was the phase 4 placeholder, and it read exactly as badly
+## on screen as it sounds: nothing about it said "people".
+const SHIRTS := 3
+const POSE_DIR := "res://assets/models/characters"
 
 var crowd: StationCrowd
 var station_name := ""
 
-var _bodies: MultiMeshInstance3D
-var _heads: MultiMeshInstance3D
+var _layers: Array = []
 var _capacity := 0
 var _shown := 0
 
@@ -26,34 +29,46 @@ func setup(crowd_data: StationCrowd, for_station: String, capacity: int = Statio
 	crowd = crowd_data
 	station_name = for_station
 	_capacity = maxi(capacity, 1)
-	_bodies = _layer("crowd_bodies", BODY_SIZE, BODY_SIZE.y * 0.5)
-	_heads = _layer("crowd_heads", HEAD_SIZE, BODY_SIZE.y + HEAD_SIZE.y * 0.5)
-	return _bodies != null and _heads != null
+	_layers.clear()
+	for shirt in SHIRTS:
+		# The idle clip's first pose: a person waiting at a station stands still, and a still person
+		# needs one pose rather than an animation.
+		var path := "%s/idle_pose_%d_00.res" % [POSE_DIR, shirt]
+		var mesh: Mesh = load(path) if ResourceLoader.exists(path) else null
+		if mesh == null:
+			continue
+		_layers.append(_layer("crowd_shirt_%d" % shirt, mesh))
+	return not _layers.is_empty()
 
 
-func _layer(layer_name: String, size: Vector3, centre_y: float) -> MultiMeshInstance3D:
-	var box := BoxMesh.new()
-	box.size = size
+## One layer per shirt colour, each one surface, so a station of forty people costs three draw
+## calls and every one of them is a person.
+func _layer(layer_name: String, mesh: Mesh) -> MultiMeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = box
+	mm.mesh = mesh
 	mm.instance_count = _capacity
 	mm.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.name = layer_name
 	node.multimesh = mm
-	node.set_meta("centre_y", centre_y)
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return node
 
 
 ## Redraw from the crowd's own state: where each person is, and which way they are facing.
 func refresh() -> void:
-	if crowd == null or _bodies == null or _heads == null:
+	if crowd == null or _layers.is_empty():
 		return
+	var counts: Array = []
+	for layer in _layers:
+		counts.append(0)
 	var shown := 0
-	# Straight off the crowd's own people, not a snapshot copy: this runs while the frame is
-	# being built, and a dictionary per person per frame is work the phone does not need.
 	for agent in crowd.agents:
 		if shown >= _capacity:
 			break
@@ -62,12 +77,16 @@ func refresh() -> void:
 		var flat: Vector2 = agent["pos"]
 		var pos := Vector3(flat.x, 0.0, flat.y)
 		var basis := Basis(Vector3.UP, float(agent.get("yaw", 0.0)))
-		_bodies.multimesh.set_instance_transform(shown, Transform3D(basis, pos + Vector3(0.0, float(_bodies.get_meta("centre_y")), 0.0)))
-		_heads.multimesh.set_instance_transform(shown, Transform3D(basis, pos + Vector3(0.0, float(_heads.get_meta("centre_y")), 0.0)))
+		# The shirt is the person's own identity, so the same person keeps the same colour from one
+		# refresh to the next instead of flickering between layers.
+		var bucket := int(agent.get("id", shown)) % _layers.size()
+		var layer: MultiMeshInstance3D = _layers[bucket]
+		layer.multimesh.set_instance_transform(int(counts[bucket]), Transform3D(basis, pos))
+		counts[bucket] = int(counts[bucket]) + 1
 		shown += 1
 	_shown = shown
-	_bodies.multimesh.visible_instance_count = shown
-	_heads.multimesh.visible_instance_count = shown
+	for i in _layers.size():
+		(_layers[i] as MultiMeshInstance3D).multimesh.visible_instance_count = int(counts[i])
 
 
 func visible_people() -> int:

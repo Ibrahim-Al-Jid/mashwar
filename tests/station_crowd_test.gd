@@ -147,7 +147,7 @@ func _check_life() -> void:
 	check(first_took > 0 and first_after == first_before - first_took, "the set takes everyone who was waiting when it dwells (%d of the %d at the station)" % [first_took, first_before])
 	check(first_board_platform == 0, "and the platform it left behind is empty (%d)" % first_board_platform)
 	check(took_total > first_took, "and the next set takes the crowd that came for it (%d people boarded over the twenty minutes)" % took_total)
-	check(crowd.draw_calls() == 2, "the whole crowd is two draw calls")
+	check(crowd.draw_calls() == 2, "the crowd model is two layers, bodies and heads (%d)" % crowd.draw_calls())
 	check(crowd.bodies() == 0, "and no bodies: the player is the only thing in a station that collides")
 	var on_platform := 0
 	var through := 0
@@ -196,23 +196,26 @@ func _check_city() -> void:
 			view.refresh()
 	var steady_us := (Time.get_ticks_usec() - start_steady) / 10
 	check(people == crowd.stations.size() * StationCrowd.CAP, "at the rush hour all %d stations are full: %d people" % [crowd.stations.size(), people])
-	check(draws == 2 * crowd.stations.size(), "and the whole city crowd is %d draw calls" % draws)
-	check(triangles == 24 * people, "at 24 triangles a person, %d triangles" % triangles)
+	check(draws == StationCrowdView.SHIRTS * crowd.stations.size(),
+		"and the whole city crowd is %d draw calls" % draws)
+	check(triangles > 0 and triangles <= 252 * people,
+		"at no more than the baked person's 252 triangles, %d triangles" % triangles)
 	check(triangles <= 120000, "well inside the 120k a chunk may draw (%d)" % triangles)
 	print("      %d stations, %d people, %d draw calls, %d triangles; first frame %.2f ms, a steady frame %.2f ms" % [crowd.stations.size(), people, draws, triangles, float(first_frame_us) / 1000.0, float(steady_us) / 1000.0])
 	for view in views:
 		view.queue_free()
 
 
-## The pixels: two MultiMesh layers at one station, nothing that collides.
+## The pixels: one MultiMesh layer per shirt colour at one station, nothing that collides.
 func _check_view() -> void:
 	var view := StationCrowdView.new()
 	check(view.setup(crowd, "Ain Shams"), "the view takes the crowd at one station")
 	root.add_child(view)
 	view.refresh()
-	check(view.get_child_count() == 2, "the crowd is two nodes, bodies and heads (%d children)" % view.get_child_count())
+	check(view.get_child_count() == StationCrowdView.SHIRTS,
+		"the crowd is one node per shirt colour (%d children)" % view.get_child_count())
 	check(view.visible_people() > 0, "and draws the %d people standing at that station" % view.visible_people())
-	check(view.draw_calls() == 2, "one draw call per layer, two for the station (%d)" % view.draw_calls())
+	check(view.draw_calls() == StationCrowdView.SHIRTS, "one draw call per shirt colour, %d for the station (%d)" % [StationCrowdView.SHIRTS, view.draw_calls()])
 	check(view.bodies() == 0, "nothing in the crowd collides with the player (%d bodies)" % view.bodies())
 	check(view.triangles() <= 120000, "and the station's crowd is %d triangles, inside the 120k a chunk may draw" % view.triangles())
 	view.queue_free()
