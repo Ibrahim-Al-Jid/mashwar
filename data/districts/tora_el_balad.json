@@ -1,62 +1,50 @@
 {
   "id": "tora_el_balad",
   "name": "Tora El-Balad",
-  "name_ar": "",
-  "feel": "a residential street with a shop every few doors and children in the road",
+  "feel": "Quarry dust on low houses, stone yards and a road that climbs to the cliff",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 27,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    39,
-    65
+    40,
+    64
   ],
   "street_width_m": [
-    6.7,
-    9.9
+    7,
+    10
   ],
-  "main_street_width_m": 13.9,
+  "main_street_width_m": 14,
   "building_height_m": [
-    10.4,
-    22.7
+    8,
+    16
   ],
   "lot_depth_m": [
-    11,
-    20
+    10,
+    18
   ],
-  "density": 0.81,
+  "density": 0.8,
   "palette": [
-    "#cdbfa8",
-    "#b6a288",
-    "#e0d4c0",
-    "#a3907a",
-    "#d6cab6"
+    "#d5ccb4",
+    "#bdb49c",
+    "#e6dfca",
+    "#a49b83",
+    "#cfc7b0"
   ],
   "props": [
-    "awning",
+    "brick_pile",
+    "crate",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
     "water_tank": 3,
     "satellite": 2,
-    "ac": 2
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 3,
-    "retail": 2,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
-  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
   "stations": [
     {
       "name": "Tora El-Balad",
@@ -68,16 +56,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
+    "unfinished_brick": 5,
     "painted_concrete": 3,
-    "tiled_facade": 2,
-    "villa": 0
+    "tiled_facade": 1,
+    "villa": 1
   },
   "landmarks": [
+    "workshop",
     "mosque",
     "school",
     "pharmacy",
-    "workshop"
+    "smallholding"
   ],
-  "_derivation": "Station district, line1 index 27 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 27 that gives density 0.81, 10.4-22.7 m and a 13.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 4,
+    "talk": 2,
+    "retail": 2,
+    "service": 5,
+    "quiet": 3
+  },
+  "signage": "stone merchants' boards, a workshop gate and a painted cafe wall",
+  "tone": "white dust on the kerb, lorries loaded with stone, a quarry face behind the houses",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Tura,_Egypt",
+      "https://ar.wikipedia.org/wiki/%D8%B7%D8%B1%D8%A9"
+    ],
+    "design_note": "Tora is the town by the ancient limestone quarries that supplied Memphis, still a quarrying and stone-working place on the road between Cairo and Helwan. The district is authored around stone yards and workshops with the smallholding as the open ground at the quarry edge. Heights, widths and weights are game design values."
+  },
+  "name_ar": "طرة البلد",
+  "line": "1",
+  "station_index": 21
 }

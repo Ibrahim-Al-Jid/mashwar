@@ -34,9 +34,6 @@
   ],
   "props": [
     "tree",
-    "villa_wall",
-    "gate",
-    "streetlight",
     "hedge",
     "palm",
     "water_tank",

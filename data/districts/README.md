@@ -58,3 +58,41 @@ and it names the stations still without ground rather than letting them go missi
 The profile fields carry the references for the neighbourhood character. All sizes above
 are game design values. Cross-district rail continuity and a saved-job regression run are
 separate checks before the pilot can be merged.
+
+## Authored districts on all three lines
+
+The rest of the station districts are authored the same way the two pilot profiles are: each one
+was written for the place it stands in, not derived from its station's index, and each records
+what it was written from in `_authored_reference` — the pages that were read, and a note saying
+which of its numbers are game design values rather than surveyed measurements.
+
+What a profile has to carry so a district reads as itself from the driver's seat, and what the
+authored set varies district by district:
+
+| Field | What a player sees of it |
+|---|---|
+| `palette` | the wall colours, which is the first thing that tells two districts apart |
+| `building_height_m` | the skyline of the street: three storeys of brick against eight of painted concrete |
+| `block_size_m`, `lot_depth_m` | how often a cross street comes, and whether the block is one deep row of shops or two rows with a courtyard |
+| `street_width_m`, `main_street_width_m` | the cross-section, and with it the pavement: a 6 m lane has a 1.0 m walk and no parking bay, a 16 m road has a 1.4 m walk, parking and a bicycle lane |
+| `archetypes` | brick against painted concrete against tile against villa, which decides the wall treatment and the roof |
+| `props` | what stands on the pavement (crate, hand cart, hedge, tree, palm, brick pile, cafe table) and what hangs on the building |
+| `roof_props` | how heavily the roofs carry tanks, dishes and split units |
+| `landmarks` | the buildings a block is built around: mosque, church, school, market, workshop, pharmacy, office, mall, villa compound, smallholding |
+| `shop_mix`, `signage`, `tone` | what the street trades in, how it signs itself and what it feels like. Recorded per district; the shop families are not yet read by the facade, which draws its trade from `data/shop_names.json`, so today these three are the record of intent and not a difference on screen |
+
+The district whose name invites a mistake is Hadayek El-Maadi: it is dense housing, the third most
+crowded area of Greater Cairo, not the leafy villas of Maadi next door. Saray El-Qobba, Hadayek
+Helwan, Wadi Hof, Maadi and Ain Helwan are the low, wide, green end of the scale; Dar El-Salam,
+Manshiet El-Sadr, Hammamat El-Qobba and the southern industrial districts are the tight end.
+
+`data/districts/check_profiles.py` is the check that runs without the game:
+
+    python3 data/districts/check_profiles.py
+
+It holds every profile against the tables it has to agree with — the station roster, the archetype
+table, the pavement dressing table, the roof prop table — fails on a profile that names a kind the
+game has no row for, a roof kind weighted but not listed, a station with no district, and on two
+districts that would look the same, because palette, block size, street widths and density
+together are what a player reads from a screenshot. `tests/district_test.gd`,
+`tests/blocks_test.gd` and `tests/roof_dressing_test.gd` remain the checks on the built world.

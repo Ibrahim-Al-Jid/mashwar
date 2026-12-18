@@ -1,62 +1,50 @@
 {
   "id": "hadayeq_el_zaitoun",
   "name": "Hadayeq El-Zaitoun",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Garden walls and low villas behind hedges, with a church tower over the trees",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 7,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    38,
-    63
+    55,
+    85
   ],
   "street_width_m": [
-    6.5,
-    9.7
+    9,
+    12
   ],
-  "main_street_width_m": 13.4,
+  "main_street_width_m": 14,
   "building_height_m": [
-    10.1,
-    21.5
+    7,
+    14
   ],
   "lot_depth_m": [
-    11,
-    19
+    16,
+    24
   ],
-  "density": 0.79,
+  "density": 0.66,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#e3ddca",
+    "#cdc5ae",
+    "#f1ecdd",
+    "#b3a98f",
+    "#d9d3c0"
   ],
   "props": [
-    "awning",
+    "hedge",
+    "tree",
+    "palm",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 4,
-    "retail": 3,
-    "service": 3,
-    "quiet": 3
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "workshops behind the frontage, machine noise, tea glasses on the kerb",
   "stations": [
     {
       "name": "Hadayeq El-Zaitoun",
@@ -68,17 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 3,
-    "tiled_facade": 1,
-    "villa": 1
+    "unfinished_brick": 0,
+    "painted_concrete": 2,
+    "tiled_facade": 2,
+    "villa": 6
   },
   "landmarks": [
+    "church",
     "mosque",
     "school",
     "pharmacy",
-    "workshop",
-    "office"
+    "villa_compound"
   ],
-  "_derivation": "Station district, line1 index 7 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 7 that gives density 0.79, 10.1-21.5 m and a 13.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 3,
+    "service": 3,
+    "quiet": 5
+  },
+  "signage": "a few small boards on the garden walls, a cross on the church gate",
+  "tone": "shade, garden walls and a street that empties after the school run",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Zeitoun,_Cairo"
+    ],
+    "design_note": "Zeitoun is known for the apparitions at the Coptic Church of the Virgin Mary, and the 'gardens' half of the name is the low, walled villa character kept here. The church is a landmark type for the district, not a model of that building. Heights, widths and weights are game design values."
+  },
+  "name_ar": "حدائق الزيتون",
+  "line": "1",
+  "station_index": 7
 }

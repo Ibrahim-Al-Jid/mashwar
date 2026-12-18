@@ -1,62 +1,50 @@
 {
   "id": "wadi_hof",
   "name": "Wadi Hof",
-  "name_ar": "",
-  "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "feel": "A quiet valley edge: walls, trees and the desert at the end of the road",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 32,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    36,
-    60
+    55,
+    85
   ],
   "street_width_m": [
-    6.3,
-    9.4
+    8,
+    12
   ],
-  "main_street_width_m": 12.7,
+  "main_street_width_m": 14,
   "building_height_m": [
-    9.5,
-    19.8
+    6,
+    12
   ],
   "lot_depth_m": [
-    10,
-    19
+    16,
+    24
   ],
-  "density": 0.76,
+  "density": 0.5,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#ded4bd",
+    "#c7bca2",
+    "#efe8d5",
+    "#ada08a",
+    "#d8ceb8"
   ],
   "props": [
-    "workshop",
-    "awning",
+    "tree",
+    "palm",
+    "hedge",
     "ac",
     "water_tank",
-    "satellite",
-    "crate"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 3,
-    "retail": 2,
-    "service": 4,
-    "quiet": 3
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
   "stations": [
     {
       "name": "Wadi Hof",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 4,
+    "unfinished_brick": 0,
     "painted_concrete": 3,
     "tiled_facade": 1,
-    "villa": 0
+    "villa": 6
   },
   "landmarks": [
-    "mosque",
     "school",
+    "mosque",
     "pharmacy",
-    "workshop"
+    "villa_compound",
+    "smallholding"
   ],
-  "_derivation": "Station district, line1 index 32 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 32 that gives density 0.76, 9.5-19.8 m and a 12.7 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 2,
+    "talk": 1,
+    "retail": 2,
+    "service": 3,
+    "quiet": 8
+  },
+  "signage": "one shop board at the corner, a school plate, nothing else",
+  "tone": "clean pavements, a wall of rock at the end of the street and very little traffic",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D9%88%D8%A7%D8%AF%D9%8A_%D8%AD%D9%88%D9%81"
+    ],
+    "design_note": "Wadi Hof is a shiakha of Ma'sara known for being clean, quiet and thinly built, and it is described as the most select part of that district. That is the lowest density on Line 1, with the smallholding as the open ground at the valley edge. Heights, widths and weights are game design values."
+  },
+  "name_ar": "وادي حوف",
+  "line": "1",
+  "station_index": 26
 }
