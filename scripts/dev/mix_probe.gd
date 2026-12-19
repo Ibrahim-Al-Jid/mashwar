@@ -18,6 +18,13 @@ var _voices: Array[AudioStreamPlayer] = []
 
 
 func _initialize() -> void:
+	# The pid, so a profiler or a sampling tool outside the engine can find this process's threads:
+	# the engine exposes no mix-time monitor, and the audio thread's own CPU time is the closest
+	# measurement there is to what the profiler shows.
+	var pid_file := FileAccess.open("user://mix_pid.txt", FileAccess.WRITE)
+	if pid_file != null:
+		pid_file.store_string(str(OS.get_process_id()))
+		pid_file.close()
 	await process_frame
 	var voices := int(OS.get_environment("MASHWAR_MIX_VOICES")) if OS.get_environment("MASHWAR_MIX_VOICES") != "" else 12
 	var bare := OS.get_environment("MASHWAR_MIX_BARE") == "1"
@@ -36,7 +43,7 @@ func _initialize() -> void:
 				break
 			_play(AudioDirector.bus(bus) if not bare else "Master", 220.0 + 40.0 * float(made))
 			made += 1
-	print("[mix] mode=%s voices=%d buses=%d driver=%s rate=%d" % [
+	print("[mix] pid=%d mode=%s voices=%d buses=%d driver=%s rate=%d" % [OS.get_process_id(),
 		"bare" if bare else "game", made, AudioServer.bus_count, AudioServer.get_driver_name(), AudioServer.get_mix_rate()])
 	print("[mix] layout: %s" % str(_layout()))
 	await create_timer(0.5).timeout

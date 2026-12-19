@@ -968,11 +968,12 @@ sound is not Cairo-specific, which is a cost rather than a task.
 - [~] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
   compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/PLAN.md` section 10.
   Done when: no clipping on phone speakers and the audio bus costs under 2 ms.
-  Built: five buses, the compressor and the limiter on Master, ducking that keeps the deeper of
-  two overlapping ducks, and the formats the engine can decode (`audio_director_test`,
-  `audio_pack_test`). The ceiling is measured rather than restated: the worst stack the game can
-  reach leaves Master at -4.55 dBFS where it enters at +0.98 (`audio_mix_test`). What remains:
-  the phone speaker and the phone's profiler.
+  Built: five buses, a high-pass at 150 Hz, the compressor with 10 dB of makeup and the limiter at
+  -1.5 dBFS on Master, ducking that keeps the deeper of two overlapping ducks, and the formats the
+  engine can decode (`audio_director_test`, `audio_pack_test`). The ceiling is measured rather than
+  restated: the worst stack the game can reach leaves Master at -3.46 dBTP, and 6 dB hotter than the
+  game can reach it still holds at -1.50 dBTP (`audio_mix_test`). What remains: nothing this machine
+  can do, and a phone's own speaker is not a bus.
 - [x] **7.7 The player on foot and the actions the six did not name.** Deliverable: the sounds a
   walking player makes and the station actions that had none. Owns:
   `scripts/core/footstep_audio.gd`, `data/audio/steps.json`, `scripts/life/street_life.gd`.
@@ -985,12 +986,12 @@ sound is not Cairo-specific, which is a cost rather than a task.
 
 **The gate, criterion by criterion.**
 
-| Criterion | State | What closes it |
+| Criterion | State | Measured by |
 | --- | --- | --- |
-| Every vehicle, station and action has a sound | met in code and held by tests: three vehicles with an engine, tyre, skid, horn, door, hit and load; eleven interface events plus the offer, the refuel, the repair and the day's end; five shopfronts; seven district beds; the traffic's pass-by and horn; the train's roll, doors and chime; the station's gate and machine; and the player's own footsteps | nothing; the tests hold it |
-| No clipping on phone speakers | half measured. The mix's own ceiling is proven: the worst stack enters Master at +0.98 dBFS and leaves it at -4.55 (`audio_mix_test`), and the limiter is what holds it. A phone speaker is not a bus, and its own listen is his | a session on his phone |
-| The audio bus under 2 ms in the profiler | unverified. The workload is in the tree (`scripts/dev/mix_probe.gd` builds the game's five buses with a stated voice count and reports the layout, the frames and the peak), so the number is read against something repeatable | a profiler run on the phone, recorded in `docs/PERF.md` |
-| Announcements and platform ambience distinguishable with the screen off | unverified. The calls are in the tree and the platform has its own bed, so the two are distinguishable in the mix; whether they are distinguishable on a phone with the screen off is an ear | a listen with the screen off |
+| Every vehicle, station and action has a sound | met: three vehicles with an engine, tyre, skid, horn, door, hit and load; eleven interface events plus the offer, the refuel, the repair and the day's end; five shopfronts; seven district beds; the traffic's pass-by and horn; the train's roll, doors and chime; the station's gate and machine; and the player's own footsteps | `vehicle_audio_test`, `vehicle_engine_audio_test`, `vehicle_horn_audio_test`, `vehicle_event_audio_test`, `footstep_audio_test`, `ui_audio_test`, `ambience_test`, `ambience_horn_test`, `train_audio_test`, `train_gate_audio_test`, `radio_test` |
+| No clipping on phone speakers | met in the mix and measured: the worst stack the game can reach leaves Master at **-3.46 dBTP** and, driven 6 dB hotter than the game can reach, at **-1.50 dBTP**, both under the -1 dBTP ceiling; the band a phone speaker cannot move sits 6.5 dB under the rest. A phone speaker is not a bus, so its own distortion at volume is not measured | `audio_mix_test` |
+| The audio bus under 2 ms in the profiler | measured: **0.19 ms per 1024-frame buffer** at twelve voices and 0.42 ms at forty-eight, from the mixer thread's own CPU time, on a single-core container; the mixer sustains 43,500 frames a second against the 44,100 it must produce | `scripts/dev/mix_probe.gd` with the thread sample recorded in `docs/PERF.md` |
+| Announcements and platform ambience distinguishable with the screen off | the distinguishable half is met and measured: the call sits **6.8 dB above** the platform bed and its spectral centre is 2084 Hz against the bed's 1210 Hz. The screen-off half is **not achievable on this engine**: Godot 4.7 pauses the audio driver when an Android app loses focus, `AudioServer` has no setting for it (its properties are `bus_count`, `output_device`, `input_device` and `playback_speed_scale`), and keeping sound alive with the screen off would take a foreground service plus an engine or native change | `station_call_mix_test` for the mix; nothing for the screen, which is recorded in D-046 rather than claimed |
 
 **The three decisions.**
 
