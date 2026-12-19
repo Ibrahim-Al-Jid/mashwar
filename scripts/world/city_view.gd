@@ -849,6 +849,7 @@ func _build_metro() -> void:
 		var yard := StationBuilder.yard(station, city["graph"], boxes)
 		if not yard.is_empty():
 			depot_reports.append(yard)
+	_align_rail_to_platforms()
 	_ticket_offices()
 	_ground_with_holes()
 	_station_nodes(city["graph"], station_reports)
@@ -975,6 +976,46 @@ func _corridor_for(seg: Dictionary, boxes: Array) -> void:
 
 ## The ticket office at every station the metro built: the line's own station order, so a
 ## destination is a stop on the line and the fare is the number of stations between the two.
+
+## The rail a district draws has to pass through the platform it draws. The alignment knows where
+## the line runs from the published coordinates; the station builder knows where the platform
+## stands on its street. Where the two disagree, a set rides a rail twenty metres from the platform
+## a passenger stepped off, so each slice is moved onto its own station's platform.
+func _align_rail_to_platforms() -> void:
+	if metro == null:
+		return
+	for segment_value in metro.segments:
+		var segment: Dictionary = segment_value
+		if not bool(segment.get("straight", false)):
+			continue
+		var points: PackedVector2Array = segment["points"]
+		if points.size() < 2:
+			continue
+		var from_name := String(segment.get("from", ""))
+		var to_name := String(segment.get("to", ""))
+		for report_value in station_reports:
+			var report: Dictionary = report_value
+			var name := String(report.get("name", ""))
+			var here := from_name == name
+			if here == (to_name == name):
+				continue
+			var tracks: Array = report.get("platform_tracks", [])
+			if tracks.is_empty():
+				continue
+			var track_points: PackedVector2Array = (tracks[0] as Dictionary)["points"]
+			if track_points.size() < 2:
+				continue
+			var mid: Vector2 = track_points[0].lerp(track_points[1], 0.5)
+			var delta: Vector2 = mid - points[0 if here else 1]
+			if delta.length() < 0.05:
+				break
+			var moved := PackedVector2Array()
+			for p in points:
+				moved.append(p + delta)
+			segment["points"] = moved
+			break
+
+
 func _ticket_offices() -> void:
 	ticket_offices.clear()
 	for report_value in station_reports:

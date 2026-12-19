@@ -298,7 +298,10 @@ func _pose_at_platform() -> bool:
 		shown[id] = true
 		if state == TrainService.State.DWELLING and open > 0.6:
 			_open_doorway(best, points, along, int(train["dir"]), id, route_index)
-		else:
+		elif _boarding_key.begins_with("%s|" % id):
+			# Only the set whose doorway is open can shut it. A second set running past the same
+			# platform used to close the doorway the set standing at it had just opened, and the
+			# passenger had nothing to step through.
 			_close_doorway()
 	for id in _views.keys():
 		if not shown.has(id):

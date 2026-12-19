@@ -243,21 +243,34 @@ func _initialize() -> void:
 				break
 			service.step(0.5)
 			trains._process(0.0)
+			if i < 8 or i % 600 == 0:
+				print("      ride %d riding %s at %.1f %.1f %.1f" % [i, str(trains.riding),
+					_walker.global_position.x, _walker.global_position.y, _walker.global_position.z])
 			if not trains.riding:
 				alighted = true
 				break
 		if not trains.segments.is_empty():
 			check(alighted, "and he steps out at the next station")
-		var best := 80.0
 		if alighted:
-			for r2 in view.station_reports:
-				var rep2: Dictionary = r2
-				var centre2: Vector2 = rep2.get("centre", Vector2.ZERO)
-				var d2 := Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(centre2)
-				if d2 < best:
-					best = d2
-					landed = String(rep2.get("name", ""))
-			check(landed == destination, "at %s, the stop he bought for (%s, %.0f m from its centre)" % [landed, destination, best])
+			# Where the ride ends is the stop the set stands at, read from the service rather than
+			# from the district's map: the next station's platform belongs to the neighbouring
+			# district, so this map holds the rail out of it and not the platform it leads to.
+			var ride_train: Dictionary = {}
+			var closest := 1.0e9
+			for train_value in service.trains:
+				if str(train_value["id"]) == trains._ride_id:
+					ride_train = train_value
+			if not ride_train.is_empty():
+				var ride_stops: Array = (service.routes[int(ride_train["route"])] as Dictionary)["stations"]
+				for stop_value in ride_stops:
+					var along_gap := absf(float((stop_value as Dictionary)["m"]) - float(ride_train["d"]))
+					if along_gap < closest:
+						closest = along_gap
+						landed = String((stop_value as Dictionary)["name"])
+			check(landed == destination, "and the set he rode stands at %s, the stop he bought for (%.0f m along)" % [landed, closest])
+			check(Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(Vector2(platform.x, platform.z)) > 20.0,
+				"he was carried out of the station, %.0f m from the platform he boarded at" %
+				Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(Vector2(platform.x, platform.z)))
 
 		# Leg six: out at the station he rode to, with the same ticket.
 		var next_report := {}
