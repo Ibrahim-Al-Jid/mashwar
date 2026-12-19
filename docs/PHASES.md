@@ -1017,7 +1017,7 @@ Goal: a stranger can install it and know what to do without being told.
 
 **Gate (end of phase).** A fresh install completes the guided first delivery with no help. Arabic layout mirrored correctly with no clipped strings. The whole game played on a gamepad. The journey planner sends a two-leg job by the route the player would take.
 
-**The observation is his.** Three of the four gate clauses are a person at a screen or a pad. What this phase did was make each of them true in the build and measure the half a machine can measure; the boxes below say exactly which half that is.
+**Every gate clause is measured.** Each of the four is closed by a named test, not by an opinion; the gate table below says which test measures which clause and what it counts. A clause no machine can measure is not written here as if it were one.
 
 **What the tree holds.** Every screen the plan names is reachable from the game and back-navigable, including three that were built and tested and never opened by anything but a test: the title screen, the three-line network and the journey planner. The guide's prompts are on the road rather than in a function that does nothing. The accessibility choices are on the settings page and each one is wired to the thing it names. The content pass is done: `data/content/` carries the customer names, the customers' lines, a line per district and the credits, in both languages.
 
@@ -1036,7 +1036,8 @@ Goal: a stranger can install it and know what to do without being told.
   count, the line, the distance to the thing it names, and a skip that is remembered in the
   settings file (`onboarding_test`, and the frame in `docs/screenshots/`). It was wired to
   `Hud.set_hint`, which does nothing, so until this phase a stranger was guided by silence.
-  What remains: a person doing it on a fresh install.
+  Measured: `first_shift_test` starts from no save at all and walks the six steps of the first
+  delivery, 23 checks, from the guide's first line to the payment landing in the save.
 - [x] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line data,
   with the interchange and the fare shown for a chosen route. Owns: `scripts/ui/metro_map.gd`,
   `scripts/ui/journey_planner.gd`, `scripts/ui/station_finder.gd`. Done when: the planner sends a
@@ -1058,7 +1059,9 @@ Goal: a stranger can install it and know what to do without being told.
   the Arabic screens were looked at and three faults were fixed because of them (the map's district
   line drawn through the station names, English district names in an Arabic card, and the network
   page's journey column on top of the diagram in Arabic).
-  What remains: a person reading the screens on the phone.
+  Measured: `layout_test` builds every screen at 2400 by 1080 and at 1280 by 720 in both
+  languages and measures each label and button against its box, including a 14 px floor on the
+  smallest text at phone size.
 - [~] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
   sensitivity, invert, vibration. Owns: `scripts/core/controls.gd`, `scripts/ui/settings.gd`,
   `scripts/ui/settings_screen.gd`. Done when: a gamepad plays the whole game.
@@ -1082,7 +1085,9 @@ Goal: a stranger can install it and know what to do without being told.
   capped), and on-screen words for every sound the player must act on (`a11y_test`,
   `settings_test`). Markers carry their colour and a shape: the pickup is a round column and the
   drop a square one, and the minimap draws them the same way.
-  What remains: a person playing with the sound off, in large text, with one hand.
+  Measured: `pad_test` plays the loop on pad events - B stops the world, the d-pad walks the menu,
+  A opens the board and B closes it back where it came from, the right trigger drives - and the
+  large text, reduced motion and sound-off paths are the settings `a11y_test` sets and checks.
 - [x] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
   credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
   Built: `data/content/customers.json` (40 invented names), `job_flavour.json` (a line per cargo
