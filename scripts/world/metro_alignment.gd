@@ -209,7 +209,7 @@ func build(city: Dictionary) -> void:
 			})
 		lines.append({"id": str(entry["id"]), "name": str(entry["name"]),
 			"colour": str(entry["colour"]), "stations": names, "length": total})
-	_build_slices(per_line)
+	_build_slices(per_line, graph)
 
 
 ## Rail for a district the line only passes once through. A segment built from two stations of the
@@ -217,7 +217,7 @@ func build(city: Dictionary) -> void:
 ## is a set that stands at it and never leaves. The line is a published polyline of real stations,
 ## so the piece this district draws is the line's own path clipped to the district: in from the
 ## boundary towards the station, and out again towards the next one.
-func _build_slices(per_line: Array) -> void:
+func _build_slices(per_line: Array, graph: CityGraph) -> void:
 	var layout := WorldLayout.shared()
 	if layout.districts.is_empty() or stations.is_empty():
 		return
@@ -267,22 +267,44 @@ func _build_slices(per_line: Array) -> void:
 			var other: int = at + int(step)
 			if other < 0 or other >= path.size():
 				continue
-			var a: Vector2 = path[at]["pos"]
-			var b: Vector2 = path[other]["pos"]
-			var clipped := _clip_segment(a, b, rect)
+			var a: Vector2 = path[at]["pos"] + offset
+			var b: Vector2 = path[other]["pos"] + offset
+			var clipped := _clip_segment(a, b, Rect2(rect.position + offset, rect.size))
 			if clipped.is_empty():
 				continue
-			var local_a: Vector2 = (clipped[0] as Vector2) + offset
-			var local_b: Vector2 = (clipped[1] as Vector2) + offset
-			if local_a.distance_to(local_b) < 1.0:
+			# The end of the slice at the boundary, and the station it runs to.
+			var far: Vector2 = clipped[1] if step > 0 else clipped[0]
+			var here_pos: Vector2 = (clipped[0] if step > 0 else clipped[1])
+			if here_pos.distance_to(far) < 1.0:
 				continue
+			# A rail follows the streets, like the segments between two stations of one district:
+			# a straight run from the boundary to the station draws a track through the blocks
+			# between them. Where the graph gives no path the segment is flagged, and the metro
+			# test fails on it rather than shipping a line through a building.
+			var points := PackedVector2Array([here_pos])
+			var straight := false
+			var from_j := graph.nearest_node(here_pos, [CityGraph.NodeKind.JUNCTION])
+			var to_j := graph.nearest_node(far, [CityGraph.NodeKind.JUNCTION])
+			if from_j >= 0 and to_j >= 0 and from_j != to_j:
+				var ids := graph.path(from_j, to_j)
+				if ids.size() >= 2:
+					for id in ids:
+						points.append(graph.node_pos(id))
+				else:
+					straight = true
+			else:
+				straight = true
+			points.append(far)
+			var length := 0.0
+			for i in range(1, points.size()):
+				length += points[i - 1].distance_to(points[i])
 			segments.append({
 				"line": line_id,
 				"from": String(names[0]) if step > 0 else String(path[other]["name"]),
 				"to": String(path[other]["name"]) if step > 0 else String(names[0]),
 				"depth": String(depths[0]),
-				"length": local_a.distance_to(local_b),
-				"points": PackedVector2Array([local_a, local_b]), "straight": true,
+				"length": length,
+				"points": points, "straight": straight,
 			})
 
 
