@@ -19,10 +19,16 @@ const SMALL := Vector2i(1280, 720)
 ## A control may be a fraction of a pixel over its own minimum before it counts as clipped: the
 ## layout rounds to whole pixels and the rounding is not the bug.
 const SLACK := 1.5
+## The smallest text a player has to read, at a phone's resolution: 14 px on a 2400 wide screen is
+## about 4 mm of cap height, which is the size a phone's own settings text is drawn at.
+const MIN_FONT_PX := 14
 ## The screens, each built by a callable so one failure does not take the rest of the list with it.
 var _checks := 0
 var _failures := 0
 var _report: Array[String] = []
+## The smallest text on each screen at a phone's resolution, printed at the end as the record of
+## what was measured rather than only that it passed.
+var _smallest_by_screen := {}
 
 
 func check(condition: bool, message: String) -> void:
@@ -52,6 +58,8 @@ func _initialize() -> void:
 			await test_screen("network", size, language, func() -> Node: return _network())
 			await test_screen("planner", size, language, func() -> Node: return _planner())
 			await test_screen("overlay and guide", size, language, func() -> Node: return _hud())
+	for label in _smallest_by_screen:
+		print("note  smallest text, %s: %d px at %dx%d" % [label, int(_smallest_by_screen[label]), PHONE.x, PHONE.y])
 	print("== layout test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -66,11 +74,13 @@ func test_screen(label: String, size: Vector2i, language: String, build: Callabl
 		await process_frame
 	var clipped: Array[String] = []
 	var unmirrored: Array[String] = []
+	var smallest := 999
 	var controls := _controls(node)
 	for control in controls:
 		var words := _words(control)
 		if words.strip_edges() == "":
 			continue
+		smallest = mini(smallest, int(control.get_theme_font_size("font_size")))
 		if control is Label and (control as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
 			# A wrapping label cannot be cut off sideways; it can still be cut off downwards, so
 			# what is measured is the height the words need at the width it was given.
@@ -90,6 +100,11 @@ func test_screen(label: String, size: Vector2i, language: String, build: Callabl
 		"every string" if clipped.is_empty() else str(clipped.slice(0, 6))])
 	check(unmirrored.is_empty(), "%s reads right to left in Arabic (%s)" % [label,
 		"every line" if unmirrored.is_empty() else str(unmirrored.slice(0, 6))])
+	# Legibility is a size, not an opinion: at a phone's own resolution nothing a player has to read
+	# is drawn below MIN_FONT_PX, which on a 2400 wide screen is about 4 mm of cap height.
+	if size == PHONE:
+		check(smallest >= MIN_FONT_PX, "%s has nothing smaller than %d px (%d)" % [label, MIN_FONT_PX, smallest])
+		_smallest_by_screen[label] = mini(int(_smallest_by_screen.get(label, 999)), smallest)
 	node.queue_free()
 	await process_frame
 

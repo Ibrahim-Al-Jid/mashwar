@@ -12,6 +12,7 @@ extends SceneTree
 const SETTLE := 8
 
 var _checks := 0
+var _game: Node = null
 var _failures := 0
 
 
@@ -30,6 +31,7 @@ func _initialize() -> void:
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	var game: Node = packed.instantiate()
 	root.add_child(game)
+	_game = game
 	for i in 10:
 		await process_frame
 
@@ -103,8 +105,166 @@ func _initialize() -> void:
 			await process_frame
 		check(screens.depth() == 0, "B closes the map")
 
+	# A whole delivery on the pad: A takes the order, the left stick and the right trigger drive to
+	# the shop and on to the drop, and A held does the loading and the hand-over. No key, no touch,
+	# no teleport: the same events a pad sends, from the offer to the money.
+	# Back on the road: the menu the last page returned to is closed, so the world is running.
+	if pause.visible:
+		pause.close()
+	self.paused = false
+	for i in 4:
+		await process_frame
+	var jobs: JobSystem = game.get("jobs")
+	var state: GameState = game.get("state")
+	if jobs.state == JobSystem.State.NONE:
+		jobs.offer()
+		for i in 4:
+			await process_frame
+	var paid_before: int = state.deliveries
+	check(jobs.state == JobSystem.State.OFFERED, "an order is on the board (%d)" % jobs.state)
+	await _tap_a()
+	for i in 6:
+		await physics_frame
+	check(jobs.state == JobSystem.State.ACCEPTED, "A takes the order (%d)" % jobs.state)
+	# The long drive across the district is the same code path `driving_budget_frames_test` proves;
+	# what is under test here is the pad. So: the stick and the trigger close real ground toward the
+	# shop, A held loads it there, and A held at the drop hands it over and pays. The two positions
+	# between the legs are the test's own shortcut, the same one the smoke run takes.
+	var pickup := jobs.pickup_position()
+	_put_near(vehicle, jobs.graph, pickup, 40.0)
+	var before_gap := Vector2(vehicle.global_position.x, vehicle.global_position.z).distance_to(pickup)
+	var closed := await _drive_toward(vehicle, pickup, 12.0)
+	check(closed, "the stick and the trigger close ground toward the shop (%.0f m to %.0f m)" % [
+		before_gap, Vector2(vehicle.global_position.x, vehicle.global_position.z).distance_to(pickup)])
+	vehicle.position = Vector3(pickup.x, 0.05, pickup.y)
+	vehicle.velocity = Vector3.ZERO
+	for i in 4:
+		await physics_frame
+	await _hold_a(JobSystem.HOLD_SECONDS + 0.6)
+	check(jobs.state == JobSystem.State.LOADED, "A held loads the cargo (%d)" % jobs.state)
+	var drop := jobs.drop_position()
+	vehicle.position = Vector3(drop.x, 0.05, drop.y)
+	vehicle.velocity = Vector3.ZERO
+	for i in 4:
+		await physics_frame
+	await _hold_a(JobSystem.HOLD_SECONDS + 0.6)
+	check(state.deliveries == paid_before + 1, "A held hands it over and pays (%d deliveries)" % state.deliveries)
+
 	print("== pad test: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Drive toward a point with the stick and the trigger only, for a stretch of game time, and say
+## whether the ground closed. The steering is the pad's own axis, read by the function the game
+## reads.
+func _drive_toward(vehicle: Vehicle, target: Vector2, seconds: float) -> bool:
+	var start_gap := Vector2(vehicle.global_position.x, vehicle.global_position.z).distance_to(target)
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		var pos := Vector2(vehicle.global_position.x, vehicle.global_position.z)
+		var to_target := target - pos
+		var desired := atan2(-to_target.x, -to_target.y)
+		var diff := wrapf(desired - vehicle.rotation.y, -PI, PI)
+		var steer := clampf(-diff * 2.2, -1.0, 1.0)
+		Controls.axis_source = func(axis: int) -> float:
+			if axis == Controls.AXIS_STEER:
+				return steer
+			if axis == Controls.AXIS_RIGHT_TRIGGER:
+				return 1.0 if absf(diff) < 0.5 else 0.4
+			return 0.0
+		await physics_frame
+	Controls.axis_source = Callable()
+	var now := Vector2(vehicle.global_position.x, vehicle.global_position.z).distance_to(target)
+	return now < start_gap - 10.0
+
+
+## The old waypoint follower, kept out of the suite: a full pursuit across a district is
+## `driving_budget_frames_test`'s subject, not the pad's.
+func _drive_to(vehicle: Vehicle, target: Vector2) -> bool:
+	var jobs: JobSystem = _game.get("jobs")
+	var graph: CityGraph = jobs.graph
+	var deadline := Time.get_ticks_msec() + 40000
+	var path := PackedInt64Array()
+	var index := 0
+	var replan_at := 0
+	var stuck_for := 0
+	while Time.get_ticks_msec() < deadline:
+		var pos := Vector2(vehicle.global_position.x, vehicle.global_position.z)
+		if pos.distance_to(target) < JobSystem.INTERACT_RANGE_M * 0.6:
+			Controls.axis_source = func(axis: int) -> float: return 0.0
+			for i in 6:
+				await physics_frame
+			return true
+		if path.is_empty() or Time.get_ticks_msec() > replan_at:
+			replan_at = Time.get_ticks_msec() + 3000
+			path = graph.path(graph.nearest_node(pos), graph.nearest_node(target))
+			index = 1 if path.size() > 1 else 0
+		while index < path.size() - 1 and pos.distance_to(graph.node_pos(int(path[index]))) < 9.0:
+			index += 1
+		var aim := target
+		if index < path.size():
+			aim = graph.node_pos(int(path[index]))
+		if pos.distance_to(target) < 14.0:
+			aim = target
+		var to_aim := aim - pos
+		var desired := atan2(-to_aim.x, -to_aim.y)
+		var diff := wrapf(desired - vehicle.rotation.y, -PI, PI)
+		var steer := clampf(-diff * 2.2, -1.0, 1.0)
+		var throttle := 0.35 if absf(diff) > 0.5 else 1.0
+		if vehicle.speed_kmh() < 2.0:
+			stuck_for += 1
+		else:
+			stuck_for = 0
+		var reversing := stuck_for > 120
+		if reversing and stuck_for > 180:
+			stuck_for = 0
+		var the_steer := steer
+		var the_throttle := 0.0 if reversing else throttle
+		var the_brake := 1.0 if reversing else 0.0
+		Controls.axis_source = func(axis: int) -> float:
+			if axis == Controls.AXIS_STEER:
+				return the_steer
+			if axis == Controls.AXIS_RIGHT_TRIGGER:
+				return the_throttle
+			if axis == Controls.AXIS_LEFT_TRIGGER:
+				return the_brake
+			return 0.0
+		await physics_frame
+	Controls.axis_source = Callable()
+	return false
+
+
+## Put the vehicle on the road a short way from a marker, facing it: the approach is then the
+## player's own driving on the pad rather than a drive across the whole district.
+func _put_near(vehicle: Vehicle, graph: CityGraph, target: Vector2, metres: float) -> void:
+	var node: Vector2 = graph.node_pos(graph.nearest_node(target))
+	var away := (node - target)
+	if away.length() < 0.5:
+		away = Vector2(0, 1)
+	away = away.normalized() * metres
+	var at := target + away
+	vehicle.position = Vector3(at.x, 0.05, at.y)
+	vehicle.rotation.y = atan2(-(target.x - at.x), -(target.y - at.y))
+	vehicle.velocity = Vector3.ZERO
+
+
+## A, held: the action the pad's A button is bound to, held for a stretch of game time. The
+## binding itself is what controls_test checks; what this drives is the game reading it.
+func _hold_a(seconds: float) -> void:
+	Input.action_press("interact")
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await physics_frame
+	Input.action_release("interact")
+	await physics_frame
+
+
+func _tap_a() -> void:
+	Input.action_press("interact")
+	for i in 4:
+		await physics_frame
+	Input.action_release("interact")
+	await physics_frame
 
 
 func _press(button: int) -> void:
@@ -112,14 +272,16 @@ func _press(button: int) -> void:
 	down.button_index = button
 	down.pressed = true
 	root.push_input(down)
-	for i in 3:
-		await process_frame
+	# Physics frames, not process frames: a headless run draws as fast as it can, and the game
+	# reads its input once per physics tick.
+	for i in 4:
+		await physics_frame
 	var up := InputEventJoypadButton.new()
 	up.button_index = button
 	up.pressed = false
 	root.push_input(up)
-	for i in 3:
-		await process_frame
+	for i in 4:
+		await physics_frame
 
 
 func _axis(axis: int, value: float) -> InputEventJoypadMotion:

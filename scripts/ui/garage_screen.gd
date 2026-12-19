@@ -455,7 +455,9 @@ func _refresh() -> void:
 		if bool(card["selected"]):
 			var hint := Label.new()
 			hint.text = _next_hint()
-			hint.add_theme_font_size_override("font_size", 13)
+			# 14 px is the floor the layout test holds every screen to: below it the text is a
+			# size the player has to lean in for.
+			hint.add_theme_font_size_override("font_size", 14)
 			hint.add_theme_color_override("font_color", ACCENT)
 			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(hint)
