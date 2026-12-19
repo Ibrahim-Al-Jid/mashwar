@@ -807,47 +807,34 @@ Goal: the phone tells you what the vehicle is doing without looking.
 
 ## Phase 8 — UI, onboarding, localisation
 
-**Boxes: 7, of which 1 done, 2 open and 4 not started (8.1, 8.2, 8.4, 8.5, 8.6, 8.7).** Counted from the boxes below, not typed beside them.
+**Boxes: 7, of which 2 done, 4 in progress and 1 not started.** Counted from the boxes below, not typed beside them.
 
 Goal: a stranger can install it and know what to do without being told.
 
 **Gate (end of phase).** A fresh install completes the guided first delivery with no help. Arabic layout mirrored correctly with no clipped strings. The whole game played on a gamepad. The journey planner sends a two-leg job by the route the player would take.
 
-**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+**The observation is his.** Three of the four gate clauses are a person at a screen or a pad. They cannot be closed from the repo, and the boxes below name each one.
 
-| Box | State | Evidence | What remains |
-| --- | --- | --- | --- |
-| 8.1 | done | `screens_test` 36 checks: every screen opens through `screen_router.gd` and has a way back, the pause menu steps aside for the page and returns when the last one closes; `main.gd` opens the board and the map from the pause menu, which nothing did before | nothing |
-| 8.2 | in progress | `onboarding_test` 18 checks; `Onboarding.attach` is wired in `main.gd` and watches the six states the job already passes through | its done-when is a person completing the first job on a fresh save with no help, which no test can stand in for |
-| 8.3 | done | `metro_map_test` 114 checks (every box covers the run of the name it stands for, no two names touch, none drawn across a numbered dot), `journey_planner_test`, `two_leg_test` ||nothing |
-| 8.4 | not started | none: there is no `data/locale/`, no `Locale` and no language switch. Every screen string is an English literal in the script that draws it, so the game is not Arabic-only, it is not localised at all | the whole sub-phase |
-| 8.5 | in progress | `controls_test` 46 checks, `settings_test` 43: seven `InputMap` actions installed by `controls.gd`, the settings rows for them, and `main.gd` drives, steers, brakes, resets and interacts through the same actions the pad and the keyboard share | its done-when is a delivery driven end to end on a real pad, which needs a controller in a person's hands |
-| 8.6 | not started | none | the whole sub-phase |
-| 8.7 | not started | none: there is no `data/content/` | the whole sub-phase |
+**What the tree holds.** The screens, the router, the Arabic and English tables, the accessibility settings and the gamepad mapping are built and wired into the running game, not only into tests. The two boxes that were recorded as not started are the two that moved furthest: 8.4 has 339 keys in each language and 8.6 has the text steps and the night slider on the screen.
 
-- [~] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
-  summary, settings. Owns: `scripts/ui/`. Done when: every screen is reachable and
-  back-navigable.
-- [ ] **8.2 First shift onboarding.** Deliverable: a short guided first delivery. Owns:
-  `scripts/ui/onboarding.gd`. Done when: a new save completes the first job with no help.
-- [x] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line
-  data, with the interchange and the fare shown for a chosen route. Owns:
-  `scripts/ui/metro_map.gd`, `scripts/ui/journey_planner.gd`. Done when: the planner sends a
-  two-leg job by the route the player would take.
-- [ ] **8.4 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
-  switch at runtime. Owns: `data/locale/*.csv`, `scripts/ui/locale.gd`. Done when: no string
-  is cut off in Arabic and the HUD mirrors correctly.
-- [~] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
-  sensitivity, invert, vibration. Owns: `scripts/ui/settings.gd`. Done when: a gamepad plays
-  the whole game.
-- [ ] **8.6 Accessibility.** Deliverable: text scale in three steps, colourblind-safe markers
-  that carry a shape and an icon as well as a colour, haptics toggle, reduced motion, a flash
-  limit, subtitles and on-screen cues for every sound the player must act on, hold-or-tap
-  interact, left and right handed layouts, and a night brightness slider. Owns:
-  `scripts/ui/a11y.gd`. Done when: the game is playable with sound off, in large text, one
-  handed, and at night on a dim screen.
-- [ ] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
-  credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
+| Box | Code | Tests | What is built | What remains |
+| --- | --- | --- | --- | --- |
+| 8.1 | `scripts/ui/` — main menu, pause, garage, job board, map, metro map, settings, summary | `screens_test` 36, `line_strip_test`, `touch_pad_test` | every screen opens through `screen_router.gd` and has a way back; the pause menu steps aside for the page and returns; the HUD is a money chip and an objective card; the pad is one row of even controls; the map opens with the player on it and a metro strip along the bottom | nothing |
+| 8.2 | `scripts/ui/onboarding.gd` | `onboarding_test` 18 | `Onboarding.attach` watches the six states the job already passes through and prompts the first delivery | a person completing the first job on a fresh save with no help |
+| 8.3 | `scripts/ui/metro_map.gd`, `scripts/ui/journey_planner.gd`, `scripts/ui/station_finder.gd` | `metro_map_test` 114, `journey_planner_test`, `two_leg_test` | the network drawn from the line data, the interchange and the fare for a chosen route, and a planner that sends a two-leg job by the route the player would take | nothing |
+| 8.4 | `data/locale/ar.csv`, `data/locale/en.csv`, `scripts/ui/locale.gd` | `locale_test`, `arabic_shaping_test` | 339 keys in each language, Arabic as the default, the right-to-left list, the Cairo font on the root window, the language set from the settings, and a miss recorded rather than shown as a key; cargo and HUD labels are localised | the layout proof: no string cut off in Arabic and the HUD mirrored correctly, looked at on a phone |
+| 8.5 | `scripts/core/controls.gd`, `scripts/ui/settings.gd`, `scripts/ui/settings_screen.gd` | `controls_test` 46, `settings_test` 43 | seven input actions fed by keyboard, gamepad and the touch pad alike, the gamepad buttons mapped, the pad hidden when a gamepad is in use, and the settings rows for sensitivity, invert and vibration | a delivery driven end to end on a real pad |
+| 8.6 | `scripts/ui/a11y.gd`, `scripts/ui/settings.gd` | `a11y_test` | text scale in three steps, the night brightness floor, the left and right handed pad offset, and the dim overlay, all applied in one place and saved the moment they change | colourblind-safe markers, reduced motion, a flash limit, subtitles for the sounds the player must act on, and hold-or-tap interact: the rest of the box |
+| 8.7 | none | none | nothing: there is no `data/content/`, and a job has no customer name and no flavour text | the whole sub-phase |
+
+**The gate, criterion by criterion.**
+
+| Criterion | State | What closes it |
+| --- | --- | --- |
+| A fresh install completes the guided first delivery with no help | the prompts are built and wired; nobody has done it | a fresh save played by someone who has not read this file |
+| Arabic layout mirrored correctly with no clipped strings | the tables and the mirroring are built and tested; the layout is not | a screen-by-screen look in Arabic on the phone |
+| The whole game played on a gamepad | every action is mapped and tested; no pad has been in a hand | a session on a pad |
+| The journey planner sends a two-leg job by the route the player would take | met: `journey_planner_test` and `two_leg_test` | nothing |
 
 ## Phase 9 — Performance and device hardening
 
