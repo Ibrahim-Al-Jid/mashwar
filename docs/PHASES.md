@@ -106,13 +106,22 @@ its own tank and body.
 ## Phase 3 — The city and the metro, on the map
 
 
-Goal: seven districts and three real metro lines in one place, holding their frame rate.
+Goal: the whole city and three real metro lines in one place, holding their frame rate.
 
 **Boxes: 11, of which 11 done.** Counted from the boxes below, not typed beside them; the state table under the boxes says what asserts each one.
-- [x] **3.1 District data and seven districts.** Deliverable: seven district files, each with
-  its own block sizes, street widths, density, palette, prop set and station list. Owns:
-  `data/districts/*.json`, `scripts/world/district_spec.gd`. Done when: each district is
-  visually distinguishable from a screenshot and lists the right stations.
+- [x] **3.1 District data, one profile per station district.** Deliverable: a profile for every
+  district the three lines run through, each with its own block sizes, street widths, density,
+  palette, prop set, shop mix, signage sentence, tone and station list. Owns:
+  `data/districts/*.json`, `scripts/world/district_spec.gd`, `scripts/dev/derive_district.py`.
+  Done when: each district is visually distinguishable from a screenshot and lists the right
+  stations.
+  Builds: 56 profiles, 55 of them station districts, every one authored from its own place on
+  its own line rather than generated from a shared template (ca7d01a, 189c45e, 4936f00,
+  351e127); the seven districts the plan briefs in full keep their brief and the rest carry the
+  same keys. `scripts/dev/derive_district.py` is the only writer of a station profile: a
+  district that needs a shape the file does not carry changes that script, because a second
+  script that writes profiles is a second shape nobody else reads. The keys a profile carries
+  and what each one decides are in `data/districts/README.md`.
 - [x] **3.2 Road graph, lanes, one-ways, junctions.** Deliverable: a real graph with widths,
   directions, lane offsets and junction records, queryable at runtime and used by routing,
   traffic and metro access alike. Owns: `scripts/world/road_graph.gd`. Done when: a
@@ -142,10 +151,19 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   `scripts/world/metro_alignment.gd`. Done when: the alignment matches the station order and
   the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are visible as
   such.
-  Builds: the 89 stations of the three lines as data, the 36 of them that stand in the seven
-  built districts placed on streets, a track between consecutive stations that follows the
-  streets rather than cutting through blocks, a viaduct with piers where a line is elevated,
-  and a portal where a line goes underground.
+  Builds: the 89 stations of the three lines as data, the 84 built stations placed on streets,
+  a track between consecutive stations that follows the streets rather than cutting through
+  blocks, a viaduct with piers where a line is elevated, and a portal where a line goes
+  underground.
+  The at-grade stretch is a corridor rather than a line drawn on a road: the right-of-way is
+  reserved before any block is dressed, and inside it run the twin track, the catenary and its
+  masts, a boundary wall and a parallel road on each side, and the platform stair that reaches
+  the street (73ed78a, b24362f, ea1b3b7, a23fa92, dea3686). The corridor is data in
+  `data/metro/corridor.json`, and its cross-section is held to the line gauge and the stock by
+  `tests/metro_corridor_test.gd`. Every district a line passes through carries that line's own
+  rail along its streets, so a district the line crosses once still shows the track: 56 of 56
+  districts draw it, and `tests/station_rail_test.gd` fails a district with a station and no
+  rail (2bc6f52, 0e3e5b0).
 - [x] **3.6 Street cross-section.** Deliverable: every street built from one cross-section
   table, with the carriageway, the bicycle lanes, the parking bays, the sidewalk and the
   building frontage adding up to the width the road graph carries. Owns:
@@ -211,6 +229,9 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   Latin, and the shop a frontage draws is chosen from the lot's own place in the city rather than
   its index along the block, so a street deals out the whole list of trades instead of the first
   few names over and over.
+  A district's shop mix is its own: the profile says how many frontages of each family it has,
+  and the parade deals them out from that number rather than from one list for the whole city
+  (5b4d6f2), which is what makes a Shubra alley and a Heliopolis avenue sell different things.
   Measured, 18 December: `signs_test` holds the visible pool at the 40 cap; `shop_sign_test`
   walks every sign in two districts and fails on a trade with no shape, a board that takes a
   neighbour's line, a name that is not its own, or a long parade where every sign is one shape;
@@ -230,8 +251,14 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   passing the one ahead, a stop at every platform, and the whole fleet standing in the yard at 03:00.
 - [x] **3.10 Map screen from generated data.** Deliverable: one map drawn from the road graph
   and the metro data, not hand-authored, with the minimap and the route line from PLAN 5.8.
-  Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`. Done when: the map matches the
-  streets the player drives and lists all 89 stations in line order.
+  Owns: `scripts/ui/map_screen.gd`, `scripts/ui/minimap.gd`, `scripts/ui/line_strip.gd`,
+  `scripts/ui/station_finder.gd`. Done when: the map matches the streets the player drives and
+  lists all 89 stations in line order.
+  Builds: the page opens with the player's own position and heading on it rather than a map of
+  a city with nobody in it, and a strip along the bottom draws the line he is nearest, so the
+  stations ahead read without opening a second page (0e84dcc, `tests/line_strip_test.gd`); the
+  finder answers the nearest entrance, the lines it serves and the next train from the same
+  timetable the trains run.
 
 - [x] **3.11 The plinth's top edge reads as a line, not a staircase.** Done when, in the pavement
   frame (camera at 1.7 m eye height on the pavement beside the return, looking along the band, the
@@ -263,24 +290,23 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
-**What holds each clause of the gate.** Driving every district at top speed with the frame budget held and no holes: `budget_test` and `hole_test`. The per-chunk budgets recorded: `docs/PERF.md`. The facade and furniture rules: `quality_test` and `furniture_test`. The map listing all 89 stations in line order, each in its district: `map_test`. The alignment and the road graph agreeing at every entrance: `station_test`. Trains at the published counts on all three lines: `train_test` and `depot_test`.
+**The gate, clause by clause.** Read off the suite at the phase close, not off the markers above. A row reads met only when a green test asserts it; the one row that is not met says what it needs.
 
-**State, 9 December 2026.** Read off the code and the suite at `92eb31a`, not off the markers above. A box is done when a green test asserts the done-when the box states; a box whose done-when has a half nothing measures is named as that half.
-
-| Box | State | Evidence | What remains |
+| Gate clause | Proving check | State | Evidence |
 | --- | --- | --- | --- |
-| 3.1 | done | `district_test`: no two of the 55 profiles share a look signature; `blocks_test`: four or more landmark kinds per district; `district_frames_test`: one rendered frame of each of the seven districts from the same camera height, the closest pair a colour distance of 0.0237 apart and the closest edge structure 0.0766 of the busier frame's; the red square in a frame is the station canopy, which city_view draws as a Line 1 red placeholder, and a green one is a smallholding plot | nothing |
-| 3.2 | done | `graph_test`: 100 percent of junctions and of shops and homes reachable from the garage, 92 one-way streets and 0 routes up one; `strong_connectivity_test` catches the pocket a reachability test passes | nothing |
-| 3.3 | done | `blocks_test`: four or more landmark kinds, every lot inside its block, no overlap, no two touching lots the same kind or the same height and colour (0 of 397 pairs in Fair Zone, 0 of 490 in el_marg) | nothing |
-| 3.4 | done | `budget_test`, `chunk_test`, `hole_test`: the seven districts driven corner to corner at 23.6 m a second for 275 s, the full ring never missing a chunk for more than 4 frames, nothing built beyond the outer ring | the device rebuild number is still a phone measurement nobody has taken |
-| 3.5 | done | `metro_map_test` 114 checks, `metro_test` line order and depth; `metro_levels_test`: the Shubra deck 9.0 m above the street on 8 piers, one portal, nothing drawn at the surface over the tunnelled stretch, 12 underground segments under Downtown with nothing on the street above them; `metro_frames_test` renders the street beside the deck on the stretch where no station stands, at 1.7 m eye height, with the deck's own six boxes tinted a colour of their own for the shot: 6,755 deck pixels in the upper half of the frame, unbroken across 581 of 1,280 columns, and the same camera again with the tint taken off (`MASHWAR_SHOTS=1` keeps both frames). The geometry in `metro_levels_test` still carries the height and the piers | nothing |
-| 3.6 | done | `crossing_test`: 1,982 crossings, 384 alley mouths, 36 level crossings; `street_geometry_test` | nothing |
-| 3.7 | done | `station_test` walks every district: 84 stations across 55 districts, every entrance reaching the road graph, none in a carriageway, no two footprints overlapping; `station_kit_test`, `station_files_test` | nothing |
-| 3.8 | done | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`: four pieces per 100 m on every street; `shop_sign_test`, `signs_test`, `shop_hours_test`, `arabic_shaping_test`, `dressing_test`, `dressing_placement_test`, `facade_dressing_test`, `roof_dressing_test` | nothing |
-| 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
-| 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | done | `plinth_edge_test` walks the top of every corner band the facade builds in two districts - 538 and 699 bands - along the boxes that draw it: worst step 0.0000 m, longest run off the edge 0, no point without a box | the geometry is asserted, the rendered edge's continuity is not: the frames from `scripts/dev/plinth_edge.gd` evidence it and are kept, and a geometry green is not a visual green |
+| Per-chunk and per-frame budgets measured and recorded | `budget_test`, `chunk_test`, and `docs/PERF.md` | met | the ring and the per-district table are in `docs/PERF.md`, with the chunk count of every district and the heaviest chunk in each; the rebuild time is asserted as a ratio to a same-run calibration, because an absolute rebuild time on an unknown machine measures the machine |
+| Every street-facing building passes the facade rule | `quality_test` | met | every street-facing elevation the world builds carries four of the listed features or more, and the shortest carries seven; returns between two frontages carry a base line and true flanks carry none (`return_test`) |
+| Every street-facing building passes the furniture rule | `furniture_test` | met | every street dressed to four pieces per 100 m, a share of them lit at night, none standing in a carriageway, and the streets too narrow for a lamp post given none |
+| Shop names render shaped Arabic, 40 visible at most | `signs_test`, `shop_sign_test`, `arabic_shaping_test` | met | Arabic joins and shapes with the Cairo font; the pool of shown names holds its cap and fills with every board in range; each sign is shaped by its trade, clears head height and takes no more frontage than it has |
+| Shop hours are data | `shop_hours_test` | met | the hours come from `data/time/shop_hours.json` and drive the lit shopfronts |
+| The map screen lists all 89 stations in line order | `map_test` | met | 89 stations on three lines, 35 / 20 / 34, each line in its own file's order, starting at New El Marg |
+| Every station sits in the right district | `station_positions_test`, `station_districts_test` | met | 89 stations, every one with a position and a district, and every position inside written ground |
+| The alignment and the road graph agree at every station entrance | `station_test`, `metro_test`, `metro_levels_test` | met | every station entrance reaches a junction a vehicle can drive to, no footprint stands on a carriageway, no two footprints overlap; the Shubra deck stands 9.0 m over the street on eight piers with one portal, and nothing is drawn at the surface over the tunnelled stretch |
+| Trains run on all three lines at the published counts | `train_test`, `metro_driver_test` | met | the sets each line needs are recomputed from the timetable on every run, no set passes the one ahead, every platform is stopped at, and the whole fleet is in the yard at 03:00 |
+| Every district driven end to end at top speed, no holes | `hole_test`, `chunk_test`, `drive_test` | met | every district driven corner to corner at 23.6 m a second, the full ring never missing a chunk for more than four frames, nothing built beyond the outer ring |
+| The slowest chunk rebuilds in 3 ms on the phone the game ships to | a phone-only check | **not met** | the machine here cannot stand in for it: no mobile GPU, no thermal throttle, no phone CPU. What the phone has to show is in 3.4 and in `docs/PERF.md` |
 
+**What the suite needs to run at all.** After a merge that brings in a script the editor has not imported, run `godot --headless --path . --import` first: without it `CityView` fails to load and every test that loads a district fails on `Identifier StreetNames not declared`, which reads like a broken world and is a missing import. `tests/world_build_test.gd` builds the whole world twice and needs more than two minutes of CPU, which is more than one command gets on the one-core gate box: it was run from a clean worktree with nothing else on the machine, and every other test was run on the same head. The two frame tests need a display and run under `xvfb-run`; under `--headless` their texture is null and they turn until their wall-clock limit, which reads exactly like a hang and is why `scripts/check_suite.sh` names them.
 
 ## Phase 4 — The clock, traffic, people and the timetable
 

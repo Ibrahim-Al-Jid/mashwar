@@ -520,7 +520,7 @@ and fails only when the calibration reads more than three times away from it, wh
 workload breaking rather than a machine being a different speed.
 
 The 3 ms figure is a device number and it is not measured here. It belongs to the phone the game
-ships to, so it is a named row in `docs/PHASE3-GATE.md` with its own line, and no release tag is cut
+ships to, so it is a row of phase 3's gate in `docs/PHASES.md` with its own line, and no release tag is cut
 until that measurement exists.
 
 A single absolute number cannot do the job on its own, because each feature raises the measured
