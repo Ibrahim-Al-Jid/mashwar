@@ -398,6 +398,7 @@ func _build() -> void:
 	close.add_theme_stylebox_override("hover", _panel_style(Color(0.18, 0.22, 0.27), ACCENT))
 	close.pressed.connect(func() -> void: close())
 	head.add_child(close)
+	Locale.shared().mirror(self)
 	var picks := HBoxContainer.new()
 	picks.add_theme_constant_override("separation", 12)
 	column.add_child(picks)
@@ -486,6 +487,8 @@ func _refresh() -> void:
 	_route_box.add_child(_line_label(Locale.shared().t("metro.boarding"), 14, MUTED))
 	for index in stops.size():
 		_route_box.add_child(_line_label("%d  %s" % [index + 1, Locale.shared().station(String((stops[index] as Dictionary)["name"]))], 15, INK))
+	# The journey column is rebuilt on every choice, so the mirror is applied to it every time.
+	Locale.shared().mirror(self)
 	queue_redraw()
 
 

@@ -201,6 +201,7 @@ func cycle_language() -> String:
 ## were built with.
 func _retranslate() -> void:
 	var locale := Locale.shared()
+	locale.mirror(self)
 	for pair in _keyed:
 		var node: Variant = pair[0]
 		if not is_instance_valid(node):
@@ -491,6 +492,8 @@ func _build() -> void:
 	close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close_button.pressed.connect(close)
 	footer.add_child(close_button)
+	# Every row is built, so the whole page is put on the side the language reads from once, here.
+	Locale.shared().mirror(self)
 
 
 ## The accessibility rows (8.6). They sit under the settings that change the world rather than the

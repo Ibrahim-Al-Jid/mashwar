@@ -267,10 +267,6 @@ func _build_guide() -> void:
 func _build_cue() -> void:
 	# The line lives inside its own full-rect control rather than straight on the overlay: the
 	# overlay's own children are the lines that span the screen, and a subtitle is not one of them.
-	var holder := CenterContainer.new()
-	holder.name = "CueHolder"
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bottom.add_child(holder)
 	_cue = Label.new()
 	_cue.name = "Cue"
 	Locale.shared().themed(_cue)
@@ -283,7 +279,7 @@ func _build_cue() -> void:
 	_cue.add_theme_constant_override("outline_size", 5)
 	_cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cue.visible = false
-	holder.add_child(_cue)
+	_bottom.add_child(_cue)
 
 
 ## `mark` is one of "!", "+", "." or "": a warning, money, a plain notice. The mark is a character
@@ -304,12 +300,9 @@ func cue_text() -> String:
 
 
 func _place_cue() -> void:
-	# The cue sits in the bottom column above the guide and is placed by it.
-	if _cue == null:
-		return
-	var screen := get_viewport().get_visible_rect().size
-	_cue.custom_minimum_size.x = 0.0
-	_cue.size.x = minf(GUIDE_WIDTH + 80.0, maxf(screen.x - 2.0 * MARGIN, 240.0))
+	# The cue is a child of the bottom column, which gives it the width and the height its words
+	# need: nothing to place here.
+	pass
 
 
 func _guide_label(font_size: int, colour: Color) -> Label:

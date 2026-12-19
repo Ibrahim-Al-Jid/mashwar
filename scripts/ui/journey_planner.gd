@@ -177,6 +177,7 @@ func show_plan(comparison: Dictionary, route: Dictionary) -> void:
 	_set_row("ridden_rate", _rate(float(metro.get("net_per_hour", 0.0))))
 	_set_row("driven_rate", _rate(float(drive.get("net_per_hour", 0.0))))
 	_set_row("verdict", _verdict(metro, drive))
+	Locale.shared().mirror(self)
 	show()
 
 

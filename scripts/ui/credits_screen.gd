@@ -83,6 +83,7 @@ func _build() -> void:
 	_column.add_child(_back)
 
 	_fill()
+	Locale.shared().mirror(self)
 	Locale.shared().changed.connect(_on_language_changed)
 	_back.grab_focus()
 

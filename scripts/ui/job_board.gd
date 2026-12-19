@@ -143,6 +143,9 @@ func _build() -> void:
 	# nothing to accept, so the button is not offered.
 	if _facts.is_empty():
 		take.disabled = true
+	# Every row of the card is read from the side the language reads from, values included: a
+	# Latin street name in an Arabic row belongs on the right with the rest of the row.
+	Locale.shared().mirror(self)
 	take.grab_focus()
 
 
