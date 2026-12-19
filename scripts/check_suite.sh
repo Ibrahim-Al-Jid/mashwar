@@ -41,6 +41,10 @@ printf '%s\n' "${PICK[@]}" | xargs -P "$JOBS" -I{} bash -c '
 	test="{}"
 	name="$(basename "$test" .gd)"
 	out="$WORK/$name.log"
+	# Every test gets its own save, settings and accessibility files: a test that wipes them to
+	# play a fresh install cannot do that beside a test that is writing one.
+	export XDG_DATA_HOME="$WORK/data/$name"
+	mkdir -p "$XDG_DATA_HOME"
 	case "$name" in
 		# The 3.11 frame is the 4x one: 2560x1440 of a 640x360 design, which needs a screen that
 		# size and the compatibility driver the game ships with.

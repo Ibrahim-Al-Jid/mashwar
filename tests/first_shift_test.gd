@@ -74,7 +74,7 @@ func _initialize() -> void:
 	_put_at(vehicle, jobs.pickup_position())
 	await _settle(3)
 	check(onboarding.step() == "load", "standing at the shop moves it to the load (%s)" % onboarding.step())
-	await _hold_interact(JobSystem.HOLD_SECONDS + HOLD_SLACK_S)
+	await _hold_until(jobs, JobSystem.State.LOADED)
 	check(jobs.state == JobSystem.State.LOADED, "the hold loads the cargo (%d)" % jobs.state)
 
 	# 4. Loaded: the card says to take it to the drop.
@@ -87,7 +87,7 @@ func _initialize() -> void:
 	await _settle(3)
 	check(onboarding.step() == "hand_over", "standing at the drop moves it to the hand-over (%s)" % onboarding.step())
 	var before := state.deliveries
-	await _hold_interact(JobSystem.HOLD_SECONDS + HOLD_SLACK_S)
+	await _hold_until(jobs, JobSystem.State.LOADED, func() -> bool: return state.deliveries > before)
 	check(state.deliveries == before + 1, "the hold hands it over and pays (%d deliveries)" % state.deliveries)
 
 	# 6. Done: the closing line is on the screen, then the card goes away on its own.
@@ -123,6 +123,21 @@ func _wait(seconds: float) -> void:
 func _put_at(vehicle: Vehicle, point: Vector2) -> void:
 	vehicle.position = Vector3(point.x, 0.05, point.y)
 	vehicle.velocity = Vector3.ZERO
+
+
+## Hold the interact action until the job reaches `wanted`, the way a finger holds the button.
+## Waiting on the state rather than on a wall clock keeps the test honest on a loaded machine,
+## where a second of real time is not a second of game time.
+func _hold_until(jobs: JobSystem, wanted: int, also: Callable = Callable()) -> void:
+	Input.action_press("interact")
+	var deadline := Time.get_ticks_msec() + 9000
+	while Time.get_ticks_msec() < deadline:
+		var done: bool = bool(also.call()) if also.is_valid() else jobs.state == wanted
+		if done:
+			break
+		await physics_frame
+	Input.action_release("interact")
+	await physics_frame
 
 
 ## Hold the interact action for `seconds` of game time, the way a finger holds the button.
