@@ -771,45 +771,39 @@ reach the walker as a published list.
 
 ## Phase 7 — Audio
 
-**Boxes: 6, of which 0 done, 6 open and 0 not started (7.1, 7.2, 7.3, 7.4, 7.5, 7.6).** Counted from the boxes below, not typed beside them.
+**Boxes: 6, of which 0 done, 6 in progress and 0 not started.** Counted from the boxes below, not typed beside them.
 
 Goal: the phone tells you what the vehicle is doing without looking.
 
 **Gate (end of phase).** Every vehicle, station and action has a sound. No clipping on phone speakers. The audio bus costs under 2 ms in the profiler. Announcements and platform ambience are distinguishable with the screen off.
 
-**State, 9 December 2026.** Read off the code and the suite at `12730f3`, not off the markers below. A box is done when a green test asserts the done-when the box states; where the done-when is an ear, a phone or a session, the box is in progress and the line says what is missing.
+**The observation is his.** Four of the six boxes end in an ear, and three of the four gate criteria are a phone measurement. They are the owner's to make and none of them can be closed from the repo.
 
-| Box | State | Evidence | What remains |
-| --- | --- | --- | --- |
-| 7.1 | in progress | `vehicle_audio_test` 33 checks: engine, tyre, skid and horn synthesized from `data/audio/vehicles.json` | no recordings in the tree; "you can hear the load on the engine" is an ear, not a test; needs a device listen |
-| 7.2 | in progress | `ambience_test` 53 checks: the pack mechanism, the seven district beds generated | five calls are silent until recordings land; needs the adhan and the bed decisions |
-| 7.3 | in progress | `train_audio_test` 29 checks | nothing steps the trains in the running game, so "heard before it is seen" is a test and not a session |
-| 7.4 | in progress | `ui_audio_test` 22 checks: every event has a generated tone | `data/audio/ui.json` names eleven WAV files that are not in the tree |
-| 7.5 | in progress | `radio_test` 29 checks: two stations, tellable apart by design | placeholder tones; `data/audio/radio.json` names two Ogg files that are not in the tree; needs a decision on where the music comes from |
-| 7.6 | in progress | `audio_director_test` 45 checks: five buses, compressor and limiter, ducking, `docs/AUDIO.md` | no clipping and the 2 ms bus are phone measurements; the loudness target is a peak because there is no real programme |
+**What the tree holds.** All six sub-phases are built, wired and tested: `scripts/main.gd` builds the five parts once (`_build_audio`) and connects the interface sounds to the job signals, so the horn, the engine, the ambience, the train and the radio are in the running game rather than in a test only. The recordings are in: `data/audio/pack.json` is the register of every one, 39 entries, each with its source page, its licence and what was done to it, and all 39 files are on disk. Ten of them are marked `stand_in` because the sound is not Cairo-specific. What a full pack still needs is one file, `call.ogg`, and that is a decision rather than a task.
 
-- [~] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
-  skid, horn, one set per vehicle. Owns: `assets/audio/vehicles/`,
-  `scripts/core/vehicle_audio.gd`. Done when: you can hear the load on the engine.
-- [~] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and
-  crowd, the shopfront and cafe beds that follow the shop hours, and the five calls at the
-  times in `data/time/calls.json`, each a one-shot with a distance falloff and a setting to
-  turn it off. Owns: `assets/audio/ambience/`, `scripts/core/ambience.gd`,
-  `data/time/calls.json`. Done when: districts sound different, and the city sounds like the
-  hour it is.
-- [~] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving
-  and leaving, doors, and the announcement chime. Owns: `assets/audio/metro/`,
-  `scripts/metro/train_audio.gd`. Done when: a train can be heard approaching before it is
-  visible.
-- [~] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout,
-  error, menu. Owns: `assets/audio/ui/`, `scripts/ui/ui_audio.gd`. Done when: every action
-  has a sound and none are fatiguing.
-- [~] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning
-  UI. Owns: `assets/audio/radio/`, `scripts/ui/radio.gd`. Done when: radio is optional,
-  cheap and does not fight the engine.
-- [~] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
-  compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/AUDIO.md`. Done when:
-  no clipping on phone speakers and the audio bus costs under 2 ms.
+| Box | Code | Tests | What is built | What remains |
+| --- | --- | --- | --- | --- |
+| 7.1 | `scripts/core/vehicle_audio.gd`, `data/audio/vehicles.json` | `vehicle_audio_test`, `vehicle_engine_audio_test`, `vehicle_horn_audio_test` | three engines pitched by speed and load, tyre, skid and a horn per kind, and the horn held from a key, a pad button and the on-screen button | "you can hear the load on the engine" is an ear: a listen on the phone |
+| 7.2 | `scripts/core/ambience.gd`, `data/audio/ambience.json`, `data/time/calls.json` | `ambience_test` | seven district beds, crowd, traffic that follows the hour, five shopfront families, and the calls as a one-shot at the times in the table with a distance falloff and a switch | the five calls are silent until `call.ogg` lands, and that is his decision |
+| 7.3 | `scripts/metro/train_audio.gd`, `data/audio/metro.json` | `train_audio_test` | the roll, the doors, the chime and the platform, placed by the station the set is at, with the metro stepped by the running game | "heard before it is seen" is an ear: a session on the phone |
+| 7.4 | `scripts/ui/ui_audio.gd`, `data/audio/ui.json` | `ui_audio_test` | eleven interface events, each with its recording and its generated tone under it | "none are fatiguing" is an ear |
+| 7.5 | `scripts/ui/radio.gd`, `data/audio/radio.json` | `radio_test` | two stations, tellable apart by design, adopted from the settings and cycled from the button | where the music comes from is a decision and a cost |
+| 7.6 | `scripts/core/audio_director.gd` | `audio_director_test`, `audio_pack_test` | five buses, the compressor and the limiter on Master, ducking that keeps the deeper of two overlapping ducks, and the formats the engine can decode | no clipping on a phone speaker and the 2 ms bus are both phone measurements |
+
+**The gate, criterion by criterion.**
+
+| Criterion | State | What closes it |
+| --- | --- | --- |
+| Every vehicle, station and action has a sound | met in code: three vehicles, eleven interface events, five shopfronts, seven district beds, the train's roll, doors and chime, and the calls wired to their table | nothing; the tests hold it |
+| No clipping on phone speakers | unverified. The limiter at -1 dBFS is in the mix and tested, which is not the same thing as a phone speaker | a session on his phone |
+| The audio bus under 2 ms in the profiler | unverified. What is measured today is the cost of the duck and release calls, not the mixer | a profiler run on the phone, recorded in `docs/PERF.md` |
+| Announcements and platform ambience distinguishable with the screen off | unverified, and it needs the calls as well as the platform | `call.ogg`, then a listen with the screen off |
+
+**The three decisions.**
+
+1. **The adhan.** One CC0 recording is prepared and waiting: 87 s, mono 22.05 kHz, 485 KB, complete and in the right order, transcribed to check it. It is his city and his voice, so it is not in the tree until he says so. One file named `call.ogg` closes the five calls at once, and `call_<name>.ogg` wins over it for a call that wants its own recording, which is the dawn one.
+2. **The seven district beds.** The generated beds were replaced by recorded ones from the pack, each matched by character rather than by neighbourhood and marked `stand_in` in the register. A bed that is really that street means recording it or buying it, and that is a cost rather than a task.
+3. **The radio's music.** Two stations exist so the feature can be used and judged. Music needs a licensed source or an original one, which is a decision and a cost.
 
 ## Phase 8 — UI, onboarding, localisation
 
