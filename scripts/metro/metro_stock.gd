@@ -113,8 +113,31 @@ static func build_body(spec: Dictionary, cab: bool) -> ArrayMesh:
 		else:
 			_box(t, Vector3(0.0, 1.85, z + 0.10 * end), Vector3(0.85, 1.70, 0.18), DARK)
 		_box(t, Vector3(0.0, 0.66, z + 0.18 * end), Vector3(0.43, 0.22, 0.23), METAL)
-	return t.commit()
+	var mesh := t.commit()
+	# The rule is that a car's lowest point is y = 0, and a wheel is a ten-sided cylinder, so its
+	# flat bottom sits 21 mm above the ideal radius: 0.42 m * (1 - cos(18 degrees)). The body is
+	# therefore moved down by its own lowest vertex rather than by a constant, which is right for
+	# one profile and wrong for the next.
+	return _on_the_ground(mesh)
 
+
+## Move a body down until its lowest vertex is on y = 0, so it stands on the ground it is put on.
+static func _on_the_ground(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh.get_surface_count() == 0:
+		return mesh
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var lowest := INF
+	for v in verts:
+		lowest = minf(lowest, v.y)
+	if not is_finite(lowest) or absf(lowest) < 0.0005:
+		return mesh
+	for k in verts.size():
+		verts[k].y -= lowest
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 static func _door_centres(spec: Dictionary) -> Array[float]:
 	var result: Array[float] = []
