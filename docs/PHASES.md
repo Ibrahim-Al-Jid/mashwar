@@ -250,11 +250,16 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   no point may sit more than a millimetre off the point beside it, and no run wider than two points
   may sit off the band's own height. Worst step 0.0000 m on every band in both districts, longest
   run 0, and every band is built along its whole length with no point lacking a box.
-  The rendered frames are still produced by `scripts/dev/plinth_edge.gd` for a person who wants to
-  look at the edge: it builds the same frame the box names, projects the band's own top face into
-  the frame's pixels, and draws its trace back onto the picture. That is evidence, not the bar.
-  The pixel trace is not asserted anywhere, because beside a window or a floor junction it can step
-  onto a neighbouring feature for a column or two without the rendered edge having moved.
+  Two different things are true here and neither stands in for the other. The geometry is proven:
+  the plinth is level along its edge, and the test asserts it. The rendered appearance is evidenced,
+  not asserted: the frames from `scripts/dev/plinth_edge.gd` are kept, and they are what a person
+  looks at to see that the edge reads as a continuous line. That probe builds the frame the box
+  names, projects the band's own top face into the frame's pixels, and draws its trace back onto
+  the picture, so the edge and the trace can be compared by eye. No test asserts the rendered
+  edge's continuity, and a green on the geometry is not a green on the picture: the pixel trace is
+  not asserted anywhere, because beside a window or a floor junction it can step onto a
+  neighbouring feature for a column or two without the rendered edge having moved. If the rendered
+  edge ever needs a bar of its own, it is a new test and a new measurement, not this one.
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
@@ -274,7 +279,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.8 | done | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`: four pieces per 100 m on every street; `shop_sign_test`, `signs_test`, `shop_hours_test`, `arabic_shaping_test`, `dressing_test`, `dressing_placement_test`, `facade_dressing_test`, `roof_dressing_test` | nothing |
 | 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
 | 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | done | `plinth_edge_test` walks the top of every corner band the facade builds in two districts - 538 and 699 bands - along the boxes that draw it: worst step 0.0000 m, longest run off the edge 0, no point without a box | nothing; the rendered frame is kept as evidence, not as the bar |
+| 3.11 | done | `plinth_edge_test` walks the top of every corner band the facade builds in two districts - 538 and 699 bands - along the boxes that draw it: worst step 0.0000 m, longest run off the edge 0, no point without a box | the geometry is asserted, the rendered edge's continuity is not: the frames from `scripts/dev/plinth_edge.gd` evidence it and are kept, and a geometry green is not a visual green |
 
 
 ## Phase 4 — The clock, traffic, people and the timetable
