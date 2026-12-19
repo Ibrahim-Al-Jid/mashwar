@@ -29,6 +29,11 @@ echo "== import"
 
 FAILED=()
 WORK="$(mktemp -d)"
+# Every run starts with no save, no settings and no accessibility file: a suite that inherits the
+# last run's save is a suite that passes on this machine and fails on the next one, and the first
+# shift's guide is a thing the save decides.
+export XDG_DATA_HOME="$WORK/userdata"
+mkdir -p "$XDG_DATA_HOME"
 for test in "${TESTS[@]}"; do
 	name="$(basename "$test" .gd)"
 	out="$WORK/$name.log"
