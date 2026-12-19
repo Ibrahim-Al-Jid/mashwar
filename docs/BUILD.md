@@ -1,7 +1,8 @@
-# Build and toolchain
+# Build, releases and traps
 
-What the build environment is, what was installed to it, and the exact commands that
-produce an APK. Everything below was run, not assumed.
+What the build environment is, what was installed to it, the exact commands that produce an APK,
+the rule the version numbers follow, every release so far, and the traps that cost a run.
+Everything below was run, not assumed.
 
 ## What is installed
 
@@ -73,8 +74,8 @@ Two things that stop an export until they are set, both found by running it:
 2. A release build needs a keystore. Without one Godot writes an unsigned APK and then
    reports the export as failed.
 
-`scripts/build_android.sh` (added in phase 1.1) wraps this, fills the keystore into a
-temporary copy of `export_presets.cfg`, exports, then verifies.
+`scripts/build_android.sh` wraps this, fills the keystore into a temporary copy of
+`export_presets.cfg`, exports, then verifies.
 
 ## Verifying a build
 
@@ -83,140 +84,144 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner verify --print-certs build/mashwar.ap
 $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging build/mashwar.apk
 ```
 
+Every build is checked this way before it is published: the signature verifies, the manifest
+declares no permission at all, and the package, version, minimum and target SDK and the ABI are
+read off the APK rather than off the project file. The one thing this machine cannot check is that
+the APK installs and runs: there is no device and no usable emulator here, so the install, the
+frame rate and the feel are the owner's.
+
 ## Probe result, 8 Dec 2026
 
-A bare Godot project was exported with this toolchain to prove the pipeline before any
-game code exists:
+A bare Godot project was exported with this toolchain to prove the pipeline before any game code
+existed:
 
 - APK written, 26.4 MB.
 - `apksigner verify` passed. Signer: `CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG`.
 - `aapt2 dump badging`: package `com.ibrahim.probe`, versionCode 1, minSdk 24,
   targetSdk 36, compileSdk 36, and no `uses-permission` lines at all.
 
-So an APK can be produced and verified here. What cannot happen here is running it: no
-Android device and no usable emulator on a single core with no KVM. Feel and frame rate
-are measured on the owner's phone.
+## The version rule
 
-## Version numbers
+- **The minor number is the highest phase the release closes.** 0.4.0 closed phases 1 to 4; 0.6.0
+  closed phases 5 and 6. A build from the middle of a phase is not released.
+- **The patch number is for fixes inside a phase**, and never adds a feature: 0.1.1 was phase 1
+  with the audit fixes.
+- **versionCode goes up on every release** so a new build installs over the one before it. One
+  exception is recorded rather than tidied away: the 0.3.0 pre-release and 0.4.0 both shipped
+  code 4, because 0.4.0 re-cut the same tree as a full release. From 0.6.0 the code is the phase
+  number.
+- **Every release is tagged**, and its body says what a player would notice or what was fixed, in
+  plain language, not a changelog of commits. The 0.3.0 tag was named `v0.3.0-phase3`; from 0.4.0
+  the tag is the version.
 
-The version follows the phase: phase 1 is 0.1.x, phase 2 is 0.2.x, up to 0.10.x for phase
-10. The patch number is for fixes shipped inside a phase and never adds a feature. The
-versionCode goes up by one on every release so a new build installs over the old one. Every
-release is tagged `v0.<phase>.<patch>`, titled with the phase, and its body says what a
-player would notice or what was fixed, not what commits landed.
+The version is set in `export_presets.cfg` (`version/name`, `version/code`), so the APK, the tag
+and the release page agree without anyone typing the number twice.
 
-## One command build
+## Releases
 
-```bash
-./scripts/build_android.sh
-```
+| Version | Code | Date | Phase closed | Tag commit |
+|---|---|---|---|---|
+| 0.1.0 | 1 | 8 Dec 2026 | 1 | `37f18ee` |
+| 0.1.1 | 2 | 8 Dec 2026 | 1, with the audit fixes | `053d54e` |
+| 0.2.0 | 3 | 8 Dec 2026 | 2 | `f4f7302` |
+| 0.3.0 | 4 | 9 Dec 2026 | 3, as a pre-release | `ccef530` |
+| 0.4.0 | 4 | 18 Dec 2026 | 1 to 4 | `9b48910` |
+| 0.5.0 | 5 | 19 Dec 2026 | 5 and 6, published and withdrawn | `0828e04` |
+| 0.6.0 | 6 | 19 Dec 2026 | 5 and 6 | `ecc81de` |
 
-It imports, exports a release APK, aligns it, signs it, verifies the signature, and dumps the
-manifest. It fails if the APK declares any permission at all, because this game declares none.
+The remote carries two tags, `v0.4.0` and `v0.6.0`. The earlier releases remain on the releases
+page, which names the commit each one was cut from.
 
-Signing material is never in this repo. The script reads the keystore and its password file
-from outside the working tree (`MASHWAR_KEYSTORE`, `MASHWAR_KEYSTORE_PASS_FILE`, and
-`MASHWAR_KEY_ALIAS` override the defaults). The exported APK lands in `build/`, which is
-gitignored.
+**0.5.0 was published and then withdrawn.** It closed the same two phases as 0.6.0 and was cut
+before the number was corrected: the release that closes phases 5 and 6 is 0.6.0, and the
+withdrawn one was deleted rather than left as a second page for the same tree. Nothing was sent to
+anyone between the two.
 
-Last verified build: `com.ibrahimaljid.mashwar`, version 0.1.0, minSdk 24, targetSdk 36,
-arm64-v8a, 0 permissions declared, signed and `apksigner verify` clean.
+**What each release contains, in one line.** 0.1.0: one Ain Shams block-out, a tuk-tuk, one job at
+a time, HUD, pause, a save that survives a kill, and a suite; buildings and vehicle are placeholder
+volumes. 0.1.1: the five defects the tests could not see, fixed. 0.2.0: the motorcycle, the tuk-tuk
+and the microbus with their own handling, tank and body, cargo with weight and condition, and the
+load drawn on the vehicle. 0.3.0: seven districts, the road graph, streaming chunks, the three
+lines with 84 stations, depots, trains to the published counts, dressing and signage, the map
+screen. 0.4.0: phases 1 to 4 closed together, with the clock, traffic, crowds and the timetable.
+0.6.0: phases 5 and 6 closed, with the economy, fares and progression, the station interior you can
+walk through, the carriage you can ride in, the trains at their real proportions, the night lit and
+the weather.
 
-## Phase 1 gate build
+**Artifact numbers live on the release page**, because they change with every build of the same
+tree. The one this file states is the one that was verified against the page rather than against
+the build directory: 0.6.0 is 60,786,575 bytes, sha256
+`6727ab5b8a28a56ac6b4a6b924c7492a3597ebbbfd461f90f06024abc79de0f5`, downloaded back from the
+release and compared byte for byte.
 
-Built on the development machine, signed with the release key, and verified with
-`apksigner verify` and `aapt2 dump badging`.
+**The signing key changed at 0.4.0**, and that is the one discontinuity in the install chain: 0.4.0
+was signed with a new release key, so it did not install over 0.3.0 and did not carry an older
+save across, and the phone had to be uninstalled first. 0.6.0 is signed with the same key as
+0.4.0, certificate SHA-256
+`3df54b0f758fcc4859588a4376b8b2d49576fe94fdf78b15897a85772e2cd8bc`, so it installs over 0.4.0
+without an uninstall and keeps its saves.
 
-| | |
-| --- | --- |
-| Package | `com.ibrahimaljid.mashwar` |
-| Version | 0.1.0 (versionCode 1) |
-| minSdk / targetSdk | 24 / 36 |
-| ABI | arm64-v8a |
-| Permissions declared | 0 |
-| Size | 26M (26462365 bytes) |
-| SHA-256 | `4da14b6a5d6050a4f4ecbed8b637ea96e97f206dd0e583291ad30554a555f74b` |
+## What the headless suite covers before the APK is built
 
-Not verified here: that it installs and runs. There is no Android device and no emulator on
-this machine, so the install, the frame rate and the feel are the owner's check. The export
-also logs one warning about a missing adaptive icon (`mipmap-anydpi-v26/themed_icon.xml`);
-the app falls back to the plain icon and the icon pass is in phase 8.
+`bash tests/run_all.sh` runs every `tests/*_test.gd` there is, not a hand-kept list: the city
+generator and router, the job loop, the save, the vehicles, the metro, the economy, the screens,
+and a smoke run of the real scene that accepts a job, drives to the pickup, loads, delivers, is
+paid and saves. A test passes only when it exits 0 and prints no FAIL line; a test that errors
+inside `_initialize` never reaches `quit()` and hangs to its limit, which counts as a failure.
 
-### What the headless suite covers before the APK is built
+The two frame tests read `get_texture()` off the root viewport, which is null under `--headless`,
+so they run under `xvfb-run` and everything else runs headless. `scripts/check_suite.sh` runs the
+suite in four batches on the same rule for a lane that cannot hold the whole run in one window.
+After a merge that brings in a script the editor has not imported, run
+`godot --headless --path . --import` first: a missing import reads like a broken world
+(`Identifier StreetNames not declared`) and is only a missing import step.
 
-`./tests/run_all.sh` runs the city generator and router checks, the job loop checks, the save
-checks, the vehicle checks, and a smoke run of the real scene that accepts a job, drives to
-the pickup, loads, delivers, is paid, and saves.
+## Traps
 
-## v0.1.1 — phase 1 with the audit fixes
+Things that cost a round of frames, a wasted run or a wrong measurement, recorded where the next
+person looks before rebuilding them.
 
-Same build and signing flow, versionCode 2 so it installs over v0.1.0.
+**Export and signing.** A headless `--export-debug` writes an APK with no signature at all and
+Godot still reports the export as done; `apksigner verify` on that file says "DOES NOT VERIFY,
+Missing META-INF/MANIFEST.MF", and an unsigned APK installs nowhere. Signing is not implied by the
+export: run the script, which signs and then verifies what it signed. A debug-signed APK is not a
+substitute either, because it will not install over a release-signed one.
 
-| | |
-| --- | --- |
-| Version | 0.1.1 (versionCode 2) |
-| Permissions declared | 0 |
-| ABI | arm64-v8a |
-| Size | 26,466,614 bytes |
-| SHA-256 | `da0823c81c574d9511127e98caca1f635fb201d2961f3e94aaa04b5ceb4a2779` |
+**Two renders of the same world inside one process are identical** even when a static tone changed
+between them: the piece cache is keyed by the block, not by the palette. A measurement that
+compares two builds has to run them in two processes, which is what `scripts/dev/hairline.gd`
+does.
 
-What changed: the save is verified before it replaces a good one; the chase camera stops
-short of walls; a second job can no longer replace the one in hand; the job clock freezing
-in the background is now a decision rather than an accident; two fingers on one button no
-longer cancel each other; money is grouped in the HUD.
+**A camera built for the wrong axis.** The seam tools placed the camera at a mouth built as
+`Vector3(edge, y, slot)` for every street side, which swaps x and z on a street that runs along z,
+so the camera framed the frontage instead of the seam. Two rounds of frames went to it. A street
+side of 2 or 3 needs `Vector3(slot, y, edge)`; the correction is in `scripts/dev/hairline.gd`.
 
-## v0.2.0 — phase 2, three vehicles and cargo
+**A glb is not the glb a scene loads until Godot reimports it**, and a headless `--script` run does
+not reimport. Frames taken straight after a build show the previous model, silently and with no
+error, which is how three vehicle passes were photographed from a stale import. Run
+`--headless --path . --import` after the build and before the shot, or the frame is evidence of
+nothing. `tests/vehicle_model_bounds_test.gd` reads the imported resource too, so it also passes
+on the old model until the reimport.
 
-Same build and signing flow, versionCode 3 so it installs over v0.1.1.
+**The player's collision capsule is a body in the world even when he is in the driver's seat.** It
+stood on the vehicle's own origin, so the vehicle's first three contacts every frame were with its
+own driver: speed climbed, position never changed, and steering still turned the nose. From the
+seat that reads as "the throttle does nothing, turning works", and every vehicle test in the suite
+passed because they call `Vehicle.set_input` on a bare vehicle. `Walker._apply_mode()` switches
+the shape off while he is in the vehicle, and `tests/vehicle_moves_test.gd` drives the real scene
+through the on-screen pad so the path a finger takes is the path that is tested.
 
-| | |
-| --- | --- |
-| Version | 0.2.0 (versionCode 3) |
-| Permissions declared | 0 |
-| ABI | arm64-v8a |
-| Size | 26,492,631 bytes |
-| SHA-256 | `7b03bbe8ff9331d41637a297624b08345e84ed77961a8b9542a780c3ab64afef` |
+**A pad with one pedal for stopping cannot reverse** if the brake is checked before the throttle: a
+vehicle nosed into a wall has no way back. Holding the brake at a standstill reverses; above that
+it brakes.
 
-What changed for a player: three vehicles to choose from at the garage (G), each with its
-own speed, tank, cargo space and appetite for a narrow street; a fuel tank that drains as
-you drive, refilled by holding E at a petrol station; cargo with weight and condition, so a
-full load lengthens braking and a crash can bruise fragile goods; body damage that bends
-the vehicle and shows a repair quote once it is hurt; and a status line with fuel, body and
-cargo condition.
+**The map page is built from a city, not from the player.** `MapScreen.open` draws what it is
+given, so the caller has to hand it his position, his heading and the marker he is driving to, or
+the page is a correct map of a city with nobody in it.
 
-Fixed since v0.1.1: a job could be offered that the vehicle had no room for (a motorcycle
-offered a two-slot load), which left an offer that would not go away; and a vehicle could
-be pushed under the road, where the whole world sat above the camera, with the bad height
-saved so every later launch started underground.
-
-Gate evidence: one job driven end to end in all three vehicles; 0 to 40 km/h and braking
-within the spec table's tolerance for each; the microbus refuses routes narrower than its
-body; the same crash costs three different amounts. Not verified here: that it installs and
-runs on a phone, and the frame rate and feel are still the owner's check.
-
-## Exporting a phase 3 build, 9 December 2026
-
-The version follows the phase, and versionCode goes up by one on every release so a new build
-installs over the old one. Phase 3 is `0.3.0` with versionCode 4, set in `export_presets.cfg`
-(`version/name`, `version/code`).
-
-```bash
-scripts/build_android.sh
-```
-
-One trap, found by running this release: a headless `--export-debug` writes an APK with no
-signature at all and Godot still reports the export as done. `apksigner verify` on that file says
-"DOES NOT VERIFY, Missing META-INF/MANIFEST.MF", and an unsigned APK installs nowhere. Signing is
-not implied by the export: run the script, which signs with `~/keys/mashwar-release.keystore` using
-build-tools 36.0.0 and then verifies what it signed. A debug-signed APK is not a substitute either,
-because it will not install over a release-signed one: the signature has to match the build already
-on the phone.
-
-| Piece | Value |
-|---|---|
-| Version | 0.3.0 (versionCode 4) |
-| Signed by | `CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG` |
-| Toolchain | Godot 4.7.2 stable, build-tools 36.0.0, JDK 17.0.21+2 |
-
-The artifact's size and sha256 belong on the release page rather than here, because they change
-with every build of the same tree.
+**Two placeholder markers stood in the world from phase 1 to phase 6.2**: the green garage box
+(`GARAGE_COLOUR` in `scripts/world/city_view.gd`) and the red station canopy slab
+(`STATION_COLOUR`). Both were replaced by real buildings when 6.2 closed, and they are recorded
+here because for four phases they were the reason a frame showed a coloured box where a building
+belongs.

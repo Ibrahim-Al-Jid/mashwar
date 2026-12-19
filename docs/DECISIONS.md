@@ -197,7 +197,8 @@ no published list settles it station by station. Guessing silently would be wors
 so.
 
 Cost: some stations will be on the wrong side of a portal until a better source turns up. The
-depth lives in one field per station in `data/metro/lineN.json`, so correcting it is a data
+depth lives in one field per station in `data/metro/line1.json` and its two siblings, so
+correcting it is a data
 edit, not a code change.
 
 ## D-021 The corridor decides where the districts sit
@@ -368,10 +369,9 @@ beside each number, and the upgrade ladder in `data/upgrades.json`. `scripts/eco
 run.
 
 The plan asks for an hour of clean driving inside an earnings band without saying what the band
-is. The band is 800 to 1,100 EGP kept per real hour, target 950, and it is derived from what an
-hour costs and what the vehicles cost rather than from what the formula happens to pay: 300 EGP
-of any hour goes on a tank, the wear and the rent, 800 still buys the motorcycle in seven and a
-half hours, and 1,100 puts the microbus at 24. The measured hour lands at 938.
+is. This entry decides that the band is derived from what an hour costs and what the vehicles
+cost, rather than from what the formula happens to pay; the derivation and the three figures it
+rests on are in `docs/PLAN.md` section 8, and the hour the harness measures is in `docs/PERF.md`.
 
 Five calls inside that:
 
@@ -386,11 +386,11 @@ Five calls inside that:
   in pay.
 - The district gate counts the player's reputation across every district while the number stays
   per district, so a player can open the city by working the neighbourhood they like.
-- The fare is the published Cairo Metro tariff, checked against the operator's own table: 10 EGP
-  up to nine stations, 12 up to sixteen, 15 up to twenty-three and 20 up to thirty-nine, with a
+- The fare is the published Cairo Metro tariff, checked against the operator's own table, with a
   change of line costing nothing extra because that is what the operator charges. The prices, the
   boundaries, the date they took effect and the source are in `data/economy.json` under
-  `_metro_source`, and a station count is what the journey planner knows.
+  `_metro_source`, the table is in `docs/METRO.md`, and a station count is what the journey
+  planner knows.
 - A ride is timed from the line's own published run and dwell and converted to real seconds at
   the clock's own rate, so the ride is measured on the same clock as the job's limit.
 
@@ -400,25 +400,40 @@ with the plan's rates from `data/economy.json`, and the phase 2 numbers are gone
 lying beside it.
 
 Cost: the balance pass is a data edit plus a test run, and the band goes red when the rates or
-the job limits move away from it. The measured hour sits at 938 because the job system's time
-limits are tight enough that no delivery earns the plan's time bonus; if 5.1 widens them the hour
-rises by up to a quarter and the band has to be re-derived with it.
+the job limits move away from it.
 
-## D-030 A fare is paid once, on the card, at the gate
+**Corrected 19 December, and what was wrong.** This entry first said the measured hour sat below
+the band because no delivery earned the plan's time bonus, and the fix it proposed was to widen the
+job limits. That was the wrong lever: the limit was already built from the loaded distance plus an
+allowance for the empty leg, so a clean run used about 59 per cent of it and the plan's bonus line
+made the bonus a coin flip on the pace alone. The line was re-derived and written beside the number
+in `data/economy.json`, where `tests/job_time_test.gd` reads it, and the measured hour now sits
+inside the band. The reasoning is in `docs/PLAN.md` section 8.
 
-The metro card holds the fare money and the gate takes the fare off it, at the price
-`MetroFares` quotes. That is the only place a fare is charged. A two-leg job's payout shows the
-fare as a line the card paid and does not take it off the pay as well, and the day summary
-counts the card's cash where it leaves the wallet, at the ticket window, not at the gate.
+## D-030 A fare is a ticket for a journey, bought once, used at two gates
 
-Reason: the plan says a two-leg job's payout has the fare deducted, and it also asks for a card
-with a balance. Doing both takes the money twice for one ride. Of the two, the card is the one
-the player can see and the one the gate enforces, so the fare lives there and the payout shows
-it.
+The metro sells a ticket for a journey, not a ride. It is bought at a machine in the concourse or
+from the clerk at the window, it covers up to the number of stations it was bought for, and it is
+used twice: the entry gate marks it entered with the station he went in at, and the exit gate
+closes the journey. A journey that runs past its cover is refused at the exit gate, and the excess
+is bought at the window.
 
-Cost: the payout screen carries a fare line that is not subtracted from the pay, which has to be
-worded so it does not read as a second charge. A save that holds a card needs its balance in the
-payload with the rest of the wallet, which is 5.7.
+Reason: the plan says a two-leg job's payout has the fare deducted, and it also once asked for a
+rechargeable card with a balance. Doing both takes the money twice for one ride, and a stored
+balance is a second place for the money to live, one that dodges the garage rent and makes a day's
+summary stop being the change in the wallet. So the money leaves the wallet at one place, the
+window, and the gate takes no money at all. `data/economy.json` carries the decision under
+`metro_ticket.card_not_modelled` rather than leaving it to be rediscovered: the network does sell a
+rechargeable card, the game does not model it.
+
+Cost: a player who rides often tops up more often than a card would ask him to, and a journey past
+its cover is a refusal at the gate and a second purchase rather than an automatic charge. The
+payout screen carries no fare line, because the fare was already paid at the window and the quote
+subtracts nothing for it.
+
+This supersedes the card this entry first described. The card's own reasoning is kept here because
+the alternative it weighed is still the alternative: if the game ever wants a stored balance, it is
+this decision that has to be reopened, not a new feature added beside it.
 
 ## D-031 The end of day screen is its own scene, and it does no arithmetic
 
@@ -520,7 +535,7 @@ and fails only when the calibration reads more than three times away from it, wh
 workload breaking rather than a machine being a different speed.
 
 The 3 ms figure is a device number and it is not measured here. It belongs to the phone the game
-ships to, so it is a named row in `docs/PHASE3-GATE.md` with its own line, and no release tag is cut
+ships to, so it is a row of phase 3's gate in `docs/PHASES.md` with its own line, and no release tag is cut
 until that measurement exists.
 
 A single absolute number cannot do the job on its own, because each feature raises the measured
@@ -610,3 +625,72 @@ frame, and the frame budget is unchanged at 220 draw calls and 800000 triangles;
 measures 76 of 220 and 452772 of 800000 with the models in. So the per-chunk ceiling moves to 48, the
 measured worst plus a margin for the next model, and `budget_test` prints the most draw calls per
 district so a model that doubles it is seen in the same run. A kind without a model keeps its boxes.
+
+
+## D-036 The at-grade line is a corridor, and every district draws its rail
+
+A line drawn across blocks reads as a line on a map, not as a railway. The at-grade stretch is now
+a corridor: the right-of-way is reserved before any block is dressed, and inside it run the twin
+track, the catenary and its masts, a boundary wall, a parallel road on each side and the platform
+stair that reaches the street. The corridor is data in `data/metro/corridor.json`, and its
+cross-section is held to the line gauge and to the stock by `tests/metro_corridor_test.gd`.
+
+Every district a line passes through draws that line's own rail along its streets, so a district
+the line crosses once still shows the track it is named for: 56 of 56 districts draw it, and
+`tests/station_rail_test.gd` fails a district that has a station and no rail.
+
+Reason: a station that stands on a street with no track anywhere near it teaches the player the
+line is a decoration. Reserving the corridor before the dressing means no building is ever cut to
+make room for it, and the wall and the parallel road are what the real corridor has, so the
+railway reads from the street rather than from above.
+
+Cost: the corridor takes ground from the district it crosses, so that district loses a strip of
+lots, and a station on it stands on the corridor rather than on a block. The rail is drawn per
+district rather than once for the line, which costs geometry in every district the line touches.
+
+## D-037 Every district the lines reach is authored from its own place
+
+The world was seven districts around Line 1's inner stretch, and the rest of the three lines was a
+line on a map. It is now one profile for every district the three lines run through, each authored
+from its own place on its own line rather than generated from a shared template. `scripts/dev/derive_district.py` is the only thing that writes a station
+profile, and the keys a profile carries and what each one decides are in
+`data/districts/README.md`.
+
+Reason: a job can start in any district a line reaches, so a district that is scenery is a place
+the player can see and cannot work. A generated template made every district look like the last
+one; the authored profile is what makes a Shubra alley and a Heliopolis avenue different streets
+with different work on them.
+
+Cost: 56 files with their own numbers to keep, and a longer world build. The seven districts this
+plan briefs in full keep their brief; the other 49 carry the same keys and a thinner one.
+
+## D-038 The city's fixed pieces are batched and the shadow pass is split in two
+
+The running scene measured 601 draw calls against a 220 budget. The excess was not the chunks: it
+was the city's fixed pieces, every address marker, door member, bay line and landmark piece drawn
+and shadowed as its own object. They are now batched, and the sun casts in two splits out to 65 m
+with the building masses, the station kit, the tall lamps and the market stalls casting, and the
+fine trim receiving without redrawing into the maps.
+
+Reason: a phone budget is spent on draw calls before it is spent on triangles, and a shadow map
+redrawn per small object is the same cost paid twice. The large shadows are the ones the player
+reads the light from.
+
+Cost: a batched piece cannot be hidden or animated on its own, so anything that has to move or
+disappear stays its own node and pays for itself. The shadow reach is 65 m, so anything that
+needs a shadow beyond that has to be named rather than inherited.
+
+## D-039 The view is 480 m, and the fog ends on the sky
+
+The camera draws to 480 m instead of 320, the blockout ring streams to 7x7 chunks instead of 5x5 so
+there is city to see at that distance, and the fog starts at 45 per cent of the view, saturates at
+98 and takes the sky's own horizon colour, so the far plane is never a visible edge. Weather still
+scales the view: haze draws 363 m and the khamsin 168.
+
+Reason: at 320 m the far plane was visible as a line when the player looked down a long avenue,
+and a city that ends in a line reads as a diorama. The fog colour is the sky's, so the boundary
+moves with the hour rather than sitting at a fixed grey.
+
+Cost: more chunks exist at once, and the fog now decides how far the player can see, so a weather
+change moves the visible world rather than tinting it. The frame got cheaper in the same change
+because the batching landed with it, and the numbers are in `docs/PERF.md`.

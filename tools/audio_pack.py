@@ -39,8 +39,8 @@ PACK_JSON = os.path.join(ROOT, "data", "audio", "pack.json")
 CACHE = os.environ.get("MASHWAR_AUDIO_CACHE", "/tmp/mashwar-audio-src")
 
 # Where each file goes and what it is for. The names the loaders ask for, not a scheme of my
-# own: bed_<district>.ogg and friends are docs/AUDIO.md's contract, and the rest are the paths
-# data/audio/{ui,radio,vehicles,metro}.json name.
+# own: bed_<district>.ogg and friends are the contract in data/audio/pack.json, and the rest are
+# the paths data/audio/{ui,radio,vehicles,metro}.json name.
 SLOTS = [
     # slot, directory, file, kind, seconds, rate, format, prefer_start_s
     ("bed_downtown", "ambience", "bed_downtown.ogg", "loop", 24.0, 22050, "ogg", 0.0),
@@ -125,7 +125,7 @@ def encode(samples: np.ndarray, rate: int, out_path: str, fmt: str) -> None:
         cmd = ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-",
                "-c:a", "libvorbis", "-q:a", quality, out_path]
     else:
-        # 16-bit PCM, not the ADPCM docs/AUDIO.md used to call for: Godot 4.7.2 refuses an IMA
+        # 16-bit PCM, not IMA ADPCM: Godot 4.7.2 refuses an IMA
         # ADPCM WAV both at import and when one is read off disk ("not PCM"), and a pack that
         # only works once the editor has been opened is not a pack.
         cmd = ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-",

@@ -87,7 +87,7 @@ const CROWD_REFRESH_S := 0.5
 ## The sound of the game, all five parts built and tested by the audio lane and none of which was in
 ## the running game until phase 4: the engine and horn of the vehicle under the player, the
 ## district's bed and crowd, the trains near the line, the interface's own tones, and the radio.
-## docs/AUDIO.md is the call sheet this follows.
+## docs/PLAN.md section 10 is the mix this follows: five buses, the trims, and the ducking.
 var vehicle_audio: VehicleAudio
 var ambience: Ambience
 var train_audio: TrainAudio

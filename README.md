@@ -1,80 +1,88 @@
 # Mashwar (مشوار)
 
-An offline Android delivery game. Drive a motorcycle, a tuk-tuk or a microbus through
-Cairo districts, take customer orders and get them delivered.
+An offline Android delivery game. Drive a motorcycle, a tuk-tuk or a microbus through Cairo
+districts, take customer orders and get them delivered. Everything runs on the phone: no server, no
+account, no network at any point.
 
 - Godot 4.7.2, GDScript, GL Compatibility renderer.
 - Android 7.0 and up (API 24, target 36), arm64-v8a, landscape.
-- Fully offline. The APK requests no permissions and makes no network calls.
+- The APK requests no permissions and makes no network calls.
 
-| | |
+## Where it is
+
+**Phases 1 to 6 are closed**, and the release that closed them is **v0.6.0**: the playable core, the
+three vehicles and cargo, the city and the metro with every district the lines run through, the
+clock and the traffic, the economy and the fares, and the art pass with the stations, the trains,
+the night and the weather. The suite is 135 test files, run headless in one command. What is left
+is phase 7 (audio), phase 8 (onboarding, Arabic layout, accessibility), phase 9 (the phone) and
+phase 10 (release).
+
+The state of every box in every phase, and the test that proves it, is in
+[docs/PHASES.md](docs/PHASES.md). It is the only place progress is recorded.
+
+## The documents
+
+Six files, each with one job, each linking to the others.
+
+| File | What it owns |
 |---|---|
-| Plan | [docs/PLAN.md](docs/PLAN.md) |
-| Ten phases, sub-phases and the gate at each phase end | [docs/PHASES.md](docs/PHASES.md) |
-| Metro data, sources and what is not verified | [docs/METRO.md](docs/METRO.md) |
-| Build and toolchain | [docs/BUILD.md](docs/BUILD.md) |
-| Decisions and reasons | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| Asset licences | [CREDITS.md](CREDITS.md) |
+| [docs/PLAN.md](docs/PLAN.md) | What the game is and why: the player's loop, the city, the metro as a system, the economy, the art direction, the tech, and the budgets as targets |
+| [docs/PHASES.md](docs/PHASES.md) | The record and the proof: ten phases, every box with its status, its done-when, the test that holds it, and the gate at each phase end |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Every call made while building, with its reason and its cost |
+| [docs/METRO.md](docs/METRO.md) | The real-world numbers and their sources: the three lines, the fleet, the headways, the depths, the fares, and what is not verified |
+| [docs/PERF.md](docs/PERF.md) | The measured build: the budgets, what each build measured, and what is still not measured |
+| [docs/BUILD.md](docs/BUILD.md) | The toolchain, the version rule, every release, and the traps that cost a run |
+| [CREDITS.md](CREDITS.md) | Every asset, its source and its licence; `scripts/check_assets.sh` enforces it |
 
-## Status
+A number lives in one file: a design target in PLAN, a real-world figure in METRO, a measurement in
+PERF, a proof in PHASES, a call in DECISIONS.
 
-Phases 1 and 2 are done. That is the playable core, a tuk-tuk in one Ain Shams block-out with
-a job taken, carried and paid, a save that survives the app being killed, and then the three
-vehicles with cargo: the motorcycle, the tuk-tuk and the microbus, each with its own handling,
-tank and body, and the load in the back drawn on the vehicle. Phase 3, the city and the metro,
-is in progress. `docs/PHASES.md` is the checklist and says, box by box, what each one ships
-and what proves it.
-
-The game is in `scripts/`, the numbers it runs on are in `data/`, and the tests that prove it
-are in `tests/`. The whole suite runs headless in one command:
+## Running it
 
 ```
-bash tests/run_all.sh
+bash tests/run_all.sh          # every test in tests/, headless (the frame tests run under xvfb)
+scripts/build_android.sh       # a signed APK, verified and manifest-checked
 ```
+
+The build needs Godot 4.7.2, JDK 17 and the Android SDK; [docs/BUILD.md](docs/BUILD.md) has the
+setup, the versions and the traps.
 
 ## What is in here
 
-- `scripts/`: the game. The application root is `scripts/main.gd` and `scenes/main.tscn` is what
-  it boots.
-- `data/`: the numbers. Vehicle specs, cargo, districts, streets, the metro, shop names, locale.
+- `scripts/`: the game. `scripts/main.gd` is the application root and `scenes/main.tscn` is what it
+  boots.
+- `data/`: the numbers. Vehicle specs, cargo, districts, streets, the metro, the economy, the
+  locale, the audio register.
 - `tests/`: the headless suite. Every `*_test.gd` in it is run by `tests/run_all.sh`.
-- `docs/PLAN.md`: the design and engineering plan.
-- `docs/PHASES.md`: ten phases, their sub-phases, what each one ships, and what the gate at the end of each phase tests.
-- `docs/METRO.md`: the three metro lines station by station, the fleet, the headways, and every number with its source or its stated assumption.
-- `docs/BUILD.md`: the toolchain, installed and verified, with the commands that produce an APK.
-- `docs/DECISIONS.md`: every call made, with the reason.
-- `CREDITS.md`: asset licence register and the rules the pipeline follows.
-
-## Layout
-
-```
-scripts/core/      game state, save, balance, quality
-scripts/world/     city generation, road graph, chunks, dressing
-scripts/vehicles/  arcade controller, specs, cargo, camera
-scripts/jobs/      job model and job lifecycle
-scripts/agents/    traffic and pedestrians
-scripts/ui/        HUD, garage, map, summary, settings
-data/              districts, vehicle specs, cargo, shop names, locale
-tests/             headless suite
-docs/              plan, phases, build, decisions
-```
+- `assets/`: models, textures, audio, fonts, each one credited in `CREDITS.md`.
+- `docs/`: the six files above.
+- `tools/`: `audio_pack.py`, which builds the sound pack and writes its register.
 
 ## Licence
 
-Code is MIT, see [LICENSE](LICENSE). Art, audio and fonts keep their own licences, listed
-in [CREDITS.md](CREDITS.md).
+Code is MIT, see [LICENSE](LICENSE). Art, audio and fonts keep their own licences, listed in
+[CREDITS.md](CREDITS.md).
 
 ---
 
 # مشوار
 
-لعبة توصيل أندرويد أوفلاين بالكامل. تسوق موتوسيكل أو توك توك أو ميكروباص في أحياء القاهرة،
-تاخد طلبات العملاء وتوصّلها. كل حاجة على التليفون: مفيش سيرفر، مفيش نت، ومفيش أي صلاحيات
-مطلوبة في الـAPK.
+لعبة توصيل أندرويد أوفلاين بالكامل. تسوق موتوسيكل أو توك توك أو ميكروباص في أحياء القاهرة، تاخد
+طلبات العملاء وتوصّلها. كل حاجة على التليفون: مفيش سيرفر، مفيش نت، ومفيش أي صلاحيات مطلوبة في
+الـAPK.
 
 - المحرك: Godot 4.7.2، لغة GDScript، رندر GL Compatibility.
 - أندرويد 7 وأحدث، arm64-v8a، أفقي.
-- المخرَج النهائي: ملف APK موقّع.
+- المخرَج: ملف APK موقّع.
 
-الخطة الكاملة في [docs/PLAN.md](docs/PLAN.md)، والعشر مراحل وتقسيماتها في
-[docs/PHASES.md](docs/PHASES.md). طريقة البناء في [docs/BUILD.md](docs/BUILD.md).
+**المراحل ١ لـ٦ مقفولة**، وآخر إصدار هو **v0.6.0**. اللي فاضل: المرحلة ٧ (الصوت)، ٨ (البداية
+والعربي والوصول)، ٩ (التليفون)، ١٠ (الإصدار النهائي).
+
+الملفات الستة اللي بتوصف المشروع:
+
+- [docs/PLAN.md](docs/PLAN.md): اللعبة إيه وليه.
+- [docs/PHASES.md](docs/PHASES.md): العشر مراحل، وكل بند بحالته والاختبار اللي بيثبته.
+- [docs/DECISIONS.md](docs/DECISIONS.md): كل قرار وسببه وتكلفته.
+- [docs/METRO.md](docs/METRO.md): أرقام المترو ومصادرها، وإيه اللي مش متأكدين منه.
+- [docs/PERF.md](docs/PERF.md): الأرقام المقاسة على البيلد.
+- [docs/BUILD.md](docs/BUILD.md): البناء والإصدارات والمصايد.

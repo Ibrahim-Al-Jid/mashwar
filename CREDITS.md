@@ -148,10 +148,11 @@ photographs, and the photographs themselves stay in the repo as evidence.
 | المرج, Arabic Wikipedia | https://arz.wikipedia.org/wiki/المرج_(حى) | the district is known for growing palms |
 | El Marg local page | https://el-marg.blogspot.com/p/blog-page_5.html | palms and smallholdings, in Arabic |
 | Wikimedia Commons, tok-tok in Cairo | https://commons.wikimedia.org/wiki/File:Toktok-1.jpg | the proportions of the hero tuk-tuk: the nose, the rake of the windscreen, the roof line and where the wheels sit under the body. Photograph by Wael.kenawey, CC BY-SA 4.0, used as reference for shape only, not redistributed and not sampled for texture |
-| Wikimedia Commons, Cairo Metro stations | https://commons.wikimedia.org/wiki/Category:Cairo_Metro_stations | reference photographs for station geometry, licence checked file by file |
+| Wikimedia Commons, Cairo Metro stations | https://commons.wikimedia.org/wiki/Category:Cairo_Metro_stations | consulted for what a Cairo station looks like. No file from it is stored in the project or redistributed |
 
-## Station reference photographs
+## Station geometry
 
-Station geometry is built from licensed photographs listed in `data/metro/reference.json`.
-Each file is checked for its own licence before it enters the register, credited here with its
-author and licence, and never shipped inside the APK.
+Station geometry is ours. Each station file under `data/metro/stations/` records the data it was
+derived from, and `data/metro/station_depths.json` carries a source URL for every platform depth.
+No photograph is stored in the project and none ships in the APK; the Wikimedia Commons category
+above was consulted for what a Cairo station looks like, and nothing from it is redistributed.

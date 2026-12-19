@@ -1,23 +1,29 @@
 # Performance
 
-Every number here is measured on this machine by a test that runs in the gate, or it says so
-plainly and names what is missing. Nothing here is a target restated as a result.
+Every number in this file was measured on this machine by the test or the probe named beside it, at
+the build named beside it. Nothing here is a target restated as a result, and nothing here is a
+phone. The budgets are `docs/PLAN.md` section 12's; this file is what the build did against them.
 
 ## The budgets
 
-From PLAN section 12, per loaded ring and per chunk:
+| Budget | Value | Measured by |
+|---|---|---|
+| Draw calls in the frame | 220 | `scripts/dev/perf_probe.gd`, `tests/driving_budget_frames_test.gd` |
+| Triangles in the frame | 800,000 | the same two |
+| Triangles in the metro layer | 160,000 | `tests/budget_test.gd` |
+| Draw calls per 64 m chunk | 48 | `tests/budget_test.gd` |
+| Triangles per 64 m chunk | 120,000 | `tests/budget_test.gd` |
+| Build time for one chunk | 4 ms, one chunk a frame | `tests/chunk_test.gd` |
+| Frame rate on the phone | 30 fps locked | not measured here |
 
-| Budget | Value |
-|---|---|
-| Draw calls in the frame | 220 |
-| Triangles in the frame | 800,000 |
-| Triangles in the metro layer | 160,000 |
-| Build time for one chunk | 4.0 ms |
-| Chunks built per frame | 1 |
+The per-chunk draw-call ceiling is 48 rather than 12 because the street furniture is the shipped
+model, batched one MultiMesh per surface of each model per chunk (D-035). A kind without a model
+keeps its boxes.
 
-## The ring, worst case
+## The ring
 
-Measured by `tests/budget_test.gd` over all seven districts, on the worst ring it can find:
+`tests/budget_test.gd` builds every chunk of every district and reports the worst ring it can find.
+At `0d7fd45`, the merge of main `98de064`:
 
 | Measure | Value | Budget |
 |---|---|---|
@@ -25,15 +31,10 @@ Measured by `tests/budget_test.gd` over all seven districts, on the worst ring i
 | Triangles | 485,604 | 800,000 |
 | Triangles in the metro layer | 15,204 | 160,000 |
 
-The ring holds under a third of its draw call budget and three fifths of its triangle budget, which
-is what leaves room for traffic, pedestrians and the vehicle. The triangle count sits inside the
-dressing ceiling of 700,000 and within the 15 per cent band over the 478,000 baseline that
-`tests/budget_test.gd` asserts.
+The ring holds under a third of its draw-call budget and three fifths of its triangle budget, which
+is what leaves room for traffic, people and the vehicle.
 
 ## Per district
-
-`tests/budget_test.gd`, one line per district: chunks built, the heaviest chunk's triangles, and
-the metro layer's own triangles.
 
 | District | Chunks | Heaviest chunk | Metro layer |
 |---|---|---|---|
@@ -45,28 +46,28 @@ the metro layer's own triangles.
 | Downtown | 90 | 63,684 | 15,204 |
 | El Marg | 159 | 21,156 | 2,760 |
 
-882 chunks across the seven districts, none over its chunk budget. These are the figures
-`tests/budget_test.gd` printed on this machine at `0d7fd45`, the merge of main `98de064` into
-`phase3/map-screen`. The table that stood here before was taken on an earlier build and had drifted
-from it: it read 5,556 triangles for El Marg against 21,156 now, and 33,312 for Downtown against
-63,684, because the dressing and the metro layer have landed since.
+882 chunks across the seven districts this table was taken on, none over its per-chunk budget.
+Downtown and Shubra are the heaviest because they are the tallest and the densest.
 
-Downtown and Shubra are the heaviest because they are the tallest and the densest; neither is over
-its chunk budget.
+## Streaming and the rebuild
 
-## Streaming
+`tests/chunk_test.gd` walks a district in sixteen stops and asserts that the ring is complete at
+every one, that nothing is left built beyond the outer ring, that no frame builds more than one
+chunk, and that the slowest chunk's median rebuild stays inside its ceiling. On this machine, at
+`0d7fd45`, Ain Shams measures a median of 2.6 ms for its slowest chunk and Nasr City 8.1 ms.
 
-`tests/chunk_test.gd` walks a district in sixteen stops and asserts the ring is complete at every
-one, that nothing is left built beyond the outer ring, that no frame builds more than one chunk,
-and that the slowest chunk's median rebuild stays inside its ceiling. On this machine, at
-`0d7fd45`, Ain Shams measures a median of **2.6 ms** for its slowest chunk and Nasr City 8.1 ms.
-The test prints those for the record and does not assert them as absolutes: an absolute rebuild
-time on an unknown machine measures the machine, so the guard is the rebuild against a same-run
-calibration, which is why the file carries a calibration and a ratio beside each district.
+Those two numbers are not the budget and are not comparable to it. An absolute rebuild time on this
+machine measures this machine, so the guard is the rebuild against a calibration workload timed in
+the same run: the accepted build reads 0.20 of the calibration, the ceiling is 0.26, and the
+calibration is shaped like the rebuild (five thousand pieces into a packed array over three passes,
+in the allocation pattern a chunk uses) rather than like arithmetic, because the first calibration
+was arithmetic and read 6.31 ms against its anchor while the slowest rebuild went from 1.8 to 3.1
+ms. The phone's own rebuild time is the number that would settle it, and nobody has taken it
+(D-033).
 
 ## What the dressing costs
 
-The facade and furniture rules were measured against the same ring before and after they landed:
+Measured against the same ring before and after the facade and furniture rules landed:
 
 | Measure | Before dressing | After dressing |
 |---|---|---|
@@ -74,101 +75,58 @@ The facade and furniture rules were measured against the same ring before and af
 | Triangles | 42,888 | 485,604 |
 
 The triangles are the detail layer: shopfronts, window grids, balconies, air-conditioning units,
-roof clutter and street furniture, all in the chunk's second MultiMesh so the whole of it costs
-one more draw call per chunk.
+roof clutter and street furniture, all in the chunk's second MultiMesh so the whole of it costs one
+more draw call per chunk.
 
-## Not measured yet
+## The running scene
 
-Frame time on the reference device at four viewpoints and four times of day. PLAN section 12 asks
-for `scripts/dev/perf_probe.gd` to record draw calls, primitives and frame time into this file, and
-that probe does not exist yet. Until it does, the numbers above are geometry and build-time
-measurements, not a frame rate claim, and no frame rate should be quoted from them.
+`scripts/dev/perf_probe.gd` measures what the player actually runs: `scenes/main.tscn`, autoplay,
+the real district, traffic, crowds and the vehicle, twenty warm-up frames and thirty-five sampled
+ones. The machine draws with a software OpenGL driver, so its frame time is not a phone's and is
+quoted only to compare one build of this game with another.
 
-## The running scene, measured
+| Measure | Before batching (`5444271`) | After batching and the split shadow pass |
+|---|---|---|
+| Draw calls, average | 601 | 163 |
+| Draw calls, 95th percentile | — | 210 |
+| Draw calls, peak | not recorded | 212 |
+| Triangles, sampled frame | 780,174 | 356,070 |
+| Video memory | 53 MB | 55 MiB |
+| Frame time, median of 35 (software) | 472 ms | 361.25 ms |
 
-The ring numbers above are geometry. `scripts/dev/perf_probe.gd` measures the thing the player
-actually runs: `scenes/main.tscn`, autoplay, the real district, traffic, crowds and the vehicle,
-twenty warm-up frames and thirty-five sampled ones, with the same scene again with the sun's
-shadow off and once more with every script stopped.
+The driver's own view is the tight one and it is measured separately, in
+`tests/driving_budget_frames_test.gd`, which samples the real scene at the moments a player would
+call busy: peak 200 draw calls at the first offer, 202 driving down the street, 190 at night with
+the headlights on. 202 of 220 leaves 18 calls of headroom and no more, which is the number the next
+feature has to fit inside.
 
-At `5444271` on the build machine (a container with a software OpenGL driver, so the frame times
-are not a phone and are quoted only to compare one build of this game with another):
+The station crowd and the hero vehicles were measured in the probe scene rather than in the running
+scene, because at that point the crowd had no call site: the microbus with the crowd at the rush
+reads 136 of 220, and the crowd itself is two views drawing 80 people in four draw calls. The crowd
+is in the running game now (4.10), but the running-scene row above was taken before it was, so the
+crowd's cost in the running scene is the one thing that table does not include and the next
+measurement has to settle.
 
-| Measure | Value |
-|---|---|
-| Draw calls | 601 |
-| Objects in frame | 953 |
-| Triangles | 780,174 |
-| Video memory | 53 MB |
-| Mesh instances in the scene | 685 |
-| Distinct materials | 84 |
-| Frame time, median of 35 | 472 ms |
-| With the sun's shadow off | 454 draw calls, 693,823 triangles |
-| With every script stopped | 823 draw calls, 851,863 triangles |
+## The weather frames
 
-The draw call budget in PLAN section 12 is 220 for the frame, so the running scene is 2.7 times
-its budget and this is the number the performance pass has to bring down. It is not the ring:
-the same probe over one district with the vehicle in it, `scripts/dev/draw_call_probe.gd` at the
-same commit, reads 128 draw calls and 324,628 triangles, so the excess is in what the running
-scene adds on top of the chunks - the traffic, the pedestrians, the walker, the station crowds
-and the per-instance props - and that is where the batching has to happen.
+`scripts/dev/weather_frame_probe.gd` boots the game and compares the same chase camera at 14:00 in
+Ain Shams, same seed, same viewport, with only the weather changed. Median of twelve frames, 960 by
+540, software OpenGL:
 
-Frame time here says nothing about the phone. The software driver on this machine draws the same
-frame in 472 ms that a phone GPU draws in single-digit milliseconds, so no frame rate is claimed
-from these figures; the draw call and triangle counts are what a phone's cost scales with.
+| Weather | Camera far plane | Draw calls | Triangles |
+|---|---|---|---|
+| Clear | 320 m | 448 | 647,646 |
+| Haze | 242 m | 421 | 647,322 |
+| Khamsin | 112 m | 384 | 640,552 |
 
+The weather adds no render work in this view; the shorter view reduces it. These frames were taken
+before the batching, which is why their draw calls are higher than the running scene's.
 
-### Matched weather frame
+## The view at 480 m
 
-`weather_frame_probe.gd` boots the game and compares the same chase camera at 14:00 in Ain Shams,
-with the same seed and viewport, with only the in-game weather overrides changed. Median of 12
-frames in the Compatibility renderer at 960×540, on software OpenGL:
-
-| Weather | Camera far plane | Draw calls | Triangles | Frame time |
-|---|---:|---:|---:|---:|
-| Clear | 320 m | 448 | 647,646 | 428.3 ms |
-| Haze | 242 m | 421 | 647,322 | 418.9 ms |
-| Khamsin | 112 m | 384 | 640,552 | 406.4 ms |
-
-These measurements show the weather effect adds no render work in this view; the shorter view
-reduces it. The software times cannot establish the quality-tier cost or frame rate on a phone.
-All three views are above the 220-draw-call budget. This is not the moving autoplay baseline.
-The revised traffic meshes add 3,240 triangles to this view without adding a draw call.
-
-### Static batching and shadow pass
-
-The original real-scene autoplay probe (`MASHWAR_AUTOPLAY=1 MASHWAR_PERF_SHORT=1`, Godot 4.7.2,
-Compatibility / llvmpipe, 1280×720, fresh save data, 20 warm-up frames and 35 measured frames)
-now reads **163 average, 210 p95, 212 peak draw calls**, compared to the old recorded average
-of 601. The sampled frame also averages 356,070 triangles and reports 55 MiB video memory.
-Median software-rendered frame time is 361.25 ms (about 2.8 frames per second on this renderer)
-and scene instantiate through `_ready` is 487.8 ms, not process launch time. Reported engine heap
-is 110.1 MiB, not total operating-system RSS. These are not Android claims.
-
-The main change keeps the city fixture geometry and collision, but batches the district's fixed
-pieces instead of drawing and shadowing each address marker, door member, bay line and landmark
-piece as a separate object. Visible 3D shops and station names remain. The sun still casts the
-street's large shadows, with two splits out to 65 m. The building masses, station kit, tall lamps
-and market stalls cast shadows; fine trim and many small objects receive them but do not redraw
-into the shadow maps.
-
-The autoplay probe automates delivery by moving the vehicle onto job markers; it is useful for
-continuity with the old benchmark, not a driving demonstration. In the real driver's view,
-`driving_budget_frames_test` kept every sampled frame under 220: peak 166 at the first offer, 168
-while holding the touch throttle and moving down the street, and 162 at night with headlights.
-This is the default Ain Shams scene at those sampled moments. It does not guarantee that every
-viewpoint, district, density or Android hardware configuration holds those numbers.
-
-
-### A longer view, at a lower cost
-
-The camera now draws to 480 m instead of 320 m, and the blockout ring streams out to 7x7 chunks
-instead of 5x5 so there is city to see at that distance rather than sky past the ring. The fog
-starts at 45 per cent of the view and saturates at 98 per cent, and its colour is the sky's own
-horizon colour, so the far plane is never a visible edge. Weather still scales the view: haze
-draws 363 m and khamsin 168 m, both tinted.
-
-Measured on the same machine, software OpenGL:
+The camera now draws to 480 m instead of 320, with the blockout ring at 7x7 instead of 5x5, and the
+frame got cheaper in the same change because the batching and the two-split shadow pass landed with
+it. Measured on the same machine, software OpenGL:
 
 | | Before (320 m, 5x5) | After (480 m, 7x7) |
 |---|---|---|
@@ -179,7 +137,28 @@ Measured on the same machine, software OpenGL:
 | Driver view peak, driving | 168 | 202 |
 | Driver view peak, night | 162 | 190 |
 
-The view grew by half and the frame got cheaper, because the batching and the two-split shadow
-pass landed in the same change. The driver view is the tight one: 202 of the 220 draw call
-budget, so there are 18 calls of headroom left and no more. Nothing here is an Android
-measurement.
+## The economy's measured hour
+
+`tests/economy_test.gd` drives an hour through the real job generator on the real Ain Shams graph:
+the offers the game would make, in order, with the drive from the last drop to the next pickup
+measured on the road graph, at 6 m/s, which is the pace the job system's own time limits assume. It
+stops when the next delivery would not finish inside the hour.
+
+The measured hour with the tuk-tuk: 17 deliveries, 19.57 km, all 17 inside 90 per cent of their
+limit and so earning the time bonus, 949.79 EGP of gross, 237.48 of bonus, 13.97 of fuel, 174.53 of
+wear, 15.00 of rent, 983.77 kept, which is 1,014.63 per hour. The band is 800 to 1,100, so the hour
+is inside it.
+
+The same harness runs the hour in the other two vehicles. The motorcycle keeps more of it, on
+cheaper fuel and a cheaper body; the microbus keeps less, because it burns twice the fuel and its
+body costs two and a half times as much to put right, and this hour's jobs are tuk-tuk sized.
+
+## What is not measured
+
+- **Anything on a phone.** Frame time at four viewpoints and four times of day, cold start to menu,
+  memory ceiling, battery drain, thermal throttle over twenty minutes, and whether the APK installs
+  at all. There is no device and no usable emulator on this machine, and no virtual machine can
+  stand in for one: it has no mobile GPU, no thermal throttle and no phone CPU.
+- **The audio bus's 2 ms.** The mix is tested; the mixer's cost on a phone is not.
+- **The station crowd's worst frame** in the running scene at a busy station at the rush, which is
+  the frame the next quality tier has to fit.

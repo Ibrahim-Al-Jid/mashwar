@@ -269,16 +269,34 @@ Great-circle distance is a lower bound on the track: summing it station to stati
 are what the game scales from and the coordinates are what set the proportions between
 stations.
 
+## Fares
+
+The game sells a ticket for a journey, priced by the number of stations it covers, from the
+operator's own table read in December 2026:
+
+| Stations | Fare |
+|---|---|
+| up to 9 | 10 EGP |
+| up to 16 | 12 EGP |
+| up to 23 | 15 EGP |
+| up to 39 | 20 EGP |
+
+A change of line costs nothing extra, because that is what the operator charges. The prices, the
+boundaries, the date they took effect and the page they came from are in `data/economy.json` under
+`metro_ticket`, with the source beside them.
+
+The network also sells a rechargeable contactless card, and the game does not model it: a stored
+balance is a second place for the money to live, and it makes a day's summary stop being the change
+in the wallet. The decision and its reasoning are in `docs/DECISIONS.md` D-030, and the data file
+records it as `card_not_modelled` so it is not rediscovered as a missing feature.
+
 ## What is not verified
 
-- Line 1 headway: one source says 2.5 minutes and the same source also says 3.5 to 4 minutes. No operator page settles it. The game plans on 3.5 minutes at peak and flags the 2.5 as possible.
-- Line 2 off-peak headway: not published anywhere found. Assumed 6 minutes.
-- Line 1 and Line 2 end to end times: not published. Assumed 66 and 35 minutes, which makes the derived train counts assumptions too.
+- Line 1 headway: one source says 2.5 minutes and the same source also says 3.5 to 4 minutes. No operator page settles it. The game runs 3.5 minutes at peak, the JICA study's figure, and the 2.5 is flagged in the data as possible rather than used.
 - Commercial speed: the 100 km/h figure is the top speed of the stock from a Wikipedia infobox, not the operator, and not an average with stops. The timetable uses about 40 km/h average, an assumption for all three lines.
 - Line 2 original set count: only the eight-car formation and the 2010 order for four more sets are published. The original batch size is unknown.
-- Line 3 length and station count: 41.2 km and 34 stations come from Wikipedia, not the operator.
-- Shift pattern: the 05:00 to 01:00 operating window is published; splitting it into three shifts is our assumption.
-- Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses its own banded fare, a game number, not a claim about the real tariff.
+- Line 3 length and station count: 41.2 km and 34 stations come from Wikipedia, not from the operator.
+- Shift pattern: the operating window is published; splitting it into three shifts is our assumption.
 
 - Per-station depth: `data/metro/station_depths.json` gives 89 platform entries and their
   sources. The Cairo Governorate names the Line 3 sections and types, and Line 1's five named
@@ -290,9 +308,11 @@ stations.
   deck heights and stairs are not surveyed measurements. The geometry is checked against the
   register for all 89 line stops; whether the walker can walk the descent is 6.10's, and that is
   not yet proven.
-- Station positions in the game: a district is its own generated rectangle, so a station's
-  place inside it is a placement in the game that keeps the published order and the published
-  interchanges, not the real geography. See `docs/DECISIONS.md` D-021.
+- Station positions in the game: every station's published coordinate is projected once onto the
+  world plane, and each district is the neighbourhood around its own stations, so a station stands
+  where its coordinate puts it and a position belongs to the district whose stations are nearest.
+  What is compressed is distance, at one game metre for five real metres; what is not invented is
+  the order or the relative place. See `docs/DECISIONS.md` D-021 and D-022.
 
 ## Sources
 
