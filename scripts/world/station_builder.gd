@@ -397,6 +397,20 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(jamb, door_h + 0.25, 0.5),
 			_place(centre, direction, across, side_of_door * (door_w * 0.5 + jamb * 0.5), front,
 				(door_h + 0.25) * 0.5 + kerb), yaw, WALL)
+	# The frontage either side of the doorway. Without it the hall's street side was open to the
+	# pavement along its whole width, and a passenger walking the concourse near the front dropped
+	# off the edge of the floor onto the street below it.
+	var side_wall := maxf(0.0, (deep_m - door_w - jamb * 2.0) * 0.5)
+	if side_wall > 0.2:
+		for side_of_door in [-1.0, 1.0]:
+			_add(out, Vector3(side_wall, door_h, 0.5),
+				_place(centre, direction, across,
+					side_of_door * (door_w * 0.5 + jamb + side_wall * 0.5), front,
+					door_h * 0.5 + kerb), yaw, WALL)
+			out[out.size() - 1]["solid"] = true
+		_add(out, Vector3(deep_m, 1.1, 0.5),
+			_place(centre, direction, across, 0.0, front, door_h + 0.4 + kerb + 0.55), yaw, WALL)
+		out[out.size() - 1]["solid"] = true
 	_add(out, Vector3(door_w + jamb * 2.0, 0.3, 0.5),
 		_place(centre, direction, across, 0.0, front, door_h + 0.4 + kerb), yaw, WALL)
 	_add(out, Vector3(door_w, 0.08, vestibule),
@@ -429,7 +443,19 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var stair_width := float(kit().get("parts", {}).get("stairs", {}).get("width_m", 3.0))
 	if depth == MetroAlignment.DEPTH_UNDERGROUND:
 		stair_slot = long_m * 0.45
-	var floor_depth := deep_m - 1.4
+	# The floor runs wall to wall. Stopping short of the door wall left a strip of street slab at the
+	# threshold, and a passenger hugging the wall on his way to the machines stepped off the edge of
+	# the concourse and dropped to it.
+	var floor_depth := deep_m
+	# The threshold under the doorway, between the top of the street steps and the hall floor. The
+	# hall slab stops short of the door line, and what showed through the gap was the street slab a
+	# storey below it: a passenger who had climbed the steps dropped back to the pavement in the
+	# doorway and could not climb out again.
+	# The box is turned by the station's yaw, so its long side is written in the across axis: the
+	# threshold runs from the top of the street steps to the hall slab and is a doorway wide.
+	_add(out, Vector3(door_w + jamb * 2.0, 0.2, 1.7),
+		_place(centre, direction, across, 0.0, front + inward * 0.05, CONCOURSE_Y), yaw, HALL_FLOOR)
+	out[out.size() - 1]["walk"] = true
 	if stair_slot <= 0.0:
 		_add(out, Vector3(long_m - 1.2, 0.2, floor_depth),
 			_place(centre, direction, across, 0.0, 0.2, CONCOURSE_Y), yaw, HALL_FLOOR)
@@ -466,16 +492,26 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var gates := int(maxf(float(gate_kit.get("min_gates", 2)), floor(gate_span / (gate_width + gate_gap))))
 	var gate_start := -gate_span * 0.5
 	var gate_lines := maxi(1, int(layout.get("gate_lines", 1)))
+	# One gap in the line is a passenger's gap, not a seam between two boxes: the kit's 0.2 m
+	# between gates is narrower than the body that has to walk through it, so the middle opening is
+	# cut to a shoulder's width and everything past it shifts along.
+	var walk_gap_m := float(gate_kit.get("walk_gap_m", 0.95))
+	var walk_extra := maxf(0.0, walk_gap_m - gate_gap)
+	var gate_mid := int(gates * 0.5)
+	var centres: Array = []
 	for line_index in gate_lines:
 		var row := gate_offset - float(line_index) * 2.4
 		for i in gates:
-			var x := gate_start + (float(i) + 0.5) * (gate_width + gate_gap)
+			var shift := (walk_extra if i >= gate_mid else 0.0) - walk_extra * 0.5
+			var x := gate_start + (float(i) + 0.5) * (gate_width + gate_gap) + shift
+			if line_index == 0:
+				centres.append(x)
 			var gate_at := _place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1)
 			_add(out, Vector3(gate_width, gate_height, 1.1), gate_at, yaw, STEEL)
 			# A gate is something a passenger walks into, not through: it carries a collider, and
 			# the only way past the line is the gap between two of them.
 			out[out.size() - 1]["solid"] = true
-			var gate_stand := _place(centre, direction, across, x, row - to_street * 0.9, CONCOURSE_Y + 0.1)
+			var gate_stand := _place(centre, direction, across, x, row + to_street * 0.9, CONCOURSE_Y + 0.1)
 			# A gate is published by id the way a door is: the walker reads a list, it never walks
 			# the scene tree looking for a box that happens to be gate-sized.
 			report["fittings"].append({
@@ -489,7 +525,9 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
 	# The gap between two gates, nearest the middle of the hall: a passenger walks through it, so
 	# anything recording the flow - a camera, most of all - needs the gap rather than the row.
-	var walk_gap := gate_start + (float(int(gates * 0.5)) + 0.5) * (gate_width + gate_gap) - gate_gap * 0.5
+	var walk_gap := gate_start
+	if centres.size() > gate_mid and gate_mid > 0:
+		walk_gap = (float(centres[gate_mid - 1]) + float(centres[gate_mid])) * 0.5
 	report["gate_gap"] = _place(centre, direction, across, walk_gap, gate_offset, CONCOURSE_Y + 0.12)
 	report["gate_row"] = gate_offset
 	report["gates"] = gates * gate_lines
@@ -504,9 +542,12 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var machine_h := float(machine_kit.get("height_m", 1.55))
 	var machine_d := float(machine_kit.get("depth_m", 0.62))
 	var screen_h := float(machine_kit.get("screen_m", 0.34))
+	# On the street side of the gate line, which is where a passenger can reach them: a machine
+	# behind the gates is a machine that sells to someone who has already got through.
+	var bank_row := gate_offset + to_street * 1.6
 	var bank_x := -(gate_span * 0.5 + machine_w * 1.9)
 	for i in bank:
-		var row := gate_offset + (float(i) - float(bank - 1) * 0.5) * (machine_d + 0.5)
+		var row := bank_row + (float(i) - float(bank - 1) * 0.5) * (machine_d + 0.5)
 		var at := _place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.5 + 0.1)
 		_add(out, Vector3(machine_w, machine_h, machine_d), at, yaw, DARK)
 		out[out.size() - 1]["solid"] = true
@@ -527,19 +568,19 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	report["parts"].append("ticket_machines")
 	# Where a passenger stands to use the bank, so the game knows what a press near it means.
 	report["machine_pos"] = _place(centre, direction, across, bank_x,
-		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
+		bank_row + to_street * 0.6, CONCOURSE_Y + 1.0)
 	report["gate_pos"] = _place(centre, direction, across, 0.0, gate_offset, CONCOURSE_Y + 1.0)
 	var window_w := float(machine_kit.get("window_m", 2.4))
 	var window_h := float(machine_kit.get("window_h_m", 1.15))
 	_add(out, Vector3(window_w, window_h, 0.16),
-		_place(centre, direction, across, bank_x - machine_w * 1.6, gate_offset,
+		_place(centre, direction, across, bank_x - machine_w * 1.6, bank_row,
 			CONCOURSE_Y + 1.1 + window_h * 0.5), yaw, GLASS)
 	_add(out, Vector3(window_w + 0.3, 0.16, 0.5),
-		_place(centre, direction, across, bank_x - machine_w * 1.6, gate_offset, CONCOURSE_Y + 1.05), yaw, STEEL)
+		_place(centre, direction, across, bank_x - machine_w * 1.6, bank_row, CONCOURSE_Y + 1.05), yaw, STEEL)
 	# The clerk behind the window: a person, not an empty counter. They stand inside the wall line,
 	# turned to the concourse, and the window is theirs to work.
 	var clerk_x := bank_x - machine_w * 1.6
-	var clerk_row := gate_offset - to_street * 0.75
+	var clerk_row := bank_row - to_street * 0.75
 	_add(out, Vector3(0.42, 1.0, 0.3),
 		_place(centre, direction, across, clerk_x, clerk_row, CONCOURSE_Y + 0.6), yaw, UNIFORM)
 	_add(out, Vector3(0.36, 0.62, 0.28),
@@ -614,12 +655,15 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			_place(centre, direction, across, 0.0, wall_z, CONCOURSE_Y + 3.0), yaw, HALL_WALL)
 	report["clerk"] = true
 	report["window_pos"] = _place(centre, direction, across, clerk_x,
-		gate_offset - to_street * 1.5, CONCOURSE_Y + 1.0)
+		bank_row + to_street * 0.6, CONCOURSE_Y + 1.0)
 	report["parts"].append("clerk")
 
 	# Stairs from the street up to the concourse, and the way down to the platform. A run of
 	# steps reads as a stair and as an escalator at the distance the player sees it from.
-	var street_steps := _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, kerb, CONCOURSE_Y, yaw)
+	# The steps rise from the pavement the passenger is standing on, not from the kerb stone: a
+	# first riser taller than the walker can step over is an entrance he cannot enter, which is
+	# what the walk in found before this line was written.
+	var street_steps := _stairs(out, centre, direction, across, 0.0, front + to_street * 1.7, 0.0, CONCOURSE_Y, yaw)
 	report["steps"] = street_steps
 	report["flight_street"] = _flight(centre, direction, across, 0.0, front + to_street * 1.7,
 		kerb, CONCOURSE_Y, street_steps)
