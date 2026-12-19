@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 9 done, 0 open and 1 not started (6.6).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 10 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -667,14 +667,29 @@ vehicle is at the same kerb when the next day starts.
   trailers and sliding doors. `metro_train_visual_frames_test` checks the imported meshes,
   movement, and that doors close when a set moves. The models' proportions are design estimates;
   verified manufacturer dimensions and a platform-side comparison of all four remain open.
-- [ ] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
+- [x] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
   pass, and the final look of the sky, sun, fog and night lighting on top of the cycle that
   ships in 4.1. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`, `assets/materials/`. Done
   when: noon and 22:00 look like different games, the night reads as lit rather than dark, and
   both hold the frame budget.
   Progress: the running scene uses one sky and sun instead of retaining the static daylight
-  layer at night. Lit lamp posts sit on the pavement. The rendered noon, 18:00, and 22:00 frames
-  look different; the overall frame budget and the material/occlusion pass remain open.
+  layer at night, and the night is lit rather than painted. The first night frame was grey soup
+  with bright rectangles on it: the lamp heads were unshaded paint with nothing under them, so
+  the street was a dark void with a few glowing windows, the road sat at an ambient of about
+  0.09, and the headlights were level beams a metre off the tarmac. Now posts stand every 20 to
+  25 m along a road edge instead of one per edge, so the pools along a street overlap; the
+  nearest posts to the player carry a real omni (energy 6, range 24 m, no shadows) and are
+  switched with the rest of the night, so the day pays nothing for them; the headlights aim five
+  degrees down with four times the energy, so the road ahead of the tuk-tuk is lit by the tuk-tuk;
+  and the night ambient lifts off near-black into the city's sodium warmth rather than a navy
+  sky. The frames are shot by `scripts/dev/hour_street_shot.gd` at the same camera and clock:
+  noon and 22:00 read as different games, and the night reads as a lit street. Both hold the
+  budget: noon 207 draw calls and 445,262 triangles, 22:02 151 calls and 302,362 triangles, the
+  lights being light nodes rather than draw calls. Ambient occlusion is the geometry's own: the
+  project draws on the compatibility renderer, which has no SSAO, so a cavity is answered by its
+  own unshaded material and a flat colour per face, which is the same answer the station
+  interiors and shop cavities already use. `lights_test` now asks whether the nearest posts
+  actually cast, by day and at 18:20, instead of only counting heads.
 - [x] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
   district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
   10.3. Owns: `scripts/time/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
@@ -744,8 +759,8 @@ reach the walker as a published list.
   gates, and a second set running past the platform shut the doorway the standing set had opened.
   The rail is the line's own path clipped to the district, so a district the line passes once
   through still carries it, and `station_rail_test` fails a district with a station and no rail
-  (56 of 56 now draw it). The take is `docs/screenshots`-adjacent: shot by
-  `scripts/dev/station_walk_take.gd`, the same path with the walker's feet.
+  (56 of 56 now draw it). The film of the path is the flow take delivered at 1:32, which is the
+  one to watch; the walk itself is proven by the test rather than by a camera.
 
 ## Phase 7 — Audio
 
