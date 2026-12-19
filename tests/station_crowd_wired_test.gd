@@ -8,6 +8,11 @@ extends SceneTree
 var _failures := 0
 
 
+## The clock's own demand at an hour, before any station's cap: the density curve's multiplier.
+func _demand(game: Node3D, at_minutes: float) -> float:
+	return float(game.station_crowd.density.multiplier(at_minutes).y)
+
+
 func check(condition: bool, message: String) -> void:
 	if condition:
 		print("ok    %s" % message)
@@ -56,7 +61,19 @@ func _run() -> void:
 		await physics_frame
 	var midday: int = game._crowd_shown()
 	check(midday > 0, "the crowd is still there at midday (%d people)" % midday)
-	check(rush > midday, "the rush is busier than midday (%d against %d)" % [rush, midday])
+	# Two things, and they are not the same thing. What the clock asks for is a curve with no cap on
+	# it, so the rush has to be strictly busier than midday there. What the street shows is capped at
+	# CAP a station, and at the peak hours it sits at that cap, so the most the picture can say is
+	# that the rush shows no fewer people than midday. Asking a capped count for a strict ordering
+	# is a coin flip at the peak: both hours read the cap and the test loses.
+	var rush_demand := _demand(game, 480.0)
+	var midday_demand := _demand(game, 780.0)
+	check(rush_demand > midday_demand,
+		"the clock asks for a bigger crowd at the rush than at midday (%.3f against %.3f)" % [
+			rush_demand, midday_demand])
+	check(rush >= midday,
+		"the street shows no fewer people at the rush than at midday (%d against %d, %d a station at most)" % [
+			rush, midday, StationCrowd.CAP])
 
 	# Before the first train the line is not running and the station empties: nobody walks in and
 	# the people already there go home, so the crowd drains over a few minutes of game time.
