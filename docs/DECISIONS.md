@@ -764,13 +764,13 @@ what it is for and also what would have to change if a cleaner recitation is eve
 ## D-044 The master chain gets a high-pass and a makeup, and the ceiling moves to -1.5 dBFS
 
 Measuring the mix against a criterion rather than restating the trims found two things. The worst
-stack the game can reach peaked at -13.55 dBFS, twelve decibels under the ceiling the plan named, so a
-phone at full volume was quiet; and a third of its energy sat under 200 Hz, which is the band a phone's
-own speaker cannot move. The chain on Master is now a high-pass at 150 Hz, the same compressor with
+stack the game can reach peaked at -7.15 dBFS with an RMS of -23.0 dBFS, well under the ceiling the
+plan named, so a phone at full volume was quiet; and its band under 200 Hz sat only 1.5 dB under the
+rest, so half its energy was in the band a phone's own speaker cannot move. The chain on Master is now a high-pass at 150 Hz, the same compressor with
 10 dB of makeup, and a limiter whose ceiling moved from -1 to -1.5 dBFS.
 
 The high-pass is the fix for the band: the compressor and the limiter now work on what the player can
-hear, and the band under 200 Hz sits 6.5 dB under the rest instead of 2.4. The makeup is the fix for
+hear, and the band under 200 Hz sits 6.9 dB under the rest instead of 1.5. The makeup is the fix for
 the level: the pack is levelled conservatively on purpose, so the programme needed lifting rather than
 the recordings re-cutting. The ceiling moved because a limiter that holds the samples under -1 still
 lets the waveform between two samples reach about -0.9 dBTP, and -1 dBTP is the number the mix is held
@@ -789,7 +789,7 @@ it plays over, which is a call nobody hears. It is now -3 dB, which puts it 6.8 
 pack register and holds the separation at 6 dB.
 
 Cost: a louder call is a call that lands on top of whatever else is playing at 05:10. The mix test
-includes it in the worst stack for that reason, and the ceiling holds at -3.46 dBTP with it in.
+includes it in the worst stack for that reason, and the ceiling holds at -1.60 dBTP with it in.
 
 ## D-046 With the screen off is not something this engine can do
 
