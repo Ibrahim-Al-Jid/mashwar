@@ -741,3 +741,22 @@ holding the ceiling rather than the stack being quiet.
 Cost: the numbers are this machine's and move with the trims, so a mix change has to move them in the
 same commit. The phone speaker is still not measured, and no test on a desktop bus can stand in for
 one.
+
+## D-043 The adhan is a Cairo recording
+
+The five calls were silent because a recording of a person reciting is not something to approximate
+with an oscillator, and the call is the owner's city and his ear. The call is answered: the game
+carries one CC0 recording made in Cairo, at Al-Azhar Park, as `assets/audio/ambience/call.ogg`, and
+one file closes all five times. A call that wants its own recording drops in beside it as
+`call_<name>.ogg` and wins over the shared one, which is what the dawn call is most likely to want.
+
+The file is the whole recording rather than a cut: 64 s from the first takbir to the last, high-passed
+at 25 Hz and levelled to the pack's one-shot peak. `tools/audio_pack.py` grew a `whole` kind for it,
+because every other one-shot is cut from its loudest transient and a call cut that way would start in
+the middle of the adhan.
+
+Cost: a religious recording ships with the game, so a player who does not want it needs a way to turn
+it off. The city's sound switch already turns the whole ambience off; a switch for the calls on their
+own belongs to the settings screen, which is phase 8's file, and it lands there rather than here.
+The recording is a place and not a studio: the park and the traffic are under the voice, which is
+what it is for and also what would have to change if a cleaner recitation is ever wanted.

@@ -921,10 +921,9 @@ the six parts once (`_build_audio`) and connects the interface sounds and the st
 signals and presses the game already had, so the horn, the engine, the door, the hit, the ambience,
 the traffic's horns, the train, the gate, the machine, the radio and his own footsteps are in the
 running game rather than in a test only. The recordings are in: `data/audio/pack.json` is the
-register of every one, 47 entries, each with its source page, its licence and what was done to it,
-and all 47 files are on disk. Ten of them are marked `stand_in` because the sound is not
-Cairo-specific. What a full pack still needs is one file, `call.ogg`, and that is a decision rather
-than a task.
+register of every one, 48 entries, each with its source page, its licence and what was done to it,
+and all 48 files are on disk, `call.ogg` among them. Ten of them are marked `stand_in` because the
+sound is not Cairo-specific, which is a cost rather than a task.
 
 - [~] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
   skid, horn, one set per vehicle. Owns: `scripts/core/vehicle_audio.gd`,
@@ -940,11 +939,12 @@ than a task.
   Owns: `scripts/core/ambience.gd`, `data/audio/ambience.json`, `data/time/calls.json`. Done
   when: districts sound different, and the city sounds like the hour it is.
   Built: seven district beds, crowd, traffic that follows the hour, five shopfront families, the
-  five calls wired to their table with a falloff and a switch, and the horns of the traffic
+  five calls wired to their table with a falloff, the adhan recorded in Cairo and in the tree as
+  `call.ogg`, and the horns of the traffic
   (`ambience_test`, `ambience_horn_test`). The pass-by voices are called from the traffic that
   owns them, which they were not: `StreetLife` hands the ambience the place of a car that passes
   and of a driver who has lost patience, and the ambience decides what that sounds like. What
-  remains: the five calls are silent until `call.ogg` lands, and that is his decision.
+  remains: a listen with the calls in and the screen off, which is his.
 - [~] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving and
   leaving, doors, and the announcement chime. Owns: `scripts/metro/train_audio.gd`,
   `data/audio/metro.json`. Done when: a train can be heard approaching before it is visible.
@@ -990,15 +990,17 @@ than a task.
 | Every vehicle, station and action has a sound | met in code and held by tests: three vehicles with an engine, tyre, skid, horn, door, hit and load; eleven interface events plus the offer, the refuel, the repair and the day's end; five shopfronts; seven district beds; the traffic's pass-by and horn; the train's roll, doors and chime; the station's gate and machine; and the player's own footsteps | nothing; the tests hold it |
 | No clipping on phone speakers | half measured. The mix's own ceiling is proven: the worst stack enters Master at +0.98 dBFS and leaves it at -4.55 (`audio_mix_test`), and the limiter is what holds it. A phone speaker is not a bus, and its own listen is his | a session on his phone |
 | The audio bus under 2 ms in the profiler | unverified. The workload is in the tree (`scripts/dev/mix_probe.gd` builds the game's five buses with a stated voice count and reports the layout, the frames and the peak), so the number is read against something repeatable | a profiler run on the phone, recorded in `docs/PERF.md` |
-| Announcements and platform ambience distinguishable with the screen off | unverified, and it needs the calls as well as the platform | `call.ogg`, then a listen with the screen off |
+| Announcements and platform ambience distinguishable with the screen off | unverified. The calls are in the tree and the platform has its own bed, so the two are distinguishable in the mix; whether they are distinguishable on a phone with the screen off is an ear | a listen with the screen off |
 
 **The three decisions.**
 
-1. **The adhan.** One CC0 recording is ready and waiting: a call recorded in Cairo, at Al-Azhar
-   Park, 64 s, mono, complete. It is his city and his voice, so it is not in the tree until he says
-   so. One file named `call.ogg` closes the five calls at once, and `call_<name>.ogg` wins over it
-   for a call that wants its own recording, which is the dawn one. The alternative is the five calls
-   staying a neutral chime, which is what the tree does today.
+1. **The adhan: decided, and in the tree.** A CC0 recording made in Cairo, at Al-Azhar Park: 64 s,
+   mono 22.05 kHz, 354 KB, complete, high-passed at 25 Hz and levelled to the pack's one-shot peak.
+   It is a call heard across a park with the city under it rather than a studio recitation, which is
+   what makes it the place and not a sample. One file named `call.ogg` closes the five calls at once,
+   and `call_<name>.ogg` wins over it for a call that wants its own recording, which is the dawn one.
+   A switch that turns the calls off on their own belongs to the settings screen, and that screen is
+   phase 8's, so it lands there.
 2. **The seven district beds.** The generated beds were replaced by recorded ones from the pack, each
    matched by character rather than by neighbourhood and marked `stand_in` in the register. A bed
    that is really that street means recording it or buying it, and that is a cost rather than a task.

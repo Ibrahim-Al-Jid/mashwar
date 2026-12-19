@@ -90,6 +90,7 @@ SLOTS = [
     ("door_car", "vehicles", "door_car.wav", "oneshot", 1.2, 22050, "wav", 0.0),
     ("impact", "vehicles", "impact.wav", "oneshot", 1.6, 22050, "wav", 0.0),
     ("cargo", "vehicles", "cargo.wav", "oneshot", 1.2, 22050, "wav", 0.0),
+    ("call", "ambience", "call.ogg", "whole", 64.2, 22050, "ogg", 0.0),
     ("gate", "metro", "gate.wav", "oneshot", 1.0, 22050, "wav", 0.0),
     ("ticket", "metro", "ticket.wav", "oneshot", 1.8, 22050, "wav", 0.0),
     ("cairo_one", "radio", "cairo_one.ogg", "loop", 14.0, 44100, "ogg", 0.0),
@@ -344,6 +345,11 @@ def build(measure_only: bool, only: list = None) -> int:
             samples = highpass(samples, rate)
             if kind == "loop":
                 chunk, start_s = cut_loop(samples, rate, seconds, prefer)
+            elif kind == "whole":
+                # A recording that is the sound in its entirety: the adhan is one call from the
+                # first takbir to the last, and cutting it from its loudest transient would start
+                # it in the middle. Highpass and level only.
+                chunk, start_s = samples, 0.0
             else:
                 chunk, start_s = cut_oneshot(samples, rate, seconds)
             scaled, gain = level_for(chunk, kind, rate)
@@ -359,7 +365,7 @@ def build(measure_only: bool, only: list = None) -> int:
                 gain *= 10.0 ** (-(over + 0.3) / 20.0)
                 encode(scaled, rate, out_path, fmt)
             entry["processing"] = {
-                "cut": "steadiest %0.1f s" % seconds if kind == "loop" else "loudest transient, %0.1f s cap" % seconds,
+                "cut": ("steadiest %0.1f s" % seconds) if kind == "loop" else ("the whole recording" if kind == "whole" else "loudest transient, %0.1f s cap" % seconds),
                 "source_start_s": round(start_s, 2),
                 "crossfade_s": FADE_SECONDS if kind == "loop" else 0.0,
                 "highpass_hz": HIGHPASS_HZ,

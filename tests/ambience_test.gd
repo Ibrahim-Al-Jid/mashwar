@@ -2,7 +2,9 @@ extends SceneTree
 ## The city's sound: a bed per district that comes up when the district changes, a crowd and traffic
 ## that follow the hour, the shopfront you are near only while it is open, the five calls once a day
 ## each, a pass-by from where a vehicle is, and the setting that turns all of it off.
-## The calls have no recording yet, so they are counted and silent - that is checked, not hidden.
+## The calls have their recording in the tree, so a call plays when the clock reaches it and there is a
+## mosque to call from: both are checked, and a call with no mosque is still counted rather than
+## hidden.
 ##   godot --headless --path . --script res://tests/ambience_test.gd
 
 var _checks := 0
@@ -66,12 +68,14 @@ func _initialize() -> void:
 	var downtown: Dictionary = WorldLayout.shared().district("downtown")
 	var centre: Vector2 = downtown["centre"]
 	_target.position = Vector3(centre.x, 0.0, centre.y)
-	# A cafe five metres away, and a bakery forty metres away, both on the graph.
+	# A cafe five metres away, a bakery forty metres away and a mosque sixty metres away, all on the
+	# graph. The mosque is outside the shopfront scan, so it is a place to call from and not a shop.
 	_life.graph["nodes"] = [
 		{"id": 0, "kind": 0, "pos": centre + Vector2(5.0, 0.0)},
 		{"id": 1, "kind": 0, "pos": centre + Vector2(0.0, 40.0)},
+		{"id": 2, "kind": 2, "pos": centre + Vector2(60.0, 0.0)},
 	]
-	_life.types = {0: "cafe", 1: "bakery"}
+	_life.types = {0: "cafe", 1: "bakery", 2: "mosque"}
 
 
 func _process(_delta: float) -> bool:
@@ -214,12 +218,15 @@ func _run() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://districts/" + file_name))
 	probe.queue_free()
 
-	# Back to the cafe and the bakery for the pack checks below.
+	# Back to the cafe and the bakery for the pack checks below, and a mosque to call from: the calls
+	# are heard now that the recording is in the tree, and a call with nowhere to come from is still
+	# counted rather than hidden.
 	_life.graph["nodes"] = [
 		{"id": 0, "kind": 0, "pos": here + Vector2(5.0, 0.0)},
 		{"id": 1, "kind": 0, "pos": here + Vector2(0.0, 40.0)},
+		{"id": 2, "kind": 2, "pos": here + Vector2(60.0, 0.0)},
 	]
-	_life.types = {0: "cafe", 1: "bakery"}
+	_life.types = {0: "cafe", 1: "bakery", 2: "mosque"}
 	_life.clock.minutes = 600.0
 	_ambience._scanned_at = Vector2(INF, INF)
 	_settle(1.0)
@@ -229,9 +236,9 @@ func _run() -> void:
 	# that does arrive replaces the one stream it names and leaves the rest generated, which is
 	# checked with a fixture Ogg written where a pack file would go.
 	check(_ambience.recorded_streams >= 13, "the pack is in the tree, so the streams come from it (%d from the pack)" % _ambience.recorded_streams)
-	check(_ambience.pack_missing.size() == 1 and "call.ogg" in _ambience.pack_missing, "only the call is missing, the adhan being Ibrahim's decision (%d missing)" % _ambience.pack_missing.size())
+	check(_ambience.pack_missing.is_empty(), "nothing is missing from the pack, the adhan included (%d missing)" % _ambience.pack_missing.size())
 	check(not ("bed_downtown.ogg" in _ambience.pack_missing), "bed_downtown.ogg is supplied")
-	check("call.ogg" in _ambience.pack_missing, "and call.ogg, one recording standing for all five calls until a call gets its own")
+	check(not ("call.ogg" in _ambience.pack_missing), "and call.ogg is in the tree, one recording standing for all five calls until a call gets its own")
 	for district in _ambience.table.get("districts", {}):
 		check(_ambience._bed_streams.has(district) and _ambience._bed_streams[district] != null, "every district has a bed to fall back on: %s" % district)
 	var bytes := FileAccess.get_file_as_bytes("res://tests/fixtures/audio/silence_ogg.fixture")
@@ -273,6 +280,7 @@ func _run() -> void:
 	# The calls: once a day each, counted, and silent until the pack brings a recording. The day is
 	# started clean, because the settles above already walked the clock past three of them.
 	_ambience._fired.clear()
+	_ambience.calls_fired = 0
 	_ambience.calls_silent = 0
 	_ambience.calls_no_recording = 0
 	_ambience.calls_no_mosque = 0
@@ -284,17 +292,20 @@ func _run() -> void:
 	_life.clock.minutes = 315.0
 	_settle(1.0)
 	check(_ambience.last_call == "fajr", "the dawn call is the first: %s" % _ambience.last_call)
-	check(_ambience.calls_silent == 1, "and it is counted silent, because there is no recording: %d" % _ambience.calls_silent)
-	check(_ambience.calls_no_recording == 1 and _ambience.calls_no_mosque == 0, "silent for want of a recording, not for want of a mosque: %d and %d" % [_ambience.calls_no_recording, _ambience.calls_no_mosque])
+	check(_ambience.calls_fired == 1, "and it plays, because the recording is in the tree: %d played" % _ambience.calls_fired)
+	check(_ambience.calls_silent == 0 and _ambience.calls_no_recording == 0, "nothing is counted silent: %d for want of a recording, %d for want of a mosque" % [_ambience.calls_no_recording, _ambience.calls_no_mosque])
 	_settle(1.0)
-	check(_ambience.calls_silent == 1, "a call does not fire twice in one day")
+	check(_ambience.calls_fired == 1, "a call does not fire twice in one day")
 	_life.clock.minutes = 1140.0
 	_settle(1.0)
-	check(_ambience.calls_silent == 4, "by seven in the evening four calls have come and gone: %d" % _ambience.calls_silent)
+	check(_ambience.calls_fired == 4, "by seven in the evening four calls have come and gone: %d" % _ambience.calls_fired)
 	_life.clock.day = 1
 	_life.clock.minutes = 315.0
 	_settle(1.0)
-	check(_ambience.calls_silent == 5, "and the next day's dawn call fires again: %d" % _ambience.calls_silent)
+	print("      day %d at %.0f minutes: %d played, %d silent, %d with no mosque, last %s" % [
+		int(_life.clock.day), _life.clock.minutes, _ambience.calls_fired, _ambience.calls_silent,
+		_ambience.calls_no_mosque, _ambience.last_call])
+	check(_ambience.calls_fired == 5, "and the next day's dawn call fires again: %d" % _ambience.calls_fired)
 
 	# A vehicle passing close by is heard from where it is.
 	var before := _ambience.passes

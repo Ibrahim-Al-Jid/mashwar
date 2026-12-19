@@ -1981,6 +1981,48 @@
         "bytes": 79458,
         "sha256": "fd7bd9c4bfa029adf8eaacd3a7fbb91bf67341e20efdaf378151a5c6d5f1bd1c"
       }
+    },
+    {
+      "slot": "call",
+      "path": "res://assets/audio/ambience/call.ogg",
+      "kind": "whole",
+      "format": "ogg",
+      "rate": 22050,
+      "target_seconds": 64.2,
+      "use": "the five calls, one recording for all of them: the adhan at fajr, dhuhr, asr, maghrib and isha, until a call has one of its own",
+      "source": {
+        "title": "​Adhan in Al-Azhar Park - Cairo",
+        "creator": "AhmadAiuby",
+        "page": "https://freesound.org/people/AhmadAiuby/sounds/683120",
+        "preview": "https://cdn.freesound.org/previews/683/683120_8105512-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "Cairo: Al-Azhar Park",
+      "stand_in": false,
+      "note": "a call heard across a park in Cairo with the city under it: the recording is the place, not a studio recitation, and the noise floor is part of what it is",
+      "processing": {
+        "cut": "the whole recording",
+        "source_start_s": 0.0,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": 5.32,
+        "encoder": "ogg vorbis q3"
+      },
+      "measured": {
+        "duration_s": 64.16,
+        "peak_dbfs": -5.94,
+        "rms_dbfs": -30.09,
+        "a_weighted_rms_dbfs": -38.09,
+        "centroid_hz": 2083.9,
+        "seam_rms_dbfs": -34.97,
+        "seam_vs_body_db": -4.88,
+        "bytes": 354147,
+        "sha256": "909e84e07754bbf0253a5069d89bd471ed1bbbc29a975b3023f5db6b6ccc8622"
+      }
     }
   ],
   "not_supplied": [
@@ -1997,5 +2039,5 @@
       "state": "open: follows the call decision"
     }
   ],
-  "built_at": "2026-12-19T11:27:08+02:00"
+  "built_at": "2026-12-19T11:43:52+02:00"
 }
