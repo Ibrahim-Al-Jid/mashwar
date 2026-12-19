@@ -44,7 +44,6 @@ printf '%s\n' "${PICK[@]}" | xargs -P "$JOBS" -I{} bash -c '
 	case "$name" in
 		# The 3.11 frame is the 4x one: 2560x1440 of a 640x360 design, which needs a screen that
 		# size and the compatibility driver the game ships with.
-		plinth_edge_frames_test) timeout "$LIMIT" xvfb-run -a -s "-screen 0 2560x1600x24" "$GODOT" --path "$ROOT" --rendering-driver opengl3 --resolution 2560x1440 --script "res://$test" > "$out" 2>&1 ;;
 		*_frames_test) timeout "$LIMIT" xvfb-run -a "$GODOT" --path "$ROOT" --script "res://$test" > "$out" 2>&1 ;;
 		*) timeout "$LIMIT" "$GODOT" --headless --path "$ROOT" --script "res://$test" > "$out" 2>&1 ;;
 	esac

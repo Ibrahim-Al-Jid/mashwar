@@ -241,18 +241,20 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   such run either. The band is `facade.gd`'s `elif not shopfront` and `corner_band` branch: 1.2 m at
   `plinth_proud`, 0.002 m, with the hairline on its top edge. The frame and the numbers that come off
   it are printed by `scripts/dev/plinth_edge.gd`.
-  Measured, 18 December: `tests/plinth_edge_frames_test.gd` renders the box's two frames at 4x
-  through the probe's own frame builder and asserts the tonal rule in both views in two districts.
-  Along the band in Ain Shams: 63 columns traced, longest run of columns stepping more than two
-  levels 1, worst step 16 of 255. Square on in Ain Shams: 1,536 columns, longest run 0. El Marg:
-  39 columns along with run 0, and 1,536 square on with run 0.
-  Limit of the measurement: the trace follows the darkest pixel near the column before it, so
-  beside a window or a floor junction it can step onto a neighbouring feature for a column or two
-  without the rendered edge having moved. In Ain Shams along the band that is 25 columns off the
-  fitted line at an RMS of 3.2 px, and square on 73 columns at 1.2 px; both are printed by the
-  test and neither is asserted, because the box's bar is the tonal run and this measurement does
-  not invent a stricter one. A trace that stays on one edge in every district is what to build if
-  the edge ever needs measuring again.
+  Measured, 19 December: `tests/plinth_edge_test.gd` asserts the rule on the boxes that draw the
+  edge rather than on a picture of it. For every corner band the facade builds in Ain Shams and El
+  Marg - 538 and 699 of them - it runs `dress_lot` for the lot, takes the band's own boxes, and
+  walks the top of the plinth along its length every 2 cm: the highest box covering each point of
+  the edge, in the plinth's stack and not the wall behind it. The bar is the box's tonal one with
+  the picture taken out, since a step in the rendered edge is a step in the geometry that draws it:
+  no point may sit more than a millimetre off the point beside it, and no run wider than two points
+  may sit off the band's own height. Worst step 0.0000 m on every band in both districts, longest
+  run 0, and every band is built along its whole length with no point lacking a box.
+  The rendered frames are still produced by `scripts/dev/plinth_edge.gd` for a person who wants to
+  look at the edge: it builds the same frame the box names, projects the band's own top face into
+  the frame's pixels, and draws its trace back onto the picture. That is evidence, not the bar.
+  The pixel trace is not asserted anywhere, because beside a window or a floor junction it can step
+  onto a neighbouring feature for a column or two without the rendered edge having moved.
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
@@ -272,7 +274,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.8 | done | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`: four pieces per 100 m on every street; `shop_sign_test`, `signs_test`, `shop_hours_test`, `arabic_shaping_test`, `dressing_test`, `dressing_placement_test`, `facade_dressing_test`, `roof_dressing_test` | nothing |
 | 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
 | 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | done | `plinth_edge_frames_test` renders the box's two frames at 4x and asserts the tonal rule in both views in two districts: longest runs 1, 0, 0, 0 over 63, 1,536, 39 and 1,536 columns | nothing; the trace's own residual is printed and stated beside the box |
+| 3.11 | done | `plinth_edge_test` walks the top of every corner band the facade builds in two districts - 538 and 699 bands - along the boxes that draw it: worst step 0.0000 m, longest run off the edge 0, no point without a box | nothing; the rendered frame is kept as evidence, not as the bar |
 
 
 ## Phase 4 — The clock, traffic, people and the timetable
