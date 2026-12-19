@@ -36,6 +36,7 @@ func _initialize() -> void:
 	check(life.lights.draw_calls() == 0, "the night layers cost no draw calls by day (%d)" % life.lights.draw_calls())
 	check(life.lights.triangles() == 0, "the night layers cost no triangles by day (%d)" % life.lights.triangles())
 	check(not life.lights.headlights_on(), "the headlights are off at noon")
+	check(life.lights.lamp_lights() == 0, "no lamp carries a light by day (%d)" % life.lights.lamp_lights())
 
 	# 18:20, the key time.
 	life.clock.set_minutes(1100.0)
@@ -47,6 +48,11 @@ func _initialize() -> void:
 	check(life.lights.window_count() > 40, "the facades light their windows (%d)" % life.lights.window_count())
 	check(life.lights.window_count() <= CityLights.MAX_WINDOWS, "the windows stay inside their cap (%d)" % life.lights.window_count())
 	check(life.lights.headlights_on(), "the headlights are on at 18:20")
+	# A bright head over a road nothing lights is a lamp that is not lit: the nearest posts have
+	# to carry a real omni, and there has to be more than one of them.
+	check(life.lights.lamp_lights() > 1, "the nearest posts carry light (%d)" % life.lights.lamp_lights())
+	check(life.lights.lamp_lights() <= CityLights.MAX_LAMP_LIGHTS,
+		"the lit posts stay inside their cap (%d)" % life.lights.lamp_lights())
 	check(life.lights.triangles() <= NIGHT_TRIANGLE_BUDGET,
 		"the whole night is inside its triangle budget (%d of %d)" % [life.lights.triangles(), NIGHT_TRIANGLE_BUDGET])
 	print("      night: %d lamps, %d windows, %d signs, %d triangles, %d draw calls" % [

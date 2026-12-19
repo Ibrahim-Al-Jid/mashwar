@@ -11,6 +11,9 @@ extends Node3D
 ## not per frame, so a parked player costs nothing.
 
 const MAX_LAMP_HEADS := 72
+## How many of the nearest posts carry a real light. The compatibility renderer lights a mesh from
+## a handful of omnis, so the ones behind the player would only cost the pool in front of him.
+const MAX_LAMP_LIGHTS := 8
 const MAX_WINDOWS := 1400
 const MAX_SIGNS := 48
 const RING_RADIUS_M := 170.0
@@ -32,6 +35,7 @@ var _heads: MultiMeshInstance3D
 var _windows: MultiMeshInstance3D
 var _signs: MultiMeshInstance3D
 var _headlight_lights: Array[SpotLight3D] = []
+var _lamp_lights: Array[OmniLight3D] = []
 var _ring_centre := Vector2(INF, INF)
 var _last_half_hour := -1
 var _last_visibility := 1.0
@@ -98,9 +102,12 @@ func _build_headlights() -> void:
 		var light := SpotLight3D.new()
 		light.name = "Headlight%s" % ("L" if side < 0.0 else "R")
 		light.position = Vector3(side, 0.75, -1.4)
-		light.spot_range = 34.0
-		light.spot_angle = 30.0
-		light.light_energy = 2.4
+		light.spot_range = 42.0
+		light.spot_angle = 34.0
+		light.light_energy = 9.0
+		# Aimed a little at the road: level beams leave a one-metre-high light grazing the tarmac,
+		# and a grazing beam on a flat road is the dimmest thing in the frame at night.
+		light.rotation_degrees = Vector3(-5.0, 0.0, 0.0)
 		light.light_color = Color(1.0, 0.95, 0.85)
 		light.shadow_enabled = false
 		target.add_child(light)
@@ -161,11 +168,14 @@ func _apply_night() -> void:
 			(layer as MultiMeshInstance3D).visible = night
 	for light in _headlight_lights:
 		light.visible = night
+	for light in _lamp_lights:
+		light.visible = night
 
 
 func _build_lamps(centre: Vector2) -> void:
 	var graph: CityGraph = city.get("graph")
 	var count := 0
+	var feet: Array = []
 	if graph != null:
 		# Place the lit layer beside an actual graph edge. An angle picked around a junction
 		# can put a night-only pole in the player's lane or directly through the chase camera.
@@ -185,18 +195,67 @@ func _build_lamps(centre: Vector2) -> void:
 				continue
 			var normal := from.direction_to(to).orthogonal()
 			var side := -1.0 if int(edge["a"]) % 2 else 1.0
-			var foot := from.lerp(to, 0.5) + normal * side * (width * 0.5 - sidewalk * 0.40)
-			if foot.distance_to(centre) > ring_radius():
-				continue
-			var basis := Basis(Vector3.RIGHT * 0.16, Vector3.UP * 4.4, Vector3.BACK * 0.16)
-			_posts.multimesh.set_instance_transform(count, Transform3D(basis, Vector3(foot.x, 2.2, foot.y)))
-			_posts.multimesh.set_instance_color(count, Color(0.22, 0.23, 0.25))
-			var head := Basis(Vector3.RIGHT * 0.62, Vector3.UP * 0.2, Vector3.BACK * 0.34)
-			_heads.multimesh.set_instance_transform(count, Transform3D(head, Vector3(foot.x, 4.5, foot.y)))
-			_heads.multimesh.set_instance_color(count, Color(1.0, 0.86, 0.62))
-			count += 1
+			# A lamp per edge leaves a 50 m street with two posts and a black middle. Posts stand
+			# every 20-25 m, so a long edge carries several and the pools along it overlap.
+			var span := from.distance_to(to)
+			var stops: Array = [0.5]
+			if span > 60.0:
+				stops = [0.2, 0.4, 0.6, 0.8]
+			elif span > 30.0:
+				stops = [0.3, 0.7]
+			for stop: float in stops:
+				if count >= MAX_LAMP_HEADS:
+					break
+				var foot := from.lerp(to, stop) + normal * side * (width * 0.5 - sidewalk * 0.40)
+				if foot.distance_to(centre) > ring_radius():
+					continue
+				var basis := Basis(Vector3.RIGHT * 0.16, Vector3.UP * 4.4, Vector3.BACK * 0.16)
+				_posts.multimesh.set_instance_transform(count, Transform3D(basis, Vector3(foot.x, 2.2, foot.y)))
+				_posts.multimesh.set_instance_color(count, Color(0.22, 0.23, 0.25))
+				var head := Basis(Vector3.RIGHT * 0.62, Vector3.UP * 0.2, Vector3.BACK * 0.34)
+				_heads.multimesh.set_instance_transform(count, Transform3D(head, Vector3(foot.x, 4.5, foot.y)))
+				_heads.multimesh.set_instance_color(count, Color(1.0, 0.86, 0.62))
+				feet.append(Vector3(foot.x, 4.1, foot.y))
+				count += 1
 	_posts.multimesh.visible_instance_count = count
 	_heads.multimesh.visible_instance_count = count
+	_place_lamp_lights(feet, centre)
+
+
+## The heads are unshaded paint: a bright rectangle with no light under it. A street of those over
+## a road nothing lights is grey soup with lamps on it, so the nearest posts to the player carry a
+## real omni as well. Shadows stay off: the pool is what reads, and a shadowed omni is the one
+## thing on this street a phone cannot afford.
+func _place_lamp_lights(feet: Array, centre: Vector2) -> void:
+	for light in _lamp_lights:
+		if is_instance_valid(light):
+			light.queue_free()
+	_lamp_lights.clear()
+	var ordered := feet.duplicate()
+	ordered.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return Vector2(a.x, a.z).distance_squared_to(centre) < Vector2(b.x, b.z).distance_squared_to(centre))
+	for i in mini(ordered.size(), MAX_LAMP_LIGHTS):
+		var foot: Vector3 = ordered[i]
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(foot.x, foot.y, foot.z)
+		lamp.light_color = Color(1.0, 0.86, 0.62)
+		lamp.light_energy = 6.0
+		lamp.omni_range = 24.0
+		lamp.omni_attenuation = 1.0
+		lamp.shadow_enabled = false
+		lamp.name = "StreetLamp"
+		add_child(lamp)
+		_lamp_lights.append(lamp)
+
+
+## How many posts are actually lighting the street. The nodes are built once per rebuild and
+## switched with the rest of the night, so by day this is zero and nothing is paid for them.
+func lamp_lights() -> int:
+	var on := 0
+	for light in _lamp_lights:
+		if is_instance_valid(light) and light.visible:
+			on += 1
+	return on
 
 
 func _build_windows(centre: Vector2) -> void:
