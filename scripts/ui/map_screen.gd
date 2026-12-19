@@ -45,6 +45,9 @@ const DISTRICT_EDGE_PAD := 8.0
 ## The station finder is rebuilt after this much movement, so a walk does not re-plan every frame.
 const FINDER_STEP_M := 10.0
 
+## The band at the foot of the network panel where the district line is drawn: the station columns
+## stop above it, so the line has a place of its own instead of being drawn through the last names.
+const DISTRICT_BAND := 62.0
 const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
 const LABEL_GAP := 4.0
@@ -728,6 +731,10 @@ func _draw_network_panel() -> void:
 	for line in _network:
 		total += (line["stations"] as Array).size()
 	draw_string(_font, panel.position + Vector2(12, 22), Locale.shared().tf("map.count", [total, _network.size()]), HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 14, PANEL_TEXT)
+	# The district line at the foot of the panel gets its own band: the station columns stop above
+	# it rather than being drawn through by it.
+	var blurb := _district_blurb()
+	var reserve: float = DISTRICT_BAND if blurb != "" else 0.0
 	var columns := maxi(_network.size(), 1)
 	var column_w := (panel.size.x - 24.0) / float(columns)
 	for index in _network.size():
@@ -737,7 +744,7 @@ func _draw_network_panel() -> void:
 		var names: Array = line["stations"]
 		draw_string(_font, Vector2(x, panel.position.y + 46.0), "%s (%d)" % [str(line["name"]), names.size()], HORIZONTAL_ALIGNMENT_LEFT, column_w - 6.0, 12, colour)
 		var top := panel.position.y + 60.0
-		var room := panel.size.y - 76.0
+		var room := panel.size.y - 76.0 - reserve
 		var step := room / float(maxi(names.size(), 1))
 		if names.size() > 1:
 			draw_line(Vector2(x + 4.0, top), Vector2(x + 4.0, top + step * float(names.size() - 1)), colour, 2.0)
@@ -750,20 +757,24 @@ func _draw_network_panel() -> void:
 
 ## The district the player is standing in, and what it is like, along the bottom of the panel: the
 ## map answers "where am I" in words as well as in a dot. The line comes from data/content.
-func _draw_district_line(panel: Rect2) -> void:
+## The district the player is standing in, from the content file, in the language in force.
+func _district_blurb() -> String:
 	if not _has_player:
-		return
-	var district_id := WorldLayout.shared().district_of(_player)
-	var blurb := Content.shared().blurb_for(district_id)
+		return ""
+	return Content.shared().blurb_for(WorldLayout.shared().district_of(_player))
+
+
+func _draw_district_line(panel: Rect2) -> void:
+	var blurb := _district_blurb()
 	if blurb == "":
 		return
-	var height: float = minf(52.0, panel.size.y * 0.22)
-	var top: float = panel.end.y - height - 6.0
+	var top: float = panel.end.y - DISTRICT_BAND
+	draw_line(Vector2(panel.position.x + 12.0, top), Vector2(panel.end.x - 12.0, top), Color(1, 1, 1, 0.18), 1.0)
 	draw_string(_font, Vector2(panel.position.x + 12.0, top + 14.0),
-		Locale.shared().tf("map.district.here", [Locale.shared().district(district_id)]),
+		Locale.shared().tf("map.district.here", [Locale.shared().district(WorldLayout.shared().district_of(_player))]),
 		HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 12, PANEL_TEXT)
 	draw_multiline_string(_font, Vector2(panel.position.x + 12.0, top + 30.0), blurb,
-		HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 10, -1, PANEL_TEXT)
+		HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 10, 2, PANEL_TEXT)
 
 
 func close() -> void:

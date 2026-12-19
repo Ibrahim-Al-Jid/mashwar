@@ -14,6 +14,9 @@ extends Control
 ## system needs to route a two-leg job through it.
 
 signal closed
+## The player asked how the journey he is looking at compares with driving it. The network page
+## prices the ride; the comparison needs the fare module and the vehicle, so it is the caller's.
+signal compare_requested
 
 const SCENE_PATH := "res://scenes/metro_map.tscn"
 
@@ -409,6 +412,10 @@ func _build() -> void:
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 18)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# The diagram is a picture and it stays where it is drawn, on the left, in both languages: the
+	# map area is a rect in the page's own coordinates, and a mirrored row would put the journey
+	# column on top of the lines. The words inside the column still read right to left.
+	body.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	column.add_child(body)
 	var map_spacer := Control.new()
 	map_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -486,6 +493,14 @@ func _refresh() -> void:
 		var label := _line_label(String(leg_lines()[index]), 16, Color(str(leg["colour"])))
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_route_box.add_child(label)
+	# The ride priced above is only half the decision; the other half is what driving the same trip
+	# costs, and that page is one press away.
+	var compare := Button.new()
+	compare.text = Locale.shared().t("metro.compare")
+	compare.custom_minimum_size = Vector2(0, 44)
+	compare.add_theme_font_size_override("font_size", 17)
+	compare.pressed.connect(func() -> void: compare_requested.emit())
+	_route_box.add_child(compare)
 	_route_box.add_child(_line_label(Locale.shared().t("metro.boarding"), 14, MUTED))
 	for index in stops.size():
 		_route_box.add_child(_line_label("%d  %s" % [index + 1, Locale.shared().station(String((stops[index] as Dictionary)["name"]))], 15, INK))
@@ -507,6 +522,15 @@ func _sync_columns() -> void:
 
 
 ## The journey column itself. Read-only, for the tests.
+## The two stations the page is showing, for the caller that prices the comparison.
+func from_station() -> String:
+	return _from
+
+
+func to_station() -> String:
+	return _to
+
+
 func route_column() -> Control:
 	return _route_box
 

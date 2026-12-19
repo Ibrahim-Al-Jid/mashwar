@@ -272,6 +272,7 @@ func _build_cue() -> void:
 	Locale.shared().themed(_cue)
 	_cue.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cue.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_cue.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cue.add_theme_font_size_override("font_size", 22)
 	_cue.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
@@ -300,9 +301,12 @@ func cue_text() -> String:
 
 
 func _place_cue() -> void:
-	# The cue is a child of the bottom column, which gives it the width and the height its words
-	# need: nothing to place here.
-	pass
+	# The cue is centred and no wider than the guide, so a long line wraps in the middle of the
+	# screen instead of running under a thumb on the pad.
+	if _cue == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	_cue.custom_minimum_size.x = minf(GUIDE_WIDTH + 80.0, maxf(screen.x - 2.0 * MARGIN, 240.0))
 
 
 func _guide_label(font_size: int, colour: Color) -> Label:

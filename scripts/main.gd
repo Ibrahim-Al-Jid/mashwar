@@ -837,7 +837,10 @@ func _open_network(from: String = "pause") -> void:
 	var minutes := 480.0
 	if life != null:
 		minutes = life.clock.minutes
-	screens.push(MetroMap.open(self, minutes))
+	var page := MetroMap.open(self, minutes)
+	if page != null:
+		page.compare_requested.connect(func() -> void: _open_planner_for(page.from_station(), page.to_station()))
+	screens.push(page)
 
 
 ## The journey planner, on the order in hand: the same run priced twice, once driven end to end and
@@ -852,6 +855,35 @@ func _open_planner(from: String = "pause") -> void:
 	screens.push(JourneyPlanner.open(self, plan["compare"], plan["route"]))
 
 
+## The comparison between two named stations: what the player would pay and earn riding, against
+## what the same trip earns driven. Reached from the network page, where the two stations are the
+## ones he chose.
+func _open_planner_for(from_name: String, to_name: String) -> void:
+	var plan := _compare_stations(from_name, to_name)
+	if plan.is_empty():
+		hud.cue(Locale.shared().t("journey.none"), "!")
+		return
+	_screens_from = "pause"
+	screens.push(JourneyPlanner.open(self, plan["compare"], plan["route"]))
+
+
+func _compare_stations(from_name: String, to_name: String) -> Dictionary:
+	if vehicle == null or from_name == "" or to_name == "" or from_name == to_name:
+		return {}
+	var from_pos: Vector2 = Vector2.INF
+	var to_pos: Vector2 = Vector2.INF
+	for station in MetroAlignment.new().stations:
+		if String(station.get("name", "")) == from_name:
+			from_pos = station["pos"]
+		elif String(station.get("name", "")) == to_name:
+			to_pos = station["pos"]
+	if from_pos == Vector2.INF or to_pos == Vector2.INF:
+		return {}
+	var road_m: float = from_pos.distance_to(to_pos) * 1.35
+	# Platform to platform: there is no drive to a station the player is already standing in.
+	return _compare(from_name, to_name, 0.0, 0.0, 40.0, road_m)
+
+
 func _planner_plan() -> Dictionary:
 	if jobs.current == null or jobs.graph == null or vehicle == null:
 		return {}
@@ -864,6 +896,17 @@ func _planner_plan() -> Dictionary:
 	var to_name := String(to_station.get("name", ""))
 	if from_name == "" or to_name == "" or from_name == to_name:
 		return {}
+	var road_factor := 1.35
+	return _compare(from_name, to_name,
+		pickup_pos.distance_to(from_station["pos"]) * road_factor,
+		drop_pos.distance_to(to_station["pos"]) * road_factor,
+		job.base_fee, job.distance_m)
+
+
+## One comparison, from the two stations and the road distance the drive would cover. Every number
+## on the page comes from here: the ride from MetroMap, the money from the fare module.
+func _compare(from_name: String, to_name: String, drive_to_m: float, drive_from_m: float,
+		base_fee: float, road_m: float) -> Dictionary:
 	var minutes := 480.0
 	if life != null:
 		minutes = life.clock.minutes
@@ -879,11 +922,11 @@ func _planner_plan() -> Dictionary:
 	var leg: Dictionary = MetroMap.metro_leg(from_name, to_name, minutes)
 	if int(leg.get("hops", 0)) <= 0:
 		return {}
-	leg["drive_to_station_m"] = pickup_pos.distance_to(from_station["pos"]) * road_factor
-	leg["drive_from_station_m"] = drop_pos.distance_to(to_station["pos"]) * road_factor
+	leg["drive_to_station_m"] = drive_to_m
+	leg["drive_from_station_m"] = drive_from_m
 	leg["jumps"] = int(leg.get("hops", 0))
-	var quoted := {"base_fee": job.base_fee, "distance_m": job.distance_m, "time_limit_s": job.time_limit_s}
-	var drive := {"distance_m": job.distance_m, "pace_mps": 6.0}
+	var quoted := {"base_fee": base_fee, "distance_m": road_m, "time_limit_s": maxf(road_m / 6.0 * 1.6, 120.0)}
+	var drive := {"distance_m": road_m, "pace_mps": 6.0}
 	var fares: Script = load("res://scripts/economy/fares.gd")
 	var compare: Dictionary = fares.call("compare_two_leg", quoted, vehicle.spec, drive, leg)
 	if compare.is_empty():
@@ -930,8 +973,11 @@ func _open_map(from: String = "pause") -> void:
 	screens.push(screen)
 
 
+## A district's name for the card, in the language in force: the id the layout answers with is the
+## data file's, and the name a player reads is the one in the table.
 func _district_of(point: Vector2) -> String:
-	return WorldLayout.shared().district_of(point).capitalize()
+	var id := WorldLayout.shared().district_of(point)
+	return Locale.shared().district(id, id.capitalize())
 
 
 ## A screen is up, so the HUD's own text and markers step out of its way.

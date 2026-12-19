@@ -391,3 +391,4 @@ journey.value.rate,%s an hour
 journey.verdict.same,the same either way
 journey.verdict.metro,"the metro, %s better"
 journey.verdict.driving,"driving, %s better"
+metro.compare,Compare with driving

@@ -13,10 +13,7 @@
             "ar": "مشوار: التصميم والكود والمراحل",
             "en": "Mashwar: design, code and levels"
           },
-          "who": {
-            "ar": "إبراهيم حمدي",
-            "en": "Ibrahim Hamdy"
-          },
+          "who": "Ibrahim Hamdy",
           "licence": "MIT"
         }
       ]
@@ -81,11 +78,19 @@
             "ar": "القطارات التلاتة والعربيات التلاتة والمشي والناس وديكور الشارع",
             "en": "The three trains, the three vehicles, the walk rig, the people and the street dressing"
           },
-          "who": {
-            "ar": "إبراهيم حمدي",
-            "en": "Ibrahim Hamdy"
-          },
+          "who": "Ibrahim Hamdy",
           "licence": "MIT"
+        },
+        {
+          "what": {
+            "ar": "صورة مرجعية لشكل التوك توك، استُخدمت للمقاسات فقط ومش موجودة في اللعبة",
+            "en": "A reference photograph of a Cairo tuk-tuk, used for its proportions only and not shipped in the game"
+          },
+          "who": {
+            "ar": "Wael.kenawey، ويكيميديا كومنز",
+            "en": "Wael.kenawey, Wikimedia Commons"
+          },
+          "licence": "CC BY-SA 4.0"
         }
       ]
     },
