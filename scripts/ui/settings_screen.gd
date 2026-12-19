@@ -494,6 +494,9 @@ func _build() -> void:
 	footer.add_child(close_button)
 	# Every row is built, so the whole page is put on the side the language reads from once, here.
 	Locale.shared().mirror(self)
+	# A pad has to land on something: the first row's button takes the focus.
+	if _toggle != null:
+		_toggle.grab_focus()
 
 
 ## The accessibility rows (8.6). They sit under the settings that change the world rather than the

@@ -1048,6 +1048,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The pause menu answers the same action on every device: Escape on a keyboard, B on a pad,
+	# the back gesture on a phone. It is the one action the pad needs that is not a driving control,
+	# and without it a pad could not stop the game at all.
+	if event.is_action_pressed("ui_cancel") and (screens == null or screens.depth() == 0) \
+			and garage_screen == null and not garage.visible:
+		if pause_menu.visible:
+			pause_menu.close()
+		else:
+			pause_menu.open()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			if garage_screen != null:

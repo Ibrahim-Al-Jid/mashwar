@@ -47,6 +47,10 @@ const AXIS_LEFT_TRIGGER := 4
 const AXIS_RIGHT_TRIGGER := 5
 
 static var _installed := false
+## Where a stick's position comes from. A pad in a hand is `Input.get_joy_axis`; a test has no pad,
+## so it sets this to a function of its own and the composition below - deadzone, sensitivity,
+## invert, trigger as strength - is exercised on the numbers a pad would give it.
+static var axis_source: Callable = Callable()
 
 
 ## Put every action in the InputMap once. Adding an action that already exists would drop whatever
@@ -67,12 +71,33 @@ static func install() -> void:
 				var button := InputEventJoypadButton.new()
 				button.button_index = PAD_BUTTONS[action]
 				InputMap.action_add_event(action, button)
+	# The interface's own actions. Godot ships them bound to a keyboard and, on most builds, to a
+	# pad; the menus rely on them for every page, so the pad's side is guaranteed here rather than
+	# assumed - a build whose defaults left B out is a game a pad cannot close a page in.
+	_ensure_action("ui_cancel", JOY_BUTTON_B)
+	_ensure_action("ui_accept", JOY_BUTTON_A)
+	_ensure_action("ui_up", JOY_BUTTON_DPAD_UP)
+	_ensure_action("ui_down", JOY_BUTTON_DPAD_DOWN)
+	_ensure_action("ui_left", JOY_BUTTON_DPAD_LEFT)
+	_ensure_action("ui_right", JOY_BUTTON_DPAD_RIGHT)
 	# The sticks and the triggers are axes, so they are read as strengths rather than bound as
 	# separate events: a direction and a strength is what the driving code wants.
 	for action in ["steer_left", "steer_right", "drive_accelerate", "drive_brake"]:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 	_installed = true
+
+
+## Make sure an interface action answers to a pad button, adding the button if the action does not
+## already carry it.
+static func _ensure_action(action: String, button_index: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	if _has_button(action, button_index):
+		return
+	var event := InputEventJoypadButton.new()
+	event.button_index = button_index
+	InputMap.action_add_event(action, event)
 
 
 static func _has_key(action: String, key: int) -> bool:
@@ -116,14 +141,15 @@ static func state(sensitivity: float = DEFAULT_SENSITIVITY, invert: bool = false
 ## A stick's position on one axis, with the deadzone applied so a worn stick at rest does not
 ## steer the vehicle.
 static func _axis(axis: int) -> float:
-	var value := Input.get_joy_axis(0, axis)
+	var value: float = Input.get_joy_axis(0, axis) if not axis_source.is_valid() else float(axis_source.call(axis))
 	return 0.0 if absf(value) < DEADZONE else value
 
 
 ## A trigger's pull as a 0 to 1 strength. Godot reports a trigger as 0 when it is released and 1
 ## when it is held, and a pad that reports its rest as -1 lands on the same zero through the clamp.
 static func _trigger(axis: int) -> float:
-	var value := clampf(Input.get_joy_axis(0, axis), 0.0, 1.0)
+	var raw: float = Input.get_joy_axis(0, axis) if not axis_source.is_valid() else float(axis_source.call(axis))
+	var value := clampf(raw, 0.0, 1.0)
 	return 0.0 if value < DEADZONE else value
 
 

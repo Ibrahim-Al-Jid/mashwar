@@ -13,6 +13,7 @@ signal board_opened
 signal map_opened
 
 var _radio_button: Button = null
+var _opened_frame := -1
 var _first_button: Button = null
 
 
@@ -139,8 +140,23 @@ func _button(label_text: String) -> Button:
 	return button
 
 
+## B, Escape and the phone's back close the menu the same way the Resume button does: the tree is
+## paused while this is up, so the menu has to listen for itself rather than leave it to the game.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	# The press that opened the menu is the same press this would close it with, so a press in the
+	# frame the menu appeared is not a press at the menu.
+	if Engine.get_process_frames() <= _opened_frame:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
 func open() -> void:
 	visible = true
+	_opened_frame = Engine.get_process_frames()
 	get_tree().paused = true
 	_sound("menu_open")
 	# A gamepad and a keyboard reach this menu by focus alone, so the ring has to start

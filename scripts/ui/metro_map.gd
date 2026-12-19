@@ -399,6 +399,8 @@ func _build() -> void:
 	close.pressed.connect(func() -> void: close())
 	head.add_child(close)
 	Locale.shared().mirror(self)
+	if _from_button != null:
+		_from_button.grab_focus()
 	var picks := HBoxContainer.new()
 	picks.add_theme_constant_override("separation", 12)
 	column.add_child(picks)

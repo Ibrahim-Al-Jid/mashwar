@@ -688,6 +688,7 @@ func _build_buttons() -> void:
 	_back_button.pressed.connect(func() -> void: close())
 	add_child(_back_button)
 	_place_buttons()
+	_network_button.grab_focus()
 
 
 func _page_button(text: String) -> Button:
