@@ -38,6 +38,16 @@ var _steer_percent: Label
 var _invert_button: Button
 var _vibration_button: Button
 var _language_button: Button
+## The accessibility rows: each one a choice the game applies the moment it changes.
+var _text_button: Button
+var _dim_slider: HSlider
+var _dim_percent: Label
+var _hand_button: Button
+var _hold_button: Button
+var _motion_button: Button
+var _flash_button: Button
+var _cues_button: Button
+var _access_heading: Label
 ## Every label and button whose words come from the table, so a change of language rewrites them
 ## where they stand instead of leaving a screen half in each language until it is reopened.
 var _keyed: Array = []
@@ -191,6 +201,7 @@ func cycle_language() -> String:
 ## were built with.
 func _retranslate() -> void:
 	var locale := Locale.shared()
+	locale.mirror(self)
 	for pair in _keyed:
 		var node: Variant = pair[0]
 		if not is_instance_valid(node):
@@ -272,6 +283,30 @@ func refresh() -> void:
 		_vibration_button.text = Locale.shared().tf("settings.vibration.button", [vibration_text()])
 	if _language_button != null:
 		_language_button.text = Locale.shared().tf("settings.language.button", [language_text()])
+	if _text_button != null:
+		_text_button.text = Locale.shared().tf("settings.text.button", [text_size_text()])
+	if _dim_slider != null:
+		_dim_slider.set_value_no_signal(A11y.shared().night)
+	if _dim_percent != null:
+		_dim_percent.text = dim_text()
+	if _hand_button != null:
+		_hand_button.text = Locale.shared().tf("settings.hand.button", [hand_text()])
+	if _hold_button != null:
+		_hold_button.text = Locale.shared().tf("settings.hold.button", [hold_text()])
+	if _motion_button != null:
+		_motion_button.text = Locale.shared().tf("settings.motion.button", [motion_text()])
+	if _flash_button != null:
+		_flash_button.text = Locale.shared().tf("settings.flash.button", [flash_text()])
+	if _cues_button != null:
+		_cues_button.text = Locale.shared().tf("settings.cues.button", [cues_text()])
+
+
+## Scroll the page so the accessibility rows are the ones on screen, for the capture that proves
+## what a player who needs them finds when he opens the page.
+func scroll_to_access() -> void:
+	if _scroll == null or _access_heading == null:
+		return
+	_scroll.scroll_vertical = int(_access_heading.position.y)
 
 
 ## The height the rows need, which is the number a small screen has to find room for.
@@ -447,6 +482,8 @@ func _build() -> void:
 	_language_button.pressed.connect(_on_language_pressed)
 	(language_row["right"] as VBoxContainer).add_child(_language_button)
 
+	_build_access(rows)
+
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 18)
 	column.add_child(footer)
@@ -455,6 +492,159 @@ func _build() -> void:
 	close_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close_button.pressed.connect(close)
 	footer.add_child(close_button)
+	# Every row is built, so the whole page is put on the side the language reads from once, here.
+	Locale.shared().mirror(self)
+	# A pad has to land on something: the first row's button takes the focus.
+	if _toggle != null:
+		_toggle.grab_focus()
+
+
+## The accessibility rows (8.6). They sit under the settings that change the world rather than the
+## player, because a player who needs them is looking for them by name: the text, the screen at
+## night, the hand, the hold, the motion, the flash and the words for the sounds.
+func _build_access(rows: VBoxContainer) -> void:
+	var heading := Label.new()
+	_access_heading = heading
+	_keyed.append([heading, "settings.section.access"])
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", ACCENT)
+	rows.add_child(heading)
+
+	var text_row := _row(rows, "settings.row.text.title", "settings.row.text.body")
+	_text_button = _button("")
+	_text_button.custom_minimum_size = Vector2(300, 58)
+	_text_button.pressed.connect(_on_text_pressed)
+	(text_row["right"] as VBoxContainer).add_child(_text_button)
+
+	var dim_row := _row(rows, "settings.row.dim.title", "settings.row.dim.body")
+	var dim_box := HBoxContainer.new()
+	dim_box.add_theme_constant_override("separation", 18)
+	(dim_row["right"] as VBoxContainer).add_child(dim_box)
+	_dim_slider = HSlider.new()
+	_dim_slider.min_value = 0.0
+	_dim_slider.max_value = 1.0
+	_dim_slider.step = 0.05
+	_dim_slider.value = 1.0
+	_dim_slider.custom_minimum_size = Vector2(260, 40)
+	_dim_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dim_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dim_slider.focus_mode = Control.FOCUS_ALL
+	_dim_slider.value_changed.connect(_on_dim_changed)
+	dim_box.add_child(_dim_slider)
+	_dim_percent = Label.new()
+	_dim_percent.add_theme_font_size_override("font_size", 22)
+	_dim_percent.add_theme_color_override("font_color", INK)
+	_dim_percent.custom_minimum_size = Vector2(84, 0)
+	_dim_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	dim_box.add_child(_dim_percent)
+
+	var hand_row := _row(rows, "settings.row.hand.title", "settings.row.hand.body")
+	_hand_button = _button("")
+	_hand_button.custom_minimum_size = Vector2(300, 58)
+	_hand_button.pressed.connect(_on_hand_pressed)
+	(hand_row["right"] as VBoxContainer).add_child(_hand_button)
+
+	var hold_row := _row(rows, "settings.row.hold.title", "settings.row.hold.body")
+	_hold_button = _button("")
+	_hold_button.custom_minimum_size = Vector2(300, 58)
+	_hold_button.pressed.connect(_on_hold_pressed)
+	(hold_row["right"] as VBoxContainer).add_child(_hold_button)
+
+	var motion_row := _row(rows, "settings.row.motion.title", "settings.row.motion.body")
+	_motion_button = _button("")
+	_motion_button.custom_minimum_size = Vector2(300, 58)
+	_motion_button.pressed.connect(_on_motion_pressed)
+	(motion_row["right"] as VBoxContainer).add_child(_motion_button)
+
+	var flash_row := _row(rows, "settings.row.flash.title", "settings.row.flash.body")
+	_flash_button = _button("")
+	_flash_button.custom_minimum_size = Vector2(300, 58)
+	_flash_button.pressed.connect(_on_flash_pressed)
+	(flash_row["right"] as VBoxContainer).add_child(_flash_button)
+
+	var cues_row := _row(rows, "settings.row.cues.title", "settings.row.cues.body")
+	_cues_button = _button("")
+	_cues_button.custom_minimum_size = Vector2(300, 58)
+	_cues_button.pressed.connect(_on_cues_pressed)
+	(cues_row["right"] as VBoxContainer).add_child(_cues_button)
+
+
+## The words each row reads out, so the button says what is in force rather than what it would do.
+func text_size_text() -> String:
+	# The three steps by their own rows rather than by a key built from a name: a table row is
+	# asked for as a literal so a missing one is found by the test that reads the scripts.
+	match A11y.shared().text_name():
+		"large":
+			return Locale.shared().t("settings.text.large")
+		"largest":
+			return Locale.shared().t("settings.text.largest")
+		_:
+			return Locale.shared().t("settings.text.normal")
+
+
+func hand_text() -> String:
+	return Locale.shared().t("settings.hand.left" if A11y.shared().left_handed else "settings.hand.right")
+
+
+func hold_text() -> String:
+	return Locale.shared().t("settings.hold.hold" if A11y.shared().hold_to_interact else "settings.hold.tap")
+
+
+func motion_text() -> String:
+	return Locale.shared().t("settings.value.on" if A11y.shared().reduced_motion else "settings.value.off")
+
+
+func flash_text() -> String:
+	return Locale.shared().t("settings.value.on" if A11y.shared().flash_limit else "settings.value.off")
+
+
+func cues_text() -> String:
+	return Locale.shared().t("settings.value.on" if A11y.shared().cues else "settings.value.off")
+
+
+func dim_text() -> String:
+	return "%d%%" % int(round(A11y.shared().night * 100.0))
+
+
+func _on_text_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_text_step((a11y.text_step + 1) % A11y.TEXT_STEPS.size())
+	refresh()
+
+
+func _on_dim_changed(value: float) -> void:
+	A11y.shared().set_night(value)
+	refresh()
+
+
+func _on_hand_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_left_handed(not a11y.left_handed)
+	refresh()
+
+
+func _on_hold_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_hold_to_interact(not a11y.hold_to_interact)
+	refresh()
+
+
+func _on_motion_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_reduced_motion(not a11y.reduced_motion)
+	refresh()
+
+
+func _on_flash_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_flash_limit(not a11y.flash_limit)
+	refresh()
+
+
+func _on_cues_pressed() -> void:
+	var a11y := A11y.shared()
+	a11y.set_cues(not a11y.cues)
+	refresh()
 
 
 ## One setting: what it is and what it does on the left, the control that changes it on the right,
@@ -509,7 +699,9 @@ func _button(text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 58)
-	button.focus_mode = Control.FOCUS_NONE
+	# Focusable, because a page a pad cannot walk is a page a pad cannot use: the settings screen
+	# is part of the whole game the pad has to play (8.5).
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 23)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(0.17, 0.19, 0.22, 1.0)

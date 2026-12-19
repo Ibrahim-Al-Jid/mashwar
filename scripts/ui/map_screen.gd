@@ -12,6 +12,9 @@ extends Control
 ## map and the distance a two-leg job charges its drive leg for are one route and cannot drift.
 
 signal closed
+## The network page was asked for: the map shows this district's streets and the line that runs
+## through it, and the whole three-line network is a page of its own behind this button.
+signal network_requested
 
 const SCENE_PATH := "res://scenes/map_screen.tscn"
 
@@ -42,6 +45,9 @@ const DISTRICT_EDGE_PAD := 8.0
 ## The station finder is rebuilt after this much movement, so a walk does not re-plan every frame.
 const FINDER_STEP_M := 10.0
 
+## The band at the foot of the network panel where the district line is drawn: the station columns
+## stop above it, so the line has a place of its own instead of being drawn through the last names.
+const DISTRICT_BAND := 62.0
 const MIN_LABEL_PX := 12
 const LABEL_BASE_WIDTH := 1280.0
 const LABEL_GAP := 4.0
@@ -64,6 +70,8 @@ var _foot := PackedVector2Array()
 var _lines: Array = []
 var _stations: Array = []
 var _station_labels: Array = []
+var _network_button: Button = null
+var _back_button: Button = null
 var _network: Array = []
 ## Every district the world places, so the page can name the ones whose ground reaches it instead
 ## of pretending the district it is fitted to is the whole city.
@@ -189,6 +197,7 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	if _network.is_empty() and not city.is_empty():
 		build(city)
+	_build_buttons()
 
 
 ## Read the city once: the streets, the alignment and the line list. Nothing here writes to the
@@ -670,6 +679,50 @@ func _draw_player() -> void:
 
 ## The list of every station, in line order, one column per line: the part of 3.10 that says the
 ## map lists all 89 stations in line order rather than only the ones standing in this district.
+## The two things a page needs to be usable with a thumb and with a pad: a way to the network and
+## a way back. Both are Buttons rather than drawn text so focus and the pad's A work on them.
+func _build_buttons() -> void:
+	if _network_button != null:
+		return
+	_network_button = _page_button(Locale.shared().t("map.network"))
+	_network_button.pressed.connect(func() -> void: network_requested.emit())
+	add_child(_network_button)
+	_back_button = _page_button(Locale.shared().t("map.back"))
+	_back_button.pressed.connect(func() -> void: close())
+	add_child(_back_button)
+	_place_buttons()
+	_network_button.grab_focus()
+
+
+func _page_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(150, 46)
+	button.add_theme_font_size_override("font_size", 17)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = PANEL_COLOUR
+	normal.set_corner_radius_all(9)
+	normal.border_color = Color(0.95, 0.60, 0.12, 0.7)
+	normal.set_border_width_all(2)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.18, 0.20, 0.24)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
+	button.add_theme_stylebox_override("focus", hover)
+	button.add_theme_color_override("font_color", PANEL_TEXT)
+	Locale.shared().themed(button)
+	return button
+
+
+func _place_buttons() -> void:
+	if _network_button == null:
+		return
+	var area := map_area()
+	_network_button.position = Vector2(area.position.x + 10.0, area.position.y + 10.0)
+	_back_button.position = Vector2(area.position.x + 10.0 + _network_button.size.x + 10.0, area.position.y + 10.0)
+
+
 func _draw_network_panel() -> void:
 	var area := map_area()
 	var panel := Rect2(Vector2(area.end.x + 8.0, 8.0), Vector2(maxf(size.x - area.end.x - 16.0, 1.0), maxf(size.y - 16.0, 1.0)))
@@ -678,6 +731,10 @@ func _draw_network_panel() -> void:
 	for line in _network:
 		total += (line["stations"] as Array).size()
 	draw_string(_font, panel.position + Vector2(12, 22), Locale.shared().tf("map.count", [total, _network.size()]), HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 14, PANEL_TEXT)
+	# The district line at the foot of the panel gets its own band: the station columns stop above
+	# it rather than being drawn through by it.
+	var blurb := _district_blurb()
+	var reserve: float = DISTRICT_BAND if blurb != "" else 0.0
 	var columns := maxi(_network.size(), 1)
 	var column_w := (panel.size.x - 24.0) / float(columns)
 	for index in _network.size():
@@ -687,7 +744,7 @@ func _draw_network_panel() -> void:
 		var names: Array = line["stations"]
 		draw_string(_font, Vector2(x, panel.position.y + 46.0), "%s (%d)" % [str(line["name"]), names.size()], HORIZONTAL_ALIGNMENT_LEFT, column_w - 6.0, 12, colour)
 		var top := panel.position.y + 60.0
-		var room := panel.size.y - 76.0
+		var room := panel.size.y - 76.0 - reserve
 		var step := room / float(maxi(names.size(), 1))
 		if names.size() > 1:
 			draw_line(Vector2(x + 4.0, top), Vector2(x + 4.0, top + step * float(names.size() - 1)), colour, 2.0)
@@ -695,6 +752,29 @@ func _draw_network_panel() -> void:
 			var y := top + step * float(row)
 			draw_circle(Vector2(x + 4.0, y), 1.6, colour)
 			draw_string(_font, Vector2(x + 10.0, y + 3.0), Locale.shared().station(str(names[row])), HORIZONTAL_ALIGNMENT_LEFT, column_w - 12.0, 9, PANEL_TEXT)
+	_draw_district_line(panel)
+
+
+## The district the player is standing in, and what it is like, along the bottom of the panel: the
+## map answers "where am I" in words as well as in a dot. The line comes from data/content.
+## The district the player is standing in, from the content file, in the language in force.
+func _district_blurb() -> String:
+	if not _has_player:
+		return ""
+	return Content.shared().blurb_for(WorldLayout.shared().district_of(_player))
+
+
+func _draw_district_line(panel: Rect2) -> void:
+	var blurb := _district_blurb()
+	if blurb == "":
+		return
+	var top: float = panel.end.y - DISTRICT_BAND
+	draw_line(Vector2(panel.position.x + 12.0, top), Vector2(panel.end.x - 12.0, top), Color(1, 1, 1, 0.18), 1.0)
+	draw_string(_font, Vector2(panel.position.x + 12.0, top + 14.0),
+		Locale.shared().tf("map.district.here", [Locale.shared().district(WorldLayout.shared().district_of(_player))]),
+		HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 12, PANEL_TEXT)
+	draw_multiline_string(_font, Vector2(panel.position.x + 12.0, top + 30.0), blurb,
+		HORIZONTAL_ALIGNMENT_LEFT, panel.size.x - 24.0, 10, 2, PANEL_TEXT)
 
 
 func close() -> void:

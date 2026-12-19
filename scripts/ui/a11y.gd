@@ -10,6 +10,10 @@ extends RefCounted
 ## The file is written the moment a setting changes, so a player who closes the app without
 ## saving a game still finds the screen the way he left it.
 
+## A choice was made, so whatever draws it can redraw: the text on every screen, the dim over the
+## road, the pad on the other side. One signal rather than each caller knowing what to refresh.
+signal changed
+
 const PATH := "user://accessibility.json"
 ## Three steps, because a slider is a thing to fiddle with and a step is a thing to choose.
 const TEXT_STEPS: Array[float] = [1.0, 1.25, 1.5]
@@ -28,6 +32,9 @@ var reduced_motion := false
 var hold_to_interact := false
 var left_handed := false
 var flash_limit := true
+## Every sound the player has to act on also has a line of words: a player with the sound off still
+## learns that a job was offered, that the cargo took a hit, or that the tank is nearly dry.
+var cues := true
 
 
 static func shared() -> A11y:
@@ -110,6 +117,77 @@ func cycle_text() -> void:
 	text_step = (text_step + 1) % TEXT_STEPS.size()
 
 
+## The setters below are the only way a screen changes a choice: each one writes the file at once,
+## so a player who closes the app still finds the screen the way he left it, and each one says so
+## out loud so the game can apply it without the screen knowing who is listening.
+func set_text_step(step: int) -> int:
+	text_step = clampi(step, 0, TEXT_STEPS.size() - 1)
+	_announce()
+	return text_step
+
+
+func set_night(value: float) -> float:
+	night = clampf(value, 0.0, 1.0)
+	_announce()
+	return night
+
+
+func set_haptics(on: bool) -> bool:
+	haptics = on
+	_announce()
+	return haptics
+
+
+func set_reduced_motion(on: bool) -> bool:
+	reduced_motion = on
+	_announce()
+	return reduced_motion
+
+
+func set_hold_to_interact(on: bool) -> bool:
+	hold_to_interact = on
+	_announce()
+	return hold_to_interact
+
+
+func set_left_handed(on: bool) -> bool:
+	left_handed = on
+	_announce()
+	return left_handed
+
+
+func set_flash_limit(on: bool) -> bool:
+	flash_limit = on
+	_announce()
+	return flash_limit
+
+
+func set_cues(on: bool) -> bool:
+	cues = on
+	_announce()
+	return cues
+
+
+## A flash is allowed or it is not. The limit is about strobe-like repetition rather than about any
+## brightness at all: one payout flash is feedback, ten a second is a hazard.
+var _last_flash_ms := -100000
+
+
+func allow_flash(min_gap_ms: int = 700) -> bool:
+	if not flash_limit:
+		return true
+	var now := Time.get_ticks_msec()
+	if now - _last_flash_ms < min_gap_ms:
+		return false
+	_last_flash_ms = now
+	return true
+
+
+func _announce() -> void:
+	save_to_disk()
+	changed.emit()
+
+
 func to_dict() -> Dictionary:
 	return {
 		"text_step": text_step,
@@ -119,6 +197,7 @@ func to_dict() -> Dictionary:
 		"hold_to_interact": hold_to_interact,
 		"left_handed": left_handed,
 		"flash_limit": flash_limit,
+		"cues": cues,
 	}
 
 
@@ -130,6 +209,7 @@ func from_dict(data: Dictionary) -> void:
 	hold_to_interact = bool(data.get("hold_to_interact", false))
 	left_handed = bool(data.get("left_handed", false))
 	flash_limit = bool(data.get("flash_limit", true))
+	cues = bool(data.get("cues", true))
 
 
 func save_to_disk() -> void:

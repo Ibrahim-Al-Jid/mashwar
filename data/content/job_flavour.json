@@ -1,0 +1,104 @@
+{
+  "_what": "One line under the order, in the customer's own voice, so a job is a person waiting rather than a bar of numbers. Chosen by the job's own id, so the same order reads the same way from the offer to the hand-over.",
+  "_source": "Authored for the game.",
+  "by_cargo": {
+    "water_crates": [
+      {
+        "ar": "صناديق مياه للعمارة، والعدد كبير، خد بالك من المنحنيات.",
+        "en": "Water for the whole building. It is a lot of bottles, so mind the corners."
+      },
+      {
+        "ar": "الطلبية للدور الرابع، ومفيش أسانسير، بس نزّلها عند الباب.",
+        "en": "Fourth floor and no lift, but the door is enough. I will carry it up."
+      },
+      {
+        "ar": "المياه دي للكشك، لو اتأخرت هقفل وأنا مستني.",
+        "en": "This is for the kiosk. If it is late I close up while I wait."
+      }
+    ],
+    "gas_cylinder": [
+      {
+        "ar": "أنبوبة الغاز خلصت والعيال مستنيين الأكل، خلي بالك منها.",
+        "en": "The cylinder is out and the kids are waiting for food. Take care with it."
+      },
+      {
+        "ar": "الأنبوبة للجيران، سلمها بإيدك ومتميّلهاش في العربية.",
+        "en": "It is for the neighbours. Hand it over yourself and do not lay it on its side."
+      },
+      {
+        "ar": "محتاجينها قبل المغرب، والأنبوبة تقيلة على الموتوسيكل.",
+        "en": "We need it before sunset, and a full cylinder sits heavy on a motorcycle."
+      }
+    ],
+    "electronics": [
+      {
+        "ar": "تليفزيون جديد، لو اتخبط يبقى راح.",
+        "en": "A new television. One good knock and it is gone."
+      },
+      {
+        "ar": "شاشة للورشة، غلافها كرتون بس متخبطهاش.",
+        "en": "A screen for the workshop. Cardboard only, so keep it upright."
+      },
+      {
+        "ar": "جهاز للعيادة، ومحتاجه النهاردة مش بكرة.",
+        "en": "Equipment for the clinic, and I need it today, not tomorrow."
+      }
+    ],
+    "furniture": [
+      {
+        "ar": "كنبة للعروسة، خد بالك من الزوايا في الشارع الضيق.",
+        "en": "A sofa for the bride. Watch the corners in the narrow street."
+      },
+      {
+        "ar": "مكتب مستعمل للورشة، لو اتخرم مش مشكلة.",
+        "en": "A second-hand desk for the workshop. A scratch is not a problem."
+      },
+      {
+        "ar": "دولاب مفكوك، متخافش منه، بس متخبطش الدولاب في السلم.",
+        "en": "A wardrobe, taken apart. Do not worry about it, just do not hit the stairwell."
+      }
+    ],
+    "food": [
+      {
+        "ar": "أكل سخن، الطريق كله عشر دقايق، عايزه سخن.",
+        "en": "Hot food. The whole run is ten minutes and I want it hot."
+      },
+      {
+        "ar": "طلبية مطعم للعزومة، متأخرش عشان الضيوف.",
+        "en": "A restaurant order for a lunch. Do not be late, the guests are here."
+      },
+      {
+        "ar": "فطار للورشة، والرجالة بتبدأ سبعة.",
+        "en": "Breakfast for the workshop. The men start at seven."
+      }
+    ],
+    "parcel": [
+      {
+        "ar": "طرد صغير، بس صاحبه مستنيه على نار.",
+        "en": "A small parcel, but the man waiting for it is not patient."
+      },
+      {
+        "ar": "ورق شغل، لازم يوصل النهاردة.",
+        "en": "Work papers. They have to arrive today."
+      },
+      {
+        "ar": "حاجة من الخياط، متكسرهاش.",
+        "en": "Something back from the tailor. Do not crease it."
+      }
+    ],
+    "generic": [
+      {
+        "ar": "حمولة عادية، بس الشارع زحمة.",
+        "en": "An ordinary load, but the street is jammed."
+      },
+      {
+        "ar": "أي حاجة توصل بالسلامة، مش مستعجل قوي.",
+        "en": "Just get it here in one piece. No great rush."
+      },
+      {
+        "ar": "الطلب ده لصاحبي، سلم عليه وقوله جاي في السكة.",
+        "en": "This one is for my friend. Say hello and tell him I am on my way."
+      }
+    ]
+  }
+}

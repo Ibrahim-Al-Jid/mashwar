@@ -22,6 +22,9 @@ var vehicle: Node3D = null
 var active := false
 var _step := ""
 var _seen: Array[String] = []
+## How long the closing line stays up once the delivery is done.
+const DONE_SECONDS := 4.5
+var _done_left := 0.0
 
 
 ## Attach the guide to a running game. `first_shift` is the caller's answer to "has this player
@@ -54,7 +57,7 @@ func _ready() -> void:
 func skip() -> void:
 	active = false
 	if hud != null:
-		hud.set_hint("", 0.0)
+		hud.clear_guide()
 
 
 func step() -> String:
@@ -73,7 +76,12 @@ func seen_steps() -> Array:
 	return _seen.duplicate()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _done_left > 0.0:
+		_done_left -= delta
+		if _done_left <= 0.0 and hud != null:
+			hud.clear_guide()
+		return
 	if not active or jobs == null or vehicle == null:
 		return
 	# The two steps that are a place rather than a state: being at the shop, and being at the drop.
@@ -81,6 +89,16 @@ func _process(_delta: float) -> void:
 		_set_step("load")
 	elif _step == "to_drop" and jobs.in_drop_range(_flat()):
 		_set_step("hand_over")
+	# How far the thing the step names is, so the card says what "the pickup is marked" means on a
+	# road with three turnings between here and it.
+	if hud == null:
+		return
+	if _step == "take" or _step == "to_pickup":
+		hud.set_guide_distance(_flat().distance_to(jobs.pickup_position()))
+	elif _step == "to_drop":
+		hud.set_guide_distance(_flat().distance_to(jobs.drop_position()))
+	else:
+		hud.set_guide_distance(-1.0)
 
 
 func _flat() -> Vector2:
@@ -103,6 +121,9 @@ func _on_delivered(_job: Job, _quote: Dictionary) -> void:
 	if not active:
 		return
 	_set_step("done")
+	# The last line stays on the screen for a moment after the hand-over: it is the sentence that
+	# explains what just happened, and a card that vanishes with the press teaches nothing.
+	_done_left = DONE_SECONDS
 	finished.emit()
 	active = false
 
@@ -113,5 +134,6 @@ func _set_step(step: String) -> void:
 	_step = step
 	_seen.append(step)
 	if hud != null:
-		hud.set_hint(prompt(), 0.0)
+		var index := STEPS.find(step) + 1
+		hud.set_guide("guide." + step, index, STEPS.size())
 	step_changed.emit(step)

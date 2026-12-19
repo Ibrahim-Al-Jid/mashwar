@@ -7,8 +7,11 @@ extends CanvasLayer
 signal accepted
 signal declined
 signal closed
+## The player asked how the metro compares on this order. The board does not price anything: the
+## caller builds the comparison from the same fare module the job is paid on.
+signal route_requested
 
-const ROW_ORDER := ["cargo", "pickup", "drop", "distance", "fee", "time", "cargo_hold", "note"]
+const ROW_ORDER := ["cargo", "customer", "pickup", "drop", "distance", "fee", "time", "cargo_hold", "note", "flavour"]
 
 var _rows: Dictionary = {}
 var _facts: Dictionary = {}
@@ -34,6 +37,8 @@ static func facts_for(job: Job, pickup_label: String, drop_label: String) -> Dic
 	var minutes := float(job.time_limit_s) / 60.0
 	return {
 		"cargo_name": job.cargo_name(),
+		"customer": job.customer,
+		"flavour": job.flavour(),
 		"pickup": pickup_label,
 		"drop": drop_label,
 		"distance_km": float(job.distance_m) / 1000.0,
@@ -116,6 +121,16 @@ func _build() -> void:
 	take.pressed.connect(_on_accept)
 	buttons.add_child(take)
 
+	# The comparison is offered on every order rather than only on a two-leg one: "should I put
+	# this on the metro" is a question a driver asks himself on any run across the city, and the
+	# page that answers it is priced by the fare module the payout uses.
+	var route := Button.new()
+	route.text = Locale.shared().t("board.route")
+	route.custom_minimum_size = Vector2(180, 48)
+	route.add_theme_font_size_override("font_size", 22)
+	route.pressed.connect(func() -> void: route_requested.emit())
+	buttons.add_child(route)
+
 	var leave := Button.new()
 	leave.text = Locale.shared().t("board.leave")
 	leave.custom_minimum_size = Vector2(180, 48)
@@ -128,6 +143,9 @@ func _build() -> void:
 	# nothing to accept, so the button is not offered.
 	if _facts.is_empty():
 		take.disabled = true
+	# Every row of the card is read from the side the language reads from, values included: a
+	# Latin street name in an Arabic row belongs on the right with the rest of the row.
+	Locale.shared().mirror(self)
 	take.grab_focus()
 
 
@@ -140,6 +158,12 @@ func _row_value(key: String) -> String:
 		"cargo":
 			var name := String(_facts.get("cargo_name", ""))
 			return name if not name.is_empty() else Locale.shared().t("board.empty")
+		"customer":
+			var who := String(_facts.get("customer", ""))
+			return who if not who.is_empty() else Locale.shared().t("board.unknown")
+		"flavour":
+			var line := String(_facts.get("flavour", ""))
+			return line if not line.is_empty() else Locale.shared().t("board.note.none")
 		"pickup":
 			var shop := String(_facts.get("pickup", ""))
 			var district := String(_facts.get("pickup_district", ""))

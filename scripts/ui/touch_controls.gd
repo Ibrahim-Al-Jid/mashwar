@@ -48,6 +48,7 @@ func _ready() -> void:
 	_add_button("Brake", Locale.shared().t("touch.stop"), Vector2(-2, 0), Vector2(0, 0), Color(0.72, 0.30, 0.24), _on_brake)
 	_add_button("Accelerate", Locale.shared().t("touch.go"), Vector2(-1, 0), Vector2(0, 0), Color(0.20, 0.62, 0.32), _on_accelerate)
 	get_viewport().size_changed.connect(_place_all)
+	A11y.shared().changed.connect(_place_all)
 
 
 func _add_button(node_name: String, label_text: String, from_left: Vector2, from_bottom: Vector2, colour: Color, on_press: Callable) -> void:
@@ -141,6 +142,11 @@ func _place(button: Button, screen: Vector2) -> void:
 	var slot := int(from_bottom.y)
 	var x: float = MARGIN + float(from_left.x) * (size.x + GAP) if from_left.x >= 0.0 \
 		else screen.x - MARGIN - size.x - (float(-from_left.x) - 1.0) * (size.x + GAP)
+	# A left-handed player gets the whole pad on the other side: the clusters swap edges and the
+	# buttons keep their order, so steering is under the right thumb and the pedals under the left,
+	# which is the same pad seen in a mirror rather than a second layout.
+	if A11y.shared().left_handed:
+		x = screen.x - x - size.x
 	var y: float = screen.y - MARGIN - size.y - float(slot) * (size.y + GAP)
 	button.position = Vector2(x, y)
 

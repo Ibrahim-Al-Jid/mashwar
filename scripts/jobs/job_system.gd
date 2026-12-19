@@ -185,6 +185,8 @@ func offer() -> Job:
 		job.distance_m = distance
 		job.base_fee = float(job.cargo.get("base_fee", 40.0))
 		job.drops = [home]
+		job.customer = Content.shared().customer_for(job.id)
+		job.flavour_cargo = str(job.cargo.get("id", ""))
 		_consider_multi_drop(job, cargo)
 		# 6 m/s is roughly 21 km/h average with junctions and turns. The approach allowance is
 		# what the empty drive to the pickup is expected to cost; the factor leaves the room the

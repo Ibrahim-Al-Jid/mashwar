@@ -80,6 +80,7 @@ func setup(the_state: GameState, the_levels: UpgradeLevels, vehicle_ids: Array =
 
 
 func _ready() -> void:
+	Locale.shared().mirror(self)
 	if not _built:
 		_build()
 		_refresh()
@@ -376,6 +377,12 @@ func _build() -> void:
 	column.add_child(_status_label)
 
 
+func _mirror_later() -> void:
+	await get_tree().process_frame
+	if is_instance_valid(self):
+		Locale.shared().mirror(self)
+
+
 func _refresh() -> void:
 	if not _built or _vehicle_box == null or levels == null or state == null:
 		return
@@ -392,6 +399,10 @@ func _refresh() -> void:
 	if _footer != null:
 		_footer.text = Locale.shared().tf("garage.spent", [levels.spent])
 	_status_label.text = _status
+	# The cards and the upgrade rows are rebuilt here on every change, so the mirror is applied
+	# after them rather than once when the page was first built. Deferred, because a row added in
+	# this same call is not in the tree until the frame ends.
+	_mirror_later()
 	_status_label.add_theme_color_override("font_color", GOOD if _status.is_empty() else BAD)
 	for card in cards():
 		var id := String(card["id"])
@@ -413,6 +424,9 @@ func _refresh() -> void:
 		stats.text = Locale.shared().tf("garage.stats", [float(card["top_speed_kmh"]), float(card["accel_0_40_s"]), Locale.shared().slots(slots)])
 		stats.add_theme_font_size_override("font_size", 14)
 		stats.add_theme_color_override("font_color", MUTED)
+		# A card is a narrow column and these lines are sentences in Arabic: they wrap inside it
+		# rather than run out of it.
+		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(stats)
 		var owned := bool(card["owned"])
 		var price_line := Label.new()
@@ -424,6 +438,7 @@ func _refresh() -> void:
 			price_line.text = Locale.shared().tf("garage.price_short", [float(card["price"]), float(card["short_by"])])
 		price_line.add_theme_font_size_override("font_size", 15)
 		price_line.add_theme_color_override("font_color", MUTED if owned else (GOOD if bool(card["affordable"]) else BAD))
+		price_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(price_line)
 		if owned and id != state.vehicle_id:
 			var drive_button := Button.new()
@@ -440,7 +455,9 @@ func _refresh() -> void:
 		if bool(card["selected"]):
 			var hint := Label.new()
 			hint.text = _next_hint()
-			hint.add_theme_font_size_override("font_size", 13)
+			# 14 px is the floor the layout test holds every screen to: below it the text is a
+			# size the player has to lean in for.
+			hint.add_theme_font_size_override("font_size", 14)
 			hint.add_theme_color_override("font_color", ACCENT)
 			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(hint)
@@ -448,6 +465,7 @@ func _refresh() -> void:
 		_cards[id] = card
 	if _footer != null:
 		_vehicle_box.move_child(_footer, -1)
+	Locale.shared().mirror(self)
 	_stack_if_needed()
 	_price_texts.clear()
 	var listing := rows()

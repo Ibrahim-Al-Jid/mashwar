@@ -45,6 +45,9 @@ var radio_on := false
 var radio_station := 0
 ## The city's own sound, on unless a player turns it off: 7.2's five calls and the street beds.
 var ambience_on := true
+## The first-shift guide runs until the player says he does not need it, or until he has finished a
+## first shift; either way it is not shown again.
+var guide_on := true
 var path := PATH
 
 
@@ -60,6 +63,7 @@ func read(file_path: String = PATH) -> void:
 	radio_on = bool(config.get_value(SECTION, "radio_on", false))
 	radio_station = maxi(int(config.get_value(SECTION, "radio_station", 0)), 0)
 	ambience_on = bool(config.get_value(SECTION, "ambience_on", true))
+	guide_on = bool(config.get_value(SECTION, "guide_on", true))
 	set_quality(int(config.get_value(SECTION, "quality", QUALITY_AUTO)))
 	set_input_mode(String(config.get_value(SECTION, "input_mode", "auto")))
 	set_steer_sensitivity(float(config.get_value(SECTION, "steer_sensitivity", Controls.DEFAULT_SENSITIVITY)))
@@ -79,6 +83,7 @@ func write(file_path: String = "") -> void:
 	config.set_value(SECTION, "radio_on", radio_on)
 	config.set_value(SECTION, "radio_station", radio_station)
 	config.set_value(SECTION, "ambience_on", ambience_on)
+	config.set_value(SECTION, "guide_on", guide_on)
 	config.set_value(SECTION, "quality", quality)
 	config.set_value(SECTION, "input_mode", input_mode)
 	config.set_value(SECTION, "steer_sensitivity", steer_sensitivity)
@@ -110,6 +115,12 @@ func write_radio(file_path: String = "") -> void:
 ## to turn it off again on the next drive.
 func set_ambience(on: bool) -> void:
 	ambience_on = on
+
+
+## Whether the first-shift guide is still wanted. Kept in the settings file rather than the save so
+## a player who starts a new game is not taught the same three lines again.
+func set_guide_on(on: bool) -> void:
+	guide_on = on
 
 
 func set_clock_mode(value: int) -> void:

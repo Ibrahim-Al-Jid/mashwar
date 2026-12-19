@@ -248,6 +248,33 @@ func is_rtl() -> bool:
 	return RIGHT_TO_LEFT.has(language)
 
 
+## Put every line of text under `root` on the side the language reads from. A centred heading stays
+## centred, because centring is the layout and not the reading direction; everything else - a row's
+## value, a paragraph, a card's title - is read from the right in Arabic.
+##
+## Screens call this once after they are built and again when the language changes, so the mirror
+## is one rule in one place rather than a `horizontal_alignment` line in every file that draws a
+## label and forgets it in the next one.
+func mirror(root: Node) -> void:
+	if root == null:
+		return
+	var alignment := HORIZONTAL_ALIGNMENT_RIGHT if is_rtl() else HORIZONTAL_ALIGNMENT_LEFT
+	for node in _text_controls(root):
+		var label := node as Label
+		if label == null or label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			continue
+		label.horizontal_alignment = alignment
+
+
+func _text_controls(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Label:
+			out.append(child)
+		out.append_array(_text_controls(child))
+	return out
+
+
 ## Put the font on the root window so every control draws in it. Called on every language change
 ## and safe to call again: the theme is made once and the font set once.
 func install_font() -> bool:

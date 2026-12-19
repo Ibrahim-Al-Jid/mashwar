@@ -1,0 +1,124 @@
+{
+  "_what": "What the in-game credits screen shows. It is the player-facing half of CREDITS.md: the licences that ask to be named, named. The screen reads this file; the repository record stays the full register.",
+  "_source": "Mirrors CREDITS.md at the time of writing; tests/credits_test.gd fails when the two drift apart.",
+  "sections": [
+    {
+      "title": {
+        "ar": "اللعبة",
+        "en": "The game"
+      },
+      "rows": [
+        {
+          "what": {
+            "ar": "مشوار: التصميم والكود والمراحل",
+            "en": "Mashwar: design, code and levels"
+          },
+          "who": "Ibrahim Hamdy",
+          "licence": "MIT"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ar": "الخطوط",
+        "en": "Fonts"
+      },
+      "rows": [
+        {
+          "what": {
+            "ar": "خط القاهرة (Cairo) للواجهة ولافتات المحلات",
+            "en": "Cairo, for the interface and the shop signs"
+          },
+          "who": {
+            "ar": "Cairo Project Authors",
+            "en": "Cairo Project Authors"
+          },
+          "licence": "SIL OFL 1.1"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ar": "الصوت",
+        "en": "Sound"
+      },
+      "rows": [
+        {
+          "what": {
+            "ar": "حزمة الأصوات، مبنيّة بـ tools/audio_pack.py من مصادر CC0 مسجّلة ملف ملف في data/audio/pack.json",
+            "en": "The sound pack, built by tools/audio_pack.py from CC0 sources recorded file by file in data/audio/pack.json"
+          },
+          "who": {
+            "ar": "المبدعون المذكورون في ذلك الملف",
+            "en": "the creators named in that file"
+          },
+          "licence": "CC0 1.0"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ar": "موديلات",
+        "en": "Models"
+      },
+      "rows": [
+        {
+          "what": {
+            "ar": "عمود نور الشارع، الحاجز الخرساني، أصيص الطين، غطاء بلاعة المياه",
+            "en": "Street lamp, concrete road barrier, clay planter, water manhole cover"
+          },
+          "who": {
+            "ar": "Poly Haven",
+            "en": "Poly Haven"
+          },
+          "licence": "CC0"
+        },
+        {
+          "what": {
+            "ar": "القطارات التلاتة والعربيات التلاتة والمشي والناس وديكور الشارع",
+            "en": "The three trains, the three vehicles, the walk rig, the people and the street dressing"
+          },
+          "who": "Ibrahim Hamdy",
+          "licence": "MIT"
+        },
+        {
+          "what": {
+            "ar": "صورة مرجعية لشكل التوك توك، استُخدمت للمقاسات فقط ومش موجودة في اللعبة",
+            "en": "A reference photograph of a Cairo tuk-tuk, used for its proportions only and not shipped in the game"
+          },
+          "who": {
+            "ar": "Wael.kenawey، ويكيميديا كومنز",
+            "en": "Wael.kenawey, Wikimedia Commons"
+          },
+          "licence": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "title": {
+        "ar": "البيانات",
+        "en": "Data"
+      },
+      "rows": [
+        {
+          "what": {
+            "ar": "محطات وأطوال خطوط المترو، وجداول التشغيل، وأعداد القطارات",
+            "en": "Metro station order, line lengths, timetable figures and fleet counts"
+          },
+          "who": {
+            "ar": "مصادر عامة مذكورة سطر سطر في CREDITS.md",
+            "en": "public sources listed row by row in CREDITS.md"
+          },
+          "licence": {
+            "ar": "مرجع فقط، لا يُنشر منه شيء",
+            "en": "reference only, nothing redistributed"
+          }
+        }
+      ]
+    }
+  ],
+  "note": {
+    "ar": "مفيش أي علامة تجارية حقيقية ولا اسم محل حقيقي في اللعبة. أسماء المحلات والناس كلها متألفة.",
+    "en": "No real brand mark and no real shop name is in this game. The shops and the people are invented."
+  }
+}

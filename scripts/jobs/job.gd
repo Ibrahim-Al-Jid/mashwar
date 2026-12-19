@@ -21,6 +21,12 @@ var metro: Dictionary = {}
 var drops: Array[int] = []
 ## How many of those drops have been handed over.
 var drops_done := 0
+## Who is waiting for it. The card says a name rather than "a customer", and the same order keeps
+## the same name from the offer to the hand-over because it is chosen from the job's own id.
+var customer := ""
+## The customer's own line about the order, in the language it is read in: the row is kept, not
+## the words, so a language switch re-reads it.
+var flavour_cargo := ""
 
 
 func cargo_name() -> String:
@@ -35,6 +41,11 @@ func cargo_name() -> String:
 		_: return str(cargo.get("name", locale.t("cargo.generic")))
 
 
+## The customer's line about this order, in the language in force.
+func flavour() -> String:
+	return Content.shared().flavour_for(flavour_cargo, id)
+
+
 func is_fragile() -> bool:
 	return bool(cargo.get("fragile", false))
 
@@ -44,6 +55,7 @@ func to_dict() -> Dictionary:
 		"id": id, "cargo": cargo, "pickup": pickup, "drop": drop,
 		"distance_m": distance_m, "time_limit_s": time_limit_s, "base_fee": base_fee,
 		"metro_leg": metro_leg, "metro": metro, "drops": drops, "drops_done": drops_done,
+		"flavour_cargo": flavour_cargo,
 	}
 
 
@@ -64,4 +76,8 @@ static func from_dict(data: Dictionary) -> Job:
 	if job.drops.is_empty() and job.drop >= 0:
 		job.drops.append(job.drop)
 	job.drops_done = int(data.get("drops_done", 0))
+	job.flavour_cargo = str(data.get("flavour_cargo", ""))
+	# The name is not stored: it is a function of the id, so a save written before the names
+	# existed still reads with one, and a name rewritten in the table reaches an old save.
+	job.customer = Content.shared().customer_for(job.id)
 	return job

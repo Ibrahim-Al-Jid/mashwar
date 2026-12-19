@@ -337,3 +337,58 @@ ticket.board.line,"%s, %d EGP. %d of %d."
 ticket.sold,"Ticket to %s, %d EGP."
 ticket.gate.open,The gate opens.
 ticket.gate.done,The gate takes the ticket. Journey done.
+guide.skip,Skip
+guide.distance,%d m away
+cue.cargo_hit,"The cargo took a hit, %d%% left"
+cue.body_hit,"The vehicle took a hit, %d%% left"
+cue.fuel_low,"Fuel is nearly out, fill up at the petrol station"
+cue.paid,%d EGP paid
+settings.section.access,Accessibility
+settings.row.text.title,Text size
+settings.row.text.body,"Three steps: normal, large, largest. The whole game follows the one you pick."
+settings.text.normal,Normal
+settings.text.large,Large
+settings.text.largest,Largest
+settings.text.button,Text: %s
+settings.row.dim.title,Screen dim
+settings.row.dim.body,"Takes the screen down without hiding the road, for playing at night."
+settings.row.hand.title,Hand
+settings.row.hand.body,Moves the on-screen pad to the other side for a left-handed player.
+settings.hand.right,Right
+settings.hand.left,Left
+settings.hand.button,Hand: %s
+settings.row.hold.title,Loading and hand-over
+settings.row.hold.body,"Hold the button, or tap it once, to load, hand over, refuel and repair."
+settings.hold.hold,Hold
+settings.hold.tap,Tap
+settings.hold.button,Press: %s
+settings.row.motion.title,Reduced motion
+settings.row.motion.body,Stops the camera shaking on an impact.
+settings.row.flash.title,Flash limit
+settings.row.flash.body,Stops the screen flashing again and again.
+settings.row.cues.title,Words on the screen
+settings.row.cues.body,"Every sound you must act on is written on the screen, so the game plays with the sound off."
+settings.motion.button,Motion: %s
+settings.flash.button,Flash: %s
+settings.cues.button,Words: %s
+settings.value.on,on
+settings.value.off,off
+board.row.customer,Customer
+board.row.flavour,The customer says
+menu.credits,Credits
+pause.credits,Credits
+credits.title,Credits
+credits.back,Back
+map.district.here,You are in %s
+map.network,Network
+map.back,Back
+board.route,By metro?
+journey.none,The metro does not run between these two now.
+journey.value.metres,%d m
+journey.value.game_min,%.1f game min
+journey.value.seconds,%d s
+journey.value.rate,%s an hour
+journey.verdict.same,the same either way
+journey.verdict.metro,"the metro, %s better"
+journey.verdict.driving,"driving, %s better"
+metro.compare,Compare with driving
