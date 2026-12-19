@@ -64,6 +64,53 @@ func _initialize() -> void:
 	check(placed == ids.size(), "every published fitting carries a place to walk to (%d of %d)" % [placed, ids.size()])
 	check(gate_ids == int(report.get("gates", 0)), "the gate list matches the gate line (%d)" % gate_ids)
 	check(machine_ids == int(report.get("machines", 0)), "the machine list matches the bank (%d)" % machine_ids)
+	# A gate is walked into, not through: the line is solid and the gap between two gates is the
+	# way past it. Both are measured with the walker's own collision mask, not assumed from the
+	# list.
+	await physics_frame
+	await physics_frame
+	var space := view.get_world_3d().direct_space_state
+	var gate_fitting := {}
+	var machine_fitting := {}
+	for fitting_value in fittings:
+		var fitting: Dictionary = fitting_value
+		if gate_fitting.is_empty() and String(fitting.get("kind", "")) == "gate":
+			gate_fitting = fitting
+		if machine_fitting.is_empty() and String(fitting.get("kind", "")) == "machine":
+			machine_fitting = fitting
+	var gate_hit := false
+	if not gate_fitting.is_empty():
+		var stand: Vector2 = gate_fitting.get("stand_m", Vector2.ZERO)
+		var at: Vector2 = gate_fitting.get("position", Vector2.ZERO)
+		var y := float(gate_fitting.get("y", 0.0))
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(stand.x, y, stand.y), Vector3(at.x, y, at.y))
+		ray.collision_mask = 1
+		gate_hit = not space.intersect_ray(ray).is_empty()
+	check(gate_hit, "the gate line is solid to a body walking into it")
+	var machine_hit := false
+	if not machine_fitting.is_empty():
+		var stand: Vector2 = machine_fitting.get("stand_m", Vector2.ZERO)
+		var at: Vector2 = machine_fitting.get("position", Vector2.ZERO)
+		var y := float(machine_fitting.get("y", 0.0))
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(stand.x, y, stand.y), Vector3(at.x, y, at.y))
+		ray.collision_mask = 1
+		machine_hit = not space.intersect_ray(ray).is_empty()
+	check(machine_hit, "a ticket machine is solid to a body walking into it")
+	var gap: Vector3 = report.get("gate_gap", Vector3.ZERO)
+	var through_open := false
+	if gap != Vector3.ZERO and not gate_fitting.is_empty():
+		# The gap sits between two gates on the line, so the crossing is measured across the row:
+		# from one side of the gap to the other, at a passenger's chest.
+		var stand: Vector2 = gate_fitting.get("stand_m", Vector2.ZERO)
+		var at: Vector2 = gate_fitting.get("position", Vector2.ZERO)
+		var along := (stand - at).normalized()
+		var y := gap.y + 1.0
+		var a := Vector3(gap.x, y, gap.z) - Vector3(along.x, 0.0, along.y) * 1.2
+		var b := Vector3(gap.x, y, gap.z) + Vector3(along.x, 0.0, along.y) * 1.2
+		var ray := PhysicsRayQueryParameters3D.create(a, b)
+		ray.collision_mask = 1
+		through_open = space.intersect_ray(ray).is_empty()
+	check(through_open, "and the gap in the line is open to walk through")
 	# The hall floor, the stair treads and the platform slabs carry colliders, because a passenger
 	# who cannot stand on them cannot walk the stair at all.
 	var walkable := 0

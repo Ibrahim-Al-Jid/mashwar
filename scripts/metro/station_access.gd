@@ -8,7 +8,9 @@ extends RefCounted
 const REACH_M := 2.6
 
 ## One entry per station in the city: {name, machine: Vector3, window: Vector3, gate: Vector3,
-## office: TicketOffice}.
+## office: TicketOffice, fittings: Array}. The three points are the station's own report as it
+## always carried them; the fittings are the published list, one entry per gate and per machine, so
+## a passenger standing at the fourth machine presses the fourth machine.
 var stations: Array = []
 
 var ticket: MetroTicket = null
@@ -29,12 +31,30 @@ func setup(reports: Array, offices: Dictionary) -> void:
 		var name := String(report.get("name", ""))
 		if not offices.has(name):
 			continue
+		var office = offices[name]
+		var fittings: Array = []
+		for fitting_value in (report.get("fittings", []) as Array):
+			var fitting: Dictionary = fitting_value
+			var at: Vector2 = fitting.get("position", Vector2.ZERO)
+			var stand: Vector2 = fitting.get("stand_m", Vector2.ZERO)
+			if stand == Vector2.ZERO:
+				stand = at
+			fittings.append({
+				"id": String(fitting.get("id", "")), "kind": String(fitting.get("kind", "")),
+				"at": Vector3(stand.x, float(fitting.get("y", 0.0)), stand.y),
+				"station": name, "office": office,
+			})
+		var window: Vector3 = report.get("window_pos", Vector3.ZERO)
+		if window != Vector3.ZERO:
+			fittings.append({"id": "%s.window" % name.to_lower().replace(" ", "_"), "kind": "window",
+				"at": window, "station": name, "office": office})
 		stations.append({
 			"name": name,
 			"machine": report.get("machine_pos", Vector3.ZERO),
-			"window": report.get("window_pos", Vector3.ZERO),
+			"window": window,
 			"gate": report.get("gate_pos", Vector3.ZERO),
-			"office": offices[name],
+			"office": office,
+			"fittings": fittings,
 		})
 
 
@@ -45,13 +65,32 @@ func nearest(where: Vector3) -> Dictionary:
 	var best_distance := REACH_M
 	for station_value in stations:
 		var station: Dictionary = station_value
-		for kind in ["machine", "window", "gate"]:
-			var at: Vector3 = station[kind]
-			var distance := Vector2(at.x - where.x, at.z - where.z).length()
-			if distance <= best_distance and absf(at.y - where.y) < 2.4:
-				best_distance = distance
-				best = {"kind": kind, "station": String(station["name"]), "office": station["office"]}
+		var fittings: Array = station.get("fittings", [])
+		# A station built before the fittings were published still has its three points, and a
+		# station with no machine in the hall still has its window.
+		if fittings.is_empty():
+			for kind in ["machine", "window", "gate"]:
+				best = _nearer(best, best_distance, kind, station, station[kind], where,
+					"%s.%s" % [String(station["name"]), kind])
+				best_distance = float(best.get("distance", best_distance))
+			continue
+		for fitting_value in fittings:
+			var fitting: Dictionary = fitting_value
+			best = _nearer(best, best_distance, String(fitting["kind"]), station, fitting["at"], where,
+				String(fitting["id"]))
+			best_distance = float(best.get("distance", best_distance))
+	if not best.is_empty():
+		best.erase("distance")
 	return best
+
+
+func _nearer(best: Dictionary, best_distance: float, kind: String, station: Dictionary,
+		at: Vector3, where: Vector3, id: String) -> Dictionary:
+	var distance := Vector2(at.x - where.x, at.z - where.z).length()
+	if distance > best_distance or absf(at.y - where.y) >= 2.4:
+		return best
+	return {"kind": kind, "station": String(station["name"]), "office": station["office"],
+		"distance": distance, "id": id}
 
 
 ## A press of the interact control at whatever the player is standing at. One control does the whole

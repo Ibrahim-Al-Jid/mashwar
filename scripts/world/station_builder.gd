@@ -472,14 +472,18 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 			var x := gate_start + (float(i) + 0.5) * (gate_width + gate_gap)
 			var gate_at := _place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1)
 			_add(out, Vector3(gate_width, gate_height, 1.1), gate_at, yaw, STEEL)
+			# A gate is something a passenger walks into, not through: it carries a collider, and
+			# the only way past the line is the gap between two of them.
+			out[out.size() - 1]["solid"] = true
+			var gate_stand := _place(centre, direction, across, x, row - to_street * 0.9, CONCOURSE_Y + 0.1)
 			# A gate is published by id the way a door is: the walker reads a list, it never walks
 			# the scene tree looking for a box that happens to be gate-sized.
 			report["fittings"].append({
 				"id": "%s.gate.%d.%d" % [slug, line_index, i], "kind": "gate",
 				"station": name, "line": line_index,
-				"position": Vector2(gate_at.x, gate_at.z), "yaw": yaw,
+				"position": Vector2(gate_at.x, gate_at.z), "y": gate_at.y, "yaw": yaw,
 				"width_m": gate_width, "height_m": gate_height,
-				"stand_m": Vector2.ZERO,
+				"stand_m": Vector2(gate_stand.x, gate_stand.z),
 			})
 			_add(out, Vector3(gate_width * 0.5, 0.1, 0.1),
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
@@ -505,6 +509,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var row := gate_offset + (float(i) - float(bank - 1) * 0.5) * (machine_d + 0.5)
 		var at := _place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.5 + 0.1)
 		_add(out, Vector3(machine_w, machine_h, machine_d), at, yaw, DARK)
+		out[out.size() - 1]["solid"] = true
 		# Where a passenger stands to use it: in front of the face, not inside the box.
 		var stand := _place(centre, direction, across, bank_x - to_street * (machine_d * 0.5 + 0.45), row,
 			CONCOURSE_Y + 0.1)

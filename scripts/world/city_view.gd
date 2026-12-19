@@ -1218,22 +1218,13 @@ func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true,
 	if entries.is_empty():
 		return
 	# A box marked walkable is somewhere the player stands: the concourse floor, a stair tread, a
-	# platform slab. Those get a collider, the rest is what the player looks at.
+	# platform slab. A box marked solid is something he cannot walk through: a gate, a ticket
+	# machine. Those get a collider, the rest is what the player looks at.
 	for e in entries:
 		var entry: Dictionary = e
-		if not bool(entry.get("walk", false)):
+		if not bool(entry.get("walk", false)) and not bool(entry.get("solid", false)):
 			continue
-		# The station's floors get a body of their own, in their own group: the city's collision body
-		# already exists by the time the metro is built, and a walker standing four metres under the
-		# street has to be able to tell a platform from the road plane it pins itself to.
-		if _station_floor == null:
-			_station_floor = StaticBody3D.new()
-			_station_floor.name = "StationFloor"
-			_station_floor.collision_layer = 1
-			_station_floor.collision_mask = 1
-			_station_floor.add_to_group("station_floor")
-			add_child(_station_floor)
-		_add_collision(entry["size"], entry["pos"], _station_floor)
+		_add_collision(entry["size"], entry["pos"], _station_body(), float(entry.get("yaw", 0.0)))
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var multimesh := MultiMesh.new()
@@ -1474,12 +1465,27 @@ func _subtract(piece: Rect2, hole: Rect2) -> Array:
 	return out
 
 
-func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D) -> void:
+## The station's own collision body, in its own group: the city's body already exists by the time
+## the metro is built, and a walker standing four metres under the street has to be able to tell a
+## platform from the road plane it pins itself to.
+func _station_body() -> StaticBody3D:
+	if _station_floor == null:
+		_station_floor = StaticBody3D.new()
+		_station_floor.name = "StationFloor"
+		_station_floor.collision_layer = 1
+		_station_floor.collision_mask = 1
+		_station_floor.add_to_group("station_floor")
+		add_child(_station_floor)
+	return _station_floor
+
+
+func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D, yaw: float = 0.0) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	shape.position = pos
+	shape.rotation = Vector3(0.0, yaw, 0.0)
 	(body if body != null else _collision).add_child(shape)
 
 
