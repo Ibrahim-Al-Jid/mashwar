@@ -28,6 +28,16 @@ const BUTTON_HEIGHT := 44.0
 ## The map screen was asked for from the HUD. The overlay does not open screens itself: whoever
 ## owns the screen stack connects this, the same way the pause menu's own map line works.
 signal map_requested
+## The player asked the first-shift guide to get out of the way.
+signal guide_skipped
+
+## The guide card: the first shift's next step, said once, on the road. It is a card rather than a
+## line of text because a stranger needs to see that it is one step of a few and that it is
+## addressed to him, not the debug readout the old controls line was.
+const GUIDE_WIDTH := 620.0
+const GUIDE_BOTTOM := 12.0
+const GUIDE_BACK := Color(0.06, 0.07, 0.09, 0.90)
+const GUIDE_EDGE := Color(0.98, 0.80, 0.35, 0.85)
 
 ## The money chip: the balance, and the deliveries under it.
 var _chip: PanelContainer
@@ -44,6 +54,21 @@ var _minimap: Minimap
 var _line_strip: LineStrip
 var _map_button: Button
 var _toast_left := 0.0
+## The guide card and the step it is showing, so a language change can re-letter it rather than
+## leaving one English step under three Arabic lines.
+var _guide: PanelContainer
+var _guide_step: Label
+var _guide_text: Label
+var _guide_distance: Label
+var _guide_skip: Button
+var _guide_index := 0
+var _guide_total := 0
+var _guide_key := ""
+var _guide_distance_m := -1.0
+## The cue line: the words for a sound the player has to act on, for a player with the sound off.
+var _cue: Label
+var _cue_left := 0.0
+const CUE_SECONDS := 2.6
 ## The last money and job the overlay drew, so a payout and a new offer can be heard the moment
 ## they happen rather than every time the line is refreshed.
 var _money := -1
@@ -51,6 +76,8 @@ var _job_text := ""
 ## The last line drawn, kept so a change of language redraws it in the new words instead of
 ## leaving one English line under three Arabic ones.
 var _info_values: Array = []
+var _top: VBoxContainer
+var _bottom: VBoxContainer
 
 
 ## The language is followed from the moment the overlay exists rather than from _ready, so an
@@ -61,18 +88,41 @@ func _init() -> void:
 
 func _ready() -> void:
 	layer = 3
+	# The chip and the card live in one column at the top corner, and the cue and the guide in one
+	# at the bottom edge. A box sizes its children from their own text, which is what keeps a
+	# wrapped objective from being drawn over the line under it: the height is the sentence's, not
+	# a number typed beside it.
+	_build_bottom()
+	_top = VBoxContainer.new()
+	_top.name = "TopLeft"
+	_top.add_theme_constant_override("separation", 10)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_top)
 	_chip = _panel(CHIP_MIN, CHIP_BACK, CHIP_EDGE)
+	_top.add_child(_chip)
 	_info = _chip_label(_chip, MONEY_SIZE, MONEY_INK)
 	_deliveries = _chip_label(_chip, 14, Color(0.86, 0.85, 0.80))
-	_card = _panel(Vector2(420, 84), PANEL_BACK, PANEL_EDGE)
+	_card = _panel(Vector2(420, 0), PANEL_BACK, PANEL_EDGE)
+	_top.add_child(_card)
 	_job = _chip_label(_card, 20, Color(0.97, 0.95, 0.90))
 	# The objective is a sentence, and a sentence has to wrap inside its card rather than run out of
 	# it: the card is the frame, not a clipping box.
 	_job.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_job.custom_minimum_size = Vector2(388, 0)
 	_status = _chip_label(_card, 14, Color(0.80, 0.79, 0.74))
-	_toast = _label(140, 28, Color(0.98, 0.86, 0.45))
+	_toast = Label.new()
+	_toast.name = "Toast"
+	Locale.shared().themed(_toast)
+	_toast.add_theme_font_size_override("font_size", 26)
+	_toast.add_theme_color_override("font_color", Color(0.98, 0.86, 0.45))
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_toast.add_theme_constant_override("outline_size", 5)
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_toast.visible = false
+	_bottom.add_child(_toast)
+	_build_guide()
+	_build_cue()
 	_place_chips()
 	apply_language()
 	get_viewport().size_changed.connect(_place_chips)
@@ -97,7 +147,6 @@ func _panel(min_size: Vector2, back: Color, edge: Color) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", style)
 	panel.custom_minimum_size = min_size
 	panel.size = min_size
-	add_child(panel)
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.add_theme_constant_override("separation", 0)
@@ -122,24 +171,217 @@ func _chip_label(panel: PanelContainer, font_size: int, colour: Color) -> Label:
 ## The chip and the card hang off the top-left corner with anchors, so they keep their place at any
 ## canvas size, and the card follows the chip's own height rather than a number typed beside it.
 func _place_chips() -> void:
-	if _chip != null:
-		_chip.anchor_left = 0.0
-		_chip.anchor_right = 0.0
-		_chip.anchor_top = 0.0
-		_chip.anchor_bottom = 0.0
-		_chip.offset_left = MARGIN
-		_chip.offset_right = MARGIN + CHIP_MIN.x
-		_chip.offset_top = MARGIN
-		_chip.offset_bottom = MARGIN + CHIP_MIN.y
-	if _card != null:
-		_card.anchor_left = 0.0
-		_card.anchor_right = 0.0
-		_card.anchor_top = 0.0
-		_card.anchor_bottom = 0.0
-		_card.offset_left = MARGIN
-		_card.offset_right = MARGIN + 420.0
-		_card.offset_top = MARGIN + CHIP_MIN.y + 10.0
-		_card.offset_bottom = MARGIN + CHIP_MIN.y + 10.0 + 84.0
+	if _top != null:
+		_top.anchor_left = 0.0
+		_top.anchor_right = 0.0
+		_top.anchor_top = 0.0
+		_top.anchor_bottom = 0.0
+		_top.offset_left = MARGIN
+		_top.offset_right = MARGIN + 420.0
+		_top.offset_top = MARGIN
+		_top.offset_bottom = MARGIN
+		_top.grow_horizontal = Control.GROW_DIRECTION_END
+		_top.grow_vertical = Control.GROW_DIRECTION_END
+	if _bottom != null:
+		_bottom.anchor_left = 0.0
+		_bottom.anchor_right = 1.0
+		_bottom.anchor_top = 1.0
+		_bottom.anchor_bottom = 1.0
+		_bottom.offset_left = MARGIN
+		_bottom.offset_right = -MARGIN
+		# Above the metro strip, which is the thing that owns the bottom edge of the screen.
+		var lift: float = GUIDE_BOTTOM + LineStrip.HEIGHT + 8.0
+		_bottom.offset_top = -lift - 360.0
+		_bottom.offset_bottom = -lift
+		_bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+
+## The column along the bottom edge: the cue line over the guide card, both centred and both sized
+## by their own words. Building it once means the two cannot overlap whatever either one says.
+func _build_bottom() -> void:
+	_bottom = VBoxContainer.new()
+	_bottom.name = "Bottom"
+	_bottom.alignment = BoxContainer.ALIGNMENT_END
+	_bottom.add_theme_constant_override("separation", 8)
+	_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bottom)
+
+
+## The guide card along the bottom edge: the step count, the line, how far the thing it names is,
+## and one button to make it stop. Hidden until a guide says something, so a player who has
+## finished his first shift never sees it again.
+func _build_guide() -> void:
+	_guide = PanelContainer.new()
+	_guide.name = "Guide"
+	var style := StyleBoxFlat.new()
+	style.bg_color = GUIDE_BACK
+	style.set_corner_radius_all(12)
+	style.set_border_width_all(2)
+	style.border_color = GUIDE_EDGE
+	style.shadow_color = Color(0, 0, 0, 0.35)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 3)
+	style.content_margin_left = 16.0
+	style.content_margin_right = 16.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	_guide.add_theme_stylebox_override("panel", style)
+	_guide.visible = false
+	var centre := CenterContainer.new()
+	centre.name = "GuideCentre"
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom.add_child(centre)
+	centre.add_child(_guide)
+	var row := HBoxContainer.new()
+	row.name = "Row"
+	row.add_theme_constant_override("separation", 12)
+	_guide.add_child(row)
+	_guide_step = _guide_label(16, MONEY_INK)
+	_guide_step.custom_minimum_size = Vector2(44, 0)
+	row.add_child(_guide_step)
+	var column := VBoxContainer.new()
+	column.name = "Column"
+	column.add_theme_constant_override("separation", 0)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(column)
+	_guide_text = _guide_label(20, Color(0.97, 0.95, 0.90))
+	_guide_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_guide_text)
+	_guide_distance = _guide_label(14, Color(0.80, 0.79, 0.74))
+	column.add_child(_guide_distance)
+	_guide_skip = Button.new()
+	_guide_skip.name = "Skip"
+	_guide_skip.text = Locale.shared().t("guide.skip")
+	_guide_skip.custom_minimum_size = Vector2(96, 44)
+	_guide_skip.add_theme_font_size_override("font_size", 16)
+	_guide_skip.focus_mode = Control.FOCUS_ALL
+	Locale.shared().themed(_guide_skip)
+	_guide_skip.pressed.connect(func() -> void: guide_skipped.emit())
+	row.add_child(_guide_skip)
+
+
+## The cue line: one short sentence under the road, above the guide, with a mark in front of it so
+## it is not mistaken for the objective card. Every sound the player must act on has one, and the
+## setting that turns them off is the player's (8.6).
+func _build_cue() -> void:
+	# The line lives inside its own full-rect control rather than straight on the overlay: the
+	# overlay's own children are the lines that span the screen, and a subtitle is not one of them.
+	var holder := CenterContainer.new()
+	holder.name = "CueHolder"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bottom.add_child(holder)
+	_cue = Label.new()
+	_cue.name = "Cue"
+	Locale.shared().themed(_cue)
+	_cue.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cue.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cue.add_theme_font_size_override("font_size", 22)
+	_cue.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+	_cue.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_cue.add_theme_constant_override("outline_size", 5)
+	_cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cue.visible = false
+	holder.add_child(_cue)
+
+
+## `mark` is one of "!", "+", "." or "": a warning, money, a plain notice. The mark is a character
+## rather than a colour, so the line still says what kind of thing it is without it.
+func cue(text: String, mark: String = ".", seconds: float = CUE_SECONDS) -> void:
+	if _cue == null or text == "":
+		return
+	if not A11y.shared().cues:
+		return
+	_cue.text = text if mark == "" else "%s %s" % [mark, text]
+	_cue.visible = true
+	_cue_left = maxf(seconds, 0.5)
+	_place_cue()
+
+
+func cue_text() -> String:
+	return _cue.text if _cue != null and _cue.visible else ""
+
+
+func _place_cue() -> void:
+	# The cue sits in the bottom column above the guide and is placed by it.
+	if _cue == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	_cue.custom_minimum_size.x = 0.0
+	_cue.size.x = minf(GUIDE_WIDTH + 80.0, maxf(screen.x - 2.0 * MARGIN, 240.0))
+
+
+func _guide_label(font_size: int, colour: Color) -> Label:
+	var label := Label.new()
+	Locale.shared().themed(label)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", colour)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+## Put the guide on the road: `key` is the line's table key rather than the words, so the card
+## follows a language change; `step` is one-based and `total` is the count the guide will show.
+func set_guide(key: String, step: int, total: int, distance_m: float = -1.0) -> void:
+	if _guide == null:
+		return
+	_guide_key = key
+	_guide_index = step
+	_guide_total = total
+	_guide_distance_m = distance_m
+	_guide.visible = key != ""
+	_draw_guide()
+	_place_guide()
+
+
+## How far the thing the step names is, refreshed as the player drives. Nothing is drawn for a
+## step that is a place he is already standing in.
+func set_guide_distance(distance_m: float) -> void:
+	if _guide_distance_m < 0.0 and distance_m < 0.0:
+		return
+	_guide_distance_m = distance_m
+	_draw_guide()
+
+
+func clear_guide() -> void:
+	_guide_key = ""
+	_guide_distance_m = -1.0
+	if _guide != null:
+		_guide.visible = false
+
+
+func guide_visible() -> bool:
+	return _guide != null and _guide.visible
+
+
+func guide_text() -> String:
+	return _guide_text.text if _guide_text != null else ""
+
+
+func guide_distance_text() -> String:
+	return _guide_distance.text if _guide_distance != null else ""
+
+
+func _draw_guide() -> void:
+	if _guide == null or _guide_key == "":
+		return
+	var locale := Locale.shared()
+	_guide_text.text = locale.t(_guide_key)
+	_guide_step.text = "%d/%d" % [_guide_index, _guide_total] if _guide_total > 0 else ""
+	_guide_distance.text = "" if _guide_distance_m < 0.0 else locale.tf("guide.distance", [int(round(_guide_distance_m))])
+
+
+## Bottom edge, centred, and never wider than the screen it is on: the card is a line to read, not
+## a bar across the road, so it keeps clear of the pad clusters on both sides.
+func _place_guide() -> void:
+	if _guide == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	_guide.custom_minimum_size.x = minf(GUIDE_WIDTH, maxf(screen.x - 2.0 * MARGIN, 240.0))
+	_place_cue()
+	_guide.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_guide.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 
 func _label(y: float, font_size: int, colour: Color) -> Label:
@@ -167,7 +409,12 @@ func apply_language() -> void:
 		label.horizontal_alignment = align
 	if _map_button != null:
 		_map_button.text = Locale.shared().t("hud.map")
+	if _guide_skip != null:
+		_guide_skip.text = Locale.shared().t("guide.skip")
 	_draw_info()
+	_draw_guide()
+	_place_guide()
+	_place_cue()
 
 
 ## Every label the overlay owns, panels included: the money and the objective live inside slabs, so
@@ -319,25 +566,27 @@ func set_info(district: String, speed_kmh: int, money: int, deliveries: int) -> 
 ## The card is as tall as the sentence in it. A wrapped objective is two lines on a narrow screen
 ## and one on a wide one, and a card with a fixed height would cut the second line off.
 func _fit_card() -> void:
-	if _card == null:
-		return
-	await get_tree().process_frame
-	if _card == null:
-		return
-	var height: float = maxf(84.0, _card.get_combined_minimum_size().y)
-	_card.offset_bottom = _card.offset_top + height
+	# The card is a child of the top column now, so its height is its own text's: nothing to
+	# measure here. The call stays for the callers that make a card grow.
+	if _card != null:
+		_card.queue_sort()
 
 
 ## The money chip's own animation: a quick scale and a flash of the rim, then back.
 func _pulse_money() -> void:
 	if _chip == null:
 		return
-	_chip.pivot_offset = _chip.size * 0.5
-	var tween := _chip.create_tween()
-	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_chip, "scale", Vector2(1.12, 1.12), 0.10)
-	tween.tween_property(_chip, "scale", Vector2.ONE, 0.18)
-	if _info != null:
+	var a11y := A11y.shared()
+	# A payout is seen as well as heard: the chip jumps and the ink goes white for a moment. A
+	# player who asked for less motion gets the colour and not the jump, and a player with the
+	# flash limit on gets no more than one of these a second.
+	if not a11y.reduced_motion:
+		_chip.pivot_offset = _chip.size * 0.5
+		var tween := _chip.create_tween()
+		tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.tween_property(_chip, "scale", Vector2(1.12, 1.12), 0.10)
+		tween.tween_property(_chip, "scale", Vector2.ONE, 0.18)
+	if _info != null and a11y.allow_flash():
 		_info.add_theme_color_override("font_color", Color(1, 1, 1))
 		var back := _info.create_tween()
 		back.tween_interval(0.12)
@@ -423,6 +672,10 @@ func _sound(event: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _cue_left > 0.0:
+		_cue_left -= delta
+		if _cue_left <= 0.0 and _cue != null:
+			_cue.visible = false
 	if _toast_left <= 0.0:
 		return
 	_toast_left -= delta

@@ -87,7 +87,7 @@ func test_router() -> void:
 func test_main_menu() -> void:
 	var fresh := MainMenu.open(root, false)
 	await process_frame
-	check(fresh.actions() == ["new_game", "settings", "quit"], "a fresh install is not offered Continue (%s)" % str(fresh.actions()))
+	check(fresh.actions() == ["new_game", "settings", "credits", "quit"], "a fresh install is not offered Continue (%s)" % str(fresh.actions()))
 	check(fresh.button("continue") == null, "and there is no dead Continue button to press")
 	var seen: Array = []
 	fresh.chosen.connect(func(action: String) -> void: seen.append(action))
@@ -102,7 +102,7 @@ func test_main_menu() -> void:
 
 	var saved := MainMenu.open(root, true)
 	await process_frame
-	check(saved.actions() == ["continue", "new_game", "settings", "quit"], "a save on disk adds Continue at the top (%s)" % str(saved.actions()))
+	check(saved.actions() == ["continue", "new_game", "settings", "credits", "quit"], "a save on disk adds Continue at the top (%s)" % str(saved.actions()))
 	saved.queue_free()
 
 

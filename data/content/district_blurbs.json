@@ -1,0 +1,230 @@
+{
+  "_what": "One line per district, in both languages: what the streets are like and what the work is. The map shows the line for the district the player is standing in, and the station finder shows it beside the name.",
+  "_source": "Authored for the game from each district's own profile in data/districts/.",
+  "by_district": {
+    "abbassiya": {
+      "ar": "القاهرة الرسمية: الكاتدرائية والكلية والبيوت وراهم. شغل مستشفيات ومكاتب.",
+      "en": "Institutional Cairo: the cathedral, the medical faculty and flats behind them. Hospital and office work."
+    },
+    "abdou_pasha": {
+      "ar": "بين العباسية وعين شمس: عمارات وورش وخط ترام قديم.",
+      "en": "Between Abbassia and Ain Shams: dense blocks, workshops and a tram-era street line."
+    },
+    "ain_helwan": {
+      "ar": "بيوت واطية حوالين العين القديمة وجناين.",
+      "en": "Low houses round the old spring, gardens and a spa wall."
+    },
+    "ain_shams": {
+      "ar": "عمارات ومحلات على شارع سوق واسع، وزحمة طول النهار.",
+      "en": "Apartment and retail blocks onto a wide market road, busy all day."
+    },
+    "boulak_el_dakrour": {
+      "ar": "حي شعبي في الجيزة: طوب وورش وحواري سوق.",
+      "en": "A popular Giza district of brick blocks, workshops and market lanes."
+    },
+    "cairo_university": {
+      "ar": "حي الطلبة: مكتبات وتصوير وكافيهات على باب الجامعة.",
+      "en": "A student quarter: bookshops, photocopy kiosks and cafes at the campus gate."
+    },
+    "dar_el_salam": {
+      "ar": "أضيق حواري على الخط: طوب وسوق وغسيل على الشارع.",
+      "en": "The tightest lanes on the line: brick, markets and washing across the street."
+    },
+    "dokki": {
+      "ar": "عمارات مؤسسات وسفارات وكافيهات على شوارع واسعة.",
+      "en": "Institutional blocks, embassies and cafes on wide grey streets."
+    },
+    "downtown": {
+      "ar": "عمارات قديمة واتجاه واحد وزحمة على الرصيف.",
+      "en": "Old buildings, one-ways and crowds on the pavement."
+    },
+    "el_bohoth": {
+      "ar": "معاهد ورا أسوار وسياج، وشارع واسع هادي جداً.",
+      "en": "Research institutes behind walls and hedges, on a very quiet wide road."
+    },
+    "el_bohy": {
+      "ar": "حواري إمبابة: طوب وورشة في كل تالت باب.",
+      "en": "Imbaba's brick lanes, tight and busy, with a workshop at every third door."
+    },
+    "el_demerdash": {
+      "ar": "حي المستشفيات: بوابات وإسعاف وأكشاك وصيدلية على كل ناصية.",
+      "en": "A hospital quarter: gates, ambulances, kiosks and a pharmacy on every corner."
+    },
+    "el_malek_el_saleh": {
+      "ar": "عمارات قديمة على طرف وسط البلد، بلكونات على شارع صنائع صغيرة.",
+      "en": "Old downtown-edge blocks, balconies over a street of small trades."
+    },
+    "el_marg": {
+      "ar": "نخل وأراضي زراعية وطوب واطي لسه بيتبني.",
+      "en": "Palms, smallholdings and unfinished low brick."
+    },
+    "el_monib": {
+      "ar": "بوابة الصعيد: سوق وأتوبيسات والدائري فوق دماغك.",
+      "en": "The gate to Upper Egypt: markets, buses and the ring road overhead."
+    },
+    "el_qawmia": {
+      "ar": "مجمعات ورش وإسكان عمال على طريق صناعي.",
+      "en": "Works compounds and workers' housing on an industrial road."
+    },
+    "el_zahraa": {
+      "ar": "عمارات إسكان وكمبوندات ورا سور تحت منازل الدائري.",
+      "en": "Housing blocks and walled compounds under the ring road ramps."
+    },
+    "elmasraa": {
+      "ar": "طرق محاجر وإسكان مختلط على الطلعة من المعصرة.",
+      "en": "Quarry roads and mixed housing on the climb out of Ma'sara."
+    },
+    "ezbet_el_nakhl": {
+      "ar": "حواري سكنية ضيقة على ناحيتين من شريط السكة.",
+      "en": "Tight residential lanes on both sides of the rail corridor."
+    },
+    "fair_zone": {
+      "ar": "أرض المعارض: صالات وجراجات وشارع متبني للأتوبيسات.",
+      "en": "The exhibition grounds: halls, car parks and a road built for coaches."
+    },
+    "faisal": {
+      "ar": "شارع تجاري واحد طويل: محلات لازقة لبعض وزحمة مش بتخلص.",
+      "en": "One long commercial street: shops stacked to the third floor and traffic that never clears."
+    },
+    "gamat_el_dowal": {
+      "ar": "شارع مكاتب وكافيهات تحت عمارات متوسطة وسياج كل كام باب.",
+      "en": "An avenue of offices and cafes under mid-rise blocks, with a hedge every few doors."
+    },
+    "ghamra": {
+      "ar": "شوارع سوق ورا طريق رمسيس، المحلات مفتوحة والبضاعة على الرصيف.",
+      "en": "Market streets behind Ramses Road, shutters up and goods on the pavement."
+    },
+    "giza": {
+      "ar": "قلب الجيزة القديم: حواري سوق وورش وأتوبيسات على الميدان.",
+      "en": "The old core of Giza: souq lanes, workshops and buses at the square."
+    },
+    "hadayek_el_maadi": {
+      "ar": "عمارات إسكان لازقة في بعض، بلكونات وأكشاك وسور مدرسة.",
+      "en": "Housing-estate blocks packed close, balconies, kiosks and a school wall."
+    },
+    "hadayek_helwan": {
+      "ar": "أراضي جناين على نظام: بيوت تلات أدوار وشوارع واسعة فاضية.",
+      "en": "Garden plots in a grid: three-storey houses, walls, trees and wide empty streets."
+    },
+    "hadayeq_el_zaitoun": {
+      "ar": "أسوار جناين وفيلات واطية ورا سياج، وبرج كنيسة فوق الشجر.",
+      "en": "Garden walls and low villas behind hedges, with a church tower over the trees."
+    },
+    "hammamat_el_qobba": {
+      "ar": "حواري ورش طوب أحمر لسه على حاله ورا طريق القبة.",
+      "en": "Workshop lanes of unfinished brick behind the Qobba road."
+    },
+    "heliopolis": {
+      "ar": "فيلات وشجر ومسار الترام القديم.",
+      "en": "Villas, trees and the old tram corridor."
+    },
+    "helmeyet_el_zaitoun": {
+      "ar": "عمارات ضباط منتظمة، خمس أدوار، بيبان مقفولة ومحل على الناصية.",
+      "en": "Even blocks of officers' housing, five floors, shutters and a corner shop."
+    },
+    "helwan": {
+      "ar": "آخر الخط: مصانع وورش وطريق كورنيش فوق النيل.",
+      "en": "The end of the line: works, workshops and a corniche road above the Nile."
+    },
+    "helwan_university": {
+      "ar": "على طرف الحرم: بوابات كليات وأكشاك طلبة وشارع واسع فاضي.",
+      "en": "A campus edge: faculty gates, student kiosks and a wide empty road."
+    },
+    "imbaba": {
+      "ar": "أكثف أرض في القاهرة: طوب وورش وسوق ومفيش مكان تلف فيه.",
+      "en": "The densest ground in Cairo: brick lanes, workshops, markets and no room to turn."
+    },
+    "kit_kat": {
+      "ar": "ملتقى العجوزة وإمبابة: أتوبيسات وعربيات كارو ومحلات على كل ناصية.",
+      "en": "Where Agouza and Imbaba meet: buses, carts and shops at every corner."
+    },
+    "kobri_el_qobba": {
+      "ar": "ملتقى مواصلات، لافتات فوق كل رصيف وأتوبيسات على الكوبري.",
+      "en": "A transport junction with signs over every pavement and buses at the kerb."
+    },
+    "kozzika": {
+      "ar": "حي على السكة: ورش وشون وإسكان طوب واطي.",
+      "en": "A rail-side district of workshops, sheds and low brick housing."
+    },
+    "maadi": {
+      "ar": "شوارع فيلات وشجر وأسوار جناين وكافيه على الناصية.",
+      "en": "Tree-lined villa streets, garden walls and a cafe on the corner."
+    },
+    "manshiet_el_sadr": {
+      "ar": "حواري طوب عشوائية طالعة لحد حدود مدينة نصر.",
+      "en": "Informal brick lanes running up to the Nasr City edge."
+    },
+    "mar_girgis": {
+      "ar": "أسوار حجر وأفنية كنائس جوه حصن بابليون.",
+      "en": "Stone walls and church courtyards inside the old Babylon fortress."
+    },
+    "masarra": {
+      "ar": "عمارات شبرا المتلزقة وبرج كنيسة فوق واجهات المحلات.",
+      "en": "Dense Shubra blocks with a church tower over the shopfronts."
+    },
+    "matariya": {
+      "ar": "شوارع سوق قديمة فوق آثار عين شمس، وطوب لازق في المحلات.",
+      "en": "Old market streets over the ruins of Heliopolis, brick pressed against the shops."
+    },
+    "nasr_city": {
+      "ar": "بلوكات واسعة وشوارع طويلة وأبراج حديثة.",
+      "en": "Wide blocks, long boulevards and modern towers."
+    },
+    "omm_el_masryeen": {
+      "ar": "حواري طوب عشوائية وورشة في كل دور أرضي.",
+      "en": "Informal brick lanes with a workshop on every ground floor."
+    },
+    "ring_road": {
+      "ar": "كتف الدائري: مخازن وساحات وحارة واسعة فاضية.",
+      "en": "The ring road's shoulder: warehouses, yards and a very wide empty lane."
+    },
+    "rod_el_farag_corridor": {
+      "ar": "حي شعبي قديم فتحه المحور الجديد نصين.",
+      "en": "An old popular district cut open by the new corridor road."
+    },
+    "safaa_hegazy": {
+      "ar": "شارع هادي في المهندسين: عمارات عالية وسياج وكافيه على الناصية.",
+      "en": "A quiet Mohandessin street of tall blocks, hedges and a cafe on the corner."
+    },
+    "sakanat_el_maadi": {
+      "ar": "صفوف عمارات إسكان زي بعض، سلم كل تالت شباك.",
+      "en": "Rows of identical estate blocks with a stairwell every third window."
+    },
+    "sakiat_mekky": {
+      "ar": "حواري واطية بتخف لحد الأراضي الزراعية والورش.",
+      "en": "Low lanes that thin out towards smallholdings and workshops."
+    },
+    "saray_el_qobba": {
+      "ar": "أسوار قصور وشوارع واسعة وبوابات وحراسة وشجر قديم.",
+      "en": "Palace walls and wide avenues, gates, guards' boxes and old trees."
+    },
+    "shubra": {
+      "ar": "كثيف جداً: حواري ضيقة وغسيل ممدود على الشارع.",
+      "en": "Very dense, narrow alleys and washing strung across the street."
+    },
+    "sudan": {
+      "ar": "شارع تجاري في المهندسين: عمارات متوسطة وكافيهات وعربيات على الرصيف.",
+      "en": "A Mohandessin shopping street: mid-rise blocks, cafes and a pavement of parked cars."
+    },
+    "tawfikia": {
+      "ar": "عمارات العجوزة ووراها حارة سوق وعربيات واقفة على الرصيف.",
+      "en": "Agouza blocks with a market lane behind them and cars on the pavement."
+    },
+    "tora_el_balad": {
+      "ar": "تراب محاجر على بيوت واطية وشون حجر وطريق طالع للجبل.",
+      "en": "Quarry dust on low houses, stone yards and a road that climbs to the cliff."
+    },
+    "tura_el_esmant": {
+      "ar": "مصنع الأسمنت ورا سور وإسكان العمال في ترابه.",
+      "en": "The cement works behind a wall and workers' housing in its dust."
+    },
+    "wadi_el_nile": {
+      "ar": "شارع جانبي في المهندسين: مكاتب وعمارات، أهدى من الشارع الرئيسي.",
+      "en": "A Mohandessin side street of offices and apartments, quieter than the avenue."
+    },
+    "wadi_hof": {
+      "ar": "طرف وادي هادي: أسوار وشجر والصحرا في آخر الطريق.",
+      "en": "A quiet valley edge: walls, trees and the desert at the end of the road."
+    }
+  }
+}

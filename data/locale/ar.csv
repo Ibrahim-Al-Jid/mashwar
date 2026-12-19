@@ -337,3 +337,57 @@ ticket.board.line,%s، %d جنيه. %d من %d.
 ticket.sold,تذكرة إلى %s، %d جنيه.
 ticket.gate.open,البوابة مفتوحة.
 ticket.gate.done,البوابة أخذت التذكرة. انتهت الرحلة.
+guide.skip,تخطي
+guide.distance,باقي %d م
+cue.cargo_hit,الحمولة اتخبطت، فضل %d%%
+cue.body_hit,العربية اتخبطت، فضل %d%%
+cue.fuel_low,البنزين قرب يخلص، فول من محطة البنزين
+cue.paid,اتدفع %d ج.م
+settings.section.access,إمكانية الوصول
+settings.row.text.title,حجم الخط
+settings.row.text.body,ثلاث درجات: عادي، كبير، أكبر. الحجم بيتغير في كل الشاشات مرة واحدة.
+settings.text.normal,عادي
+settings.text.large,كبير
+settings.text.largest,أكبر
+settings.text.button,الخط: %s
+settings.row.dim.title,تعتيم الشاشة
+settings.row.dim.body,يقلل ضوء الشاشة من غير ما يخفي الطريق، للعب بالليل.
+settings.row.hand.title,اليد
+settings.row.hand.body,يحرّك أزرار السواقة للناحية التانية لو بتسوق بيدك الشمال.
+settings.hand.right,يمين
+settings.hand.left,شمال
+settings.hand.button,اليد: %s
+settings.row.hold.title,التحميل والتسليم
+settings.row.hold.body,اضغط مطوّل، أو ضغطة واحدة، للتحميل والتسليم والتزويد والإصلاح.
+settings.hold.hold,اضغط مطوّل
+settings.hold.tap,ضغطة واحدة
+settings.hold.button,الضغط: %s
+settings.row.motion.title,تقليل الحركة
+settings.row.motion.body,بيوقف اهتزاز الكاميرا عند الخبطات.
+settings.row.flash.title,حد الوميض
+settings.row.flash.body,بيمنع وميض الشاشة المتكرر السريع.
+settings.row.cues.title,كلام على الشاشة
+settings.row.cues.body,كل صوت لازم تعمل عليه بيتكتب على الشاشة، فتقدر تلعب من غير صوت.
+settings.motion.button,الحركة: %s
+settings.flash.button,الوميض: %s
+settings.cues.button,الكلام: %s
+settings.value.on,مفعّل
+settings.value.off,مقفول
+board.row.customer,العميل
+board.row.flavour,كلام العميل
+menu.credits,الاعتمادات
+pause.credits,الاعتمادات
+credits.title,الاعتمادات
+credits.back,رجوع
+map.district.here,أنت في %s
+map.network,الشبكة
+map.back,رجوع
+board.route,بالمترو؟
+journey.none,مفيش مترو يوصل من هنا لهناك في الوقت ده.
+journey.value.metres,%d م
+journey.value.game_min,%.1f دقيقة لعب
+journey.value.seconds,%d ثانية
+journey.value.rate,%s في الساعة
+journey.verdict.same,زي بعض
+journey.verdict.metro,المترو أحسن بـ%s
+journey.verdict.driving,السواقة أحسن بـ%s

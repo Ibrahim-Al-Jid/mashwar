@@ -72,6 +72,8 @@ static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
+## Wipe the save and its backup, for "new game". The settings and the accessibility file are not
+## the save: a player starting again keeps the screen he chose and the language he reads.
 static func clear() -> void:
 	for path in [SAVE_PATH, BACKUP_PATH, SAVE_PATH + ".tmp"]:
 		if FileAccess.file_exists(path):

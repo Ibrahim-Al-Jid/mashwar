@@ -5,6 +5,8 @@ extends CanvasLayer
 signal resumed
 signal save_and_quit
 signal settings_opened
+## The licences: the page the repository promises every player can read from inside the game.
+signal credits_opened
 ## The two screens that used to exist without a way in. The pause menu is the door: it is the one
 ## screen the player can always reach, so anything that is not the game itself hangs off it.
 signal board_opened
@@ -78,6 +80,10 @@ func _build() -> void:
 	var settings := _button(Locale.shared().t("pause.settings"))
 	settings.pressed.connect(_on_settings)
 	box.add_child(settings)
+
+	var credits := _button(Locale.shared().t("pause.credits"))
+	credits.pressed.connect(_on_credits)
+	box.add_child(credits)
 
 	radio = Radio.new()
 	radio.name = "Radio"
@@ -176,6 +182,11 @@ func _on_board() -> void:
 func _on_map() -> void:
 	visible = false
 	map_opened.emit()
+
+
+func _on_credits() -> void:
+	visible = false
+	credits_opened.emit()
 
 
 func _sound(event: String) -> void:

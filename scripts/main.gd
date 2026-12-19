@@ -41,6 +41,14 @@ var home: Home = null
 var reputation: Reputation = null
 var _rest_refused_day := -2
 var settings := Settings.new()
+## The title screen, while it is up. It is a root rather than a stack screen: the player arrives on
+## it with nothing explained, and leaving it is a choice (Continue, New game, Quit), not a back press.
+var main_menu: MainMenu = null
+## Where the settings page was opened from, so closing it returns to the page that asked for it.
+var _settings_from := "pause"
+## Where the open screen stack was opened from: the pause menu (it comes back when the last page
+## closes) or the HUD (the player goes back to driving).
+var _screens_from := "pause"
 var settings_screen: SettingsScreen
 var _settings_layer: CanvasLayer
 var _markers: Node3D
@@ -99,6 +107,10 @@ var footsteps: FootstepAudio
 ## Whether the horn is down, from the key or the on-screen button. VehicleAudio owns the rising edge,
 ## so this only reports the state: held is not pressed-again.
 var _horn_held := false
+var _fuel_cued := false
+## The districts the player has been told about this session, so a blurb is read once rather than
+## every time he crosses the same street.
+var _district_seen := {}
 var _horn_button: Button
 
 
@@ -138,7 +150,7 @@ func _ready() -> void:
 	add_child(hud)
 	# The corner window and the button that opens the map screen: the minimap reads the city once.
 	hud.setup_minimap(city)
-	hud.map_requested.connect(_open_map)
+	hud.map_requested.connect(func() -> void: _open_map("hud"))
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
@@ -173,9 +185,8 @@ func _ready() -> void:
 	_build_onboarding()
 	_build_touch_controls()
 	# Text steps, night dim and the rest of 8.6 apply once, after the HUD and every screen exist.
-	var a11y := A11y.shared()
-	a11y.restyle(self)
-	add_child(a11y.dim_overlay())
+	A11y.shared().restyle(self)
+	_build_dim()
 	if OS.has_environment("MASHWAR_SHOW_PAUSE"):
 		pause_menu.open()
 	if OS.has_environment("MASHWAR_SHOW_GARAGE"):
@@ -184,9 +195,92 @@ func _ready() -> void:
 		_open_settings()
 	if saved.is_empty():
 		jobs.offer()
-		_save_now()
 	else:
 		print("[mashwar] resumed save: EGP %d, %d deliveries, job %s" % [int(state.money), state.deliveries, jobs.state_name()])
+	# The accessibility choices are applied here rather than only where they are changed, so the
+	# first frame is already the screen the player left.
+	A11y.shared().changed.connect(_apply_a11y)
+	_apply_a11y()
+	_open_front_door(saved.is_empty())
+
+
+## The title screen: the one place a stranger arrives with nothing explained and has to be able to
+## start, change how the game behaves, or leave. A fresh install opens it with no Continue, because
+## a dead button teaches a player that the menu lies. Tests and the smoke run skip it with
+## MASHWAR_SKIP_MENU, so the delivery probe still drives from the first frame.
+func _open_front_door(fresh: bool) -> void:
+	if _autoplay or OS.has_environment("MASHWAR_SKIP_MENU") or _scripted_run():
+		if fresh:
+			_save_now()
+		return
+	get_tree().paused = true
+	main_menu = MainMenu.open(self, not fresh)
+	main_menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	main_menu.chosen.connect(_on_menu_chosen)
+
+
+## Whether this run is driven by a script rather than by a person: the tests and the captures
+## start the game itself, because a title screen nobody can press is a title screen that stalls
+## them. The title screen is for the player arriving, and a script is not one.
+func _scripted_run() -> bool:
+	var loop: MainLoop = Engine.get_main_loop()
+	return loop != null and loop.get_script() != null
+
+
+func _on_menu_chosen(action: String) -> void:
+	match action:
+		"continue":
+			_close_front_door()
+		"new_game":
+			_start_new_game()
+		"settings":
+			_open_settings("menu")
+		"credits":
+			_open_credits("menu")
+		"quit":
+			_on_save_and_quit()
+
+
+## Continue: the world the game already built is the one he left, so the menu simply steps aside
+## and the shift starts from the frame the game reached before the title came up.
+func _close_front_door() -> void:
+	if main_menu != null:
+		main_menu.close()
+		main_menu = null
+	get_tree().paused = false
+	_save_now()
+
+
+## New game: the save goes, and the scene is built again from nothing so the district, the job, the
+## guide and the day are all the ones a fresh install gets rather than the ones this run has been
+## living in.
+## The night dim: one layer over the world at the strength the player chose, taking no presses so a
+## dimmed screen still plays. It is built once and its alpha follows the slider.
+var _dim_layer: CanvasLayer = null
+var _dim_rect: ColorRect = null
+
+
+func _build_dim() -> void:
+	_dim_layer = A11y.shared().dim_overlay()
+	_dim_rect = _dim_layer.get_node_or_null("Dim") as ColorRect
+	add_child(_dim_layer)
+
+
+## Every accessibility choice in one place: the text sizes, the dim, and the pad's side. Called at
+## boot and again whenever a choice changes, so a setting and the screen cannot drift apart.
+func _apply_a11y() -> void:
+	var a11y := A11y.shared()
+	a11y.restyle(self)
+	if _dim_rect != null:
+		_dim_rect.color = Color(0.0, 0.0, 0.0, a11y.night_alpha())
+	if touch != null:
+		touch.place_for(get_viewport().get_visible_rect().size)
+
+
+func _start_new_game() -> void:
+	SaveSystem.clear()
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _start_jobs(saved: Dictionary) -> void:
@@ -478,7 +572,16 @@ func _make_marker(colour: Color) -> MeshInstance3D:
 func _build_onboarding() -> void:
 	# Lifetime carries days, not a delivery count, so a fresh save is a lifetime with no days in it.
 	var first_shift := lifetime == null or lifetime.days == 0
-	onboarding = Onboarding.attach(self, jobs, hud, vehicle, first_shift)
+	onboarding = Onboarding.attach(self, jobs, hud, vehicle, first_shift and settings.guide_on)
+	hud.guide_skipped.connect(_on_guide_skipped)
+
+
+## A player who knows how to drive says so once and is not told again, on this shift or the next.
+func _on_guide_skipped() -> void:
+	if onboarding != null:
+		onboarding.skip()
+	settings.set_guide_on(false)
+	settings.write()
 
 
 func _build_touch_controls() -> void:
@@ -691,6 +794,9 @@ func _on_vehicle_chosen(vehicle_id: String) -> void:
 func _build_screens() -> void:
 	screens = ScreenRouter.new()
 	screens.name = "Screens"
+	# A page is read, not driven: the router and the pages under it keep handling input and buttons
+	# while the world behind them is paused, so B and Escape always close the top page.
+	screens.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(screens)
 	screens.emptied.connect(_on_screens_emptied)
 	# The HUD is a CanvasLayer at layer 3 and a screen is a plain child of the root, so the HUD's
@@ -706,6 +812,7 @@ func _build_pause_menu() -> void:
 	pause_menu.settings_opened.connect(_open_settings)
 	pause_menu.board_opened.connect(_open_board)
 	pause_menu.map_opened.connect(_open_map)
+	pause_menu.credits_opened.connect(func() -> void: _open_credits("pause"))
 
 
 ## The job board, opened from the pause menu. The two labels are the districts at each end of the
@@ -713,11 +820,95 @@ func _build_pause_menu() -> void:
 func _open_board() -> void:
 	var facts := JobBoard.facts_for(jobs.current, _district_of(jobs.pickup_position()),
 		_district_of(jobs.drop_position()))
-	screens.push(JobBoard.open(self, facts))
+	_screens_from = "pause"
+	var board := JobBoard.open(self, facts)
+	board.route_requested.connect(func() -> void: _open_planner("pause"))
+	screens.push(board)
 
 
 ## The map, drawn from the city the player is driving in.
-func _open_map() -> void:
+## The credits, over whatever is open: the title screen, the pause menu, or the road. Closing it
+## goes back to the page it was opened from rather than to the game.
+## The three-line network: every station of the metro on one page, with a journey priced between
+## two of them. It is the map's own button that opens it, so the network is reachable without a
+## test standing in for the player.
+func _open_network(from: String = "pause") -> void:
+	_screens_from = from
+	var minutes := 480.0
+	if life != null:
+		minutes = life.clock.minutes
+	screens.push(MetroMap.open(self, minutes))
+
+
+## The journey planner, on the order in hand: the same run priced twice, once driven end to end and
+## once with the metro in the middle. Every number on the page comes from the fare module and the
+## line data, so the page cannot disagree with what the job pays.
+func _open_planner(from: String = "pause") -> void:
+	var plan := _planner_plan()
+	if plan.is_empty():
+		hud.cue(Locale.shared().t("journey.none"), "!")
+		return
+	_screens_from = from
+	screens.push(JourneyPlanner.open(self, plan["compare"], plan["route"]))
+
+
+func _planner_plan() -> Dictionary:
+	if jobs.current == null or jobs.graph == null or vehicle == null:
+		return {}
+	var job: Job = jobs.current
+	var pickup_pos := jobs.graph.node_pos(job.pickup)
+	var drop_pos := jobs.graph.node_pos(job.drop)
+	var from_station: Dictionary = StationFinder.nearest_station(city, pickup_pos)
+	var to_station: Dictionary = StationFinder.nearest_station(city, drop_pos)
+	var from_name := String(from_station.get("name", ""))
+	var to_name := String(to_station.get("name", ""))
+	if from_name == "" or to_name == "" or from_name == to_name:
+		return {}
+	var minutes := 480.0
+	if life != null:
+		minutes = life.clock.minutes
+	var planned: Dictionary = MetroMap.plan(from_name, to_name, minutes)
+	if not bool(planned.get("ok", false)):
+		return {}
+	var legs: Array = planned.get("legs", [])
+	var line_id := "1"
+	if not legs.is_empty():
+		line_id = String((legs[0] as Dictionary).get("line_id", "1"))
+	# The two drives the ride does not replace: shop to platform, and platform to the door.
+	var road_factor := 1.35
+	var leg: Dictionary = MetroMap.metro_leg(from_name, to_name, minutes)
+	if int(leg.get("hops", 0)) <= 0:
+		return {}
+	leg["drive_to_station_m"] = pickup_pos.distance_to(from_station["pos"]) * road_factor
+	leg["drive_from_station_m"] = drop_pos.distance_to(to_station["pos"]) * road_factor
+	leg["jumps"] = int(leg.get("hops", 0))
+	var quoted := {"base_fee": job.base_fee, "distance_m": job.distance_m, "time_limit_s": job.time_limit_s}
+	var drive := {"distance_m": job.distance_m, "pace_mps": 6.0}
+	var fares: Script = load("res://scripts/economy/fares.gd")
+	var compare: Dictionary = fares.call("compare_two_leg", quoted, vehicle.spec, drive, leg)
+	if compare.is_empty():
+		return {}
+	return {
+		"compare": compare,
+		"route": {
+			"pickup": from_name,
+			"drop": to_name,
+			"line": "Line " + line_id,
+			"station_in": from_name,
+			"station_out": to_name,
+			"stations": int(planned.get("stations", 0)),
+			"interchanges": int(planned.get("interchanges", 0)),
+		},
+	}
+
+
+func _open_credits(from: String = "pause") -> void:
+	_screens_from = from
+	screens.push(CreditsScreen.open(self))
+
+
+func _open_map(from: String = "pause") -> void:
+	_screens_from = from
 	var screen := MapScreen.open(self, city)
 	if life != null:
 		screen.set_clock(life.clock.minute_of_day())
@@ -731,6 +922,7 @@ func _open_map() -> void:
 		markers.append({"pos": jobs.pickup_position(), "colour": "#f0991f"})
 	elif jobs.state == JobSystem.State.LOADED:
 		markers.append({"pos": jobs.drop_position(), "colour": "#33b3b8"})
+	screen.network_requested.connect(func() -> void: _open_network(_screens_from))
 	screen.set_markers(markers)
 	if not markers.is_empty():
 		var graph: CityGraph = jobs.graph
@@ -744,6 +936,10 @@ func _district_of(point: Vector2) -> String:
 
 ## A screen is up, so the HUD's own text and markers step out of its way.
 func _on_screens_depth(depth: int) -> void:
+	# The world stops while a page is up: the clock, the job timer and the traffic all wait, so
+	# reading the map never costs a delivery. The router itself keeps running (PROCESS_MODE_ALWAYS).
+	if depth > 0:
+		get_tree().paused = true
 	hud.visible = depth == 0
 	# The pad goes with the HUD: a map or a garage page is read, not driven, and five buttons on
 	# top of it are five buttons on top of the page he opened.
@@ -754,7 +950,15 @@ func _on_screens_depth(depth: int) -> void:
 
 ## The last screen closed, so the player is back where they opened it from.
 func _on_screens_emptied() -> void:
-	pause_menu.open()
+	# Back to the page the player opened it from: the pause menu that sent him there, the title
+	# screen still waiting underneath, or the road.
+	match _screens_from:
+		"pause":
+			pause_menu.open()
+		"menu":
+			get_tree().paused = true
+		_:
+			get_tree().paused = false
 
 
 ## The player's settings meet the day's own state. The clock mode is part of the save (D-024), so
@@ -780,9 +984,10 @@ func _toggle_clock_mode() -> void:
 	_save_now()
 
 
-func _open_settings() -> void:
+func _open_settings(from: String = "pause") -> void:
 	if life == null or settings_screen != null:
 		return
+	_settings_from = from
 	get_tree().paused = true
 	if _settings_layer == null:
 		_settings_layer = CanvasLayer.new()
@@ -799,6 +1004,9 @@ func _open_settings() -> void:
 func _on_settings_closed() -> void:
 	settings_screen = null
 	_save_now()
+	# Back to the page that opened it: the pause menu, or the title screen still waiting underneath.
+	if _settings_from == "menu":
+		return
 	pause_menu.open()
 
 
@@ -957,6 +1165,9 @@ func _autoplay_step() -> void:
 func _interact(delta: float) -> void:
 	var down: bool = bool(settings.controls()["interact"]) or _autodrive or _autoplay_press \
 		or (touch != null and touch.visible and touch.interact)
+	# A player who cannot hold a button for a second and a half taps instead, and the tap counts as
+	# the whole hold: one setting, applied at the one place every hold in the game goes through.
+	var hold_needed: float = JobSystem.HOLD_SECONDS if A11y.shared().hold_to_interact else 0.0
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 
 	if down and not _interact_was_down:
@@ -976,7 +1187,7 @@ func _interact(delta: float) -> void:
 
 	if down and _in_petrol_range(pos) and vehicle.fuel_l < vehicle.fuel_capacity_l - 0.01:
 		_hold += delta
-		if _hold >= JobSystem.HOLD_SECONDS:
+		if _hold >= hold_needed:
 			_hold = 0.0
 			vehicle.refuel()
 			hud.toast(Locale.shared().t("game.tank_full"))
@@ -986,14 +1197,14 @@ func _interact(delta: float) -> void:
 
 	if down and _in_home_range(pos):
 		_hold += delta
-		if _hold >= JobSystem.HOLD_SECONDS:
+		if _hold >= hold_needed:
 			_hold = 0.0
 			_rest()
 		return
 
 	if down and _in_garage_range(pos) and vehicle.body_health < 0.999:
 		_hold += delta
-		if _hold >= JobSystem.HOLD_SECONDS:
+		if _hold >= hold_needed:
 			_hold = 0.0
 			var bill := VehicleCondition.repair(vehicle, state)
 			if bool(bill.get("repaired", false)):
@@ -1010,7 +1221,7 @@ func _interact(delta: float) -> void:
 	# for a refuel or a repair, so one control does the whole board on a phone.
 	if down and station_access.nearest(Vector3(pos.x, vehicle.position.y, pos.y)).get("kind", "") in ["machine", "window"]:
 		_hold += delta
-		if _hold >= JobSystem.HOLD_SECONDS:
+		if _hold >= hold_needed:
 			_hold = 0.0
 			var bought: Dictionary = station_access.sell(Vector3(pos.x, vehicle.position.y, pos.y))
 			if String(bought.get("action", "nothing")) != "nothing":
@@ -1026,7 +1237,7 @@ func _interact(delta: float) -> void:
 			holding = true
 	if holding:
 		_hold += delta
-		if _hold >= JobSystem.HOLD_SECONDS:
+		if _hold >= hold_needed:
 			_hold = 0.0
 			if jobs.state == JobSystem.State.ACCEPTED:
 				jobs.load_cargo(pos)
@@ -1159,6 +1370,22 @@ func _update_hud() -> void:
 		"" if jobs.loaded_cargo == null else Locale.shared().tf("game.status.cargo", [jobs.loaded_cargo.condition * 100.0]),
 		repair,
 	]))
+	# The tank is the one thing that ends a shift early, so it says so once when it gets low rather
+	# than waiting for the driver to read a number under the job.
+	var fuel_share: float = vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1)
+	if fuel_share < 0.12 and not _fuel_cued:
+		_fuel_cued = true
+		hud.cue(Locale.shared().t("cue.fuel_low"), "!")
+	elif fuel_share > 0.2:
+		_fuel_cued = false
+	# The district he has just driven into says what it is: one line, once a session, from the
+	# content file rather than from a label the map has to carry.
+	var district_id := WorldLayout.shared().district_of(Vector2(vehicle.position.x, vehicle.position.z))
+	if not _district_seen.has(district_id):
+		_district_seen[district_id] = true
+		var blurb := Content.shared().blurb_for(district_id)
+		if blurb != "":
+			hud.cue(blurb, "", 4.5)
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 	hud.set_minimap_player(pos, vehicle.rotation.y)
 	var forward := -vehicle.global_transform.basis.z
@@ -1283,6 +1510,7 @@ func _on_job_delivered(job: Job, quote: Dictionary) -> void:
 		print("[mashwar] %s rep %d, now %d" % [district, int(rep_change["delta"]), int(rep_change["after"])])
 	vehicle.carry(null)
 	hud.toast(Locale.shared().tf("game.delivered", [int(round(float(quote["net"])))]))
+	hud.cue(Locale.shared().tf("cue.paid", [int(round(float(quote["net"])))]), "+")
 	print("[mashwar] delivered %s: net EGP %.0f (base %.0f, bonus %.0f, fuel %.0f)" % [
 		job.cargo_name(), float(quote["net"]), float(quote["base"]), float(quote["bonus"]), float(quote["fuel"])])
 	_save_now()
@@ -1317,12 +1545,20 @@ func _on_vehicle_collided(impact_speed: float) -> void:
 	var cargo_loss := 0.0
 	if jobs.loaded_cargo != null:
 		cargo_loss = jobs.loaded_cargo.take_impact(impact_speed, float(vehicle.spec.get("fragile_multiplier", 1.0)), float(vehicle.spec.get("body_strength", 80.0)))
+	# The hit is heard (phase 7's mix), seen as a shake of the view, and read as a line for a player
+	# with the sound off. Three answers to one collision, none of them repeating the other's work.
 	var hit := {}
 	if vehicle_audio != null:
 		hit = vehicle_audio.impact(impact_speed, jobs.loaded_cargo != null)
 	print("[mashwar] impact at %.1f m/s: body -%.2f, cargo -%.2f, heard %.0f dB%s" % [
 		impact_speed, body_loss, cargo_loss, float(hit.get("db", -80.0)),
 		", load shifting" if bool(hit.get("cargo", false)) else ""])
+	if camera != null:
+		camera.kick(clampf(impact_speed / 12.0, 0.0, 1.0))
+	if cargo_loss > 0.0 and jobs.loaded_cargo != null:
+		hud.cue(Locale.shared().tf("cue.cargo_hit", [int(round(jobs.loaded_cargo.condition * 100.0))]), "!")
+	elif body_loss > 0.0:
+		hud.cue(Locale.shared().tf("cue.body_hit", [int(round(vehicle.body_health * 100.0))]), "!")
 	# Damage is the thing a player would mind losing to a kill, so it is written down now
 	# rather than at the next autosave.
 	_save_now()

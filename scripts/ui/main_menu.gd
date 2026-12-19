@@ -9,7 +9,7 @@ extends CanvasLayer
 
 signal chosen(action: String)
 
-const ACTIONS := ["continue", "new_game", "settings", "quit"]
+const ACTIONS := ["continue", "new_game", "settings", "credits", "quit"]
 
 var _buttons: Dictionary = {}
 var _can_continue := false
@@ -71,6 +71,7 @@ func _build() -> void:
 		_add_button(box, "continue", Locale.shared().t("menu.continue"))
 	_add_button(box, "new_game", Locale.shared().t("menu.new_game"))
 	_add_button(box, "settings", Locale.shared().t("menu.settings"))
+	_add_button(box, "credits", Locale.shared().t("menu.credits"))
 	_add_button(box, "quit", Locale.shared().t("menu.quit"))
 
 
