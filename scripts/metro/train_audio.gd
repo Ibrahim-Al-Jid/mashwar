@@ -8,9 +8,10 @@ extends Node
 ## players: the distance a train is heard from is a design number (approach_m), and it should be the
 ## same number in the mix, in a test and on a phone, not whatever the listener's curve happens to do.
 ##
-## Nothing steps the trains in the live game yet - the metro is simulated in tests and the station
-## crowd is not in the running game - so this file is ready for the first caller and says so rather
-## than pretending to be wired.
+## The running game steps this: main.gd builds it in _build_audio and hands it life.metro, the
+## vehicle to listen from, and a station lookup, and the service advances the sets every frame. What
+## a test proves and what the phone has to confirm are different things - the tests hold the levels
+## and the placement, the phone holds "heard before it is seen".
 
 const TABLE_PATH := "res://data/audio/metro.json"
 const MIX_BUS := "Ambience"
@@ -29,6 +30,14 @@ var chimes := 0
 var audible := 0
 
 var _voices: Array[Dictionary] = []
+## The two things a station does to a ticket, on voices of their own: a one-shot is not a set, and a
+## gate does not stop sounding because no train is in the platform.
+var _gate: Array[AudioStreamPlayer3D] = []
+var _ticket: Array[AudioStreamPlayer3D] = []
+var _next_gate := 0
+var _next_ticket := 0
+var gate_opens := 0
+var tickets_sold := 0
 var _states := {}
 var _assigned := {}
 
@@ -57,6 +66,40 @@ func set_enabled(value: bool) -> void:
 		for voice in _voices:
 			for key in ["Roll", "Doors", "Chime", "Departure"]:
 				(voice[key] as AudioStreamPlayer3D).stop()
+		# The gate and the machine are the station's own voices, so turning the station's sound off
+		# stops them too: a gate that keeps clacking after the sound is off is a bug you hear.
+		for player in _gate:
+			player.stop()
+		for player in _ticket:
+			player.stop()
+
+
+## The gate line taking a ticket and letting the player through, at the station he is standing in.
+func gate_at(at: Vector3) -> bool:
+	if not enabled or _gate.is_empty():
+		return false
+	var voice := _gate[_next_gate % _gate.size()]
+	_next_gate += 1
+	voice.global_position = at
+	voice.volume_db = float(table.get("gate_db", -10.0))
+	voice.pitch_scale = randf_range(0.97, 1.03)
+	voice.play()
+	gate_opens += 1
+	return true
+
+
+## The machine or the window selling a ticket, at the station the player is standing at.
+func ticket_at(at: Vector3) -> bool:
+	if not enabled or _ticket.is_empty():
+		return false
+	var voice := _ticket[_next_ticket % _ticket.size()]
+	_next_ticket += 1
+	voice.global_position = at
+	voice.volume_db = float(table.get("ticket_db", -8.0))
+	voice.pitch_scale = randf_range(0.98, 1.02)
+	voice.play()
+	tickets_sold += 1
+	return true
 
 
 func is_audible(train_id: String) -> bool:
@@ -94,6 +137,18 @@ func _build_voices() -> void:
 			"Doors": _player(root, "Doors", bus, _doors_stream()),
 			"Chime": _player(root, "Chime", bus, _chime_stream()),
 		})
+	# A holder for the one-shots: an AudioStreamPlayer3D needs a 3D parent to be placed in the
+	# world, and this node is not one.
+	var events_root := Node3D.new()
+	events_root.name = "Events"
+	add_child(events_root)
+	for i in maxi(int(table.get("event_voices", 2)), 1):
+		var gate := _player(events_root, "Gate%d" % i, bus, _gate_stream())
+		gate.global_position = Vector3.ZERO
+		_gate.append(gate)
+		var ticket := _player(events_root, "Ticket%d" % i, bus, _ticket_stream())
+		ticket.global_position = Vector3.ZERO
+		_ticket.append(ticket)
 
 
 func _player(parent: Node3D, node_name: String, bus: String, stream: AudioStream) -> AudioStreamPlayer3D:
@@ -271,6 +326,50 @@ func _chime_stream() -> AudioStream:
 		var envelope := exp(-t / maxf(note_seconds * 0.5, 0.001))
 		var sample := (sin(TAU * note * t) + 0.3 * sin(TAU * note * 2.0 * t)) * envelope * 0.4
 		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	return _wav(data, frames, false)
+
+
+## The gate: the pack's turnstile, or a short clack with a beep over it.
+func _gate_stream() -> AudioStream:
+	var packed := _pack("gate.wav", false)
+	if packed != null:
+		return packed
+	var seconds := 0.22
+	var frames := int(seconds * float(RATE))
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61
+	var last := 0.0
+	for i in frames:
+		var t := float(i) / float(RATE)
+		var envelope := exp(-t / 0.03)
+		last = lerpf(last, rng.randf_range(-1.0, 1.0), 0.5)
+		var sample := (last * 0.6 + sin(TAU * 880.0 * t) * 0.4) * envelope * 0.5
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	return _wav(data, frames, false)
+
+
+## The ticket: the pack's machine, or two beeps and a short print.
+func _ticket_stream() -> AudioStream:
+	var packed := _pack("ticket.wav", false)
+	if packed != null:
+		return packed
+	var seconds := 0.5
+	var frames := int(seconds * float(RATE))
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	for i in frames:
+		var t := float(i) / float(RATE)
+		var beep := 0.0
+		if t < 0.12:
+			beep = sin(TAU * 1046.5 * t) * exp(-t / 0.06)
+		elif t > 0.2 and t < 0.34:
+			beep = sin(TAU * 1318.5 * (t - 0.2)) * exp(-(t - 0.2) / 0.06)
+		var print_edge := 0.0
+		if t > 0.34:
+			print_edge = sin(TAU * 220.0 * t) * 0.2 * exp(-(t - 0.34) / 0.08)
+		data.encode_s16(i * 2, int(clampf(beep * 0.5 + print_edge, -1.0, 1.0) * 32767.0))
 	return _wav(data, frames, false)
 
 

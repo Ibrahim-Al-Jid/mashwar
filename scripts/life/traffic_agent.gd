@@ -36,6 +36,9 @@ var patience_s := 0.0
 var waiting := false
 var needs_destination := false
 var stalled := false
+## Set when the driver has been held long enough to sound the horn, and cleared by whoever reads it:
+## one honk per hold, not one per step.
+var honked := false
 var safe_gap := 7.0
 var min_gap := 3.0
 

@@ -228,5 +228,13 @@
     "db": -12.0,
     "max_m": 220.0,
     "enabled_by_default": true
+  },
+  "horn": {
+    "db": -10.0,
+    "floor_db": -34.0,
+    "range_m": 45.0,
+    "min_gap_ms": 900,
+    "voices": 2,
+    "_what": "The horns of the traffic. A car that honks is an event at a place, not a bed: the level is at the table's db eight metres away and falls 6 dB per doubling, and the gap is the least time between two of them however many drivers are impatient."
   }
 }

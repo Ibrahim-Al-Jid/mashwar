@@ -93,6 +93,9 @@ var ambience: Ambience
 var train_audio: TrainAudio
 var ui_audio: UiAudio
 var radio: Radio
+## His own feet. The one audio part that is not the vehicle, the street or the station: he walks the
+## city, and a city he walks silently is the gap this closes.
+var footsteps: FootstepAudio
 ## Whether the horn is down, from the key or the on-screen button. VehicleAudio owns the rising edge,
 ## so this only reports the state: held is not pressed-again.
 var _horn_held := false
@@ -387,12 +390,16 @@ func _build_walker() -> void:
 	walker.setup(vehicle)
 	walker.entered_vehicle.connect(_on_entered_vehicle)
 	walker.left_vehicle.connect(_on_left_vehicle)
+	if footsteps != null:
+		footsteps.setup(walker)
 
 
 ## He is out. The camera moves to his head anchor on the same chase rig the vehicle uses, so it
 ## keeps that rig's wall clearance instead of snapping to a second camera with different rules.
 func _on_left_vehicle() -> void:
 	_on_foot = true
+	if vehicle_audio != null:
+		vehicle_audio.door()
 	if camera != null and walker != null:
 		# The head anchor is inside his own capsule, so the rig has to know whose body to ignore.
 		camera.exclude_target = walker
@@ -407,6 +414,8 @@ func _on_left_vehicle() -> void:
 
 func _on_entered_vehicle() -> void:
 	_on_foot = false
+	if vehicle_audio != null:
+		vehicle_audio.door()
 	if camera != null and vehicle != null:
 		camera.exclude_target = null
 		camera.boom_lift = ChaseCamera.LOOK_HEIGHT + 0.7
@@ -514,15 +523,35 @@ func _build_audio() -> void:
 	if life != null and life.metro != null:
 		train_audio.setup(life.metro, vehicle, Callable(self, "_station_at"))
 
+	footsteps = FootstepAudio.new()
+	footsteps.name = "FootstepAudio"
+	add_child(footsteps)
+	footsteps.load_table()
+	if walker != null:
+		footsteps.setup(walker)
+
 	ui_audio = UiAudio.new()
 	ui_audio.name = "UiAudio"
 	add_child(ui_audio)
 	ui_audio.load_table()
+	# The offer is the one interface event that had a sound in the table and nothing playing it.
+	jobs.offered.connect(func(_job: Job) -> void: ui_audio.play("job_offer"))
+	jobs.drop_reached.connect(func(_job: Job, _done: int) -> void: ui_audio.play("notice"))
 	jobs.accepted.connect(func(_job: Job) -> void: ui_audio.play("accept"))
 	jobs.loaded.connect(func(_job: Job) -> void: ui_audio.play("pickup"))
 	jobs.delivered.connect(func(_job: Job, _quote: Dictionary) -> void: ui_audio.play("payout"))
 	jobs.expired.connect(func(_job: Job) -> void: ui_audio.play("error"))
 	jobs.cargo_refused.connect(func(_reason: String) -> void: ui_audio.play("error"))
+
+	# The traffic owns when a car passes and when a driver loses patience; the ambience owns what
+	# that sounds like. Two callables, so neither file has to know the other exists.
+	if life != null and life.street != null:
+		life.street.on_pass = func(at: Vector2) -> void:
+			if ambience != null:
+				ambience.pass_at(at)
+		life.street.on_honk = func(at: Vector2) -> void:
+			if ambience != null:
+				ambience.honk_at(at)
 
 	radio = Radio.new()
 	radio.name = "Radio"
@@ -531,6 +560,33 @@ func _build_audio() -> void:
 	radio.adopt(settings)
 
 	_build_horn_button()
+
+
+## What a press at a station sounds like: the gate line taking a ticket, the machine opening its
+## board or selling one, and a refusal. One function, because four call sites asking the same
+## question four ways is how one of them ends up silent.
+func _play_station(action: String, pos: Vector2) -> void:
+	var at := Vector3(pos.x, vehicle.position.y if vehicle != null else 0.0, pos.y)
+	match action:
+		"enter", "exit":
+			if train_audio != null:
+				train_audio.gate_at(at)
+			if ui_audio != null:
+				ui_audio.play("toggle")
+		"sold":
+			if train_audio != null:
+				train_audio.ticket_at(at)
+			if ui_audio != null:
+				ui_audio.play("purchase")
+		"board":
+			if ui_audio != null:
+				ui_audio.play("menu_open")
+		"choose":
+			if ui_audio != null:
+				ui_audio.play("toggle")
+		"refused":
+			if ui_audio != null:
+				ui_audio.play("error")
 
 
 ## Where a station stands, for the train the player can hear. A name the city does not know returns
@@ -908,9 +964,11 @@ func _interact(delta: float) -> void:
 		# reads the ticket in hand, and only when neither is in reach does the press fall through
 		# to the job on offer.
 		var pressed: Dictionary = station_access.press(Vector3(pos.x, vehicle.position.y, pos.y))
-		if String(pressed.get("action", "nothing")) != "nothing":
+		var press_action := String(pressed.get("action", "nothing"))
+		if press_action != "nothing":
 			_interact_was_down = true
 			hud.toast(String(pressed.get("sentence", "")))
+			_play_station(press_action, pos)
 			return
 	if down and not _interact_was_down and jobs.state == JobSystem.State.OFFERED:
 		jobs.accept()
@@ -922,6 +980,8 @@ func _interact(delta: float) -> void:
 			_hold = 0.0
 			vehicle.refuel()
 			hud.toast(Locale.shared().t("game.tank_full"))
+			if ui_audio != null:
+				ui_audio.play("purchase")
 		return
 
 	if down and _in_home_range(pos):
@@ -937,6 +997,8 @@ func _interact(delta: float) -> void:
 			_hold = 0.0
 			var bill := VehicleCondition.repair(vehicle, state)
 			if bool(bill.get("repaired", false)):
+				if ui_audio != null:
+					ui_audio.play("purchase")
 				var left := int(round(float(bill["health"]) * 100.0))
 				if bool(bill.get("short", false)):
 					hud.toast(Locale.shared().tf("game.repair.short", [int(round(float(bill["cost"]))), left]))
@@ -953,6 +1015,7 @@ func _interact(delta: float) -> void:
 			var bought: Dictionary = station_access.sell(Vector3(pos.x, vehicle.position.y, pos.y))
 			if String(bought.get("action", "nothing")) != "nothing":
 				hud.toast(String(bought.get("sentence", "")))
+				_play_station(String(bought.get("action", "nothing")), pos)
 				return
 
 	var holding := false
@@ -1251,7 +1314,12 @@ func _on_vehicle_collided(impact_speed: float) -> void:
 	var cargo_loss := 0.0
 	if jobs.loaded_cargo != null:
 		cargo_loss = jobs.loaded_cargo.take_impact(impact_speed, float(vehicle.spec.get("fragile_multiplier", 1.0)), float(vehicle.spec.get("body_strength", 80.0)))
-	print("[mashwar] impact at %.1f m/s: body -%.2f, cargo -%.2f" % [impact_speed, body_loss, cargo_loss])
+	var hit := {}
+	if vehicle_audio != null:
+		hit = vehicle_audio.impact(impact_speed, jobs.loaded_cargo != null)
+	print("[mashwar] impact at %.1f m/s: body -%.2f, cargo -%.2f, heard %.0f dB%s" % [
+		impact_speed, body_loss, cargo_loss, float(hit.get("db", -80.0)),
+		", load shifting" if bool(hit.get("cargo", false)) else ""])
 	# Damage is the thing a player would mind losing to a kill, so it is written down now
 	# rather than at the next autosave.
 	_save_now()

@@ -34,6 +34,11 @@ var _engine: AudioStreamPlayer
 var _tyre: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _horn: AudioStreamPlayer
+## The events: a door shutting, a hit, and the load in the back shifting. One-shot players, because
+## each of them is a thing that happened rather than a state that lasts.
+var _door: AudioStreamPlayer
+var _impact: AudioStreamPlayer
+var _cargo: AudioStreamPlayer
 var _still_for := 0.0
 ## What the engine was last being asked for, so the tail can rev down from there rather than snap to
 ## the floor.
@@ -69,6 +74,9 @@ func setup(new_vehicle: Vehicle) -> void:
 ## sound restarted every frame.
 var horn_starts := 0
 var _horn_held := false
+var door_plays := 0
+var impact_plays := 0
+var cargo_plays := 0
 
 
 ## The horn is the one thing the driver does on purpose, so it is a call and not a state.
@@ -100,6 +108,55 @@ func is_horn_sounding() -> bool:
 	return _horn != null and _horn.playing
 
 
+## The door of the vehicle, shutting: he gets in and the door follows him, he gets out and it shuts
+## behind him. A call rather than a state, because it is a thing that happens once each way.
+func door() -> bool:
+	if not enabled or _door == null:
+		return false
+	var row: Dictionary = table.get("door", {})
+	_door.volume_db = float(row.get("db", -12.0))
+	var pitch: Array = row.get("pitch", [0.96, 1.04])
+	_door.pitch_scale = randf_range(float(pitch[0]), float(pitch[1]))
+	_door.play()
+	door_plays += 1
+	return true
+
+
+## A hit. The speed of it sets how loud and how heavy: a kerb at walking pace is a knock, a wall at
+## speed is the crash. When there is something in the back and the hit is hard enough, the load
+## shifts as well, which is the difference between an empty run and a paid one.
+func impact(speed: float, carrying: bool = false) -> Dictionary:
+	var out := {"played": false, "cargo": false, "db": -80.0}
+	if not enabled or _impact == null:
+		return out
+	var row: Dictionary = table.get("impact", {})
+	var floor_speed := float(row.get("min_speed_mps", 1.5))
+	if speed < floor_speed:
+		return out
+	var top_speed := maxf(float(row.get("full_speed_mps", 18.0)), floor_speed + 0.01)
+	var band := clampf((speed - floor_speed) / (top_speed - floor_speed), 0.0, 1.0)
+	var db := lerpf(float(row.get("min_db", -18.0)), float(row.get("max_db", -1.0)), band)
+	_impact.volume_db = db
+	_impact.pitch_scale = lerpf(float(row.get("pitch_high", 1.12)), float(row.get("pitch_low", 0.86)), band)
+	_impact.play()
+	impact_plays += 1
+	out["played"] = true
+	out["db"] = db
+	if carrying and speed >= float(row.get("cargo_speed_mps", 4.0)):
+		_cargo.volume_db = float(row.get("cargo_db", -9.0)) * lerpf(0.7, 1.0, band)
+		var pitch: Array = row.get("cargo_pitch", [0.92, 1.06])
+		_cargo.pitch_scale = randf_range(float(pitch[0]), float(pitch[1]))
+		_cargo.play()
+		cargo_plays += 1
+		out["cargo"] = true
+	return out
+
+
+## What the impact voice is doing, for a test or a report to read rather than guess.
+func last_impact_db() -> float:
+	return _impact.volume_db if _impact != null else -80.0
+
+
 func is_engine_sounding() -> bool:
 	return _engine != null and _engine.playing
 
@@ -116,6 +173,9 @@ func _build_voices() -> void:
 		_tyre = _player("Tyre", bus)
 		_skid = _player("Skid", bus)
 		_horn = _player("Horn", bus)
+		_door = _player("Door", bus)
+		_impact = _player("Impact", bus)
+		_cargo = _player("Cargo", bus)
 	var row: Dictionary = table.get("vehicles", {}).get(kind, {})
 	var engine: Dictionary = table.get("engine", {})
 	var base_hz := float(row.get("base_hz", 70.0))
@@ -133,6 +193,17 @@ func _build_voices() -> void:
 	_horn.stream = _pack("horn_%s.wav" % kind, false)
 	if _horn.stream == null:
 		_horn.stream = _horn_tone(row.get("horn_hz", [330.0, 415.0]))
+	# 7.7: the three events the gate names and the tree did not have. Each is the pack's recording
+	# when it is there and a synthesised stand-in when it is not, like every other voice here.
+	_door.stream = _pack("door_car.wav", false)
+	if _door.stream == null:
+		_door.stream = _thunk(0.22, 95.0, 1.0)
+	_impact.stream = _pack("impact.wav", false)
+	if _impact.stream == null:
+		_impact.stream = _thud(0.55, 68.0)
+	_cargo.stream = _pack("cargo.wav", false)
+	if _cargo.stream == null:
+		_cargo.stream = _rattle(0.75)
 
 
 ## One file from the pack, looped when it is a bed, or null when it is not there.
@@ -302,6 +373,62 @@ func _horn_tone(hz: Array) -> AudioStreamWAV:
 		# A square-edged envelope with short ramps: a horn is either on or off, not a swell.
 		var envelope := minf(minf(t / 0.01, 1.0), minf((seconds - t) / 0.03, 1.0))
 		var sample := (sin(TAU * low * t) + sin(TAU * high * t)) * 0.5 * maxf(envelope, 0.0)
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	return _wav(data, frames, false)
+
+
+## A door shutting: a low knock with a short noise edge on it, which is the shape of a thin metal
+## door rather than a car's. The pack's recording replaces it.
+func _thunk(seconds: float, hz: float, decay: float) -> AudioStreamWAV:
+	var frames := maxi(int(seconds * float(RATE)), 64)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	for i in frames:
+		var t := float(i) / float(RATE)
+		var envelope := exp(-t / maxf(seconds * 0.18 * decay, 0.001))
+		var sample := (sin(TAU * hz * t) * 0.65 + rng.randf_range(-1.0, 1.0) * 0.35) * envelope * 0.5
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	return _wav(data, frames, false)
+
+
+## A hit: a low body with noise over it, falling away. Heavier than the door and longer.
+func _thud(seconds: float, hz: float) -> AudioStreamWAV:
+	var frames := maxi(int(seconds * float(RATE)), 64)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	var last := 0.0
+	for i in frames:
+		var t := float(i) / float(RATE)
+		var envelope := exp(-t / maxf(seconds * 0.22, 0.001))
+		last = lerpf(last, rng.randf_range(-1.0, 1.0), 0.5)
+		var sample := (sin(TAU * hz * t) * 0.5 + last * 0.5) * envelope * 0.6
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	return _wav(data, frames, false)
+
+
+## The load shifting: a handful of short knocks close together, which is a crate of loose things
+## settling rather than one impact.
+func _rattle(seconds: float) -> AudioStreamWAV:
+	var frames := maxi(int(seconds * float(RATE)), 64)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var last := 0.0
+	var next_knock := 0.0
+	var knock := 0.0
+	for i in frames:
+		var t := float(i) / float(RATE)
+		if t >= next_knock:
+			knock = rng.randf_range(0.4, 1.0)
+			next_knock = t + rng.randf_range(0.04, 0.12)
+		knock *= 0.82
+		last = lerpf(last, rng.randf_range(-1.0, 1.0), 0.6)
+		var sample := (last * 0.7 + sin(TAU * 140.0 * t) * 0.3) * knock * exp(-t / maxf(seconds * 0.6, 0.001))
 		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
 	return _wav(data, frames, false)
 
