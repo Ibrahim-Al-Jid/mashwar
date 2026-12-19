@@ -913,9 +913,11 @@ func _place_stall_customers() -> void:
 		var slot: int = VENDORS + WAITING_CAPACITY + int(per_layer[bucket])
 		if slot >= int(layer.multimesh.instance_count):
 			continue
-		# Facing the vendor, a step back from the counter so the two are not in each other.
-		var stand: Vector2 = at + heading * (STALL_COUNTER_M + 1.05)
-		var facing := Basis(Vector3.UP, atan2(heading.x, heading.y))
+		# At the end of the counter and on the pavement, not out in the road: he stands beside the
+		# cart the way a man buying from a pavement stall does, and faces it across its short side.
+		var along_pavement := Vector2(-heading.y, heading.x)
+		var stand: Vector2 = at + heading * (STALL_COUNTER_M * 0.55) + along_pavement * 0.95
+		var facing := Basis(Vector3.UP, atan2(-along_pavement.x, -along_pavement.y))
 		layer.multimesh.set_instance_transform(slot, Transform3D(facing, Vector3(stand.x, 0.0, stand.y)))
 		per_layer[bucket] = int(per_layer[bucket]) + 1
 		_stall_customer_slots.append({"layer": bucket, "slot": slot})
