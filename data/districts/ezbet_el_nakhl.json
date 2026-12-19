@@ -1,0 +1,90 @@
+{
+  "id": "ezbet_el_nakhl",
+  "name": "Ezbet El-Nakhl",
+  "feel": "Tight residential lanes on both sides of the Line 1 rail corridor",
+  "unlock": "line1",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    34,
+    55
+  ],
+  "street_width_m": [
+    6,
+    9
+  ],
+  "main_street_width_m": 12,
+  "building_height_m": [
+    8,
+    18
+  ],
+  "lot_depth_m": [
+    10,
+    18
+  ],
+  "density": 0.89,
+  "palette": [
+    "#a96f54",
+    "#b9896d",
+    "#cfa98b",
+    "#d7be9e",
+    "#997b63"
+  ],
+  "props": [
+    "awning",
+    "ac",
+    "water_tank",
+    "satellite",
+    "crate",
+    "palm"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "Ezbet El-Nakhl",
+      "line": "1"
+    }
+  ],
+  "station": {
+    "name": "Ezbet El-Nakhl",
+    "line": "1"
+  },
+  "archetypes": {
+    "unfinished_brick": 6,
+    "painted_concrete": 3,
+    "tiled_facade": 1,
+    "villa": 0
+  },
+  "landmarks": [
+    "church",
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "shop_mix": {
+    "food": 6,
+    "talk": 3,
+    "retail": 3,
+    "service": 2,
+    "quiet": 4
+  },
+  "signage": "Small painted boards and retail shutters, with the station fascia prominent at the corridor",
+  "tone": "Warm brick, close-set housing and a few palms rather than an avenue of them",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Ezbet_El_Nakhl",
+      "https://www.goterra.ai/eg/cairo/ain-shams/ezbet-el-nakhl"
+    ],
+    "design_note": "The rail separates the east and west residential areas. The few palms and church type are reference cues, not a recreation of a specific building or parcel. Heights and widths are game design values."
+  },
+  "name_ar": "عزبة النخل",
+  "line": "1",
+  "station_index": 3
+}

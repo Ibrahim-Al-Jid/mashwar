@@ -60,6 +60,9 @@ const AUTOSAVE_SECONDS := 5.0
 var _autosave := 0.0
 var _autoplay_press := false
 var _interact_was_down := false
+## The passenger side of the station: the board, the ticket and the gate line, at the station the
+## player is standing in.
+var station_access = preload("res://scripts/metro/station_access.gd").new()
 var _spawn_position := Vector3.ZERO
 var _autodrive := OS.has_environment("MASHWAR_AUTODRIVE")
 var _minimap_marker := Vector2.INF
@@ -67,6 +70,9 @@ var _minimap_marker := Vector2.INF
 ## built one, so the character could not get out of the vehicle at all. The walker's own state is
 ## the single answer to "is he driving or walking": the camera and the input both read it.
 var walker: Walker = null
+## The sets drawn around the player. It follows him on foot as well as in the vehicle, because the
+## platform he stands on is where the train he is waiting for has to appear.
+var metro_trains: Node3D = null
 var _on_foot := false
 ## The people at each station, drawn. StationCrowd was written and tested in phase 4 and built by
 ## nothing in the game, so the crowd existed in the suite and never on the street; this is the
@@ -117,7 +123,6 @@ func _ready() -> void:
 		spec["id"], graph.nodes.size(), graph.edges.size(), city["blocks"].size(),
 		city["shops"].size(), city["homes"].size(), graph.fingerprint().substr(0, 16),
 	])
-	_build_environment()
 	view = CityView.new()
 	view.name = "City"
 	add_child(view)
@@ -134,7 +139,23 @@ func _ready() -> void:
 	# The day is built before the first offer: a job is only offered from a shop that is open,
 	# and that rule needs a clock to exist first.
 	_build_city_life(saved)
+	# CityLife supplies its own WorldEnvironment and sun. The static setup is a fallback,
+	# otherwise its daylight keeps lighting walls after the clock has turned the sun off.
+	if life == null or life.sky == null:
+		_build_environment()
+	if life != null and life.metro != null:
+		metro_trains = preload("res://scripts/metro/metro_trains.gd").new()
+		metro_trains.name = "MetroTrains"
+		metro_trains.setup(view.metro, life.metro, view.station_reports, vehicle)
+		add_child(metro_trains)
 	_build_station_crowds()
+	# The ticket office and the gate line, reachable from the street: the furniture is drawn by
+	# StationBuilder, this is what a press near it means.
+	station_access.setup(view.station_reports, view.ticket_offices)
+	# The metro strip is built from the alignment the city just built, so it draws the line the
+	# player can actually reach.
+	if view != null and view.metro != null:
+		hud.setup_line_strip(view.metro)
 	_build_session(saved)
 	Locale.shared().set_language(settings.language)
 	_apply_settings()
@@ -219,15 +240,18 @@ func _build_station_crowds() -> void:
 	if view == null or view.metro == null or life == null or life.metro == null:
 		return
 	var stations: Array = []
-	for station in view.metro.stations:
-		var pos: Vector2 = station["pos"]
+	for report in view.station_reports:
+		var station := view.metro.station_named(str(report["name"]))
 		var lines: Array = station.get("lines", [])
+		var frontage: Dictionary = report["frontage"]
+		var platforms: Array = report.get("platforms", [])
+		var door: Vector2 = report["door"]
+		var platform: Vector3 = platforms[0] if not platforms.is_empty() else Vector3(door.x, 0.0, door.y)
 		stations.append({
-			"name": String(station["name"]),
+			"name": String(report["name"]),
 			"line": String(lines[0]) if not lines.is_empty() else "",
-			"street": pos,
-			"gate": pos + Vector2(4.0, 0.0),
-			"platform": pos + Vector2(10.0, 0.0),
+			"street": frontage["street"], "frontage": frontage,
+			"gate": door, "platform": Vector2(platform.x, platform.z),
 		})
 	if stations.is_empty():
 		return
@@ -241,6 +265,7 @@ func _build_station_crowds() -> void:
 		if not crowd_view.setup(crowd, String(station["name"])):
 			crowd_view.free()
 			continue
+		crowd_view.pavement_height = float(station["frontage"]["kerb_height"])
 		add_child(crowd_view)
 		crowd_view.refresh()
 		station_crowd_views.append(crowd_view)
@@ -265,6 +290,7 @@ func _build_city_life(saved: Dictionary) -> void:
 		saved_clock = saved.get("day_clock", {})
 	if not life.setup(city, vehicle, state.district, saved_clock):
 		push_error("the city's day did not build; the game runs without a clock")
+		life.queue_free()
 		life = null
 		return
 	print("[mashwar] %s, %s, %s" % [life.clock.clock_text(), life.service_state(), life.clock.mode_name() + " clock"])
@@ -375,6 +401,8 @@ func _on_left_vehicle() -> void:
 		camera.boom_lift = 1.1
 		camera.boom_height = 2.0
 		camera.follow(walker.head_anchor)
+	if metro_trains != null:
+		metro_trains.focus = walker
 
 
 func _on_entered_vehicle() -> void:
@@ -384,6 +412,8 @@ func _on_entered_vehicle() -> void:
 		camera.boom_lift = ChaseCamera.LOOK_HEIGHT + 0.7
 		camera.boom_height = ChaseCamera.HEIGHT
 		camera.follow(vehicle)
+	if metro_trains != null:
+		metro_trains.focus = vehicle
 
 
 ## Out of the vehicle on the driver's side, or back in if he is standing at the door.
@@ -635,6 +665,20 @@ func _open_map() -> void:
 	var screen := MapScreen.open(self, city)
 	if life != null:
 		screen.set_clock(life.clock.minute_of_day())
+	# The map is opened to answer two questions - where am I and where am I going - so the page is
+	# handed both: his place and heading, and the pickup and drop the job is asking him to reach.
+	# Without them it drew a correct map of a city with nobody in it.
+	var here := Vector2(vehicle.position.x, vehicle.position.z)
+	screen.set_player(here, vehicle.rotation.y)
+	var markers: Array = []
+	if jobs.state == JobSystem.State.ACCEPTED:
+		markers.append({"pos": jobs.pickup_position(), "colour": "#f0991f"})
+	elif jobs.state == JobSystem.State.LOADED:
+		markers.append({"pos": jobs.drop_position(), "colour": "#33b3b8"})
+	screen.set_markers(markers)
+	if not markers.is_empty():
+		var graph: CityGraph = jobs.graph
+		screen.route_to(graph.nearest_node(markers[0]["pos"]))
 	screens.push(screen)
 
 
@@ -645,6 +689,11 @@ func _district_of(point: Vector2) -> String:
 ## A screen is up, so the HUD's own text and markers step out of its way.
 func _on_screens_depth(depth: int) -> void:
 	hud.visible = depth == 0
+	# The pad goes with the HUD: a map or a garage page is read, not driven, and five buttons on
+	# top of it are five buttons on top of the page he opened.
+	if touch != null:
+		touch.visible = depth == 0 and (DisplayServer.is_touchscreen_available()
+			or OS.has_feature("mobile") or OS.has_environment("MASHWAR_FORCE_TOUCH"))
 
 
 ## The last screen closed, so the player is back where they opened it from.
@@ -700,6 +749,11 @@ func _on_settings_closed() -> void:
 func _physics_process(delta: float) -> void:
 	if vehicle == null or jobs.graph == null:
 		return
+	if life != null and camera != null:
+		# The 5x5 road ring fits inside the clear view; a midday khamsin clips the far ring.
+		camera.far = 480.0 * life.visibility_scale()
+		if life.sky != null:
+			life.sky.set_view_distance(camera.far)
 	if _autoplay:
 		_autoplay_step()
 	if Input.is_action_just_pressed("enter_exit"):
@@ -849,6 +903,15 @@ func _interact(delta: float) -> void:
 		or (touch != null and touch.visible and touch.interact)
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 
+	if down and not _interact_was_down:
+		# The station comes first: a press at a machine opens its board, a press at the gate line
+		# reads the ticket in hand, and only when neither is in reach does the press fall through
+		# to the job on offer.
+		var pressed: Dictionary = station_access.press(Vector3(pos.x, vehicle.position.y, pos.y))
+		if String(pressed.get("action", "nothing")) != "nothing":
+			_interact_was_down = true
+			hud.toast(String(pressed.get("sentence", "")))
+			return
 	if down and not _interact_was_down and jobs.state == JobSystem.State.OFFERED:
 		jobs.accept()
 	_interact_was_down = down
@@ -880,6 +943,17 @@ func _interact(delta: float) -> void:
 				else:
 					hud.toast(Locale.shared().tf("game.repair.done", [int(round(float(bill["cost"])))]))
 		return
+
+	# A hold at a station machine buys the destination the cursor is on: the same hold the game uses
+	# for a refuel or a repair, so one control does the whole board on a phone.
+	if down and station_access.nearest(Vector3(pos.x, vehicle.position.y, pos.y)).get("kind", "") in ["machine", "window"]:
+		_hold += delta
+		if _hold >= JobSystem.HOLD_SECONDS:
+			_hold = 0.0
+			var bought: Dictionary = station_access.sell(Vector3(pos.x, vehicle.position.y, pos.y))
+			if String(bought.get("action", "nothing")) != "nothing":
+				hud.toast(String(bought.get("sentence", "")))
+				return
 
 	var holding := false
 	if down:
@@ -1013,7 +1087,7 @@ func _update_hud() -> void:
 		repair = Locale.shared().tf("game.status.repair", [int(Balance.repair_cost(vehicle.body_health, vehicle.spec))])
 	hud.set_status(Locale.shared().tf("game.status", [
 		life.clock.clock_text() if life != null else "--:--",
-		String(vehicle.spec.get("name", "")),
+		Locale.shared().t("vehicle." + str(vehicle.spec.get("id", VEHICLE_ID))),
 		vehicle.fuel_l / maxf(vehicle.fuel_capacity_l, 0.1) * 100.0,
 		vehicle.body_health * 100.0,
 		"" if jobs.loaded_cargo == null else Locale.shared().tf("game.status.cargo", [jobs.loaded_cargo.condition * 100.0]),
@@ -1021,6 +1095,8 @@ func _update_hud() -> void:
 	]))
 	var pos := Vector2(vehicle.position.x, vehicle.position.z)
 	hud.set_minimap_player(pos, vehicle.rotation.y)
+	var forward := -vehicle.global_transform.basis.z
+	hud.set_line_player(pos, Vector2(forward.x, forward.z))
 	var pickup_at := jobs.pickup_position() if jobs.state == JobSystem.State.ACCEPTED else Vector2.INF
 	var drop_at := jobs.drop_position() if jobs.state == JobSystem.State.LOADED else Vector2.INF
 	hud.set_minimap_markers(pickup_at, drop_at)

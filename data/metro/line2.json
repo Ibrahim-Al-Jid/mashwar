@@ -24,7 +24,7 @@
    "name": "Koliet El-Zeraa",
    "index": 2,
    "district": "shubra",
-   "depth": "at_grade",
+   "depth": "elevated",
    "at": [
     0.5,
     0.22
@@ -154,7 +154,7 @@
    "name": "Cairo University",
    "index": 15,
    "district": "cairo_university",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5

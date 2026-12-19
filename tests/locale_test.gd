@@ -10,7 +10,7 @@ extends SceneTree
 const SCRIPTS := "res://scripts"
 ## The widest a line may be at its control's font size, by the box it has to fit in.
 ## Keys whose last part is chosen at run time, and the code that chooses it.
-const DYNAMIC := ["stats.row.", "stats.across.", "stats.delivered.", "summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language."]
+const DYNAMIC := ["stats.row.", "stats.across.", "stats.delivered.", "summary.row.", "summary.hours.", "metro.line.", "metro.noun.", "metro.changes.", "journey.row.", "journey.changes.", "journey.stations.", "board.row.", "guide.", "settings.quality.", "settings.language.", "vehicle."]
 
 var _checks := 0
 var _failures := 0
@@ -40,6 +40,7 @@ func _initialize() -> void:
 	test_table(locale)
 	test_asks(locale)
 	test_game_lines(locale)
+	test_generated_cargo(locale)
 	test_fallback(locale)
 	await test_mirroring(locale)
 	test_widths(locale)
@@ -199,13 +200,26 @@ func test_game_lines(locale: Locale) -> void:
 	check(bad.is_empty(), "every in-game line fills with its arguments in both languages (%d lines, %s)" % [cases.size(), "all of them" if bad.is_empty() else str(bad.slice(0, 5))])
 
 
+func test_generated_cargo(locale: Locale) -> void:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/cargo.json"))
+	for cargo in table["cargo"]:
+		var job := Job.new()
+		job.cargo = cargo
+		locale.set_language("en")
+		check(job.cargo_name() == str(cargo["name"]), "English cargo title retains its name: %s" % cargo["id"])
+		locale.set_language("ar")
+		var line := locale.tf("game.job.offer", [job.cargo_name(), 471, 37])
+		check(not line.contains(str(cargo["name"])) and line.contains("471 م") and line.contains("37 ج.م"),
+			"Arabic cargo, distance and payout keep their meaning and numbers: %s" % cargo["id"])
+
+
 ## A key that is not in the table is a fault that is recorded, not a blank on the screen.
 func test_fallback(locale: Locale) -> void:
 	locale.clear_missed()
 	var words := locale.t("board.row.nowhere")
 	check(words == "board.row.nowhere", "an unknown key reads as the key itself (%s)" % words)
 	check(locale.missed().size() == 1, "and the miss is recorded (%d)" % locale.missed().size())
-	check(locale.tf("hud.info", ["عين شمس", 40, "1,200", 3, locale.t("hud.delivery_many")]).contains("عين شمس"),
+	check(locale.tf("hud.money", ["1,200"]).contains("1,200"),
 		"a filled line keeps the values it was given")
 	locale.clear_missed()
 	check(locale.missed().is_empty(), "and the record can be cleared")
@@ -232,21 +246,29 @@ func test_mirroring(locale: Locale) -> void:
 			spans.append(label.text.substr(0, 12))
 	check(right.is_empty(), "in Arabic every line is read from the right (%s)" % ("all of them" if right.is_empty() else str(right)))
 	check(spans.is_empty(), "and every line spans the screen minus its margin (%s)" % ("all of them" if spans.is_empty() else str(spans)))
-	var info := _label_named(hud, 0)
-	check(info != null and info.text.contains("كم/س"), "the money and speed line is in Arabic (%s)" % (info.text if info != null else "none"))
-	check(info != null and info.text.contains("12,450"), "and the balance still reads in thousands (%s)" % (info.text if info != null else "none"))
-	check(info != null and info.text.length() > 0 and info.get_minimum_size().x <= info.size.x,
-		"and it fits the line it is drawn on (%.0f of %.0f px)" % [info.get_minimum_size().x if info != null else 0.0, info.size.x if info != null else 0.0])
+	# The overlay is a game HUD now, not a block of lines: the balance is its own chip and the
+	# objective its own card, so what is asserted is that the money still reads and that both the
+	# chip and the card are read from the right in Arabic.
+	var money := _label_with(hud, "12,450")
+	check(money != null, "the balance is on the HUD (%s)" % (money.text if money != null else "none"))
+	check(money != null and money.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
+		"and it is read from the right in Arabic")
+	hud.set_job("توصيل: صناديق مياه")
+	await process_frame
+	var objective := _label_with(hud, "توصيل")
+	check(objective != null, "the objective is on the HUD (%s)" % (objective.text if objective != null else "none"))
+	check(objective != null and objective.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
+		"and it is read from the right too")
 	check(wide > 0.0, "the window has a width to mirror against (%.0f px)" % wide)
 
 	locale.set_language("en")
 	await process_frame
 	var left: Array[String] = []
-	for child in hud.get_children():
-		if child is Label and (child as Label).horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
-			left.append((child as Label).text.substr(0, 12))
+	for label in _all_labels(hud):
+		if (label as Label).horizontal_alignment != HORIZONTAL_ALIGNMENT_LEFT:
+			left.append((label as Label).text.substr(0, 12))
 	check(left.is_empty(), "in English every line is read from the left (%s)" % ("all of them" if left.is_empty() else str(left)))
-	check(_label_named(hud, 0) != null and _label_named(hud, 0).text.contains("km/h"), "and the speed line is in English (%s)" % (_label_named(hud, 0).text if _label_named(hud, 0) != null else "none"))
+	check(_label_with(hud, "12,450") != null, "and the balance is still on the HUD in English")
 	locale.set_language("ar")
 	hud.queue_free()
 	await process_frame
@@ -477,3 +499,20 @@ func _is_asked(code: String, key: String) -> bool:
 		if key.begins_with(prefix) and code.contains("\"%s\"" % prefix):
 			return true
 	return false
+
+
+## The label whose text contains a fragment, at any depth: the overlay's readings live inside panels.
+func _label_with(node: Node, fragment: String) -> Label:
+	for label in _all_labels(node):
+		if (label as Label).text.contains(fragment):
+			return label as Label
+	return null
+
+
+func _all_labels(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Label:
+			out.append(child)
+		out.append_array(_all_labels(child))
+	return out

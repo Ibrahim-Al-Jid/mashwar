@@ -5,7 +5,7 @@
    "id": "line3",
    "index": 8,
    "district": "boulak_el_dakrour",
-   "depth": "underground",
+   "depth": "at_grade",
    "at": [
     0.5,
     0.5

@@ -31,6 +31,10 @@ const WALK_POSE_DIR := "res://assets/models/characters"
 ## poses. They do not walk, so they are placed once and cost no per-frame work.
 const VENDORS := 4
 const VENDOR_IDLE_POSES := 3
+## A stall with nobody at the counter reads as a prop rather than as a shop: one customer stands at
+## each cart, facing the vendor, in the idle clip. They are placed once with the stalls, in slots of
+## their own past the waiting ones, so they cost no per-frame work.
+const STALL_CUSTOMERS := VENDORS
 ## A person waiting at a kerb for the light wears the same idle clip as a vendor, and is drawn on
 ## the same layers rather than in a second set of them: nine layers of one shirt-and-pose each is
 ## already nine draw calls, and paying nine more to draw a handful of people standing still is a
@@ -116,6 +120,9 @@ var _vendor_layers: Array = []
 var _waiting_drawn := 0
 var _cart_layer: MultiMeshInstance3D
 var _vendors: Array = []
+## Where each stall's customer sits: a layer index and a slot, placed once with the stalls.
+var _stall_customer_slots: Array = []
+var _customer_per_layer := PackedInt32Array()
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
@@ -179,70 +186,9 @@ func _build_kind_layers() -> void:
 		_kind_triangles.append(_mesh_triangles(mesh))
 
 
-## The body of one kind, in metres, standing on the road with its length along the local Z axis.
-## Every part is a box and the parts are merged into one mesh, so a kind still costs one draw call.
+## The visible body uses semantically coloured geometry and one batch per kind.
 func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
-	var length := float(kind.get("length_m", 4.4))
-	var width := maxf(length * 0.42, 0.9)
-	var parts: Array = []
-	match id:
-		"bicycle":
-			# Two wheels with a low frame between them and a rider over it: the gaps under the
-			# frame are what says bicycle rather than a small box.
-			parts = [
-				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, -length * 0.34)},
-				{"size": Vector3(0.07, 0.66, 0.66), "centre": Vector3(0.0, 0.33, length * 0.34)},
-				{"size": Vector3(0.12, 0.14, length * 0.7), "centre": Vector3(0.0, 0.72, 0.0)},
-				{"size": Vector3(0.34, 0.62, 0.26), "centre": Vector3(0.0, 1.12, 0.0)},
-			]
-		"motorcycle":
-			# The same shape with weight on it: wider wheels, a tank between them and the rider
-			# sitting up over the middle.
-			parts = [
-				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, -length * 0.33)},
-				{"size": Vector3(0.11, 0.7, 0.7), "centre": Vector3(0.0, 0.35, length * 0.33)},
-				{"size": Vector3(0.3, 0.34, length * 0.62), "centre": Vector3(0.0, 0.62, 0.0)},
-				{"size": Vector3(0.42, 0.78, 0.3), "centre": Vector3(0.0, 1.12, -0.02)},
-			]
-		"tuk_tuk":
-			# A narrow nose and a tall canopy behind it, which is the shape on every Cairo street.
-			parts = [
-				{"size": Vector3(width * 0.8, 0.75, length * 0.34), "centre": Vector3(0.0, 0.55, -length * 0.31)},
-				{"size": Vector3(width, 1.35, length * 0.62), "centre": Vector3(0.0, 1.05, length * 0.12)},
-			]
-		"microbus":
-			# One tall box with a short bonnet: a van reads as a slab next to a saloon.
-			parts = [
-				{"size": Vector3(width, 1.6, length * 0.82), "centre": Vector3(0.0, 1.15, length * 0.07)},
-				{"size": Vector3(width * 0.94, 0.7, length * 0.2), "centre": Vector3(0.0, 0.6, -length * 0.39)},
-			]
-		"pickup":
-			# A cab at the front, a low bed behind it and the tailgate that closes the bed.
-			parts = [
-				{"size": Vector3(width, 0.62, length), "centre": Vector3(0.0, 0.5, 0.0)},
-				{"size": Vector3(width, 0.9, length * 0.42), "centre": Vector3(0.0, 1.2, -length * 0.24)},
-				{"size": Vector3(width, 0.5, 0.06), "centre": Vector3(0.0, 0.95, length * 0.47)},
-			]
-		"lorry":
-			# A tall cab in front of a taller box.
-			parts = [
-				{"size": Vector3(width, 0.9, length), "centre": Vector3(0.0, 0.6, 0.0)},
-				{"size": Vector3(width, 1.6, length * 0.26), "centre": Vector3(0.0, 1.85, -length * 0.35)},
-				{"size": Vector3(width, 2.0, length * 0.66), "centre": Vector3(0.0, 1.8, length * 0.15)},
-			]
-		"bus":
-			# One long slab and the roof strip over it, taller than anything else on the road.
-			parts = [
-				{"size": Vector3(width, 2.5, length), "centre": Vector3(0.0, 1.55, 0.0)},
-				{"size": Vector3(width * 0.9, 0.2, length * 0.96), "centre": Vector3(0.0, 2.9, 0.0)},
-			]
-		_:
-			# A saloon or a taxi: a low body with a cabin set back over the middle.
-			parts = [
-				{"size": Vector3(width, 0.72, length), "centre": Vector3(0.0, 0.55, 0.0)},
-				{"size": Vector3(width * 0.86, 0.58, length * 0.5), "centre": Vector3(0.0, 1.2, length * 0.05)},
-			]
-	return _merge_boxes(parts)
+	return preload("res://scripts/life/traffic_body.gd").build(id, float(kind.get("length_m", 4.4)))
 
 
 ## How many triangles a mesh really draws. The vertex count is not that number: a merged mesh is
@@ -250,18 +196,6 @@ func _kind_mesh(id: String, kind: Dictionary) -> ArrayMesh:
 ## report a third of what the frame pays.
 func _mesh_triangles(mesh: Mesh) -> int:
 	return mesh.get_faces().size() / 3
-
-
-## Several boxes as one mesh, so the parts of a body cost nothing to draw apart from each other.
-func _merge_boxes(parts: Array) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for part in parts:
-		var box := BoxMesh.new()
-		box.size = part["size"]
-		tool.append_from(box, 0, Transform3D(Basis(), part["centre"]))
-	tool.index()
-	return tool.commit()
 
 
 func _make_mesh_layer(layer_name: String, mesh: Mesh, capacity: int) -> MultiMeshInstance3D:
@@ -854,10 +788,15 @@ func _refresh_meshes() -> void:
 		var layer: MultiMeshInstance3D = _people_layers[b]
 		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
 		layer.multimesh.visible_instance_count = used_pose[b]
-	# The vendor layers are visible up to their vendors plus whoever is waiting on them.
+	# The vendor layers are visible up to their vendors plus whoever is waiting on them, and past
+	# that the stall customers, whose slots sit above the waiting block.
 	for b in _vendor_layers.size():
 		var layer: MultiMeshInstance3D = _vendor_layers[b]
-		layer.multimesh.visible_instance_count = VENDORS + int(waiting[b])
+		var customers: int = int(_customer_per_layer[b]) if b < _customer_per_layer.size() else 0
+		if customers > 0:
+			layer.multimesh.visible_instance_count = VENDORS + WAITING_CAPACITY + customers
+		else:
+			layer.multimesh.visible_instance_count = VENDORS + int(waiting[b])
 
 
 ## A stall on the pavement and the person behind it. Four of them stand inside the ring, each on
@@ -876,7 +815,7 @@ func _place_vendors() -> void:
 				push_error("street_life: no baked idle pose at %s" % path)
 				continue
 			_vendor_layers.append(_make_pose_layer("Vendor_%d_%02d" % [shirt, pose], mesh,
-				VENDORS + WAITING_CAPACITY))
+				VENDORS + WAITING_CAPACITY + STALL_CUSTOMERS))
 	if _vendor_layers.is_empty():
 		return
 	_cart_layer = _make_pose_layer("VendorCarts", _vendor_cart_mesh(), VENDORS)
@@ -949,6 +888,40 @@ func _place_vendor_meshes() -> void:
 			layer.multimesh.set_instance_transform(slot, COLLAPSED)
 	_cart_layer.multimesh.instance_count = maxi(_cart_layer.multimesh.instance_count, 1)
 	_cart_layer.multimesh.visible_instance_count = _vendors.size()
+	_place_stall_customers()
+
+
+## One customer at each counter, on the road side of the cart and facing the vendor, which is what
+## a stall looks like when it is trading. Drawn from the same idle poses and the same layers as the
+## vendors, in slots past the waiting block, so the whole street still costs what it cost.
+func _place_stall_customers() -> void:
+	_stall_customer_slots.clear()
+	var per_layer := PackedInt32Array()
+	per_layer.resize(_vendor_layers.size())
+	for index in _vendors.size():
+		if index >= STALL_CUSTOMERS:
+			break
+		var vendor: Dictionary = _vendors[index]
+		var at: Vector2 = vendor["pos"]
+		var heading: Vector2 = vendor["heading"]
+		var shirt: int = (index + 1) % WALK_SHIRTS
+		var pose: int = (index + 1) % VENDOR_IDLE_POSES
+		var bucket: int = shirt * VENDOR_IDLE_POSES + pose
+		if bucket >= _vendor_layers.size():
+			continue
+		var layer: MultiMeshInstance3D = _vendor_layers[bucket]
+		var slot: int = VENDORS + WAITING_CAPACITY + int(per_layer[bucket])
+		if slot >= int(layer.multimesh.instance_count):
+			continue
+		# At the end of the counter and on the pavement, not out in the road: he stands beside the
+		# cart the way a man buying from a pavement stall does, and faces it across its short side.
+		var along_pavement := Vector2(-heading.y, heading.x)
+		var stand: Vector2 = at + heading * (STALL_COUNTER_M * 0.55) + along_pavement * 0.95
+		var facing := Basis(Vector3.UP, atan2(-along_pavement.x, -along_pavement.y))
+		layer.multimesh.set_instance_transform(slot, Transform3D(facing, Vector3(stand.x, 0.0, stand.y)))
+		per_layer[bucket] = int(per_layer[bucket]) + 1
+		_stall_customer_slots.append({"layer": bucket, "slot": slot})
+	_customer_per_layer = per_layer
 
 
 ## A street stall: a counter at waist height, a canopy over it on four posts, and a crate of

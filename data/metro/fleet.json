@@ -1,8 +1,8 @@
 {
   "_what": "The fleet per line: the stock, the cars a set, the depots the sets stand in, and the routes the timetable runs. sets_in_service is the number the peak headway needs, computed from the cycle and written here so the test can compare the two.",
-  "_source": "Stock, formations, depot yards and the 15 percent spare ratio from docs/METRO.md, which cites the operator and the builders. The sets in service are derived: ceil((2 * run + 2 * turnaround) / peak headway) per route, with the run from data/time/metro_service.json. Line 3 runs two western branches at half the trunk frequency, so it has two routes and the trunk carries both. Seats are not modelled: capacity_per_car is the crush load a car of that stock carries, authored for the game so a set has a number to fill, not a figure from a survey.",
+  "_source": "Stock, formations, depot yards and the 15 percent spare ratio from docs/METRO.md, which cites the operator and the builders. The sets in service are derived: ceil((2 * run + 2 * turnaround) / peak headway) per route, with the run from data/time/metro_service.json. Line 3 runs two western branches at half the trunk frequency, so it has two routes and the trunk carries both. Seats are not modelled: capacity_per_car is the crush load a car of that stock carries, authored for the game so a set has a number to fill, not a figure from a survey. Turnaround: no Cairo figure exists; 180 s is the middle of the 2 to 4 minutes general operating practice gives for reversing a double-ended metro set, and it is a design value, not an operator figure.",
   "spare_ratio": 0.15,
-  "turnaround_s": 25,
+  "turnaround_s": 180,
   "scale_m_per_km": 200,
   "lines": {
     "line1": {
@@ -13,8 +13,8 @@
         "5000 Series",
         "1000 Series"
       ],
-      "sets_in_service": 38,
-      "spares": 6,
+      "sets_in_service": 47,
+      "spares": 8,
       "depots": [
         {
           "station": "Al-Shohadaa",
@@ -43,8 +43,8 @@
       "stock": [
         "6000 Series"
       ],
-      "sets_in_service": 24,
-      "spares": 4,
+      "sets_in_service": 34,
+      "spares": 6,
       "depots": [
         {
           "station": "Shubra Al Khaimah",
@@ -73,7 +73,7 @@
       "stock": [
         "7000 Series"
       ],
-      "sets_in_service": 27,
+      "sets_in_service": 28,
       "spares": 5,
       "depots": [
         {

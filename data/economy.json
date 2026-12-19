@@ -10,7 +10,7 @@
   "payout": {
     "per_km_egp": 6.0,
     "time_bonus_share": 0.25,
-    "time_bonus_threshold": 0.6,
+    "time_bonus_threshold": 0.9,
     "fuel_price_egp_per_l": 13.0,
     "vehicle_class_multiplier": {
       "motorcycle": 1.0,
@@ -19,7 +19,7 @@
     },
     "money_decimals": 2,
     "_why": {
-      "rates": "PLAN 8, verbatim: 6 EGP per km, a quarter of the gross for a delivery under 60 percent of the time limit, 13 EGP a litre.",
+      "rates": "PLAN 8, verbatim: 6 EGP per km, a quarter of the gross for a delivery under 60 percent of the time limit, 13 EGP a litre.", "time_bonus_threshold": "Re-derived, not the plan's 60 percent. scripts/jobs/job_system.gd writes a limit of (distance + a 600 m approach allowance) / 6 m/s x 1.7, so a clean run at the pace the limit assumes already uses about 59 percent of it, and more whenever the empty run to the pickup is longer than the 600 m allowance: measured over the 40 offers tests/job_time_test.gd drives from the real generator, a clean run uses 0.37 to 0.84 of its limit, median 0.60. At the plan's 0.6 line that made the bonus a coin flip on the pace alone (19 of 40), and no run could be both clean and reliably paid. The line is set at 0.9: above the worst measured clean run by 6 points, so every clean run earns the quarter, and below a run that spends more than a tenth of the limit standing still, so it still has to be driven well. tests/job_time_test.gd is the alarm: it fails if a clean run stops earning the bonus on at least half the offers.",
       "vehicle_class_multiplier": "PLAN 8: motorcycle 1.0, tuk-tuk 1.15, microbus 1.35, because a bigger vehicle takes bigger jobs. data/vehicle_specs.json carries 0.85 / 1.0 / 1.25 from phase 2, which would pay the motorcycle less per km than the tuk-tuk and contradict PLAN 4 ('cheapest to run, so the money per hour is good'). The plan wins here and the spec field is now redundant.",
       "money_decimals": "Money is carried to two decimals and rounded to whole pounds on screen, so a payout screen's lines add up to its total and a shift's earnings add up to the change in the wallet."
     }

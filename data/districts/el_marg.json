@@ -34,11 +34,9 @@
   ],
   "props": [
     "palm",
-    "smallholding",
     "brick_pile",
     "water_tank",
-    "donkey_cart",
-    "irrigation_channel"
+    "hand_cart"
   ],
   "roof_props": {
     "water_tank": 4

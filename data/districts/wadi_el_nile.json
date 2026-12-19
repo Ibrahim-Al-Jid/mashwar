@@ -1,84 +1,89 @@
 {
- "id": "wadi_el_nile",
- "name": "Wadi El Nile",
- "name_ar": "",
- "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
- "unlock": "line3",
- "line": "3",
- "station_index": 10,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  39,
-  66
- ],
- "street_width_m": [
-  6.8,
-  10.1
- ],
- "main_street_width_m": 14.2,
- "building_height_m": [
-  10.6,
-  23.5
- ],
- "lot_depth_m": [
-  11,
-  20
- ],
- "density": 0.83,
- "palette": [
-  "#c4b295",
-  "#b09274",
-  "#d3c3ab",
-  "#9d8468",
-  "#c9bda6"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 3,
-  "talk": 3,
-  "retail": 4,
-  "service": 4,
-  "quiet": 2
- },
- "signage": "projecting signs over the pavement and gold lettering on the glass",
- "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
- "stations": [
-  {
-   "name": "Wadi El Nile",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "wadi_el_nile",
   "name": "Wadi El Nile",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 3,
-  "painted_concrete": 4,
-  "tiled_facade": 2,
-  "villa": 0
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "church"
- ],
- "_derivation": "Station district, line3 index 10 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 10 that gives density 0.83, 10.6-23.5 m and a 14.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "A Mohandessin side street of offices and apartment blocks, quieter than the avenue",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    46,
+    76
+  ],
+  "street_width_m": [
+    9,
+    12
+  ],
+  "main_street_width_m": 16,
+  "building_height_m": [
+    13,
+    26
+  ],
+  "lot_depth_m": [
+    12,
+    20
+  ],
+  "density": 0.87,
+  "palette": [
+    "#ddd6c4",
+    "#c6bfab",
+    "#efe9d9",
+    "#aea792",
+    "#e5dfcd"
+  ],
+  "props": [
+    "cafe_furniture",
+    "tree",
+    "crate",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 2,
+    "ac": 3
+  },
+  "stations": [
+    {
+      "name": "Wadi El Nile",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Wadi El Nile",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 6,
+    "tiled_facade": 3,
+    "villa": 0
+  },
+  "landmarks": [
+    "office",
+    "mosque",
+    "school",
+    "pharmacy",
+    "mall"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 4,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "small office plates, a grocery board and a pharmacy cross",
+  "tone": "offices above, a grocery below, and a street that empties after six",
+  "_authored_reference": {
+    "context": [
+      "https://www.gig.com.eg/branch-locator"
+    ],
+    "design_note": "Wadi El Nile is a street of Mohandessin, Giza, lined with offices and company branches, so the district is authored as the quieter working street beside the Arab League avenue. Heights, widths and weights are game design values."
+  },
+  "name_ar": "وادي النيل",
+  "line": "3",
+  "station_index": 10
 }

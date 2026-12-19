@@ -15,6 +15,13 @@ const FLEET_PATH := "res://data/metro/fleet.json"
 const STATIONS_PATH := "res://data/metro/stations-geo.json"
 const TRACK_WIDTH_M := 9.0
 const MIN_GAP_M := 50.0
+## A set is held a centimetre further back than the block itself, so that the gap it keeps is
+## never a float error under the block when it is measured from the two positions.
+const BLOCK_MARGIN_M := 0.01
+## The roads a set can change ends in at one terminus. Two, because the published turnaround is
+## three minutes and Line 2's peak headway is two and a half: one road cannot serve a set every
+## two and a half minutes, and a timetable that asks it to queues the whole line at the terminus.
+const TERMINAL_ROADS := 2
 ## A departure is not lost because its set is a few seconds short of ready: a metro holds the
 ## doors. Past this, the slot is gone and the run is short of a train, which the test counts.
 const HOLD_GRACE_S := 20.0
@@ -117,8 +124,14 @@ func _build_routes(geo: Dictionary) -> void:
 			var row: Dictionary = timetable.lines.get(line_id, {})
 			var run_s := float(row.get(run_key, row.get("run_min", 60.0))) * 60.0
 			var dwell_s := timetable.dwell_seconds(line_id)
+			# Each stop carries its own dwell, measured at the two surveyed stations and the line
+			# average everywhere else, and the run is the published time less the sum of them.
+			var dwell_by_stop: Array = timetable.dwell_per_stop(line_id, stops)
+			var dwell_total := 0.0
+			for i in range(1, stops.size() - 1):
+				dwell_total += float(dwell_by_stop[i])
 			var stops_between: int = maxi(stops.size() - 2, 0)
-			var running_s: float = maxf(run_s - dwell_s * float(stops_between), 1.0)
+			var running_s: float = maxf(run_s - dwell_total, 1.0)
 			var west_leg := bool(spec.get("west_leg", false))
 			var merge_station := String(spec.get("merge_station", ""))
 			var peak_headway_s := timetable.headway_minutes(line_id, 8.0 * 60.0, west_leg) * 60.0
@@ -136,6 +149,7 @@ func _build_routes(geo: Dictionary) -> void:
 				"run_s": run_s,
 				"running_s": running_s,
 				"dwell_s": dwell_s,
+				"dwell_by_stop": dwell_by_stop,
 				"turn_s": turn_s,
 				"peak_headway_s": peak_headway_s,
 				"off_headway_s": off_headway_s,
@@ -275,6 +289,7 @@ func _new_train(route: Dictionary, index: int, number: int, state: int) -> Dicti
 		"dir": 1,
 		"d": 0.0,
 		"state": state,
+		"road": 0,
 		"timer": 0.0,
 		"trips": 0,
 		"departed": -1.0,
@@ -295,6 +310,7 @@ func reset(at_minutes: float) -> void:
 		train["dir"] = 1
 		train["d"] = 0.0
 		train["state"] = State.AT_TERMINUS
+		train["road"] = 0
 		train["timer"] = 0.0
 		train["trips"] = 0
 		train["departed"] = -1.0
@@ -379,6 +395,8 @@ func _dispatch() -> void:
 			var parts := String(key).split("|")
 			var route_index := int(parts[0])
 			var dir := int(parts[1])
+			var route: Dictionary = routes[route_index]
+			var at := 0.0 if dir > 0 else float(route["length_m"])
 			var train := _ready_train(route_index, dir)
 			if train.is_empty():
 				if (minutes - float(times[int(queue["index"])])) * 60.0 < HOLD_GRACE_S:
@@ -387,8 +405,20 @@ func _dispatch() -> void:
 				last_skip = {"route": String(routes[route_index]["id"]), "dir": dir, "minute": float(times[int(queue["index"])])}
 				queue["index"] = int(queue["index"]) + 1
 				continue
+			# A set is only released when the block it would enter is clear. Dispatching into a
+			# block another set already stands in is what puts two sets in the same place at the
+			# start of the peak: the signal rule can only hold the one behind at the block's edge,
+			# and a set that was let out inside that edge has nowhere to be held.
+			if _set_ahead(route_index, dir, at, String(train["id"])) < MIN_GAP_M:
+				if (minutes - float(times[int(queue["index"])])) * 60.0 < HOLD_GRACE_S:
+					break
+				skipped += 1
+				last_skip = {"route": String(routes[route_index]["id"]), "dir": dir, "minute": float(times[int(queue["index"])])}
+				queue["index"] = int(queue["index"]) + 1
+				continue
 			queue["index"] = int(queue["index"]) + 1
 			train["state"] = State.RUNNING
+			train["road"] = 0
 			train["dir"] = dir
 			train["departed"] = minutes
 			departures += 1
@@ -420,7 +450,9 @@ func _ready_train(route_index: int, dir: int) -> Dictionary:
 			train["state"] = State.AT_TERMINUS
 			train["timer"] = 0.0
 			return train
-	# The peak needs more sets than the off-peak did: bring one back out of the yard.
+	# The peak needs more sets than the off-peak did: bring one back out of the yard. It comes out
+	# onto the running line, not into a terminal road, so a set changing ends in one does not stop
+	# it; the departure is held back instead if the track it would enter is not clear.
 	for train in trains:
 		if int(train["route"]) != route_index:
 			continue
@@ -441,6 +473,16 @@ func _advance(train: Dictionary, delta_s: float) -> void:
 		# past a platform would look for the next one and run through without stopping.
 		var next_m := _next_station(route, float(train["d"]), int(train["dir"]))
 		var next_d := float(train["d"]) + float(train["dir"]) * float(route["speed"]) * delta_s
+		# The block ahead: a set on the same track in the same direction is what a signal
+		# protects, and the one behind never closes past MIN_GAP_M on it. What is measured here is
+		# the gap to the set ahead, which is a distance, so the room left is that gap less the
+		# block's length, taken off this set's own position. At a terminus this is what a set
+		# arriving while the one ahead changes ends does: it stands on the approach until the road
+		# is clear, which is what the real line does with one turnback platform.
+		var ahead := _set_ahead(int(train["route"]), int(train["dir"]), float(train["d"]),
+			String(train["id"]))
+		if ahead != INF and ahead < MIN_GAP_M + float(route["speed"]) * delta_s:
+			next_d = float(train["d"]) + float(train["dir"]) * maxf(ahead - MIN_GAP_M - BLOCK_MARGIN_M, 0.0)
 		# A driver can stop a set short of the platform and wait there; it goes on when the way
 		# opens again. Nothing sets a limit unless a driver is running this set.
 		if train.has("limit_m"):
@@ -448,11 +490,23 @@ func _advance(train: Dictionary, delta_s: float) -> void:
 			if (next_d - limit) * float(train["dir"]) > 0.0:
 				next_d = limit
 		train["d"] = next_d
+		if next_m >= 0.0:
+			var at_end_m := next_m <= 0.001 or next_m >= float(route["length_m"]) - 0.001
+			if at_end_m and _roads_taken(int(train["route"]), next_m) >= TERMINAL_ROADS:
+				# Both roads at this terminus are taken, so the set stands on the approach
+				# instead of running into it: this is the block the terminus itself is.
+				var approach := next_m - float(train["dir"]) * MIN_GAP_M
+				if (next_d - approach) * float(train["dir"]) > 0.0:
+					next_d = approach
+				train["d"] = next_d
+				return
 		if next_m >= 0.0 and (float(train["d"]) - next_m) * float(train["dir"]) >= 0.0:
 			train["d"] = next_m
 			var at_end := next_m <= 0.001 or next_m >= float(route["length_m"]) - 0.001
 			train["state"] = State.TURNING if at_end else State.DWELLING
-			train["timer"] = float(route["turn_s"]) if at_end else float(route["dwell_s"])
+			if at_end:
+				train["road"] = _take_road(int(train["route"]), next_m)
+			train["timer"] = float(route["turn_s"]) if at_end else _dwell_at(route, next_m)
 			if at_end:
 				train["trips"] = int(train["trips"]) + 1
 				last_arrival = maxf(last_arrival, minutes)
@@ -466,6 +520,90 @@ func _advance(train: Dictionary, delta_s: float) -> void:
 			train["dir"] = -int(train["dir"])
 			train["d"] = 0.0 if int(train["dir"]) > 0 else float(route["length_m"])
 			train["state"] = State.AT_TERMINUS
+
+
+## How many of this terminus's roads a set is standing in, changing ends or waiting for its slot.
+## A set in the yard or waiting at the terminus before its first run is not in a road.
+func _roads_taken(route_index: int, metres: float) -> int:
+	var count := 0
+	for other in trains:
+		if int(other["route"]) != route_index:
+			continue
+		if int(other["road"]) <= 0:
+			continue
+		if int(other["state"]) != State.TURNING and int(other["state"]) != State.AT_TERMINUS:
+			continue
+		if absf(float(other["d"]) - metres) <= 2.0:
+			count += 1
+	return count
+
+
+## The first road at this terminus no other set is standing in, or 0 when both are taken.
+func _take_road(route_index: int, metres: float) -> int:
+	var taken := {}
+	for other in trains:
+		if int(other["route"]) != route_index:
+			continue
+		if int(other["road"]) <= 0:
+			continue
+		if int(other["state"]) != State.TURNING and int(other["state"]) != State.AT_TERMINUS:
+			continue
+		if absf(float(other["d"]) - metres) <= 2.0:
+			taken[int(other["road"])] = true
+	for road in range(1, TERMINAL_ROADS + 1):
+		if not taken.has(road):
+			return road
+	return 0
+
+
+## How far ahead the nearest set on the same track and direction is, or INF when the track ahead
+## is clear. A set standing at a terminus facing the other way is on the other track, not this
+## one. A set in the yard or waiting at its terminus for its own slot is not on the running line
+## at all, so it neither blocks a departure nor counts as a set ahead; one that has just left, or
+## is dwelling, or is changing ends, is, and a set on the same spot is one ahead at zero distance.
+func _set_ahead(route_index: int, dir: int, metres: float, ignore_id: String) -> float:
+	var best := INF
+	for other in trains:
+		if String(other["id"]) == ignore_id:
+			continue
+		if int(other["route"]) != route_index or int(other["dir"]) != dir:
+			continue
+		if int(other["state"]) == State.IN_DEPOT or int(other["state"]) == State.AT_TERMINUS \
+				or int(other["state"]) == State.TURNING:
+			continue
+		var ahead := (float(other["d"]) - metres) * float(dir)
+		if ahead < 0.0:
+			continue
+		best = minf(best, ahead)
+	return best
+
+
+## Whether a set is already standing at or turning in this terminus, which holds the set behind
+## short of the platform until it has gone.
+func _terminus_held(route: Dictionary, metres: float, ignore_id: String) -> bool:
+	for other in trains:
+		var id := String(other["id"])
+		if id == ignore_id:
+			continue
+		if int(other["route"]) != routes.find(route):
+			continue
+		var state := int(other["state"])
+		if state != State.TURNING and state != State.AT_TERMINUS and state != State.DWELLING:
+			continue
+		if absf(float(other["d"]) - metres) <= 2.0:
+			return true
+	return false
+
+
+## The dwell at the platform the set has just reached: the stop's own measured figure when the
+## route carries one, the route's otherwise.
+func _dwell_at(route: Dictionary, metres: float) -> float:
+	var stops: Array = route.get("stations", [])
+	var by_stop: Array = route.get("dwell_by_stop", [])
+	for i in stops.size():
+		if absf(float((stops[i] as Dictionary)["m"]) - metres) <= 0.5 and i < by_stop.size():
+			return float(by_stop[i])
+	return float(route.get("dwell_s", 26.5))
 
 
 func _next_station(route: Dictionary, d: float, dir: int) -> float:
@@ -493,7 +631,7 @@ func _measure() -> void:
 				if int(train["route"]) != index or int(train["dir"]) != dir:
 					continue
 				var state := int(train["state"])
-				if state != State.RUNNING and state != State.DWELLING and state != State.TURNING:
+				if state != State.RUNNING and state != State.DWELLING:
 					continue
 				moving.append(train)
 			moving.sort_custom(func(a, b): return float(a["d"]) > float(b["d"]))

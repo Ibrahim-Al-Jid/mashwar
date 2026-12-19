@@ -1,84 +1,90 @@
 {
- "id": "abbassiya",
- "name": "Abbassiya",
- "name_ar": "",
- "feel": "a residential street with a shop every few doors and children in the road",
- "unlock": "line3",
- "line": "3",
- "station_index": 20,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  42,
-  70
- ],
- "street_width_m": [
-  7.3,
-  10.7
- ],
- "main_street_width_m": 15.4,
- "building_height_m": [
-  11.5,
-  26.5
- ],
- "lot_depth_m": [
-  12,
-  21
- ],
- "density": 0.89,
- "palette": [
-  "#c4b295",
-  "#b09274",
-  "#d3c3ab",
-  "#9d8468",
-  "#c9bda6"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 3,
-  "talk": 3,
-  "retail": 3,
-  "service": 3,
-  "quiet": 4
- },
- "signage": "projecting signs over the pavement and gold lettering on the glass",
- "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "stations": [
-  {
-   "name": "Abbassiya",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "abbassiya",
   "name": "Abbassiya",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 3,
-  "painted_concrete": 4,
-  "tiled_facade": 1,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "office"
- ],
- "_derivation": "Station district, line3 index 20 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.89, 11.5-26.5 m and a 15.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "Institutional Cairo: the cathedral, the medical faculty and blocks of flats behind them",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    44,
+    70
+  ],
+  "street_width_m": [
+    8,
+    11
+  ],
+  "main_street_width_m": 18,
+  "building_height_m": [
+    12,
+    24
+  ],
+  "lot_depth_m": [
+    11,
+    18
+  ],
+  "density": 0.9,
+  "palette": [
+    "#d3ccbc",
+    "#bcb4a3",
+    "#e5dfd1",
+    "#a49c8a",
+    "#dbd4c4"
+  ],
+  "props": [
+    "crate",
+    "cafe_furniture",
+    "tree",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 2,
+    "ac": 3
+  },
+  "stations": [
+    {
+      "name": "Abbassiya",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Abbassiya",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 6,
+    "tiled_facade": 2,
+    "villa": 1
+  },
+  "landmarks": [
+    "church",
+    "office",
+    "pharmacy",
+    "school",
+    "mosque"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 3,
+    "service": 4,
+    "quiet": 2
+  },
+  "signage": "institutional plates, a cathedral notice board and pharmacy crosses",
+  "tone": "students and hospital porters on one pavement, a cathedral wall on the other",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Abbassia",
+      "https://www.cairo.gov.eg/en/culture/cairo-history/cairo-neighborhoods/abbasia/"
+    ],
+    "design_note": "Abbassia holds Saint Mark's Coptic Orthodox Cathedral and the medical faculty of Ain Shams University with its hospital units, and it was a district of palaces and the wealthy before it became middle class. The district is authored around those institutions, which is why it has the office and church landmark types and a service-heavy mix. Heights, widths and weights are game design values."
+  },
+  "name_ar": "العباسية",
+  "line": "3",
+  "station_index": 20
 }

@@ -1,84 +1,89 @@
 {
- "id": "el_monib",
- "name": "El Monib",
- "name_ar": "",
- "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "unlock": "line2",
- "line": "2",
- "station_index": 20,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  34,
-  58
- ],
- "street_width_m": [
-  6.0,
-  9.0
- ],
- "main_street_width_m": 12.0,
- "building_height_m": [
-  9.0,
-  18.0
- ],
- "lot_depth_m": [
-  10,
-  18
- ],
- "density": 0.72,
- "palette": [
-  "#cdbfa8",
-  "#b6a288",
-  "#e0d4c0",
-  "#a3907a",
-  "#d6cab6"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 3,
-  "talk": 3,
-  "retail": 3,
-  "service": 3,
-  "quiet": 4
- },
- "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
- "tone": "a residential street with a shop every few doors and children in the road",
- "stations": [
-  {
-   "name": "El Monib",
-   "line": "2"
-  }
- ],
- "station": {
+  "id": "el_monib",
   "name": "El Monib",
-  "line": "2"
- },
- "archetypes": {
-  "unfinished_brick": 5,
-  "painted_concrete": 3,
-  "tiled_facade": 2,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "villa_compound"
- ],
- "_derivation": "Station district, line2 index 20 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 20 that gives density 0.72, 9.0-18.0 m and a 12.0 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "The gate to Upper Egypt: markets, buses and the ring road overhead",
+  "unlock": "line2",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    36,
+    58
+  ],
+  "street_width_m": [
+    6.5,
+    9.5
+  ],
+  "main_street_width_m": 18,
+  "building_height_m": [
+    10,
+    20
+  ],
+  "lot_depth_m": [
+    8,
+    14
+  ],
+  "density": 0.94,
+  "palette": [
+    "#ab9480",
+    "#947d69",
+    "#c2ab95",
+    "#7e6a57",
+    "#c9b5a0"
+  ],
+  "props": [
+    "crate",
+    "hand_cart",
+    "cafe_furniture",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 4,
+    "satellite": 3,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "El Monib",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "El Monib",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 6,
+    "painted_concrete": 3,
+    "tiled_facade": 1,
+    "villa": 0
+  },
+  "landmarks": [
+    "market",
+    "mosque",
+    "school",
+    "workshop",
+    "pharmacy"
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 3,
+    "service": 3,
+    "quiet": 2
+  },
+  "signage": "market boards, travel agents' panels and goods stacked at the door",
+  "tone": "buses loading for the south, a market on the pavement and the ring road shaking the windows",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%85%D9%86%D9%8A%D8%A8"
+    ],
+    "design_note": "El Monib is one of the largest and most crowded quarters of southern Giza, called the gate of Upper Egypt because the road south begins there, with the Ring Road running through it and migrants from the countryside settling in it. That is why its density is the highest on Line 2 and its main street the widest. Heights, widths and weights are game design values."
+  },
+  "name_ar": "المنيب",
+  "line": "2",
+  "station_index": 20
 }

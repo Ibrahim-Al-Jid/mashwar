@@ -186,6 +186,7 @@ func build(city: Dictionary) -> void:
 				stations.append(station)
 			if not station["lines"].has(str(entry["id"])):
 				station["lines"].append(str(entry["id"]))
+				station["depth_by_line"][str(entry["id"])] = str(s.get("depth", DEPTH_AT_GRADE))
 				# A second line at a station gets its own platform, joined to the first by a
 				# footpath inside the building: an interchange is one place, not two stations
 				# that happen to be near each other.
@@ -202,12 +203,137 @@ func build(city: Dictionary) -> void:
 			segments.append({
 				"line": str(entry["id"]),
 				"from": str(a["name"]), "to": str(b["name"]),
-				"depth": _deeper(str(a["depth"]), str(b["depth"])),
+				"depth": _deeper(str(a["depth_by_line"][entry["id"]]), str(b["depth_by_line"][entry["id"]])),
 				"length": route["length"], "points": route["points"],
 				"straight": route["straight"],
 			})
 		lines.append({"id": str(entry["id"]), "name": str(entry["name"]),
 			"colour": str(entry["colour"]), "stations": names, "length": total})
+	_build_slices(per_line, graph)
+
+
+## Rail for a district the line only passes once through. A segment built from two stations of the
+## same district cannot exist where the district carries one station, and a platform with no rail
+## is a set that stands at it and never leaves. The line is a published polyline of real stations,
+## so the piece this district draws is the line's own path clipped to the district: in from the
+## boundary towards the station, and out again towards the next one.
+func _build_slices(per_line: Array, graph: CityGraph) -> void:
+	var layout := WorldLayout.shared()
+	if layout.districts.is_empty() or stations.is_empty():
+		return
+	var here: Dictionary = {}
+	for d in layout.districts:
+		if String(d["id"]) == district_id:
+			here = d
+	if here.is_empty():
+		return
+	# One translation for the district, from its own stations: the rail has to pass through the
+	# platform the station builder draws, and that platform is placed from the district's own
+	# authored position, not from the projected one.
+	var offset := Vector2.ZERO
+	var counted := 0
+	for entry in stations:
+		var world := layout.station_named(String(entry["name"]))
+		if world.is_empty():
+			continue
+		offset += (entry["pos"] as Vector2) - (world["pos"] as Vector2)
+		counted += 1
+	if counted == 0:
+		return
+	offset /= float(counted)
+	var rect := Rect2((here["centre"] as Vector2) - (here["size"] as Vector2) * 0.5, here["size"])
+	for group in per_line:
+		var entry: Dictionary = group["data"]
+		var line_id := str(entry["id"])
+		var names: Array = []
+		var depths: Array = []
+		for s in group["stations"]:
+			names.append(String(s["name"]))
+			depths.append(str(s.get("depth", DEPTH_AT_GRADE)))
+		if names.size() != 1:
+			continue
+		var path: Array = []
+		for s in (entry.get("stations", []) as Array):
+			var world := layout.station_named(String((s as Dictionary)["name"]))
+			if not world.is_empty():
+				path.append({"name": String((s as Dictionary)["name"]), "pos": world["pos"]})
+		var at := -1
+		for i in path.size():
+			if String((path[i] as Dictionary)["name"]) == String(names[0]):
+				at = i
+		if at < 0:
+			continue
+		for step in [-1, 1]:
+			var other: int = at + int(step)
+			if other < 0 or other >= path.size():
+				continue
+			var a: Vector2 = path[at]["pos"] + offset
+			var b: Vector2 = path[other]["pos"] + offset
+			var clipped := _clip_segment(a, b, Rect2(rect.position + offset, rect.size))
+			if clipped.is_empty():
+				continue
+			# The end of the slice at the boundary, and the station it runs to.
+			var far: Vector2 = clipped[1] if step > 0 else clipped[0]
+			var here_pos: Vector2 = (clipped[0] if step > 0 else clipped[1])
+			if here_pos.distance_to(far) < 1.0:
+				continue
+			# A rail follows the streets, like the segments between two stations of one district:
+			# a straight run from the boundary to the station draws a track through the blocks
+			# between them. Where the graph gives no path the segment is flagged, and the metro
+			# test fails on it rather than shipping a line through a building.
+			var points := PackedVector2Array([here_pos])
+			var straight := false
+			var from_j := graph.nearest_node(here_pos, [CityGraph.NodeKind.JUNCTION])
+			var to_j := graph.nearest_node(far, [CityGraph.NodeKind.JUNCTION])
+			if from_j >= 0 and to_j >= 0 and from_j != to_j:
+				var ids := graph.path(from_j, to_j)
+				if ids.size() >= 2:
+					for id in ids:
+						points.append(graph.node_pos(id))
+				else:
+					straight = true
+			else:
+				straight = true
+			points.append(far)
+			var length := 0.0
+			for i in range(1, points.size()):
+				length += points[i - 1].distance_to(points[i])
+			segments.append({
+				"line": line_id,
+				"from": String(names[0]) if step > 0 else String(path[other]["name"]),
+				"to": String(path[other]["name"]) if step > 0 else String(names[0]),
+				"depth": String(depths[0]),
+				"length": length,
+				"points": points, "straight": straight,
+			})
+
+
+## Where a straight run between two stations crosses the district's own rectangle. The piece
+## inside is what this district draws; the piece outside belongs to its neighbour.
+static func _clip_segment(a: Vector2, b: Vector2, rect: Rect2) -> Array:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	for axis in 2:
+		var p: float = d.x if axis == 0 else d.y
+		var a_axis: float = a.x if axis == 0 else a.y
+		var lo: float = rect.position.x if axis == 0 else rect.position.y
+		var hi: float = rect.end.x if axis == 0 else rect.end.y
+		if absf(p) < 0.0001:
+			if a_axis < lo or a_axis > hi:
+				return []
+			continue
+		var u0 := (lo - a_axis) / p
+		var u1 := (hi - a_axis) / p
+		if u0 > u1:
+			var swap := u0
+			u0 = u1
+			u1 = swap
+		t0 = maxf(t0, u0)
+		t1 = minf(t1, u1)
+		if t0 > t1:
+			return []
+	return [a + d * t0, a + d * t1]
 
 
 func station_named(name: String) -> Dictionary:
@@ -245,7 +371,7 @@ func _add_station(graph: CityGraph, name: String, pos: Vector2, depth: String) -
 	if junction >= 0:
 		graph.add_edge(entrance, junction, CityGraph.EdgeKind.FOOTPATH, 3.0)
 	return {"name": name, "name_ar": arabic_name(name), "pos": pos, "depth": depth, "lines": [],
-		"entrance": entrance, "platform": platform, "platforms": [platform]}
+		"entrance": entrance, "platform": platform, "platforms": [platform], "depth_by_line": {}}
 
 
 func _add_platform(graph: CityGraph, station: Dictionary) -> void:

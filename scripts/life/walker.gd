@@ -48,6 +48,9 @@ var speed := 0.0
 var heading := 0.0
 var doors: Array = []
 var move_input := Vector2.ZERO
+var _travel := Vector3.ZERO
+## Print why a step probe gave up. A diagnostic, off in the game.
+var debug_steps := false
 var sprinting := false
 var reference_yaw := 0.0
 var vehicle: Vehicle = null
@@ -77,6 +80,15 @@ func _apply_mode() -> void:
 	var driving := state == State.IN_VEHICLE
 	set_physics_process(not driving)
 	set_process(driving)
+	# A body in the driver's seat is not an obstacle in the road. The capsule used to stay in the
+	# world while he drove, standing on the vehicle's own origin, and the vehicle's first collision
+	# was with its own driver: move_and_slide found three contacts with the walker every frame and
+	# the vehicle could not move at all, which read in the game as a throttle that does nothing
+	# while steering still turned the nose. The shape is switched off while he is in the vehicle
+	# and back on when he steps out, so the walker collides with the city on foot and with nothing
+	# while driving.
+	if _capsule != null:
+		_capsule.disabled = driving
 	if vehicle != null:
 		vehicle.set_physics_process(driving)
 
@@ -186,6 +198,9 @@ func _physics_process(delta: float) -> void:
 	var wanted := Vector3.ZERO
 	if move_input.length() > 0.1:
 		wanted = (Basis(Vector3.UP, reference_yaw) * Vector3(move_input.x, 0.0, -move_input.y)).normalized()
+	# Where he is trying to go, kept for the step probes: velocity is zeroed by a blocked slide, so
+	# a probe that reads it looks nowhere exactly when the walker is pressed against a riser.
+	_travel = wanted
 	var target := 0.0
 	if wanted != Vector3.ZERO:
 		target = SPRINT_SPEED if sprinting else WALK_SPEED
@@ -193,12 +208,19 @@ func _physics_process(delta: float) -> void:
 	if wanted != Vector3.ZERO:
 		var wanted_heading := atan2(-wanted.x, -wanted.z)
 		heading = rotate_toward(heading, wanted_heading, TURN_RATE * delta)
+	# Gravity accumulates: the fall speed used to be rebuilt from zero every frame, so the player
+	# sank at about a fifth of a metre a second instead of falling, and never landed hard enough to
+	# be on the floor. A step down onto a stair tread needs a real fall behind it.
+	var falling := velocity.y
 	velocity = facing() * speed
-	velocity.y -= _gravity * delta
+	velocity.y = maxf(falling - _gravity * delta, -TERMINAL_FALL_MPS)
+	if is_on_floor() and velocity.y < 0.0:
+		velocity.y = -0.2
 	move_and_slide()
 	if speed > 0.05:
 		_walked += speed * delta
 		_try_step_up()
+		_try_step_down()
 		# He faces where he is walking, so the head anchor the camera follows turns with him.
 		rotation.y = heading
 	_pin_to_road()
@@ -223,22 +245,113 @@ func _pin_to_road() -> void:
 	# world sits above the camera and nothing brings it back.
 	# Only from below: a kerb or a station step is a place the feet belong, and pinning to the
 	# road plane would make every step unwalkable.
-	if is_on_floor() and global_position.y < ROAD_Y - 0.001:
-		global_position.y = ROAD_Y
+	if not is_on_floor() or global_position.y >= ROAD_Y - 0.001:
+		return
+	# A station floor is a floor wherever it is: the concourse sits under the street and the
+	# platform four metres below it, and pinning the feet to the road plane there would make every
+	# tunnel station unwalkable.
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit == null:
+			continue
+		var collider := hit.get_collider()
+		if collider is Node and (collider as Node).is_in_group("station_floor"):
+			return
+	global_position.y = ROAD_Y
 
 
-## A kerb is a step, a facade is a wall: 30 cm up and a quarter metre forward if there is room.
-func _try_step_up() -> bool:
-	if not is_on_wall():
+## A stair is a descent, not a fall. Walking forward with the surface ahead up to a stride's drop
+## below the feet, the walker steps down onto it and stays on the tread instead of dropping off the
+## edge and catching on the next riser. This is the descent half of the same rule the step-up uses,
+## and it leaves the street's kerb tolerance alone: going up still takes a 30 cm step, coming down
+## takes anything up to 45 cm that is inside the stride.
+const STEP_DOWN_M := 0.75
+## The fastest a body falls. A walker that keeps accelerating past this passes through a floor
+## slab between two physics steps, which is what happened at the foot of a station stair.
+const TERMINAL_FALL_MPS := 12.0
+
+
+func _try_step_down() -> bool:
+	if speed < 0.05 or not is_on_floor():
 		return false
-	var lift := Vector3(0.0, STEP_UP_M, 0.0)
-	if test_move(global_transform, lift):
+	var world := get_world_3d()
+	if world == null:
 		return false
-	var ahead := Vector3(facing().x, 0.0, facing().z) * 0.25
-	if test_move(global_transform.translated(lift), ahead):
+	var space := world.direct_space_state
+	if space == null:
 		return false
-	global_position += lift + ahead
+	var travel := _travel
+	if travel.length() < 0.01:
+		travel = Vector3(facing().x, 0.0, facing().z)
+	var ahead := travel.normalized() * (BODY_RADIUS + 0.10)
+	var from := global_position + ahead + Vector3(0.0, 0.25, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_DOWN_M + 0.30), 0.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var at: Vector3 = hit["position"]
+	var drop := global_position.y - at.y
+	if drop <= 0.02 or drop > STEP_DOWN_M:
+		return false
+	global_position.y = at.y + 0.02
 	return true
+
+
+## A kerb is a step and a stair riser is a step: the surface ahead is sampled at the height a foot
+## could reach, and if it is up to 30 cm above the feet with room to stand on it, the walker is put
+## on it and keeps walking. The old rule only fired against a wall, which a 29 cm riser is not - the
+## capsule reads it as an edge of the floor, so climbing a station stair never started.
+func _try_step_up() -> bool:
+	if speed < 0.05:
+		_step_note("speed")
+		return false
+	var world := get_world_3d()
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	if space == null:
+		return false
+	# The direction he is trying to walk, not the drawn facing: the step probes have to look where
+	# he is going, and a blocked slide zeroes the velocity they used to read.
+	var travel := _travel
+	if travel.length() < 0.01:
+		travel = Vector3(facing().x, 0.0, facing().z)
+	var ahead := travel.normalized() * (BODY_RADIUS + 0.10)
+	var from := global_position + ahead + Vector3(0.0, STEP_UP_M + 0.06, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -(STEP_UP_M + 0.12), 0.0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		_step_note("nothing ahead")
+		return false
+	var at: Vector3 = hit["position"]
+	var rise := at.y - global_position.y
+	if rise <= 0.02 or rise > STEP_UP_M:
+		_step_note("rise %.3f out of band" % rise)
+		return false
+	# Up onto the step and a stride along it: a capsule that only rises ends up hovering over the
+	# riser and falls back, because its own radius will not let it clear a 0.30 m tread. Moving it
+	# forward with the lift puts it on the tread, which is what a person does on a stair.
+	var lift := Vector3(0.0, rise + 0.02, 0.0)
+	var stride := travel.normalized() * 0.30
+	if not test_move(Transform3D(global_transform.basis, global_position + lift + stride), Vector3.ZERO):
+		_step_note("step up and on to %.3f" % at.y)
+		global_position += lift + stride
+		return true
+	if test_move(Transform3D(global_transform.basis, global_position + lift), Vector3.ZERO):
+		_step_note("no room at %.3f" % at.y)
+		return false
+	_step_note("step up to %.3f" % at.y)
+	global_position += lift
+	return true
+
+
+func _step_note(what: String) -> void:
+	if debug_steps:
+		print("[step] %s at y %.3f z %.2f travel %s" % [what, global_position.y, global_position.z, str(_travel)])
 
 
 # --- the vehicle handoff -------------------------------------------------------------------

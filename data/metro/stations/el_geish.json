@@ -5,7 +5,7 @@
    "id": "line3",
    "index": 18,
    "district": "downtown",
-   "depth": "at_grade",
+   "depth": "underground",
    "at": [
     0.7,
     0.34

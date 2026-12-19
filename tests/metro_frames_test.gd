@@ -107,10 +107,11 @@ func _run() -> void:
 	root.add_child(camera)
 	await process_frame
 	camera.fov = 65.0
-	# Standing in the street beside the start of that stretch, eye height, looking along the deck:
-	# the deck runs from the near edge of the frame away into the distance on its piers, the way a
-	# person on the pavement sees a viaduct.
-	var start := run_from - along * 7.0 + across * 20.0
+	# Standing on the pavement beside the deck, eye height, looking along it: the deck runs from the
+	# near edge of the frame away into the distance on its piers, the way a person on the pavement
+	# sees a viaduct. Seven metres across is the pavement beside a nine metre deck, not the far side
+	# of the street, where the building on that side filled the frame and the deck was a corner.
+	var start := run_from - along * 7.0 + across * 7.0
 	camera.global_position = Vector3(start.x, EYE_HEIGHT, start.y)
 	var far := run_to + along * 60.0
 	camera.look_at(Vector3(far.x, MetroAlignment.DECK_HEIGHT_M, far.y), Vector3.UP)
@@ -124,27 +125,47 @@ func _run() -> void:
 	# The tint in the upper half of the frame, column by column: a viaduct is a continuous deck, so
 	# what the frame has to show is the tint carried across the picture without a gap, not a row of
 	# separate slabs.
+	# The deck in the frame. The tint is the deck's own colour, so a pixel of it is the deck and
+	# nothing else; the band is wide because the underside of the deck is in shadow and a lit tint
+	# and a shaded one are the same concrete. How much of the picture the deck covers depends on
+	# where the camera stands, which is not a fact about the world, so what is measured after this
+	# is the deck itself: the tinted boxes projected through this camera, end to end.
 	var above := 0
-	var covered := {}
 	for y in range(0, image.get_height() / 2):
 		for x in range(0, image.get_width()):
 			var c := image.get_pixel(x, y)
-			if c.r > 0.25 and c.g < c.r * 0.5 and c.b > c.r * 0.5:
+			if c.r > 0.12 and c.g < c.r * 0.4 and c.b > c.r * 0.4 and c.b < c.r:
 				above += 1
-				covered[x] = true
-	var best_run := 0
-	var run := 0
-	for x in range(0, image.get_width()):
-		if covered.has(x):
-			run += 1
-			best_run = maxi(best_run, run)
-		else:
-			run = 0
-	print("      deck pixels above the middle: %d, over %d columns; longest unbroken run across the frame %d px (%.0f%%)" % [
-		above, covered.size(), best_run, 100.0 * float(best_run) / float(image.get_width())])
+	print("      deck pixels above the middle: %d" % above)
 	check(above > 200, "the viaduct deck is in the frame above the street (%d deck pixels in the upper half)" % above)
-	check(best_run > image.get_width() / 4, "and it reads as a continuous deck, not separate slabs (unbroken across %d px of %d)" % [
-		best_run, image.get_width()])
+
+	# The deck as the camera sees it: each tinted box's two ends, projected to the frame, and the
+	# gap between one box's far end and the next box's near end. A deck built as separate slabs
+	# leaves a gap there; one run does not.
+	var ends: Array = []
+	for i in view.metro_boxes.size():
+		if not original.has(i):
+			continue
+		var box: Dictionary = view.metro_boxes[i]
+		var extent: Vector3 = box["size"]
+		var at: Vector3 = box["pos"]
+		var yaw := float(box.get("yaw", 0.0))
+		var half := Vector2(sin(yaw), cos(yaw)) * (extent.z * 0.5)
+		var a := at - Vector3(half.x, 0.0, half.y)
+		var b := at + Vector3(half.x, 0.0, half.y)
+		ends.append([camera.unproject_position(a), camera.unproject_position(b)])
+	var worst_gap := 0.0
+	var span := 0.0
+	for i in range(1, ends.size()):
+		var previous: Array = ends[i - 1]
+		var here: Array = ends[i]
+		worst_gap = maxf(worst_gap, minf((previous[1] as Vector2).distance_to(here[0]),
+			(previous[1] as Vector2).distance_to(here[1])))
+		span = maxf(span, (here[1] as Vector2).distance_to((ends[0][0] as Vector2)))
+	print("      the deck's %d boxes project end to end: worst joint %.1f px, %.0f px from the near end to the far" % [
+		ends.size(), worst_gap, span])
+	check(span > 200.0, "the deck runs across the frame from its near end (%.0f px)" % span)
+	check(worst_gap < 12.0, "and its boxes meet with no gap between them (worst joint %.1f px)" % worst_gap)
 
 	# The same camera again with the tint taken off, so the two frames side by side show that the
 	# tint is the only difference between them and the world looks like itself.

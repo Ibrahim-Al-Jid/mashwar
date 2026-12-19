@@ -66,6 +66,20 @@ func _initialize() -> void:
 			best_at = person.pos
 			best_heading = person.heading
 
+	# A fifth argument, `stall`, points the camera at the first stall instead of at the busiest
+	# pavement: the frame is then the vendor, his cart and whoever is standing at it.
+	if args.size() > 4 and String(args[4]) == "stall" and not street._vendors.is_empty():
+		# Stand on the pavement beside the stall, not in the road looking across it: the camera goes
+		# along the way people walk, so the frame is the cart, the vendor behind it and the customer
+		# in front, with the shopfronts behind them instead of tarmac in the bottom half.
+		var vendor: Dictionary = street._vendors[0]
+		var vendor_pos: Vector2 = vendor["pos"]
+		var vendor_heading: Vector2 = vendor["heading"]
+		var along_pavement := Vector2(-vendor_heading.y, vendor_heading.x)
+		best_at = vendor_pos + vendor_heading * 0.5
+		best_heading = -along_pavement
+		back_off = clampf(back_off, 2.6, 4.0)
+
 	# Nearest the camera first, so the waiting bodies are the ones the frame is pointed at.
 	if wait_count > 0:
 		var by_distance: Array = []

@@ -1,4 +1,11 @@
 key,en
+cargo.electronics,Electronics
+cargo.furniture,Furniture
+cargo.food,Food
+cargo.gas_cylinder,Gas cylinder
+cargo.generic,Cargo
+cargo.parcel,Parcel
+cargo.water_crates,Water crates
 board.empty,No order on the board
 board.leave,Leave it
 board.list_sep,", "
@@ -39,6 +46,7 @@ district.el_monib,El Monib
 district.el_qawmia,El-Qawmia
 district.el_zahraa,El-Zahraa
 district.elmasraa,Elmasraa
+district.ezbet_el_nakhl,Ezbet El-Nakhl
 district.fair_zone,Fair Zone
 district.faisal,Faisal
 district.gamat_el_dowal,Gamat El Dowal
@@ -131,7 +139,7 @@ guide.to_pickup,The pickup is marked. Drive to it.
 hud.delivery_many,deliveries
 hud.delivery_one,delivery
 hud.hint.drive,"Drive: W or up. Reverse: S. Steer: A and D. Brake: space. Take, load and deliver: E. Garage: G. Reset: R. Pause: Esc."
-hud.info,%s    %d km/h    EGP %s    %d %s
+hud.money,EGP %s
 hud.map,Map
 journey.changes.many,%d changes
 journey.changes.one,%d change
@@ -297,6 +305,7 @@ ticket.reason.covers,This ticket covers %d stations and that journey is %d.
 ticket.reason.excess,You rode %d stations and this ticket covers %d. The %d extra has to be bought at the window.
 ticket.reason.in_use,This ticket is already in use from %s.
 ticket.reason.no_gate,This ticket has not been through an entry gate.
+ticket.reason.no_clerk,The window is closed and there is no clerk to buy from.
 ticket.reason.no_ticket,You need a ticket to get through. Buy one at the window.
 ticket.reason.not_journey,That is not a journey.
 ticket.reason.nothing,There is no ticket to forfeit.
@@ -323,3 +332,8 @@ yard.row,%s%s    %d km/h    %s    body %d    %s
 yard.title,Garage
 yard.yours,yours
 yard.yours_tag,   (yours)
+ticket.board.open,The board opens at %s. Choose a destination.
+ticket.board.line,"%s, %d EGP. %d of %d."
+ticket.sold,"Ticket to %s, %d EGP."
+ticket.gate.open,The gate opens.
+ticket.gate.done,The gate takes the ticket. Journey done.

@@ -1,62 +1,50 @@
 {
   "id": "manshiet_el_sadr",
   "name": "Manshiet El-Sadr",
-  "name_ar": "",
-  "feel": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
+  "feel": "Informal brick lanes running up to the Nasr City edge",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 11,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    40,
-    66
+    34,
+    56
   ],
   "street_width_m": [
-    6.9,
-    10.2
+    5.5,
+    8
   ],
-  "main_street_width_m": 14.4,
+  "main_street_width_m": 12,
   "building_height_m": [
-    10.8,
-    23.9
+    8,
+    16
   ],
   "lot_depth_m": [
-    11,
-    20
+    8,
+    13
   ],
-  "density": 0.84,
+  "density": 0.94,
   "palette": [
-    "#bfae96",
-    "#a99077",
-    "#cfc0a8",
-    "#96806a",
-    "#c6b7a1"
+    "#a06249",
+    "#b57a60",
+    "#8c523c",
+    "#c9a690",
+    "#7f7368"
   ],
   "props": [
-    "awning",
+    "brick_pile",
+    "crate",
+    "hand_cart",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
+    "water_tank": 4,
+    "satellite": 3,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 4,
-    "talk": 4,
-    "retail": 2,
-    "service": 3,
-    "quiet": 2
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "a residential street with a shop every few doors and children in the road",
   "stations": [
     {
       "name": "Manshiet El-Sadr",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 3,
-    "tiled_facade": 2,
+    "unfinished_brick": 8,
+    "painted_concrete": 2,
+    "tiled_facade": 0,
     "villa": 0
   },
   "landmarks": [
     "mosque",
+    "workshop",
     "school",
     "pharmacy",
-    "workshop"
+    "market"
   ],
-  "_derivation": "Station district, line1 index 11 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 11 that gives density 0.84, 10.8-23.9 m and a 14.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 6,
+    "talk": 2,
+    "retail": 2,
+    "service": 4,
+    "quiet": 2
+  },
+  "signage": "rebar over the shopfronts and a board painted straight on the wall",
+  "tone": "narrow lanes, water on the ground, a workshop in every third ground floor",
+  "_authored_reference": {
+    "context": [
+      "https://cairometro.org/line-1/manshiet-el-sadr/"
+    ],
+    "design_note": "The station serves the informal housing east of the Line 1 corridor, so the district is built as narrow brick lanes with the tightest block rhythm on the line. The metro station page is the location source; heights, widths and weights are game design values, and the lanes are the district's type rather than a surveyed street pattern."
+  },
+  "name_ar": "منشية الصدر",
+  "line": "1",
+  "station_index": 11
 }

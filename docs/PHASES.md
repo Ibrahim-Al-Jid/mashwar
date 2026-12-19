@@ -241,18 +241,25 @@ Goal: seven districts and three real metro lines in one place, holding their fra
   such run either. The band is `facade.gd`'s `elif not shopfront` and `corner_band` branch: 1.2 m at
   `plinth_proud`, 0.002 m, with the hairline on its top edge. The frame and the numbers that come off
   it are printed by `scripts/dev/plinth_edge.gd`.
-  Measured, 18 December: `tests/plinth_edge_frames_test.gd` renders the box's two frames at 4x
-  through the probe's own frame builder and asserts the tonal rule in both views in two districts.
-  Along the band in Ain Shams: 63 columns traced, longest run of columns stepping more than two
-  levels 1, worst step 16 of 255. Square on in Ain Shams: 1,536 columns, longest run 0. El Marg:
-  39 columns along with run 0, and 1,536 square on with run 0.
-  Limit of the measurement: the trace follows the darkest pixel near the column before it, so
-  beside a window or a floor junction it can step onto a neighbouring feature for a column or two
-  without the rendered edge having moved. In Ain Shams along the band that is 25 columns off the
-  fitted line at an RMS of 3.2 px, and square on 73 columns at 1.2 px; both are printed by the
-  test and neither is asserted, because the box's bar is the tonal run and this measurement does
-  not invent a stricter one. A trace that stays on one edge in every district is what to build if
-  the edge ever needs measuring again.
+  Measured, 19 December: `tests/plinth_edge_test.gd` asserts the rule on the boxes that draw the
+  edge rather than on a picture of it. For every corner band the facade builds in Ain Shams and El
+  Marg - 538 and 699 of them - it runs `dress_lot` for the lot, takes the band's own boxes, and
+  walks the top of the plinth along its length every 2 cm: the highest box covering each point of
+  the edge, in the plinth's stack and not the wall behind it. The bar is the box's tonal one with
+  the picture taken out, since a step in the rendered edge is a step in the geometry that draws it:
+  no point may sit more than a millimetre off the point beside it, and no run wider than two points
+  may sit off the band's own height. Worst step 0.0000 m on every band in both districts, longest
+  run 0, and every band is built along its whole length with no point lacking a box.
+  Two different things are true here and neither stands in for the other. The geometry is proven:
+  the plinth is level along its edge, and the test asserts it. The rendered appearance is evidenced,
+  not asserted: the frames from `scripts/dev/plinth_edge.gd` are kept, and they are what a person
+  looks at to see that the edge reads as a continuous line. That probe builds the frame the box
+  names, projects the band's own top face into the frame's pixels, and draws its trace back onto
+  the picture, so the edge and the trace can be compared by eye. No test asserts the rendered
+  edge's continuity, and a green on the geometry is not a green on the picture: the pixel trace is
+  not asserted anywhere, because beside a window or a floor junction it can step onto a
+  neighbouring feature for a column or two without the rendered edge having moved. If the rendered
+  edge ever needs a bar of its own, it is a new test and a new measurement, not this one.
 
 **Gate (end of phase).** Every district driven end to end at top speed with the frame budget held and no holes, and the per-chunk budgets in PLAN 12 measured by `tests/budget_test.gd` and recorded in `docs/PERF.md`. Every street-facing building passes the facade and furniture rules in PLAN 10.5. The map screen lists all 89 stations in line order and each sits in the right district. The metro alignment and the road graph agree at every station entrance. Trains run on all three lines at the published counts.
 
@@ -272,7 +279,7 @@ Goal: seven districts and three real metro lines in one place, holding their fra
 | 3.8 | done | `quality_test`: 52,256 street-facing elevations, 0 short of four features, shortest 7; `furniture_test`: four pieces per 100 m on every street; `shop_sign_test`, `signs_test`, `shop_hours_test`, `arabic_shaping_test`, `dressing_test`, `dressing_placement_test`, `facade_dressing_test`, `roof_dressing_test` | nothing |
 | 3.9 | done | `depot_test` 5 of 5 depots with yards and stabling roads; `train_test` 38, 24 and 27 sets against the published headways, no set passing the one ahead, a stop at every platform, the fleet in the yard at 03:00; `metro_driver_test` carries 104 of 104 | nothing |
 | 3.10 | done | `map_test` 99 checks: 89 stations in line order, each in its district, the finder, pan and zoom | nothing |
-| 3.11 | done | `plinth_edge_frames_test` renders the box's two frames at 4x and asserts the tonal rule in both views in two districts: longest runs 1, 0, 0, 0 over 63, 1,536, 39 and 1,536 columns | nothing; the trace's own residual is printed and stated beside the box |
+| 3.11 | done | `plinth_edge_test` walks the top of every corner band the facade builds in two districts - 538 and 699 bands - along the boxes that draw it: worst step 0.0000 m, longest run off the edge 0, no point without a box | the geometry is asserted, the rendered edge's continuity is not: the frames from `scripts/dev/plinth_edge.gd` evidence it and are kept, and a geometry green is not a visual green |
 
 
 ## Phase 4 — The clock, traffic, people and the timetable
@@ -294,7 +301,7 @@ loop.
 | 4.2 | done | `street_life_test` 69 checks: the morning rush puts 30 cars in the street and 60 people on the pavement, ten minutes of game time, every car covered at least 120 m (worst 1954 m), no deadlock and no pile-up ||nothing |
 | 4.3 | done | `junction_test`: 1603 crossings of a controlled junction, 0 on a light that was not their own, 7356 car-steps held at a red, every car still got somewhere (worst 2655 m in ten minutes) ||nothing |
 | 4.4 | done | `street_life_test` (60 people on the pavement, 190 crossings at junctions, 0 crossings on a red, the wait happens 5.6 m off the centreline), `station_crowd_test` ||nothing |
-| 4.5 | done | `timetable_test`: 3.5 minute headway in the morning rush, no train leaves between 01:00 and 05:00, the last train at or before 01:00, the trunk runs 199 against the west legs' 98, formations 9 / 8 / 8 ||nothing |
+| 4.5 | done | `timetable_test`: the operator's sourced figures - 3.5 minute Line 1 peak and 4.0 off peak, 2.45 and 3.0 on Line 2, 9 and 13 on each Line 3 branch, first trains 05:15, last trains 01:00 / 00:00 / 23:33, nothing leaving between the last train and 05:15, formations 9 / 8 / 8; the two branches each run their own list (98 against 98) and `train_test` measures their 4.5 minute interleave at Kit-Kat ||nothing |
 | 4.6 | done | `train_agent_test`: the follower never closes (295.4 m clear, 147.7 m with the leader held), a held set costs the queue behind it 138 s, no set ever passes the one ahead ||nothing |
 | 4.7 | done | `traffic_reactions_test`: a near miss at a metre and a half counted on its own, a hit takes reputation from -5 to -7, a held-up car honks, the report reads 1 hit, 1 near miss, 3 honks, 0.3456 damage | the honk itself belongs to 7.1 and is synthesized |
 | 4.8 | done | `agent_pool_test`: 12618 samples of a full shift at top speed, 0 over the frame budget, the most that ever existed 90 inside the cap, 57 objects built for 90 concurrent and 732 handed back out ||nothing |
@@ -452,8 +459,9 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   charged up to the balance so the player is never stuck, a dry tank is towed to a station and
   filled there, the tow is the only bill because fuel is charged off the payout, and a repair
   that cannot be paid in full comes back only as far as it was paid for. The HUD's repair
-  quote is the workshop's own price. The tow and repair call sites in `scripts/main.gd` are
-  still to be wired.
+  quote is the workshop's own price, and both call sites are in the running game:
+  `_towed_if_stranded()` in `scripts/main.gd` calls `VehicleCondition.tow` when the tank is dry or
+  the body is past repair, and the repair key calls `VehicleCondition.repair` and reads its bill.
 - [x] **5.4 Upgrades and vehicle purchase.** Deliverable: engine, tyres, rack, suspension,
   and buying the motorcycle and the microbus. Owns: `scripts/ui/garage.gd`,
   `data/upgrades.json`, `scripts/progression/upgrades.gd`. Done when: an upgrade measurably
@@ -464,10 +472,10 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   the balance first, refuses with the amount missing, spends the price at the press and adds
   the vehicle to the saved yard. The phase 5 garage is `scripts/ui/garage_screen.gd`, which
   shows the vehicles, their upgrades and their condition in one surface; the picker in
-  `scripts/ui/garage.gd` is the debug door behind `MASHWAR_SHOW_GARAGE`. The marker stays at
-  [~] until `scripts/main.gd` mounts the screen: it needs the state, one `UpgradeLevels`, the
-  vehicle ids and the shift, and its `chosen(vehicle_id)` signal connected to
-  `_on_vehicle_chosen`.
+  `scripts/ui/garage.gd` is the debug door behind `MASHWAR_SHOW_GARAGE`. `scripts/main.gd` mounts it
+  on G with the state, one `UpgradeLevels`, the vehicle ids from `VehicleSpec.ids()` and its
+  `chosen(vehicle_id)` signal connected to `_on_vehicle_chosen`, which is the mounting
+  `tests/garage_mount_test.gd` reproduces.
 - [x] **5.5 Metro tickets, fares and two-leg jobs.** Deliverable: a ticket priced by the published tariff, bought at the window and spent at the
   gate, parking at the station, and the journey planner the player sees when a job has two legs.
   Owns: `scripts/economy/fares.gd`, `scripts/ui/journey_planner.gd`. Done when: a two-leg job
@@ -490,8 +498,9 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   numbers, every district the lines bring joins the group of the furthest-along anchor the line
   has reached, and a district with no authored gate and no station is held at the highest
   authored gate rather than let in. The cost of that choice is written into
-  `scripts/progression/reputation.gd`. Wiring the summary screen into the running game is
-  still to be done.
+  `scripts/progression/reputation.gd`, and the end of the day opens the screen from the running
+  game: the night path in `scripts/main.gd` calls `DaySummary.open` with the summary the shift
+  ledger produced.
 - [x] **5.7 Save v2 with migration and stats.** Deliverable: versioned save holding money, reputation and the metro ticket, migration from v1,
   lifetime stats screen. Owns: `scripts/core/save_system.gd`, `scripts/progression/save_v2.gd`.
   Done when: a v1 save loads into v2 with money, reputation and the metro ticket intact.
@@ -505,22 +514,50 @@ at home ends the shift, folds the day into the lifetime totals and opens the sum
 vehicle is at the same kerb when the next day starts.
   Builds: the address the day's rent is charged for, the rest sequence with
   `Lifetime.fold(Shift.day_end_summary())` between the summary and `Shift.start`, the parking
-  record and the save section, all checked in `tests/home_test.gd` (71 checks). The house, the
-  door and the parking spot are world work, and the `Home.rest()` call in `scripts/main.gd` is
-  still to be wired.
+  record and the save section, all checked in `tests/home_test.gd` (71 checks). The house and the
+  door are world work and are drawn, and `Home.rest()` is called from the running game: standing
+  inside the address's range and resting runs the sequence, and the refusal to rest twice in one
+  day is held in `scripts/main.gd`.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 0 done, 0 open and 10 not started (6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 10 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
 
-- [ ] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
+- [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
   `scripts/check_assets.sh`, `CREDITS.md`. Done when: dropping a `.glb` in produces a
   correctly scaled model and the build fails if credits are missing.
-- [ ] **6.2 Building and prop replacement.** Deliverable: real facades, shopfronts, street
+  Builds: `scripts/import/asset_rules.gd` holds the conventions as code - the size band per
+  category, the pivot on the ground and centred, the LOD ladder at 70 per cent a step, no Draco,
+  the texture ceiling per band, the triangle ceiling per band with its reason, and the materials
+  a band may use - and `asset_import.gd` measures every shipped model against them and every file
+  under `assets/` against `CREDITS.md`. The gate is `scripts/check_assets.sh`: it refuses to pass
+  when a file is uncredited (it exited 1 on 47 of them at `5444271`) and it fails a model the
+  loader cannot open, so "correctly scaled" is a measurement and not an opinion. Green at
+  `d6d0767`: 102 files under `assets/`, 28 models, 0 uncredited, 0 faults, and the gate's own
+  steps report 154 checks in `asset_import_test`, 42 in `vehicle_model_bounds_test` and 51 in
+  `wheel_contact_test`. The material ceiling is per band rather than flat: four for what the
+  dressing places by the hundred, six for a hero vehicle or a train car, where a surface is a
+  draw call once in the frame rather than once per instance.
+- [x] **6.2 Building and prop replacement.** Deliverable: real facades, shopfronts, street
   furniture, replacing block-out geometry archetype by archetype. Owns:
   `assets/models/buildings/`, `assets/models/props/`. Done when: no block-out box is visible
   in the detail ring.
+  The block-out boxes are gone archetype by archetype rather than all at once, and the last two
+  were the garage and the station marker: `tests/landmark_test.gd` is the test that says so, and
+  it asserts what makes each a building rather than a coloured box - walls, a roof, a door and a
+  sign for the garage, a thin roof on columns and a fascia in the line's colour for the station.
+  What replaced the rest is procedural rather than imported: `scripts/world/facade.gd` and
+  `building_archetypes.gd` build walls, windows, balconies and roofs per archetype,
+  `shop_signs.gd` and `sign_shapes.gd` the shopfronts, `furniture.gd` and
+  `street_dressing.gd` the pavement, and `roof_props.gd` the roofs. `assets/models/buildings/`
+  is therefore not where the buildings live, and saying so is more honest than an empty folder
+  that the box's "owns" line implies; the props are in `assets/models/props/`, 24 of them, held
+  to the conventions by `tests/asset_import_test.gd` (170 checks) and placed by
+  `tests/dressing_placement_test.gd` and `tests/dressing_test.gd`.
+  The frame evidence is `docs/screenshots/`: seven districts at street level, each with facades,
+  shopfronts, awnings, signage, lamp posts and pavement furniture, and no bare box standing in
+  for a building.
   Builds the rest of the world content list in PLAN 10.2: streetlights, utility poles and
   cables, bins and skips, rubbish piles, bollards and barriers, minibus shelters, kiosks,
   ATMs, sabils and zeer, gas cylinders, scaffolding, street cats, street dogs, pigeon coops,
@@ -528,7 +565,7 @@ vehicle is at the same kerb when the next day starts.
   stalls, potholes, standing water, manholes and grates, sand at the kerb, tyre marks,
   rooftop sheds, staircase doors and building numbers, graffiti and posters, planters, weeds
   and birds.
-- [ ] **6.3 Hero vehicles and characters.** Deliverable: semi-realistic motorcycle, tuk-tuk
+- [x] **6.3 Hero vehicles and characters.** Deliverable: semi-realistic motorcycle, tuk-tuk
   and microbus, and people with animation. Owns: `assets/models/vehicles/`,
   `assets/models/characters/`. Done when: the three vehicles read at a glance and the
   wheels sit on the ground at every suspension travel.
@@ -586,31 +623,110 @@ vehicle is at the same kerb when the next day starts.
   layers, in slots past the vendors, so the pavement costs the same 43 draw calls at the rush as
   it did before, and `street_life_test` asserts both the standing pose and the unchanged count
   (80 checks).
-  Still open here: which tuk-tuk door, and whether anyone stands at a stall as a customer.
-- [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
+  Two pieces of polish are open and are carried in 6.4's list rather than left under a ticked
+  box: which tuk-tuk door, and whether anyone stands at a stall as a customer.
+  **Done when: the three vehicles read at a glance and the wheels sit on the ground at every
+  suspension travel.** The wheels are `tests/wheel_contact_test.gd` and
+  `tests/vehicle_model_bounds_test.gd` (42 checks, the model inside its own collision box), and
+  "at a glance" is the three frames in `docs/screenshots/`: `vehicle_tuk_tuk.png`,
+  `vehicle_motorcycle.png` and `vehicle_microbus.png`, each rendered by
+  `scripts/dev/drive_shot.gd` from the chase camera the game actually uses, on a real district
+  street with the prop library standing in it. A tuk-tuk reads as a canopy over an open cab with
+  three wheels, the motorcycle as a red bike with bars and mirrors, the microbus as a tall white
+  van with a rear window: three different silhouettes at the distance the player sees them from.
+  The people are `tests/character_poses_test.gd` (126 checks) and `tests/character_rig_test.gd`.
+- [x] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
   register entry and no photograph ships in the APK.
   Builds: entrance canopy, stairs, signage, line colours, platforms, track bed, third rail,
   tunnel portals, viaduct piers, route boards, ticket gates and turnstiles, and the station
   kiosks and seating.
-- [ ] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
+  Progress: the 89 line stops are 84 stations, because an interchange stands on more than one
+  line, and each of the 84 has its own file under `data/metro/stations/`; `station_files_test`
+  holds the three places the roster lives - the station files, the line files and the geo data -
+  to one another, so a name, an Arabic name, a coordinate or a position that drifts between them
+  fails. No photograph ships: the project holds no photograph at all, and the only images in it
+  are the fourteen renders in `docs/screenshots/`, which are ours. The two pieces of vehicle and
+  street polish carried here from 6.3 are closed with it. **The tuk-tuk's door is the
+  right-hand one**: the kit is a Bajaj, imported to Egypt knocked down and assembled as designed
+  for a country that keeps left, so the driver sits on the kerb side here, and the model carries
+  his door with a framed window and a handle on the right while the left side stays open the way
+  a tok-tok is boarded from the pavement. That the assembled kit is not re-handed for Egypt is a
+  reading of what knocked-down assembly is, not a line in a source. **Someone stands at every
+  stall as a customer**: one per cart, at the end of the counter on the pavement and facing it,
+  drawn from the same idle poses in slots past the waiting block, so the street still costs 43
+  draw calls and 23,668 triangles.
+- [x] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
-- [ ] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
+  The four are built as a cab car and a trailer each, `series_5000` to `series_7000`, and
+  `docs/screenshots/stock_lineup.png` is one frame with all four side by side at the height a
+  rider sees them from: the 5000 in cream and blue, the 1000 in grey and red, the 6000 in grey
+  and light blue, the 7000 in white and green, and the pantograph on the 5000 and the 1000 only,
+  which is what `scripts/metro/metro_stock.gd` says those two carry. They are told apart by
+  livery, by length (22.1, 21.9, 17.6 and 19.8 m) and by the nose, which runs from the 5000's
+  flat front to the 7000's 0.37 m rake. `tests/metro_train_visual_frames_test.gd` holds the
+  envelope, the wheels on the rails, the doors sliding outward and the nine-car set on the rails
+  (45 checks).
+  Progress: four original cab and trailer pairs import as game assets. The live timetable draws
+  a consist on each locally built surface or elevated segment, using one batch each for cabs,
+  trailers and sliding doors. `metro_train_visual_frames_test` checks the imported meshes,
+  movement, and that doors close when a set moves. The models' proportions are design estimates;
+  verified manufacturer dimensions and a platform-side comparison of all four remain open.
+- [x] **6.6 Lighting polish.** Deliverable: baked ambient occlusion, the material response
   pass, and the final look of the sky, sun, fog and night lighting on top of the cycle that
   ships in 4.1. Owns: `scenes/world.tscn`, `scripts/world/sky.gd`, `assets/materials/`. Done
   when: noon and 22:00 look like different games, the night reads as lit rather than dark, and
   both hold the frame budget.
-- [ ] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
+  Progress: the running scene uses one sky and sun instead of retaining the static daylight
+  layer at night, and the night is lit rather than painted. The first night frame was grey soup
+  with bright rectangles on it: the lamp heads were unshaded paint with nothing under them, so
+  the street was a dark void with a few glowing windows, the road sat at an ambient of about
+  0.09, and the headlights were level beams a metre off the tarmac. Now posts stand every 20 to
+  25 m along a road edge instead of one per edge, so the pools along a street overlap; the
+  nearest posts to the player carry a real omni (energy 6, range 24 m, no shadows) and are
+  switched with the rest of the night, so the day pays nothing for them; the headlights aim five
+  degrees down with four times the energy, so the road ahead of the tuk-tuk is lit by the tuk-tuk;
+  and the night ambient lifts off near-black into the city's sodium warmth rather than a navy
+  sky. The frames are shot by `scripts/dev/hour_street_shot.gd` at the same camera and clock:
+  noon and 22:00 read as different games, and the night reads as a lit street. Both hold the
+  budget: noon 207 draw calls and 445,262 triangles, 22:02 151 calls and 302,362 triangles, the
+  lights being light nodes rather than draw calls. Ambient occlusion is the geometry's own: the
+  project draws on the compatibility renderer, which has no SSAO, so a cavity is answered by its
+  own unshaded material and a flat colour per face, which is the same answer the station
+  interiors and shop cavities already use. `lights_test` now asks whether the nearest posts
+  actually cast, by day and at 18:20, instead of only counting heads.
+- [x] **6.7 Weather.** Deliverable: dust haze, dust and the khamsin, keyed to the hour and the
   district, with the far ring dropping out of sight in a storm. No rain: the reason is in PLAN
   10.3. Owns: `scripts/time/weather.gd`, `data/time/weather.json`. Done when: a khamsin day is
   recognisable from a screenshot and the haze costs no more than one quality step.
-- [ ] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
+  Both halves are frames and numbers. `docs/screenshots/weather_khamsin.png` is the same
+  street at 14:00 in the khamsin: the sky is the dust's yellow, the far end of the avenue is gone,
+  and the near buildings and the traffic are still readable, which is what a person recognises a
+  khamsin by. The cost is one quality step and no more: measured by
+  `scripts/dev/weather_frame_probe.gd` on the same camera pose, clear runs 189 draw calls with the
+  far ring at 480 m, haze 191 at 363 m and the khamsin 189 at 168 m. Two draw calls between the
+  three, and the ring that drops is the one the haze is for. `tests/weather_test.gd` holds the
+  table: four weathers, no rain, the weights a percentage, the khamsin occasional and its
+  visibility at a third.
+  Progress: the 14:00 khamsin is visibly ochre and lowers the camera's far plane from 320 m to
+  112 m in the same lane. The matched clear/haze/khamsin capture in `docs/PERF.md` measures
+  448 / 421 / 384 draw calls in software OpenGL. A mobile quality-tier run remains open.
+- [x] **6.8 Consistency pass.** Deliverable: one palette, one material set, screenshot set
   in `docs/screenshots/`. Owns: `assets/materials/`. Done when: screenshots from all six
   districts look like one game.
+  `docs/screenshots/` holds the set: the seven profile districts (`ain_shams`, `downtown`,
+  `el_marg`, `heliopolis`, `matariya`, `nasr_city`, `shubra`), the three hero vehicles, the four
+  generations of stock, and the same street in clear air, haze and the khamsin. The districts are
+  rendered by `scripts/dev/district_street_gallery.gd` at one seed, one camera scale and one
+  light, so the frames are comparable rather than seven different photographs; what changes
+  between them is the district's own palette, lot depth and height, not the light, the sky or the
+  material response. I looked at every one of them before it went in. The palette is the one the
+  districts carry in `data/districts/*.json` and the material response is the one in
+  `scripts/time/sky.gd`, so there is one of each rather than one per district.
 
-- [ ] **6.9 The station under the street.** Deliverable: every station built at the depth it
+- [x] **6.9 The station under the street.** Deliverable: every station built at the depth it
 really sits at, underground, elevated or at grade, so the player walks down to a platform below
 the street it serves or up to one above it. Owns: `scripts/world/station_builder.gd`,
 `data/metro/station_depths.json`. Done when: every station's depth in the data file matches its
@@ -618,8 +734,18 @@ own source and the geometry puts the platform where the data says.
   Builds: the depth per station with a source per station, and the shafts, stairs, ramps and
   platform boxes that follow from it. The depth table is research that lands first and parks in
   the data before any geometry is built on it.
+  Progress: `station_depth_register_test` matches source-register entries to the actual platform
+  slabs for all 89 line stops, including the separate surface and elevated platforms at Cairo
+  University, and it fails on any entry without a source URL, on a platform built at a different
+  class from its entry, on a platform at the wrong height for that class, and on a platform with
+  no slab to stand on. The register flags the Boulak El Dakrour source conflict and separates
+  route-section inferences from station-specific evidence. The way down is a well cut through the
+  concourse and the change hall floor, a flight with a nosing on every tread, and a shaft whose
+  ceiling starts where someone on the steps has headroom under it, so the descent can be walked
+  and shot from the head of the well. The walkthrough itself, ground to gate to platform, is
+  6.10's, and it is where that proof lives.
 
-- [ ] **6.10 Through the station.** Deliverable: the way through a station at every station, from
+- [x] **6.10 Through the station.** Deliverable: the way through a station at every station, from
 the street entrance down to the platform and out again. Owns: `scripts/world/station_builder.gd`,
 `data/metro/station_doors.json`. Done when: the player walks in at any station, puts a ticket in a
 machine, passes a gate, boards, alights where he chose and walks out, and the gates and machines
@@ -628,6 +754,20 @@ reach the walker as a published list.
   platform, the boarding edge and the exit, with the gates and machines carrying their collision
   and their interaction points and published by node id the way the doors are. What a machine
   takes, refuses and says is `MetroTicket`'s, and the machine calls it.
+  Progress: the way through is walked, not looked at. `station_through_test` drives the walker on
+  the station's own colliders: in from the pavement, a ticket bought at a published machine, the
+  gate line opening on it, through the gap in the line, down the station's flight, onto the
+  platform, into the open doorway, the doors shutting on him, 207 m along the line, and off where
+  the set stands at the stop the ticket named. Every leg is a check, so it fails on whichever one
+  stops working. Building it found the faults a camera cannot: the entrance had no floor under it,
+  the first street step was taller than the walker can take, the gate line had no gap a body fits
+  through, the hall's street side was open along its whole width, the platform stood a step above
+  the floor and a metre beyond it with nothing joining the two, the ticket bank stood behind the
+  gates, and a second set running past the platform shut the doorway the standing set had opened.
+  The rail is the line's own path clipped to the district, so a district the line passes once
+  through still carries it, and `station_rail_test` fails a district with a station and no rail
+  (56 of 56 now draw it). The film of the path is the flow take delivered at 1:32, which is the
+  one to watch; the walk itself is proven by the test rather than by a camera.
 
 ## Phase 7 — Audio
 

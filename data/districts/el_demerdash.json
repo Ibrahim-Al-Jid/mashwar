@@ -1,62 +1,50 @@
 {
   "id": "el_demerdash",
   "name": "El-Demerdash",
-  "name_ar": "",
-  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "feel": "A hospital quarter: gates, ambulances, kiosks and a pharmacy on every corner",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 12,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    40,
-    67
+    44,
+    70
   ],
   "street_width_m": [
-    7.0,
-    10.3
+    8,
+    12
   ],
-  "main_street_width_m": 14.6,
+  "main_street_width_m": 16,
   "building_height_m": [
-    10.9,
-    24.5
+    12,
+    24
   ],
   "lot_depth_m": [
-    11,
-    21
+    12,
+    20
   ],
-  "density": 0.85,
+  "density": 0.88,
   "palette": [
-    "#c4b295",
-    "#b09274",
-    "#d3c3ab",
-    "#9d8468",
-    "#c9bda6"
+    "#cdc8bb",
+    "#b7b1a3",
+    "#e0dbce",
+    "#a09a8c",
+    "#d6d1c4"
   ],
   "props": [
-    "awning",
+    "crate",
+    "cafe_furniture",
+    "tree",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
+    "water_tank": 2,
     "satellite": 2,
-    "ac": 2
+    "ac": 3
   },
-  "shop_mix": {
-    "food": 2,
-    "talk": 3,
-    "retail": 3,
-    "service": 3,
-    "quiet": 4
-  },
-  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
-  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
   "stations": [
     {
       "name": "El-Demerdash",
@@ -68,17 +56,35 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 5,
-    "painted_concrete": 4,
+    "unfinished_brick": 1,
+    "painted_concrete": 6,
     "tiled_facade": 2,
     "villa": 1
   },
   "landmarks": [
-    "mosque",
-    "school",
+    "office",
     "pharmacy",
-    "workshop",
-    "church"
+    "school",
+    "mosque",
+    "workshop"
   ],
-  "_derivation": "Station district, line1 index 12 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 12 that gives density 0.85, 10.9-24.5 m and a 14.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 4,
+    "talk": 3,
+    "retail": 2,
+    "service": 5,
+    "quiet": 2
+  },
+  "signage": "hospital direction boards, a green pharmacy cross and kiosk panels",
+  "tone": "ambulance quiet, porters with folders, tea glasses on the wall outside the gate",
+  "_authored_reference": {
+    "context": [
+      "https://hospitals.asu.edu.eg/",
+      "https://en.wikipedia.org/wiki/Ain_Shams_University_Faculty_of_Medicine"
+    ],
+    "design_note": "El-Demerdash hospital opened in 1928 and is the first of the Ain Shams University hospitals in the Abbasiya area, so the district is authored as a medical quarter: institutional frontage, service shops and pharmacies rather than a market. The hospital is the office landmark type; heights, widths and weights are game design values."
+  },
+  "name_ar": "الدمرداش",
+  "line": "1",
+  "station_index": 12
 }

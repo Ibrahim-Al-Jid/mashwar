@@ -110,23 +110,31 @@ func _initialize() -> void:
 		if not profiles.has(String(station["name"])):
 			unplaced.append("%s %s" % [String(station["line"]), String(station["name"])])
 	check(unplaced.is_empty(), "every station on the three lines has a district (%s)" % str(unplaced))
-	# And the profiles written from the rule in data/districts/README.md generate a city of their
-	# own rather than only sitting on disk: the ones carrying a _derivation are the generated set.
-	var generated := 0
+	# Every station's profile builds a city. That is the property that matters, and it holds however
+	# the profile was made: one carrying `_derivation` was written from the rule in
+	# data/districts/README.md and one without it was authored by hand, and a count of the first kind
+	# measures the authoring rather than the world. A hand-authored profile that does not build is
+	# exactly as broken as a generated one that does not, so every one of them is built here.
+	var built := 0
 	var broken: Array = []
+	var seen := {}
 	for station_value in _all_stations():
 		var station: Dictionary = station_value
-		var spec: Dictionary = profiles.get(String(station["name"]), {})
-		if spec.is_empty() or not spec.has("_derivation"):
+		var name := String(station["name"])
+		if seen.has(name):
+			continue
+		seen[name] = true
+		var spec: Dictionary = profiles.get(name, {})
+		if spec.is_empty():
 			continue
 		var city := CityGenerator.generate(spec, 555000111)
-		generated += 1
+		built += 1
 		var blocks: Array = city.get("blocks", [])
 		var graph: CityGraph = city.get("graph", null)
 		if blocks.size() <= 20 or graph == null or graph.nodes.size() <= 20:
-			broken.append(String(station["name"]))
-	check(broken.is_empty(), "the generated profiles build a city of their own (%d generated, broken %s)" % [generated, str(broken)])
-	check(generated >= 24, "which covers the 24 districts the three lines were missing (%d)" % generated)
+			broken.append(name)
+	check(broken.is_empty(), "every station's profile builds a city of its own (%d built, broken %s)" % [built, str(broken)])
+	check(built == seen.size(), "and every station with a profile was built, not sampled (%d of %d)" % [built, seen.size()])
 	# The cross-check, standing: a station whose position falls inside a district that is already
 	# on the map has to name that district in its own file. 24 stations stood inside written
 	# ground with nothing in their file and every run went green, so this is measured here rather

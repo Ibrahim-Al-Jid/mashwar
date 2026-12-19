@@ -1,84 +1,89 @@
 {
- "id": "faisal",
- "name": "Faisal",
- "name_ar": "",
- "feel": "a residential street with a shop every few doors and children in the road",
- "unlock": "line2",
- "line": "2",
- "station_index": 16,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  38,
-  64
- ],
- "street_width_m": [
-  6.6,
-  9.8
- ],
- "main_street_width_m": 13.7,
- "building_height_m": [
-  10.3,
-  22.2
- ],
- "lot_depth_m": [
-  11,
-  20
- ],
- "density": 0.8,
- "palette": [
-  "#cbb6a0",
-  "#b59a80",
-  "#ded0bc",
-  "#a08a72",
-  "#d2c4ae"
- ],
- "props": [
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate",
-  "palm"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 4,
-  "talk": 4,
-  "retail": 2,
-  "service": 2,
-  "quiet": 4
- },
- "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
- "tone": "a residential street with a shop every few doors and children in the road",
- "stations": [
-  {
-   "name": "Faisal",
-   "line": "2"
-  }
- ],
- "station": {
+  "id": "faisal",
   "name": "Faisal",
-  "line": "2"
- },
- "archetypes": {
-  "unfinished_brick": 4,
-  "painted_concrete": 3,
-  "tiled_facade": 1,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "church"
- ],
- "_derivation": "Station district, line2 index 16 of 20. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 16 that gives density 0.8, 10.3-22.2 m and a 13.7 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "One long commercial street: shops stacked to the third floor and traffic that never clears",
+  "unlock": "line2",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    66
+  ],
+  "street_width_m": [
+    7,
+    10
+  ],
+  "main_street_width_m": 20,
+  "building_height_m": [
+    12,
+    24
+  ],
+  "lot_depth_m": [
+    9,
+    15
+  ],
+  "density": 0.93,
+  "palette": [
+    "#c19a6b",
+    "#a8804f",
+    "#d6b78e",
+    "#8f6a3d",
+    "#c9a878"
+  ],
+  "props": [
+    "crate",
+    "cafe_furniture",
+    "hand_cart",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 3,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "Faisal",
+      "line": "2"
+    }
+  ],
+  "station": {
+    "name": "Faisal",
+    "line": "2"
+  },
+  "archetypes": {
+    "unfinished_brick": 4,
+    "painted_concrete": 4,
+    "tiled_facade": 2,
+    "villa": 0
+  },
+  "landmarks": [
+    "market",
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop"
+  ],
+  "shop_mix": {
+    "food": 5,
+    "talk": 3,
+    "retail": 5,
+    "service": 2,
+    "quiet": 1
+  },
+  "signage": "boards stacked three high, clothes on the pavement and a phone shop's lit front",
+  "tone": "horns, handcarts and a shopfront every three metres for two kilometres",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%B4%D8%A7%D8%B1%D8%B9_%D8%A7%D9%84%D9%85%D9%84%D9%83_%D9%81%D9%8A%D8%B5%D9%84_(%D8%A7%D9%84%D8%AC%D9%8A%D8%B2%D8%A9)"
+    ],
+    "design_note": "King Faisal Street runs through Giza as one of its main commercial spines, and the station takes its name from it, which is why this district is a single wide road with the tightest, most retail-heavy frontage on Line 2. Heights, widths and weights are game design values."
+  },
+  "name_ar": "فيصل",
+  "line": "2",
+  "station_index": 16
 }

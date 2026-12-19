@@ -25,3 +25,19 @@ Two box markers are still standing in the world from phase 1. Neither is a defec
 
 - The green block, `GARAGE_COLOUR` (0.24, 0.55, 0.28) in `scripts/world/city_view.gd`, a 26 by 5 by 29 m solid box on the garage rect: it is the player's start marker. The garage's own building and signage replace it.
 - The red slab, `STATION_COLOUR` (0.72, 0.18, 0.16) in the same file, a 0.5 m thick panel at 7 m over the station plaza: it is the station's canopy placeholder, drawn so a moving vehicle can find the station. The real canopy replaces it.
+
+## Traps in the running scene that a bare-object test cannot see
+
+- The player's collision capsule is a body in the world even when he is in the driver's seat. It
+  stood on the vehicle's own origin, so the vehicle's first three contacts every frame were with
+  its own driver: speed climbed, position never changed, and steering still turned the nose. From
+  the seat that reads as "the throttle does nothing, turning works", and every vehicle test in the
+  suite passed because they call `Vehicle.set_input` on a bare vehicle. `Walker._apply_mode()`
+  switches the shape off while he is in the vehicle, and `tests/vehicle_moves_test.gd` drives the
+  real scene through the on-screen pad so the path a finger takes is the path that is tested.
+- A pad with one pedal for stopping cannot reverse if the brake is checked before the throttle:
+  a vehicle nosed into a wall has no way back. Holding the brake at a standstill reverses; above
+  that it brakes.
+- The map page is built from a city, not from the player. `MapScreen.open` draws what it is given,
+  so the caller has to hand it his position, his heading and the marker he is driving to, or the
+  page is a correct map of a city with nobody in it.

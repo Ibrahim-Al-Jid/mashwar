@@ -73,6 +73,7 @@ func setup() -> void:
 		add_child(label)
 		_labels.append(label)
 		var board := MeshInstance3D.new()
+		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		board.name = "Board_%d" % i
 		var quad := QuadMesh.new()
 		quad.size = Vector2(1.0, 1.0)

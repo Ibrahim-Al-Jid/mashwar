@@ -25,7 +25,7 @@
    "name": "Ring Road",
    "index": 2,
    "district": "ring_road",
-   "depth": "at_grade",
+   "depth": "elevated",
    "leg": "west_a",
    "at": [
     0.5,
@@ -36,7 +36,7 @@
    "name": "El-Qawmia",
    "index": 3,
    "district": "el_qawmia",
-   "depth": "at_grade",
+   "depth": "elevated",
    "leg": "west_a",
    "at": [
     0.5,
@@ -47,7 +47,7 @@
    "name": "El-Bohy",
    "index": 4,
    "district": "el_bohy",
-   "depth": "at_grade",
+   "depth": "elevated",
    "leg": "west_a",
    "at": [
     0.5,
@@ -58,7 +58,7 @@
    "name": "Imbaba",
    "index": 5,
    "district": "imbaba",
-   "depth": "at_grade",
+   "depth": "elevated",
    "leg": "west_a",
    "at": [
     0.5,
@@ -69,7 +69,7 @@
    "name": "Sudan",
    "index": 6,
    "district": "sudan",
-   "depth": "at_grade",
+   "depth": "underground",
    "leg": "west_a",
    "at": [
     0.5,
@@ -80,7 +80,7 @@
    "name": "Cairo University",
    "index": 7,
    "district": "cairo_university",
-   "depth": "underground",
+   "depth": "elevated",
    "leg": "west_b",
    "at": [
     0.5,
@@ -91,7 +91,7 @@
    "name": "Boulak El Dakrour",
    "index": 8,
    "district": "boulak_el_dakrour",
-   "depth": "underground",
+   "depth": "at_grade",
    "leg": "west_b",
    "at": [
     0.5,
@@ -185,7 +185,7 @@
    "name": "Bab El Shaariya",
    "index": 17,
    "district": "downtown",
-   "depth": "at_grade",
+   "depth": "underground",
    "at": [
     0.6,
     0.28
@@ -195,7 +195,7 @@
    "name": "El-Geish",
    "index": 18,
    "district": "downtown",
-   "depth": "at_grade",
+   "depth": "underground",
    "at": [
     0.7,
     0.34
@@ -205,7 +205,7 @@
    "name": "Abdou Pasha",
    "index": 19,
    "district": "abdou_pasha",
-   "depth": "at_grade",
+   "depth": "underground",
    "at": [
     0.5,
     0.5
@@ -215,7 +215,7 @@
    "name": "Abbassiya",
    "index": 20,
    "district": "abbassiya",
-   "depth": "at_grade",
+   "depth": "underground",
    "at": [
     0.5,
     0.5
@@ -225,7 +225,7 @@
    "name": "Fair Zone",
    "index": 21,
    "district": "fair_zone",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.5,
     0.5
@@ -235,7 +235,7 @@
    "name": "Stadium EM",
    "index": 22,
    "district": "nasr_city",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.1,
     0.3
@@ -245,7 +245,7 @@
    "name": "Koleyet El-Banat",
    "index": 23,
    "district": "nasr_city",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.2,
     0.45
@@ -255,7 +255,7 @@
    "name": "Al-Ahram",
    "index": 24,
    "district": "heliopolis",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.1,
     0.5
@@ -265,7 +265,7 @@
    "name": "Haroun",
    "index": 25,
    "district": "heliopolis",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.26,
     0.5
@@ -275,7 +275,7 @@
    "name": "Heliopolis",
    "index": 26,
    "district": "heliopolis",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.42,
     0.5
@@ -285,7 +285,7 @@
    "name": "Alf Masken",
    "index": 27,
    "district": "heliopolis",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.58,
     0.5
@@ -295,7 +295,7 @@
    "name": "El Shams Club",
    "index": 28,
    "district": "heliopolis",
-   "depth": "elevated",
+   "depth": "underground",
    "at": [
     0.74,
     0.5

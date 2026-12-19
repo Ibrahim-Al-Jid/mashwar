@@ -1,83 +1,89 @@
 {
- "id": "sudan",
- "name": "Sudan",
- "name_ar": "",
- "feel": "a residential street with a shop every few doors and children in the road",
- "unlock": "line3",
- "line": "3",
- "station_index": 6,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  37,
-  62
- ],
- "street_width_m": [
-  6.5,
-  9.6
- ],
- "main_street_width_m": 13.2,
- "building_height_m": [
-  9.9,
-  21.0
- ],
- "lot_depth_m": [
-  11,
-  19
- ],
- "density": 0.78,
- "palette": [
-  "#cdbfa8",
-  "#b6a288",
-  "#e0d4c0",
-  "#a3907a",
-  "#d6cab6"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "satellite",
-  "crate",
-  "laundry"
- ],
- "roof_props": {
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 4,
-  "talk": 3,
-  "retail": 3,
-  "service": 3,
-  "quiet": 3
- },
- "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
- "tone": "a residential street with a shop every few doors and children in the road",
- "stations": [
-  {
-   "name": "Sudan",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "sudan",
   "name": "Sudan",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 3,
-  "painted_concrete": 4,
-  "tiled_facade": 2,
-  "villa": 0
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "office"
- ],
- "_derivation": "Station district, line3 index 6 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 6 that gives density 0.78, 9.9-21.0 m and a 13.2 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "A Mohandessin shopping street: mid-rise blocks, cafes and a pavement of parked cars",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    48,
+    78
+  ],
+  "street_width_m": [
+    9,
+    12
+  ],
+  "main_street_width_m": 18,
+  "building_height_m": [
+    13,
+    26
+  ],
+  "lot_depth_m": [
+    12,
+    20
+  ],
+  "density": 0.88,
+  "palette": [
+    "#cdc8bc",
+    "#b5afa2",
+    "#e0dbcf",
+    "#9c968a",
+    "#d9d4c8"
+  ],
+  "props": [
+    "cafe_furniture",
+    "tree",
+    "crate",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 3,
+    "ac": 3
+  },
+  "stations": [
+    {
+      "name": "Sudan",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Sudan",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 1,
+    "painted_concrete": 6,
+    "tiled_facade": 3,
+    "villa": 0
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "office",
+    "market"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 4,
+    "retail": 4,
+    "service": 2,
+    "quiet": 2
+  },
+  "signage": "restaurant boards, a pharmacy cross and a phone shop's lit front",
+  "tone": "parked cars nose to tail, a cafe terrace and shops open past midnight",
+  "_authored_reference": {
+    "context": [
+      "https://localegypt.net/place/giza/mohandessin/shara-al-sudan"
+    ],
+    "design_note": "Sudan Street runs through Mohandessin in Giza as a commercial street of shops, restaurants and services, which is why the district is mid-rise with a heavy food-and-talk mix rather than a residential one. Heights, widths and weights are game design values."
+  },
+  "name_ar": "السودان",
+  "line": "3",
+  "station_index": 6
 }

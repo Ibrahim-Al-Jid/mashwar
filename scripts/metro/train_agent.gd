@@ -73,6 +73,7 @@ func _serve(train: Dictionary, route: Dictionary, index: int, crowd: StationCrow
 	var stops: Array = route["stations"]
 	var stop_name := String(stops[index]["name"])
 	var out := int(aboard.get(index, 0))
+
 	if out > 0:
 		aboard.erase(index)
 		passengers = maxi(passengers - out, 0)
@@ -82,9 +83,18 @@ func _serve(train: Dictionary, route: Dictionary, index: int, crowd: StationCrow
 	var took := mini(room, waiting)
 	var ride_s := 0.0
 	if took > 0:
+		# The stops still to come, which are the ones further along the way the set is travelling:
+		# a set running the other way reaches the stops with a lower distance next, not a higher
+		# one. Handing out destinations in array order gave every passenger a stop the set had
+		# already passed, so nobody ever got off.
+		var dir := float(train["dir"])
+		var here_m := float(stops[index]["m"])
 		var ahead: Array = []
-		for i in range(index + 1, stops.size()):
-			ahead.append(i)
+		for i in stops.size():
+			if i == index:
+				continue
+			if (float(stops[i]["m"]) - here_m) * dir > 0.0:
+				ahead.append(i)
 		for i in took:
 			var dest := index
 			if not ahead.is_empty():

@@ -146,45 +146,56 @@ part of the journey time and part of the fare.
 
 |  | Line 1 | Line 2 | Line 3 |
 |---|---|---|---|
-| Peak | 2.5 to 4 min | 2.7 to 3 min | 4:30 min, 9:00 on the west legs |
-| Off-peak | not published | not published | 6:30 min, 13:00 on the west legs |
-| First trains | from 05:00 | from 05:00 | 05:15 and 05:20 |
-| Last trains | until 01:00 | until 01:00 | 23:29 to 23:55 |
-| End to end | not published | not published | 58 and 60 min |
+| Peak, published | 2.5 to 4 min | 2.7 to 3 min | 4:30 min, 9:00 on the west legs |
+| Off-peak, published | not published | not published | 6:30 min, 13:00 on the west legs |
+| Peak, what the game runs | 3.5 min | 2.45 min | 9:00 on each branch, 4:30 on the trunk |
+| Off-peak, what the game runs | 4.0 min | 3.0 min | 13:00 on each branch, 6:30 on the trunk |
+| First trains | 05:15 | 05:15 | 05:15 and 05:20 |
+| Last trains | 01:00 | 00:00 | 23:29 to 23:33 |
+| End to end, what the game runs | 79 min | 38 min | 58 and 60 min |
 
 Line 3 is the only line whose operator publishes a timetable in full, which is why its column
-is complete.
+is complete. Where the operator publishes a range, the game runs the figure the source settles
+on and `data/time/metro_service.json` carries the citation for each one: 3.5 minutes at the
+Line 1 peak is the JICA study's figure, 2.45 on Line 2 is the operator's own, and Line 1's
+off-peak 4.0 is the operator's too. The first and last trains are the operator's as well, which
+is why Line 1 starts at 05:15 and Line 2's last train is 00:00 rather than the 01:00 that the
+first estimate in this file assumed.
 
 ## Trains needed in service
 
 The number of sets a line needs is its round trip divided by the peak headway, rounded up,
 because a set has to be standing at the terminus for every departure slot. The round trip is
-two runs plus two turnarounds, the turnaround being the same 25 seconds the timetable dwells
-for at a platform. `data/metro/fleet.json` carries the answer and `tests/train_test.gd`
+two runs plus two turnarounds, the turnaround being the three minutes a set takes to change ends
+at a terminus, which is what `data/metro/fleet.json` carries. `data/metro/fleet.json` carries the answer and `tests/train_test.gd`
 recomputes it from `data/time/metro_service.json`, so a headway that changes without the fleet
 following it fails the suite.
 
 | Line | Route | Run | Cycle | Peak headway | Sets | Spares | Fleet |
 |---|---|---|---|---|---|---|---|
-| Line 1 | New El Marg to Helwan | 66 min | 132.8 min | 3.5 min | 38 | 6 | 44 |
-| Line 2 | Shubra Al Khaimah to El Monib | 35 min | 70.8 min | 3.0 min | 24 | 4 | 28 |
-| Line 3 | Rod El Farag Corridor to Adly Mansour | 60 min | 120.8 min | 9.0 min | 14 | 5 | 32 |
-| Line 3 | Cairo University to Adly Mansour | 58 min | 116.8 min | 9.0 min | 13 | | |
+| Line 1 | New El Marg to Helwan | 79 min | 164.0 min | 3.5 min | 47 | 8 | 55 |
+| Line 2 | Shubra Al Khaimah to El Monib | 38 min | 82.0 min | 2.45 min | 34 | 6 | 40 |
+| Line 3 | Rod El Farag Corridor to Adly Mansour | 60 min | 126.0 min | 9.0 min | 14 | 5 | 33 |
+| Line 3 | Cairo University to Adly Mansour | 58 min | 122.0 min | 9.0 min | 14 | | |
 
 Line 3's two western branches leave their own termini every 9 minutes and meet at Kit-Kat, so
 the trunk carries a set every 4.5 minutes and the 27 sets cover both branches. The spare ratio
 is 15 percent, the planning assumption stated below.
 
-Two figures differ from the first estimate in this file. Line 2 was written as "about 23": 70.8
-minutes divided by 3 is 23.6, and a set cannot serve a slot while it is still coming back, so
-the answer is 24. Line 3 was written as "about 26": that is the trunk cycle divided by the
-combined headway, which assumes one run for both branches. Counting each branch against its own
-run gives 14 and 13, and 27.
+Every figure in that table moved when the timetable was grounded in the operator's own numbers.
+Line 1 was written as a 66 minute run and 38 sets; the operator publishes 79 minutes end to end
+and the 3.5 minute peak headway needs 47. Line 2 was written as a 35 minute run at a 3.0 minute
+headway and 24 sets; the operator publishes 38 minutes and 2.45 at the peak, which needs 34.
+Line 3's two branches were written as 14 and 13 sets at a 3 minute turnaround; with the three
+minute turnaround the data carries, each branch needs 14, and 28 sets cover both. The count is
+recomputed by `tests/train_test.gd` from `data/time/metro_service.json` on every run, so a
+headway that moves without the fleet following it fails the suite rather than drifting here.
 
 ## The working day
 
-- The operating day is 05:00 to about 01:00 on Lines 1 and 2, and 05:15 to 23:55 on Line 3,
-  from the operator's first and last train times where they are published.
+- The operating day is 05:15 to 01:00 on Line 1, 05:15 to 00:00 on Line 2 and 05:15 to 23:33 on
+  Line 3, from the operator's own first and last train times, which `data/time/metro_service.json`
+  cites station by station.
 - Three shifts in the game: early 05:00 to 13:00, late 13:00 to 21:00, night 21:00 to 01:00.
   No published shift pattern exists, so this split is our assumption.
 - Sets rotate off at the end of a shift and the depot takes them: Line 1 at El Shohadaa and
@@ -220,6 +231,31 @@ The alignment is a list of track segments with a length, a curve and a vertical 
 the elevated approach into Shubra Al Khaimah and the tunnel under the Nile are properties of
 the segment, not decoration.
 
+## Ezbet El-Nakhl to Ain Shams: flyover and known limits
+
+The ten-second flyover uses `scripts/dev/ezbet_ain_shams_flyover.gd` to boot the real game
+scene, load the Ain Shams district with seed `555000111`, and stage two shortened, three-car
+units on the locally generated Line 1 track. The camera and the speed are for the capture,
+not the time a passenger waits or rides. The **192 m** card is the distance along this seed's
+local track between these stops, not the distance on the real Cairo Metro. The published
+Line 1 service and its full consists remain separate from the staged timing and formations.
+
+The current local track runs at street level between the buildings, following the generated
+avenue and passing through marked road crossings. This is the existing in-game alignment,
+not a surveyed alignment or proof of the Phase 6.9 station-depth and walk-through work. The
+capture retains it. Surface, elevated and underground sections elsewhere on the network must
+be checked against their own source, not inferred from what the camera sees here.
+
+Run the capture with an isolated temporary save directory, then encode the rendered frames:
+
+```sh
+XDG_DATA_HOME="$(mktemp -d /tmp/mashwar-capture.XXXXXX)" \
+  xvfb-run -a godot --audio-driver Dummy --path . \
+  --script res://scripts/dev/ezbet_ain_shams_flyover.gd -- /tmp/mashwar-flyover
+ffmpeg -framerate 15 -i /tmp/mashwar-flyover/frame_%04d.png -c:v libx264 \
+  -crf 18 -pix_fmt yuv420p -movflags +faststart mashwar-flyover.mp4
+```
+
 ## Where the stations really are
 
 `data/metro/stations-geo.json` holds the published latitude and longitude of all 89 stations
@@ -244,10 +280,16 @@ stations.
 - Shift pattern: the 05:00 to 01:00 operating window is published; splitting it into three shifts is our assumption.
 - Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses its own banded fare, a game number, not a claim about the real tariff.
 
-- Per-station depth: the sources give line totals only (4.7 km of Line 1 underground, 13 km
-  of Line 2 in tunnel, Line 3 mixed). Which station sits on which side of a portal is our
-  reading of those totals plus the station-specific facts that are published, and is recorded
-  as an assumption in `docs/DECISIONS.md` D-020.
+- Per-station depth: `data/metro/station_depths.json` gives 89 platform entries and their
+  sources. The Cairo Governorate names the Line 3 sections and types, and Line 1's five named
+  underground platforms match the governorate total. The 12 underground, six surface and two
+  elevated entries on Line 2 are assigned from the published totals and the EBRD's location of
+  the six surface platforms in Giza. Maps and descriptions disagree about Boulak El Dakrour;
+  the game uses the governorate's surface classification and flags that dispute in the register.
+  The source entries distinguish named evidence, section inferences and disagreements. Simulated
+  deck heights and stairs are not surveyed measurements. The geometry is checked against the
+  register for all 89 line stops; whether the walker can walk the descent is 6.10's, and that is
+  not yet proven.
 - Station positions in the game: a district is its own generated rectangle, so a station's
   place inside it is a placement in the game that keeps the published order and the published
   interchanges, not the real geography. See `docs/DECISIONS.md` D-021.

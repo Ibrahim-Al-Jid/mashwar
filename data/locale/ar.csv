@@ -1,4 +1,11 @@
 key,ar
+cargo.electronics,إلكترونيات
+cargo.furniture,أثاث
+cargo.food,أكل
+cargo.gas_cylinder,أنبوبة غاز
+cargo.generic,حمولة
+cargo.parcel,طرد
+cargo.water_crates,صناديق مياه
 board.empty,لا يوجد طلب على اللوحة
 board.leave,اتركها
 board.list_sep,، 
@@ -39,6 +46,7 @@ district.el_monib,المنيب
 district.el_qawmia,القومية
 district.el_zahraa,الزهراء
 district.elmasraa,المسرة
+district.ezbet_el_nakhl,عزبة النخل
 district.fair_zone,أرض المعارض
 district.faisal,فيصل
 district.gamat_el_dowal,جامعة الدول العربية
@@ -131,7 +139,7 @@ guide.to_pickup,نقطة التحميل معلّمة. اتجه إليها.
 hud.delivery_many,توصيلات
 hud.delivery_one,توصيلة
 hud.hint.drive,للقيادة: W أو أعلى. للرجوع: S. للتوجيه: A و D. للفرملة: مسافة. للقبول والتحميل والتسليم: E. للورشة: G. لإعادة الضبط: R. للإيقاف: Esc.
-hud.info,%s    %d كم/س    %s ج.م    %d %s
+hud.money,%s ج.م
 hud.map,الخريطة
 journey.changes.many,%d تغييرات
 journey.changes.one,تغيير واحد
@@ -297,6 +305,7 @@ ticket.reason.covers,هذه التذكرة تغطي %d محطة والرحلة %
 ticket.reason.excess,ركبت %d محطة وهذه التذكرة تغطي %d. الـ%d الزائدة تُشترى من الشباك.
 ticket.reason.in_use,هذه التذكرة مستخدمة بالفعل من %s.
 ticket.reason.no_gate,هذه التذكرة لم تمر على بوابة دخول.
+ticket.reason.no_clerk,الشباك مغلق ولا يوجد موظف للشراء منه.
 ticket.reason.no_ticket,تحتاج تذكرة للدخول. اشترِ واحدة من الشباك.
 ticket.reason.not_journey,هذه ليست رحلة.
 ticket.reason.nothing,لا توجد تذكرة لتُفقد.
@@ -323,3 +332,8 @@ yard.row,%s%s    %d كم/س    %s    الهيكل %d    %s
 yard.title,الجراج
 yard.yours,ملكك
 yard.yours_tag,   (ملكك)
+ticket.board.open,اللوحة مفتوحة في %s. اختر وجهة.
+ticket.board.line,%s، %d جنيه. %d من %d.
+ticket.sold,تذكرة إلى %s، %d جنيه.
+ticket.gate.open,البوابة مفتوحة.
+ticket.gate.done,البوابة أخذت التذكرة. انتهت الرحلة.

@@ -364,6 +364,10 @@ func _commit_layer(list: Array, node_name: String, material: Material = null) ->
 	instance.name = node_name
 	instance.multimesh = multimesh
 	instance.material_override = material if material != null else shared_material()
+	# Building volumes still cast. Drawing decorative bands, roof trim and shop interiors again
+	# into both shadow splits obscures the pavement without adding the street's main shadows.
+	if node_name != "Geometry":
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 
 

@@ -24,7 +24,15 @@ var drops_done := 0
 
 
 func cargo_name() -> String:
-	return String(cargo.get("name", "Cargo"))
+	var locale := Locale.shared()
+	match str(cargo.get("id", "")):
+		"parcel": return locale.t("cargo.parcel")
+		"food": return locale.t("cargo.food")
+		"water_crates": return locale.t("cargo.water_crates")
+		"gas_cylinder": return locale.t("cargo.gas_cylinder")
+		"furniture": return locale.t("cargo.furniture")
+		"electronics": return locale.t("cargo.electronics")
+		_: return str(cargo.get("name", locale.t("cargo.generic")))
 
 
 func is_fragile() -> bool:

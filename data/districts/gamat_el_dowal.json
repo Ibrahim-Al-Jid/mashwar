@@ -1,84 +1,89 @@
 {
- "id": "gamat_el_dowal",
- "name": "Gamat El Dowal",
- "name_ar": "",
- "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "unlock": "line3",
- "line": "3",
- "station_index": 9,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  39,
-  65
- ],
- "street_width_m": [
-  6.7,
-  10.0
- ],
- "main_street_width_m": 13.9,
- "building_height_m": [
-  10.5,
-  22.8
- ],
- "lot_depth_m": [
-  11,
-  20
- ],
- "density": 0.82,
- "palette": [
-  "#c4b295",
-  "#b09274",
-  "#d3c3ab",
-  "#9d8468",
-  "#c9bda6"
- ],
- "props": [
-  "workshop",
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 2,
-  "talk": 4,
-  "retail": 3,
-  "service": 3,
-  "quiet": 4
- },
- "signage": "projecting signs over the pavement and gold lettering on the glass",
- "tone": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "stations": [
-  {
-   "name": "Gamat El Dowal",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "gamat_el_dowal",
   "name": "Gamat El Dowal",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 4,
-  "painted_concrete": 4,
-  "tiled_facade": 2,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "church"
- ],
- "_derivation": "Station district, line3 index 9 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 9 that gives density 0.82, 10.5-22.8 m and a 13.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "An avenue of offices and cafes under mid-rise blocks, with a hedge every few doors",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    50,
+    80
+  ],
+  "street_width_m": [
+    10,
+    13
+  ],
+  "main_street_width_m": 20,
+  "building_height_m": [
+    14,
+    28
+  ],
+  "lot_depth_m": [
+    13,
+    21
+  ],
+  "density": 0.86,
+  "palette": [
+    "#d5d3ca",
+    "#bdbbb2",
+    "#e8e6dd",
+    "#a4a29a",
+    "#f1efe6"
+  ],
+  "props": [
+    "cafe_furniture",
+    "tree",
+    "hedge",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 2,
+    "satellite": 3,
+    "ac": 4
+  },
+  "stations": [
+    {
+      "name": "Gamat El Dowal",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Gamat El Dowal",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 0,
+    "painted_concrete": 6,
+    "tiled_facade": 3,
+    "villa": 1
+  },
+  "landmarks": [
+    "office",
+    "mall",
+    "mosque",
+    "school",
+    "pharmacy"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 4,
+    "retail": 4,
+    "service": 2,
+    "quiet": 2
+  },
+  "signage": "company plates beside the doors, cafe boards on the pavement and a mall's lit sign",
+  "tone": "an avenue of offices, a cafe on each corner and traffic held at every light",
+  "_authored_reference": {
+    "context": [
+      "https://maaleam.com/en/eg/giza/gamaet-el-dowal-street"
+    ],
+    "design_note": "Gameat El Dowal is the Arab League street through Mohandessin, a main avenue of offices, shops and cafes, which is why this district is the tallest on Line 3 with the widest main road. Heights, widths and weights are game design values."
+  },
+  "name_ar": "جامعة الدول",
+  "line": "3",
+  "station_index": 9
 }

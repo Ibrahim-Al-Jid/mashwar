@@ -85,8 +85,10 @@ func _initialize() -> void:
 	# that reads camera_distance_m and camera_height_m. Until that patch lands the camera would pull
 	# itself back to the built-in 7.2 m, so its own follow is switched off after the first placement.
 	var spec_data := VehicleSpec.load_one(vehicle_id)
-	var boom_distance := float(spec_data.get("camera_distance_m", ChaseCamera.DISTANCE))
-	var boom_height := float(spec_data.get("camera_height_m", ChaseCamera.HEIGHT))
+	# Optional: the boom pulled in, for a frame of the model itself rather than the frame the player
+	# drives in. Metres back and metres up, as a fifth and sixth argument.
+	var boom_distance := float(args[4]) if args.size() > 4 else float(spec_data.get("camera_distance_m", ChaseCamera.DISTANCE))
+	var boom_height := float(args[5]) if args.size() > 5 else float(spec_data.get("camera_height_m", ChaseCamera.HEIGHT))
 	var boom_fov := float(spec_data.get("camera_fov_deg", 68.0))
 
 	var camera := ChaseCamera.new()

@@ -5,7 +5,7 @@
    "id": "line3",
    "index": 2,
    "district": "ring_road",
-   "depth": "at_grade",
+   "depth": "elevated",
    "at": [
     0.5,
     0.5

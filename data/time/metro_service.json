@@ -1,24 +1,99 @@
 {
-  "_what": "The timetable data for the three lines: first and last departures, the headway in each band, the dwell time and the run, so the service state is a function of the hour and not a loop.",
-  "_source": "Headways, first and last trains from docs/METRO.md section 6.4, which cites the operator. Line 1 peak is the 3.5 minute figure the plan derives from the published 2.5 to 4 minute range. Line 2 off-peak is the 6 minute assumption METRO.md states. Dwell times and the Line 1 and 2 end to end runs are game assumptions: the published runs are Line 3's 58 and 60 minutes only.",
+  "_what": "The timetable data for the three lines: first and last departures, the headway in each band, the dwell at a platform and the end-to-end run, so the service state is a function of the hour and not a loop.",
+  "_source": "Every number here is the operator's own published figure, cited per field in _sources, or the JICA Greater Cairo study where the operator's page does not carry it. Where the two disagree both are kept and named. Where no source exists the value is listed in _design_values and labelled as a design value in the field's comment: nothing unsourced is dressed as a Cairo figure.",
+  "_sources": {
+    "operator_line1": "https://www.cairometro.gov.eg/en/operations/1",
+    "operator_line2": "https://www.cairometro.gov.eg/en/operations/2",
+    "line3_operator": "https://www.mobilitycairo.com/en/travel-information/travel-guide",
+    "line3_length_stations": "https://www.cairo.gov.eg/en/news/news-eng/2024/b257c87e2277454bb6eafdcafb417f04",
+    "line1_wikipedia": "https://en.wikipedia.org/wiki/Line_1_(Cairo_Metro)",
+    "jica_study": "https://openjicareport.jica.go.jp/pdf/12001707_03.pdf",
+    "dwell_study": "https://iaeme.com/MasterAdmin/Journal_uploads/IJCIET/VOLUME_14_ISSUE_1/IJCIET_14_01_001.pdf",
+    "line3_rolling_stock": "https://www.hyundai-rotem.co.kr/en/business/rail/details.do?productNm=Commuter+Trains+and+Metro"
+  },
+  "_design_values": {
+    "turnaround_s": "No operator or study figure for a Cairo turnback exists. The set reverses at the terminus, which is what the state machine does; the duration is the middle of the 2 to 4 minutes general operating practice gives for a double-ended metro set, and it is a design value, not a Cairo measurement.",
+    "acceleration_mps2": "Not sourced for Cairo stock. The set is modelled at a constant line speed with a stop at each platform, so no acceleration figure is used."
+  },
   "bands": [
-    { "id": "morning_peak", "from": "06:30", "to": "09:30" },
-    { "id": "evening_peak", "from": "16:00", "to": "19:30" }
+    {
+      "id": "morning_peak",
+      "from": "06:30",
+      "to": "09:30"
+    },
+    {
+      "id": "evening_peak",
+      "from": "16:00",
+      "to": "19:30"
+    }
   ],
+  "dwell_stations": {
+    "_what": "The measured dwell at the two stations the field study surveyed, peak and off-peak. The busiest station takes the top of the measured range and every other station takes the line average, so a platform at El-Shohada holds a set longer than a platform at El-Sadaat instead of every station taking one number.",
+    "Al-Shohadaa": {
+      "peak": 40.0,
+      "off_peak": 28.0,
+      "note": "Measured range 20 to 40 s, the busiest station on the network."
+    },
+    "Sadat": {
+      "peak": 27.0,
+      "off_peak": 22.0,
+      "note": "Measured range 17 to 27 s."
+    }
+  },
   "lines": {
     "line1": {
-      "first": "05:00", "last": "01:00", "peak_headway_min": 3.5, "off_peak_headway_min": 6.0,
-      "dwell_s": 25, "run_min": 66, "cars": 9
+      "first": "05:15",
+      "last": "01:00",
+      "last_from_west": "23:40",
+      "last_from_east": "23:45",
+      "peak_headway_min": 3.5,
+      "off_peak_headway_min": 4.0,
+      "dwell_s": 26.5,
+      "dwell_off_peak_s": 23.0,
+      "run_min": 79,
+      "cars": 9,
+      "max_speed_kmh": 80,
+      "designed_speed_kmh": 100,
+      "length_km": 44.3,
+      "stations": 35,
+      "note": "End to end 79 minutes and headway 4 minutes from the operator; the 3.5 minute peak headway and the 100 km/h design speed from the JICA study and the line's own entry. The operator's fleet page quotes 80 km/h, which is the speed a set is held to here: a set running at the design 100 would not make the operator's 79 minutes. JICA gives 68 minutes for the same run; both are kept and the operator's is the one the sim runs."
     },
     "line2": {
-      "first": "05:00", "last": "01:00", "peak_headway_min": 3.0, "off_peak_headway_min": 6.0,
-      "dwell_s": 25, "run_min": 35, "cars": 8
+      "first": "05:15",
+      "last": "00:00",
+      "last_from_west": "23:35",
+      "last_from_east": "23:35",
+      "peak_headway_min": 2.45,
+      "off_peak_headway_min": 3.0,
+      "dwell_s": 26.5,
+      "dwell_off_peak_s": 23.0,
+      "run_min": 38,
+      "cars": 8,
+      "max_speed_kmh": 80,
+      "length_km": 21.5,
+      "stations": 20,
+      "note": "Operator: 38 minutes end to end, headway 2.45 to 3 minutes all day, 20 stations, 8-car sets, 80 km/h. The JICA study counts 18 stations and 8 coaches for the same line."
     },
     "line3": {
-      "first": "05:15", "first_west": "05:20", "last": "23:55", "last_west": "23:29",
-      "peak_headway_min": 4.5, "off_peak_headway_min": 6.5,
-      "west_peak_headway_min": 9.0, "west_off_peak_headway_min": 13.0,
-      "dwell_s": 25, "run_min": 58, "run_west_min": 60, "cars": 8
+      "first": "05:15",
+      "first_west": "05:20",
+      "last": "23:33",
+      "last_west": "23:29",
+      "peak_headway_min": 9.0,
+      "off_peak_headway_min": 13.0,
+      "west_peak_headway_min": 9.0,
+      "west_off_peak_headway_min": 13.0,
+      "trunk_peak_headway_min": 4.5,
+      "trunk_off_peak_headway_min": 6.5,
+      "dwell_s": 26.5,
+      "dwell_off_peak_s": 23.0,
+      "run_min": 58,
+      "run_west_min": 60,
+      "cars": 8,
+      "max_speed_kmh": 80,
+      "length_km": 41.2,
+      "stations": 34,
+      "note": "Operator: 58 minutes to Cairo University and 60 to Rod El Farag, 4:30 peak and 6:30 off-peak on the Adly Mansour to Kit-Kat trunk, 9:00 and 13:00 on each western branch. Each branch route carries the branch headway here, so the trunk frequency falls out of the two of them interleaving at Kit-Kat instead of being written a second time. 41.2 km and 34 stations from the governorate's opening notice; 8-car sets from the builder's delivery of 256 cars."
     }
   }
 }

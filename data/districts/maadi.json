@@ -1,62 +1,50 @@
 {
   "id": "maadi",
   "name": "Maadi",
-  "name_ar": "",
-  "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
+  "feel": "Tree-lined villa streets, garden walls and a cafe on the corner",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 25,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    40,
-    66
+    60,
+    95
   ],
   "street_width_m": [
-    6.9,
-    10.2
+    10,
+    14
   ],
-  "main_street_width_m": 14.4,
+  "main_street_width_m": 16,
   "building_height_m": [
-    10.8,
-    23.9
+    6,
+    13
   ],
   "lot_depth_m": [
-    11,
-    20
+    18,
+    28
   ],
-  "density": 0.84,
+  "density": 0.58,
   "palette": [
-    "#c4b295",
-    "#b09274",
-    "#d3c3ab",
-    "#9d8468",
-    "#c9bda6"
+    "#eee8d6",
+    "#d8d1bc",
+    "#f5f1e4",
+    "#c0b9a2",
+    "#e4dfcd"
   ],
   "props": [
-    "awning",
+    "tree",
+    "hedge",
+    "palm",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
+    "water_tank": 2,
+    "satellite": 1,
     "ac": 2
   },
-  "shop_mix": {
-    "food": 2,
-    "talk": 2,
-    "retail": 4,
-    "service": 4,
-    "quiet": 4
-  },
-  "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
-  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
   "stations": [
     {
       "name": "Maadi",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 4,
-    "painted_concrete": 3,
+    "unfinished_brick": 0,
+    "painted_concrete": 1,
     "tiled_facade": 2,
-    "villa": 1
+    "villa": 7
   },
   "landmarks": [
-    "mosque",
+    "villa_compound",
     "school",
-    "pharmacy",
-    "workshop"
+    "church",
+    "mosque",
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 25 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 25 that gives density 0.84, 10.8-23.9 m and a 14.4 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 4,
+    "retail": 3,
+    "service": 3,
+    "quiet": 3
+  },
+  "signage": "a small cafe board, a school gate plate, almost nothing over the pavement",
+  "tone": "leaves over the road, a doorman at a gate, bicycles and no horns",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Maadi"
+    ],
+    "design_note": "Maadi is a leafy, once-suburban district on the east bank of the Nile with the Corniche as its waterfront road, so it is the lowest and greenest district in the south of the line: big blocks, deep lots, garden walls and few shops on the pavement. Heights, widths and weights are game design values."
+  },
+  "name_ar": "المعادي",
+  "line": "1",
+  "station_index": 19
 }

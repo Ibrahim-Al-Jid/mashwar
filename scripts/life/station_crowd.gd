@@ -139,8 +139,16 @@ func _reconcile(station: Dictionary, at_minutes: float, due: float) -> void:
 		var phase := int(agent["phase"])
 		if phase == Phase.PAVEMENT or phase == Phase.TO_GATE or phase == Phase.ON_PLATFORM:
 			waiting += 1
+	var used := {}
+	for agent in here:
+		if int(agent["phase"]) == Phase.PAVEMENT:
+			used[int(agent.get("queue_slot", -1))] = true
+	var slot := 0
 	while waiting < target:
-		agents.append(_spawn(station))
+		while used.has(slot):
+			slot += 1
+		agents.append(_spawn(station, slot))
+		used[slot] = true
 		spawned += 1
 		waiting += 1
 	while waiting > target:
@@ -156,18 +164,36 @@ func _reconcile(station: Dictionary, at_minutes: float, due: float) -> void:
 			break
 
 
-func _spawn(station: Dictionary) -> Dictionary:
+## Fit the queue across the sidewalk, in rows parallel to the road rather than a radial scatter.
+static func pavement_offset(station: Dictionary, id: int) -> Vector2:
+	var frontage: Dictionary = station.get("frontage", {})
+	if frontage.is_empty():
+		return Vector2.ZERO
+	var width := float(frontage["sidewalk_width"])
+	var span := float(frontage["span"])
+	var columns := maxi(1, int(floor(span / 0.7)))
+	var slot := posmod(id, CAP)
+	var rows := ceili(float(CAP) / float(columns))
+	var along := (float(slot % columns) + 0.5) / float(columns) - 0.5
+	var across := (float(floori(float(slot) / columns)) + 0.5) / float(rows) - 0.5
+	return (frontage["tangent"] as Vector2) * (along * span) \
+		+ (frontage["outward"] as Vector2) * (across * maxf(0.0, width - 0.6))
+
+
+func _spawn(station: Dictionary, slot: int) -> Dictionary:
 	var pavement: Vector2 = station.get("street", Vector2.ZERO)
-	var offset := Vector2(cos(float(_next_id) * 2.399), sin(float(_next_id) * 2.399)) * 6.0
+	var offset := pavement_offset(station, slot)
+	var facing: Vector2 = (station.get("gate", pavement) as Vector2) - pavement - offset
 	var agent := {
 		"id": _next_id,
+		"queue_slot": slot,
 		"station": String(station["name"]),
 		"phase": Phase.PAVEMENT,
 		"pos": pavement + offset,
 		"target": pavement + offset,
 		"waited": 0.0,
 		"ride_left": 0.0,
-		"yaw": 0.0,
+		"yaw": atan2(facing.x, facing.y),
 		"through_gate": false,
 	}
 	_next_id += 1

@@ -1,62 +1,50 @@
 {
   "id": "hadayek_helwan",
   "name": "Hadayek Helwan",
-  "name_ar": "",
-  "feel": "workshops behind the frontage, machine noise, tea glasses on the kerb",
+  "feel": "Garden plots in a grid: three-storey houses, walls, trees and wide empty streets",
   "unlock": "line1",
-  "line": "1",
-  "station_index": 31,
   "size_m": [
     720,
     600
   ],
   "block_size_m": [
-    36,
-    61
+    60,
+    90
   ],
   "street_width_m": [
-    6.4,
-    9.5
+    10,
+    14
   ],
-  "main_street_width_m": 12.9,
+  "main_street_width_m": 16,
   "building_height_m": [
-    9.7,
-    20.4
+    7,
+    12
   ],
   "lot_depth_m": [
-    10,
-    19
+    16,
+    26
   ],
-  "density": 0.77,
+  "density": 0.52,
   "palette": [
-    "#cdbfa8",
-    "#b6a288",
-    "#e0d4c0",
-    "#a3907a",
-    "#d6cab6"
+    "#e6ddc9",
+    "#d0c6ae",
+    "#f2ebd9",
+    "#b8ae95",
+    "#ded5c0"
   ],
   "props": [
-    "awning",
+    "tree",
+    "hedge",
+    "palm",
     "ac",
     "water_tank",
-    "satellite",
-    "crate",
-    "palm"
+    "satellite"
   ],
   "roof_props": {
-    "water_tank": 3,
-    "satellite": 2,
-    "ac": 2
+    "water_tank": 2,
+    "satellite": 1,
+    "ac": 1
   },
-  "shop_mix": {
-    "food": 3,
-    "talk": 3,
-    "retail": 3,
-    "service": 4,
-    "quiet": 3
-  },
-  "signage": "hand-painted names on the plaster and a few backlit boards on the main street",
-  "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
   "stations": [
     {
       "name": "Hadayek Helwan",
@@ -68,16 +56,34 @@
     "line": "1"
   },
   "archetypes": {
-    "unfinished_brick": 3,
-    "painted_concrete": 4,
-    "tiled_facade": 2,
-    "villa": 0
+    "unfinished_brick": 0,
+    "painted_concrete": 2,
+    "tiled_facade": 1,
+    "villa": 7
   },
   "landmarks": [
-    "mosque",
+    "villa_compound",
     "school",
-    "pharmacy",
-    "workshop"
+    "mosque",
+    "church",
+    "pharmacy"
   ],
-  "_derivation": "Station district, line1 index 31 of 35. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 31 that gives density 0.77, 9.7-20.4 m and a 12.9 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name."
+  "shop_mix": {
+    "food": 3,
+    "talk": 2,
+    "retail": 3,
+    "service": 3,
+    "quiet": 5
+  },
+  "signage": "a single grocery board and garden gates with names on them",
+  "tone": "wide streets, a hedge on every corner and the smell of a garden after watering",
+  "_authored_reference": {
+    "context": [
+      "https://ar.wikipedia.org/wiki/%D8%AD%D8%AF%D8%A7%D8%A6%D9%82_%D8%AD%D9%84%D9%88%D8%A7%D9%86"
+    ],
+    "design_note": "Hadayek Helwan was laid out in the 1940s as a garden suburb: the land was divided into large squares fronting four streets, each plot built to no more than three storeys with a garden. That plan is what the big blocks, deep lots, low heights and wide streets carry. Heights and widths are game design values; the plot layout is the suburb's type."
+  },
+  "name_ar": "حدائق حلوان",
+  "line": "1",
+  "station_index": 25
 }

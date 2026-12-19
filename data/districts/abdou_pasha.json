@@ -1,84 +1,88 @@
 {
- "id": "abdou_pasha",
- "name": "Abdou Pasha",
- "name_ar": "",
- "feel": "dust and washing on the balconies, a market that spills onto the pavement before noon",
- "unlock": "line3",
- "line": "3",
- "station_index": 19,
- "size_m": [
-  720,
-  600
- ],
- "block_size_m": [
-  43,
-  71
- ],
- "street_width_m": [
-  7.4,
-  10.8
- ],
- "main_street_width_m": 15.6,
- "building_height_m": [
-  11.7,
-  27.1
- ],
- "lot_depth_m": [
-  12,
-  22
- ],
- "density": 0.9,
- "palette": [
-  "#bfae96",
-  "#a99077",
-  "#cfc0a8",
-  "#96806a",
-  "#c6b7a1"
- ],
- "props": [
-  "awning",
-  "ac",
-  "water_tank",
-  "satellite",
-  "crate",
-  "palm"
- ],
- "roof_props": {
-  "water_tank": 3,
-  "satellite": 2,
-  "ac": 2
- },
- "shop_mix": {
-  "food": 2,
-  "talk": 4,
-  "retail": 3,
-  "service": 4,
-  "quiet": 4
- },
- "signage": "painted boards over the shutters, a pharmacy cross, a mosque loudspeaker on the corner",
- "tone": "trades in the side streets, deliveries on the pavement, a quiet hour after lunch",
- "stations": [
-  {
-   "name": "Abdou Pasha",
-   "line": "3"
-  }
- ],
- "station": {
+  "id": "abdou_pasha",
   "name": "Abdou Pasha",
-  "line": "3"
- },
- "archetypes": {
-  "unfinished_brick": 4,
-  "painted_concrete": 4,
-  "tiled_facade": 2,
-  "villa": 1
- },
- "landmarks": [
-  "mosque",
-  "school",
-  "pharmacy",
-  "workshop",
-  "office"
- ],
- "_derivation": "Station district, line3 index 19 of 34. Density, building heights and street widths come from where the station stands on the line: the ends are the low-rise fringe and the middle is the dense centre, so density runs 0.72 to 0.92, heights 9-18 m to 12-28 m and the main street 12 m to 16 m across that span, interpolated by the station's own index. At index 19 that gives density 0.9, 11.7-27.1 m and a 15.6 m main street. Palette, shop mix, props and tone vary by a stable hash of the station name, stepped on to the next palette where two districts would otherwise look alike."
+  "feel": "Between Abbassia and Ain Shams: dense blocks, workshops and a tram-era street line",
+  "unlock": "line3",
+  "size_m": [
+    720,
+    600
+  ],
+  "block_size_m": [
+    40,
+    66
+  ],
+  "street_width_m": [
+    7,
+    10
+  ],
+  "main_street_width_m": 14,
+  "building_height_m": [
+    11,
+    22
+  ],
+  "lot_depth_m": [
+    10,
+    17
+  ],
+  "density": 0.9,
+  "palette": [
+    "#c2a986",
+    "#aa916e",
+    "#d4bd9c",
+    "#917855",
+    "#cbb493"
+  ],
+  "props": [
+    "crate",
+    "hand_cart",
+    "ac",
+    "water_tank",
+    "satellite"
+  ],
+  "roof_props": {
+    "water_tank": 3,
+    "satellite": 3,
+    "ac": 2
+  },
+  "stations": [
+    {
+      "name": "Abdou Pasha",
+      "line": "3"
+    }
+  ],
+  "station": {
+    "name": "Abdou Pasha",
+    "line": "3"
+  },
+  "archetypes": {
+    "unfinished_brick": 3,
+    "painted_concrete": 5,
+    "tiled_facade": 2,
+    "villa": 0
+  },
+  "landmarks": [
+    "mosque",
+    "school",
+    "pharmacy",
+    "workshop",
+    "office"
+  ],
+  "shop_mix": {
+    "food": 4,
+    "talk": 2,
+    "retail": 3,
+    "service": 4,
+    "quiet": 3
+  },
+  "signage": "workshop plates, a clinic board and small painted grocery signs",
+  "tone": "a street of workshops and clinics between two bigger districts, buses passing through",
+  "_authored_reference": {
+    "context": [
+      "https://en.wikipedia.org/wiki/Abdou_Pasha_station"
+    ],
+    "design_note": "Abdou Pasha station stands on the Line 3 stretch between Abbassia and Ain Shams, in the dense mixed fabric that the two districts share. The district is authored as that in-between ground: workshops, clinics and small trades rather than a market or an institution. Heights, widths and weights are game design values."
+  },
+  "name_ar": "عبده باشا",
+  "line": "3",
+  "station_index": 19
 }

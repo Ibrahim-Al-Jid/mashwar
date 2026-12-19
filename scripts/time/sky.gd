@@ -34,6 +34,9 @@ var sky_material: ProceduralSkyMaterial
 var weather_fog_scale := 1.0
 var weather_fog_tint := Color.WHITE
 var weather_sky_tint := Color.WHITE
+## How far the frame can see, which the fog is measured against. `main.gd` sets it with the
+## camera's far plane; the default is the clear-day distance.
+var view_distance_m := 480.0
 var weather_sun_scale := 1.0
 var weather_visibility := 1.0
 
@@ -55,7 +58,9 @@ func setup(sky_data: Dictionary, clock: GameClock) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_split_1 = 0.30
+	sun.directional_shadow_max_distance = 65.0
 	add_child(sun)
 
 	moon = DirectionalLight3D.new()
@@ -110,7 +115,9 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	var sky_colour: Color = (sample["sky"] as Color) * weather_sky_tint
 	var fog_colour: Color = (sample["fog"] as Color) * weather_fog_tint
 	sky_material.sky_top_color = sky_colour
-	sky_material.sky_horizon_color = sky_colour.lerp(fog_colour, 0.65)
+	# At the horizon the sky has to be the fog's own colour: any gap between the two draws the
+	# skyline as an edge, which is the seam a player reads as the end of the world.
+	sky_material.sky_horizon_color = fog_colour
 	sky_material.ground_horizon_color = fog_colour
 	sky_material.ground_bottom_color = sky_colour.darkened(0.45)
 
@@ -118,6 +125,13 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	environment.ambient_light_color = sample["ambient"]
 	environment.ambient_light_energy = 1.0 * brightness
 	environment.fog_light_color = fog_colour
+	# The fog is tied to the distance the camera can actually see: a density alone leaves the
+	# far plane standing in the frame as a pale wall where the world ends. Depth fog saturates
+	# before the far plane, and the sky's own horizon is the same colour, so the distance
+	# dissolves into the sky instead of into a white band.
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
+	environment.fog_depth_begin = view_distance_m * 0.45
+	environment.fog_depth_end = view_distance_m * 0.98
 	environment.fog_density = float(sample["fog_density"]) * weather_fog_scale
 
 	var v := sun_vector(latitude_deg, now)
@@ -136,6 +150,16 @@ func refresh(force: bool, at_minutes: float = -1.0) -> void:
 	if moon_up:
 		_place(moon, vm)
 	moon.light_energy = float(sample["moon_energy"]) * brightness if moon_up else 0.0
+
+
+## Match the fog to the distance the camera draws. Called whenever the far plane changes, so a
+## khamsin that clips the ring also pulls the fog in and never shows the edge of the world.
+func set_view_distance(distance_m: float) -> void:
+	var wanted := maxf(distance_m, 40.0)
+	if is_equal_approx(wanted, view_distance_m):
+		return
+	view_distance_m = wanted
+	refresh(true)
 
 
 func _place(light: DirectionalLight3D, toward: Vector3) -> void:

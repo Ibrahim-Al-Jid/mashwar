@@ -34,6 +34,8 @@ var city: Dictionary = {}
 
 var _materials: Dictionary = {}
 var _collision: StaticBody3D
+var _station_floor: StaticBody3D
+var _static_boxes: Array = []
 var _built := false
 
 ## The chunk streamer that owns the blocks. It follows whatever node is set on it.
@@ -42,16 +44,27 @@ var signs: ShopSigns = null
 ## The street name plates pool. Its own, so a plate never takes a shop name off the street.
 var plates: ShopSigns = null
 var metro: MetroAlignment = null
+## How many stations in one district get interior fittings. A district holds one or two stations,
+## so this is a ceiling on the lights a district can add, not a sample.
+const MAX_LIT_STATIONS := 3
 const STATION_FONT := "res://assets/fonts/Cairo.ttf"
 ## What the station builder placed, one entry per station in this district. The station test
 ## reads it, so a station that loses its gates or its way down fails the suite.
 var metro_boxes: Array = []  # the metro boxes this view committed, for the tests to read
+## Every at-grade stretch built as a protected corridor, with the streets that cross it.
+var metro_corridor_runs: Array = []
+## How many lots the corridor took out of their blocks, so a test can prove it reserved its land.
+var corridor_lots_removed := 0
 var station_reports: Array = []
 ## What each depot station's yard placed, so a test can check the yard rather than trust it.
 var depot_reports: Array = []
 ## The name board of every station in the district, with the name it reads. The name comes from the
 ## geo data, so a station sign never carries a generated label.
 var station_signs: Array = []
+## One ticket office per station, keyed by station name: the board of destinations, the fare the
+## machine charges, and the gate that reads the ticket. The hall's machines and gate line are the
+## furniture; this is the thing that answers them.
+var ticket_offices: Dictionary = {}
 ## What the street pass drew, so a test can check that crossings and level crossings exist
 ## where they should instead of trusting that a function was called.
 var road_counts := {"crossings": 0, "stop_bars": 0, "speed_bumps": 0, "alley_mouths": 0,
@@ -75,6 +88,10 @@ func build(city_data: Dictionary) -> void:
 	city = city_data
 	Facade.openings.clear()
 	Facade.boards.clear()
+	# The district's own trades and its own signage: a market street and a villa street draw their
+	# shops from different lists and paint their boards in different colours.
+	Facade.set_district_shops(city_data.get("spec", {}).get("shop_mix", {}),
+		String(city_data.get("spec", {}).get("signage", "")))
 	if _built:
 		for child in get_children():
 			child.queue_free()
@@ -85,11 +102,16 @@ func build(city_data: Dictionary) -> void:
 	add_child(_collision)
 	_build_ground()
 	_build_landmarks()
-	_build_anchor_markers()
 	_build_metro()
+	_clear_corridor_right_of_way()
+	_clear_station_frontages()
+	_settle_anchors()
+	_build_anchor_markers()
 	# After the metro: the station pass is what puts the entrances on the graph, so a bay drawn
 	# before it would be a bay at a station that does not exist yet.
 	_build_station_parking()
+	_flush_boxes(_static_boxes, "CityFixtures", false)
+	_static_boxes.clear()
 	streamer = ChunkManager.new()
 	streamer.name = "Chunks"
 	add_child(streamer)
@@ -114,11 +136,16 @@ func _process(_delta: float) -> void:
 			signs.update_from(streamer.target.global_position, streamer.chunks)
 		if plates != null and streamer.target != null:
 			plates.update_from(streamer.target.global_position, streamer.chunks)
+	_light_follow()
 
 
 func _build_ground() -> void:
 	var size: Vector2 = city["size"]
-	_box(Vector3(size.x + 160.0, 0.4, size.y + 160.0), Vector3(size.x * 0.5, -0.2, size.y * 0.5), ASPHALT, true)
+	var slab := Vector3(size.x + 160.0, 0.4, size.y + 160.0)
+	var origin := Vector3(size.x * 0.5, -0.2, size.y * 0.5)
+	_flush_boxes([{"size": slab, "pos": origin, "colour": ASPHALT}], "Ground", false)
+	# The ground's collider is laid after the metro, because it has to be cut where a station's
+	# well passes through it. The slab itself is drawn here and stays solid to look at.
 
 
 ## Draws one block's buildings. A chunk calls this so the meshes and their collision live
@@ -416,27 +443,219 @@ func _build_lot(lot: Rect2, kind: String, height: float, colour: Color,
 
 
 func _build_landmarks() -> void:
-	# The station: a plaza slab, a canopy on columns, and a line coloured marker you can
-	# see from a moving vehicle.
-	var station_rect: Rect2 = city["station"]["rect"]
-	var plaza := Vector3(station_rect.get_center().x, 0.24, station_rect.get_center().y)
-	_box(Vector3(station_rect.size.x, 0.1, station_rect.size.y), plaza, Color(0.55, 0.53, 0.50))
-	var canopy_height := 7.0
-	_box(Vector3(station_rect.size.x * 0.55, 0.5, station_rect.size.y * 0.5), plaza + Vector3(0, canopy_height, 0), STATION_COLOUR, true)
-	for corner in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
-		var offset: Vector3 = Vector3(corner.x * station_rect.size.x * 0.24, canopy_height * 0.5, corner.z * station_rect.size.y * 0.22)
-		_box(Vector3(0.8, canopy_height, 0.8), plaza + offset, Color(0.62, 0.60, 0.56), true)
-
-	# The garage: where the player starts, marked so it can be found again.
-	var garage_rect: Rect2 = city["garage"]["rect"]
-	_box(Vector3(garage_rect.size.x * 0.5, 5.0, garage_rect.size.y * 0.5),
-		Vector3(garage_rect.get_center().x, 2.7, garage_rect.get_center().y), GARAGE_COLOUR, true)
+	# Rail stations are drawn once by _build_metro, from their real street frontage.
+	for box in Landmarks.garage(city["garage"]["rect"]):
+		_box(box["size"], box["pos"], box["colour"], bool(box["collide"]))
 
 	# The petrol station.
 	var petrol_node: int = city["petrol"]["node"]
 	var graph: CityGraph = city["graph"]
 	var petrol_pos: Vector2 = graph.node_pos(petrol_node)
 	_box(Vector3(14.0, 1.2, 10.0), Vector3(petrol_pos.x, 0.9, petrol_pos.y), PETROL_COLOUR, true)
+
+
+## Every job anchor stands on its block's anchor lot. Two passes take lots out of blocks - the
+## corridor's reserve and the station parcels - and either can take the lot an anchor stood on, so
+## the invariant is settled once at the end rather than trusted to the order of the passes.
+func _settle_anchors() -> void:
+	var graph: CityGraph = city["graph"]
+	for node_id in (city["shops"] as Array) + (city["homes"] as Array):
+		var node: Dictionary = graph.nodes[int(node_id)]
+		var here: Vector2 = node["pos"]
+		var home := -1
+		var lot := -1
+		# The block the anchor actually stands in, if that block still has a building on it.
+		for i in city["blocks"].size():
+			var block: Dictionary = city["blocks"][i]
+			var lots: Array = block.get("lots", [])
+			if lots.is_empty():
+				continue
+			if not (block["rect"] as Rect2).has_point(here):
+				continue
+			for k in lots.size():
+				if (lots[k] as Rect2).has_point(here):
+					home = i
+					lot = k
+					break
+			if home < 0:
+				home = i
+				lot = 0
+			break
+		if home < 0:
+			# Nothing under the anchor keeps a building: take the nearest block that does, and
+			# stand on its anchor lot.
+			var best := INF
+			for i in city["blocks"].size():
+				var block: Dictionary = city["blocks"][i]
+				var lots: Array = block.get("lots", [])
+				if lots.is_empty():
+					continue
+				var centre := (block["rect"] as Rect2).get_center()
+				var distance := centre.distance_to(here)
+				if distance < best:
+					best = distance
+					home = i
+			if home < 0:
+				continue
+			var target: Dictionary = city["blocks"][home]
+			var target_lots: Array = target["lots"]
+			var anchor_lot := int(target.get("anchor_lot", 0))
+			lot = anchor_lot if anchor_lot >= 0 and anchor_lot < target_lots.size() else 0
+			graph.move_node(int(node_id), (target_lots[lot] as Rect2).get_center())
+		var settled: Dictionary = city["blocks"][home]
+		node["tags"]["block"] = home
+		settled["anchor_lot"] = lot
+		var placed: Vector2 = node["pos"]
+		if not (settled["lots"][lot] as Rect2).has_point(placed):
+			graph.move_node(int(node_id), (settled["lots"][lot] as Rect2).get_center())
+
+
+## Reserve the corridor's own land before anything is built on it. The line is a railway with a
+## wall on each side, so a building standing in the corridor is not a building beside a railway: it
+## is a building on the tracks. The band is the corridor's own half-width plus a metre, and every
+## lot inside it is taken out of its block before the block is dressed, exactly as a station parcel
+## is.
+func _clear_corridor_right_of_way() -> void:
+	if metro_corridor_runs.is_empty():
+		return
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var half := corridor.reserve_half_width()
+	var bands: Array = []
+	for run in metro_corridor_runs:
+		bands.append([run["a"], run["b"], half])
+	var removed := 0
+	# A job anchor is a node on the graph that stands on its block's anchor lot. Taking that lot
+	# out of the block without moving the node leaves a delivery marker standing in the corridor,
+	# so the node moves to the nearest lot the block keeps.
+	var graph: CityGraph = city["graph"]
+	var anchors_by_block := {}
+	for node in graph.nodes:
+		var tag := int(node["tags"].get("block", -1))
+		if tag >= 0:
+			anchors_by_block[tag] = int(node["id"])
+	for block in city["blocks"]:
+		var lots: Array = block.get("lots", [])
+		if lots.is_empty():
+			continue
+		var source: Dictionary = block
+		var kept: Array = []
+		for i in lots.size():
+			var lot: Rect2 = lots[i]
+			var inside := false
+			for band in bands:
+				if _lot_touches_band(lot, band[0], band[1], float(band[2])):
+					inside = true
+					break
+			if not inside:
+				kept.append(i)
+		if kept.size() == lots.size():
+			continue
+		var anchor := int(block.get("anchor_lot", -1))
+		if kept.is_empty():
+			# The corridor can cross a whole block. Its job anchor still has to stand somewhere,
+			# so the lot the anchor occupies is kept and the corridor goes round that one building.
+			kept.append(anchor if anchor >= 0 and anchor < lots.size() else 0)
+		removed += lots.size() - kept.size()
+		if kept.is_empty():
+			# A block whose every lot is taken by a station parcel still has a job anchor standing
+			# on it. Emptying the block would leave that anchor with nothing to stand on, so the
+			# lot it occupies is kept and the rest of the parcel goes.
+			kept.append(anchor if anchor >= 0 and anchor < lots.size() else 0)
+		if anchor >= 0 and not kept.has(anchor) and not kept.is_empty():
+			var old_position := (lots[anchor] as Rect2).get_center()
+			kept.sort_custom(func(a: int, b: int) -> bool:
+				return (lots[a] as Rect2).get_center().distance_squared_to(old_position) \
+					< (lots[b] as Rect2).get_center().distance_squared_to(old_position))
+			var block_index := int(block.get("index", -1))
+			if anchors_by_block.has(block_index):
+				graph.move_node(int(anchors_by_block[block_index]), (lots[kept[0]] as Rect2).get_center())
+			anchor = int(kept[0])
+			kept.sort()
+		block["anchor_lot"] = kept.find(anchor)
+		# Copy the lists before they are rebuilt: the block is its own source, and clearing a list
+		# before reading it leaves nothing to read.
+		var previous := {}
+		for key in ["lots", "heights", "colours", "kinds"]:
+			previous[key] = (block.get(key, []) as Array).duplicate()
+		for key in ["lots", "heights", "colours", "kinds"]:
+			var rebuilt: Array = []
+			for i in kept:
+				var values: Array = previous[key]
+				if i < values.size():
+					rebuilt.append(values[i])
+			block[key] = rebuilt
+	corridor_lots_removed = removed
+
+
+## Whether a lot stands inside the band the corridor reserves, measured to the lot's own edge.
+func _lot_touches_band(lot: Rect2, a: Vector2, b: Vector2, half: float) -> bool:
+	var dir := a.direction_to(b)
+	var across := Vector2(dir.y, -dir.x)
+	var centre := lot.get_center()
+	var along := clampf((centre - a).dot(dir), 0.0, a.distance_to(b))
+	var nearest := a + dir * along
+	var reach := absf(lot.size.x * across.x) * 0.5 + absf(lot.size.y * across.y) * 0.5
+	return centre.distance_to(nearest) < half + reach
+
+
+## Reserve the station parcel before the chunk builds its facades. Without this pass a standard
+## lot can put its balconies, shopfront and collision inside the station's name band and doors.
+## The old block-wide placeholder plot can return to normal dressing where it is not occupied.
+func _clear_station_frontages() -> void:
+	if station_reports.is_empty():
+		return
+	var graph: CityGraph = city["graph"]
+	var cuts: Array[Rect2] = []
+	for station in station_reports:
+		cuts.append((station["footprint"] as Rect2).grow(1.0))
+	for depot in depot_reports:
+		cuts.append((depot["footprint"] as Rect2).grow(1.0))
+	var legacy := int(city["station"]["block"])
+	var anchors_by_block := {}
+	for node in graph.nodes:
+		var tag := int(node["tags"].get("block", -1))
+		if tag >= 0:
+			anchors_by_block[tag] = int(node["id"])
+	for block in city["blocks"]:
+		var rect: Rect2 = block["rect"]
+		var index := int(block["index"])
+		var hit := index == legacy
+		for cut in cuts:
+			hit = hit or cut.intersects(rect)
+		if not hit:
+			continue
+		var lots: Array = block.get("lots", [])
+		var source: Dictionary = block.duplicate()
+		if index == legacy and lots.is_empty():
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(city["seed"]) ^ 0x1a4c
+			source = LotBuilder.dress_block(rect, city["spec"], rng, "")
+			lots = source["lots"]
+		if lots.is_empty():
+			continue
+		var kept := []
+		for i in lots.size():
+			var occupied := false
+			for cut in cuts:
+				if cut.intersects(lots[i]):
+					occupied = true
+					break
+			if not occupied:
+				kept.append(i)
+		var anchor := int(block.get("anchor_lot", -1))
+		if anchor >= 0 and not kept.has(anchor) and not kept.is_empty():
+			var old_position := (lots[anchor] as Rect2).get_center()
+			kept.sort_custom(func(a: int, b: int) -> bool:
+				return (lots[a] as Rect2).get_center().distance_squared_to(old_position) < (lots[b] as Rect2).get_center().distance_squared_to(old_position))
+			if anchors_by_block.has(index):
+				graph.move_node(int(anchors_by_block[index]), (lots[kept[0]] as Rect2).get_center())
+			anchor = int(kept[0])
+			kept.sort()
+		block["anchor_lot"] = kept.find(anchor)
+		for key in ["lots", "heights", "colours", "kinds"]:
+			block[key] = []
+			for i in kept:
+				(block[key] as Array).append(source[key][i])
 
 
 func _build_anchor_markers() -> void:
@@ -549,7 +768,18 @@ func _build_metro() -> void:
 		if depth == MetroAlignment.DEPTH_UNDERGROUND:
 			continue
 		var deck_y := 0.14 if depth == MetroAlignment.DEPTH_AT_GRADE else MetroAlignment.DECK_HEIGHT_M
-		var points: PackedVector2Array = seg["points"]
+		# At grade the line is a railway, not a tram: it runs on its own protected right-of-way
+		# between the two stations, with a wall on each side and a main road beyond the wall, so the
+		# street the player drives is beside the corridor and not under the rails. The stations keep
+		# their street entrances and their platforms are drawn inside the corridor.
+		if depth == MetroAlignment.DEPTH_AT_GRADE:
+			_corridor_for(seg, boxes)
+			continue
+		var points := preload("res://scripts/metro/metro_train_visual.gd").display_path(seg["points"])
+		# Follow the avenue beyond the local stops so an arriving consist still stands on rails.
+		if seg["from"] == "Ezbet El-Nakhl" and seg["to"] == "Ain Shams" and points.size() == 2:
+			var axis := points[0].direction_to(points[1])
+			points = PackedVector2Array([points[0] - axis * 40.0, points[0], points[1], points[1] + axis * 40.0])
 		for i in range(1, points.size()):
 			var a := points[i - 1]
 			var b := points[i]
@@ -559,9 +789,14 @@ func _build_metro() -> void:
 			var mid := (a + b) * 0.5
 			var yaw := atan2(b.x - a.x, b.y - a.y)
 			boxes.append({"size": Vector3(MetroAlignment.TRACK_WIDTH_M, 0.3, run),
-				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": METRO_CONCRETE})
-			boxes.append({"size": Vector3(0.9, 0.14, run),
-				"pos": Vector3(mid.x, deck_y + 0.2, mid.y), "yaw": yaw, "colour": RAIL_STEEL})
+				"pos": Vector3(mid.x, deck_y, mid.y), "yaw": yaw, "colour": Color("625e58")})
+			var across := Vector2((b - a).y, -(b - a).x).normalized()
+			var visual = preload("res://scripts/metro/metro_train_visual.gd")
+			for lane in [-1.0, 1.0]:
+				for side in [-1.0, 1.0]:
+					var rail_at: Vector2 = mid + across * (float(lane) * visual.TRACK_LANE_M + float(side) * visual.GAUGE_M * 0.5)
+					boxes.append({"size": Vector3(0.16, visual.RAIL_HEIGHT_M, run),
+						"pos": Vector3(rail_at.x, deck_y + 0.28, rail_at.y), "yaw": yaw, "colour": Color("a3a8a8")})
 			if depth == MetroAlignment.DEPTH_ELEVATED:
 				var piers := int(maxf(1.0, floor(run / 24.0)))
 				for k in piers:
@@ -601,6 +836,11 @@ func _build_metro() -> void:
 						"pos": Vector3(p.x, y, p.y + 6.0 * float(k) - 14.0), "yaw": 0.0,
 						"colour": METRO_CONCRETE})
 
+	# A railway does not stop at a district boundary, and the authored map puts each station in its
+	# own district, so there is no in-district segment left to carry the corridor. Each district
+	# therefore builds the corridor from its own at-grade station outward along the line, to the
+	# edge of its map: one owner per station, so no stretch is built twice.
+	_corridor_from_stations(boxes)
 	_level_crossings(boxes)
 	for station in metro.stations:
 		var report := StationBuilder.boxes(station, city["graph"], boxes)
@@ -609,10 +849,190 @@ func _build_metro() -> void:
 		var yard := StationBuilder.yard(station, city["graph"], boxes)
 		if not yard.is_empty():
 			depot_reports.append(yard)
+	_align_rail_to_platforms()
+	_ticket_offices()
+	_ground_with_holes()
 	_station_nodes(city["graph"], station_reports)
 	_station_signs(station_reports)
 	metro_boxes = boxes
-	_flush_boxes(boxes, "Metro")
+	# A station interior is a cavity: the sky reaches only its mouth, so a hall painted bright still
+	# reads as a shadow. Its own surfaces are drawn with the interior material, which is lit by its
+	# own colour the way a shop interior is, and the rest of the metro stays lit by the world.
+	var outside: Array = []
+	var inside: Array = []
+	for box_value in boxes:
+		var box: Dictionary = box_value
+		if bool(box.get("interior", false)):
+			inside.append(box)
+		else:
+			outside.append(box)
+	_flush_boxes(outside, "Metro")
+	if not inside.is_empty():
+		_flush_boxes(inside, "MetroInterior", true, Chunk.interior_material())
+
+
+## The corridor from every at-grade station in this district to the edge of the map, along the
+## bearing the line leaves the station on. The station's neighbour is on the roster rather than in
+## this scene, so the bearing comes from the station's own place in the line and the run stops at
+## the map edge.
+func _corridor_from_stations(boxes: Array) -> void:
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var size: Vector2 = city["size"]
+	var centre := size * 0.5
+	for station_value in metro.stations:
+		var station: Dictionary = station_value
+		if String(station.get("depth", "")) != MetroAlignment.DEPTH_AT_GRADE:
+			continue
+		var pos: Vector2 = station["pos"]
+		# The line runs out of the district through this station: the bearing is the one that takes
+		# the corridor away from the district's middle, which is the way the neighbour lies.
+		var outward := pos - centre
+		if outward.length() < 1.0:
+			outward = Vector2(0, 1)
+		outward = outward.normalized()
+		var across := Vector2(outward.y, -outward.x)
+		var street_side := pos - across * corridor.reserve_offset_m()
+		var start: Vector2 = street_side
+		# How far the corridor can run before it leaves the map, less the station itself.
+		var reach := INF
+		for axis in [Vector2(outward.x, 0.0), Vector2(0.0, outward.y)]:
+			if absf(axis.x) > 0.01:
+				reach = minf(reach, (0.0 if axis.x < 0.0 else size.x) - start.x if axis.x < 0.0 else size.x - start.x)
+			if absf(axis.y) > 0.01:
+				reach = minf(reach, start.y if axis.y < 0.0 else size.y - start.y)
+		if reach == INF or reach < 20.0:
+			continue
+		var length := minf(reach - 2.0, 240.0)
+		if length < 20.0:
+			continue
+		var pieces: Array = corridor.boxes(Vector3(start.x, 0.0, start.y), outward, length, [])
+		for piece in pieces:
+			boxes.append(piece)
+		# The station itself: a platform for each direction, the stair between them, and the hall
+		# with its machines and gate line on the street side, so the sequence a passenger walks
+		# stands inside the corridor instead of only being described in data.
+		for piece in corridor.station_boxes(Vector3(start.x, 0.0, start.y), outward, 70.0):
+			boxes.append(piece)
+		# The hall itself is the station building's, built once by StationBuilder for every station
+		# whatever its depth: one owner, so no station ends up with two halls.
+		metro_corridor_runs.append({"from": String(station.get("name", "")), "to": "map edge",
+			"length": length, "crossings": 0, "a": start, "b": start + outward * length})
+
+
+## One at-grade stretch of the line as a protected corridor: the chord between the two stations,
+## built from `data/metro/corridor.json`, with a gap in the boundary wherever a street crosses and a
+## station at each end carrying a platform for each direction and the stair between them.
+func _corridor_for(seg: Dictionary, boxes: Array) -> void:
+	var corridor := preload("res://scripts/metro/corridor.gd")
+	var a_station: Dictionary = metro.station_named(str(seg["from"]))
+	var b_station: Dictionary = metro.station_named(str(seg["to"]))
+	if a_station.is_empty() or b_station.is_empty():
+		return
+	# The line has its own land: the chord between the two stations is moved off the street they
+	# front on and into the blocks beside it, so the street keeps its traffic and the railway keeps
+	# its walls, its catenary and a road on each side.
+	var street_a: Vector2 = a_station["pos"]
+	var street_b: Vector2 = b_station["pos"]
+	var run_street := street_a.distance_to(street_b)
+	if run_street < 8.0:
+		return
+	var street_dir := street_a.direction_to(street_b)
+	var shift := Vector2(street_dir.y, -street_dir.x) * corridor.reserve_offset_m()
+	var a: Vector2 = street_a + shift
+	var b: Vector2 = street_b + shift
+	var run := a.distance_to(b)
+	if run < 8.0:
+		return
+	var forward := a.direction_to(b)
+	var crossings: Array = []
+	for edge in (city["graph"] as CityGraph).edges:
+		if int(edge["kind"]) != CityGraph.EdgeKind.ROAD:
+			continue
+		var p: Vector2 = (city["graph"] as CityGraph).node_pos(int(edge["a"]))
+		var q: Vector2 = (city["graph"] as CityGraph).node_pos(int(edge["b"]))
+		var hit: Variant = Geometry2D.segment_intersects_segment(a, b, p, q)
+		if hit == null:
+			continue
+		var point: Vector2 = hit
+		var along := (point - a).dot(forward)
+		if along > 6.0 and along < run - 6.0:
+			crossings.append(along)
+	var corridor_boxes: Array = corridor.boxes(Vector3(a.x, 0.0, a.y), forward, run, crossings)
+	for piece in corridor_boxes:
+		boxes.append(piece)
+	metro_corridor_runs.append({"from": str(seg["from"]), "to": str(seg["to"]),
+		"length": run, "crossings": crossings.size(), "a": a, "b": b})
+	# The platforms sit inside the corridor at each station, on the outside of each track, with the
+	# stair between them. The station's own street frontage is built by StationBuilder from the
+	# graph, so the entrance still opens onto the street it serves.
+	for station in [a_station, b_station]:
+		var pos: Vector2 = station["pos"] + shift
+		var station_boxes: Array = corridor.station_boxes(Vector3(pos.x, 0.0, pos.y), forward, 70.0)
+		for piece in station_boxes:
+			boxes.append(piece)
+		# The hall is the station building's, as everywhere else: the corridor carries the tracks, the
+		# platforms and the stair between them, and the building carries the hall.
+
+
+## The ticket office at every station the metro built: the line's own station order, so a
+## destination is a stop on the line and the fare is the number of stations between the two.
+
+## The rail a district draws has to pass through the platform it draws. The alignment knows where
+## the line runs from the published coordinates; the station builder knows where the platform
+## stands on its street. Where the two disagree, a set rides a rail twenty metres from the platform
+## a passenger stepped off, so each slice is moved onto its own station's platform.
+func _align_rail_to_platforms() -> void:
+	if metro == null:
+		return
+	for segment_value in metro.segments:
+		var segment: Dictionary = segment_value
+		if not bool(segment.get("straight", false)):
+			continue
+		var points: PackedVector2Array = segment["points"]
+		if points.size() < 2:
+			continue
+		var from_name := String(segment.get("from", ""))
+		var to_name := String(segment.get("to", ""))
+		for report_value in station_reports:
+			var report: Dictionary = report_value
+			var name := String(report.get("name", ""))
+			var here := from_name == name
+			if here == (to_name == name):
+				continue
+			var tracks: Array = report.get("platform_tracks", [])
+			if tracks.is_empty():
+				continue
+			var track_points: PackedVector2Array = (tracks[0] as Dictionary)["points"]
+			if track_points.size() < 2:
+				continue
+			var mid: Vector2 = track_points[0].lerp(track_points[1], 0.5)
+			var delta: Vector2 = mid - points[0 if here else 1]
+			if delta.length() < 0.05:
+				break
+			var moved := PackedVector2Array()
+			for p in points:
+				moved.append(p + delta)
+			segment["points"] = moved
+			break
+
+
+func _ticket_offices() -> void:
+	ticket_offices.clear()
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var station := metro.station_named(String(report.get("name", "")))
+		if station.is_empty():
+			continue
+		var lines: Array = station.get("lines", [])
+		if lines.is_empty():
+			continue
+		var line_id := String(lines[0])
+		var names: Array = []
+		for row in (MetroAlignment.line(line_id).get("stations", []) as Array):
+			names.append(String((row as Dictionary)["name"]))
+		var office = preload("res://scripts/metro/ticket_office.gd").new()
+		if office.setup(String(report.get("name", "")), line_id, names, true):
+			ticket_offices[String(report.get("name", ""))] = office
 
 
 ## The station's door and platforms are where the building draws them: the graph's entrance node
@@ -658,6 +1078,7 @@ func _station_signs(reports: Array) -> void:
 		if r.has("band_box"):
 			var band_spec: Dictionary = r["band_box"]
 			var frame := MeshInstance3D.new()
+			frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			frame.name = "StationBand_%d" % station_signs.size()
 			var frame_mesh := BoxMesh.new()
 			frame_mesh.size = band_spec.get("size", Vector3(5.0, 1.15, 0.35))
@@ -669,6 +1090,7 @@ func _station_signs(reports: Array) -> void:
 		if r.has("face_box"):
 			var box_spec: Dictionary = r["face_box"]
 			var panel := MeshInstance3D.new()
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			panel.name = "StationFace_%d" % station_signs.size()
 			# The face is placed with the same basis the chunks use for their boxes, so the painted
 			# panel and the band it sits on are oriented by one piece of arithmetic, not two.
@@ -696,6 +1118,7 @@ func _station_signs(reports: Array) -> void:
 			# The face itself: a lit panel in the board's frame, because a painted panel in the shade
 			# of a platform reads grey and the name stops being legible. A metro board is a light box.
 			var panel := MeshInstance3D.new()
+			panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			panel.name = "StationBoardFace_%d_%d" % [station_signs.size(), board_index]
 			var panel_mesh := BoxMesh.new()
 			panel_mesh.size = Vector3(float(board["width"]), float(board["height"]), 0.03)
@@ -831,9 +1254,18 @@ func _level_crossings(boxes: Array) -> void:
 
 ## Anything static that is drawn once rather than streamed goes through here: one MultiMesh,
 ## one draw call, colour carried on the instance.
-func _flush_boxes(entries: Array, node_name: String) -> void:
+func _flush_boxes(entries: Array, node_name: String, casts_shadow: bool = true,
+		material: Material = null) -> void:
 	if entries.is_empty():
 		return
+	# A box marked walkable is somewhere the player stands: the concourse floor, a stair tread, a
+	# platform slab. A box marked solid is something he cannot walk through: a gate, a ticket
+	# machine. Those get a collider, the rest is what the player looks at.
+	for e in entries:
+		var entry: Dictionary = e
+		if not bool(entry.get("walk", false)) and not bool(entry.get("solid", false)):
+			continue
+		_add_collision(entry["size"], entry["pos"], _station_body(), float(entry.get("yaw", 0.0)))
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
 	var multimesh := MultiMesh.new()
@@ -843,13 +1275,16 @@ func _flush_boxes(entries: Array, node_name: String) -> void:
 	multimesh.instance_count = entries.size()
 	for i in entries.size():
 		var e: Dictionary = entries[i]
-		var basis := Basis.from_euler(Vector3(0, float(e.get("yaw", 0.0)), 0)).scaled(e["size"])
+		var rotation_basis := Basis.from_euler(Vector3(0, float(e.get("yaw", 0.0)), 0))
+		var basis := rotation_basis.scaled_local(e["size"]) if e.get("local_scale", false) else rotation_basis.scaled(e["size"])
 		multimesh.set_instance_transform(i, Transform3D(basis, e["pos"]))
 		multimesh.set_instance_color(i, e["colour"])
 	var instance := MultiMeshInstance3D.new()
 	instance.name = node_name
 	instance.multimesh = multimesh
-	instance.material_override = Chunk.shared_material()
+	instance.material_override = material if material != null else Chunk.shared_material()
+	if not casts_shadow:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
 
 
@@ -869,6 +1304,13 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 		if collide:
 			(host as Chunk).add_collider(size, pos)
 		return null
+	if host == null:
+		# Home doors, job-address markers, landmarks and bay paint never move. Preserve their
+		# transforms and collisions, but do not allocate a renderer object and shadow per piece.
+		_static_boxes.append({"size": size, "pos": pos, "colour": colour})
+		if collide:
+			_add_collision(size, pos, body)
+		return null
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var instance := MeshInstance3D.new()
@@ -881,12 +1323,210 @@ func _box(size: Vector3, pos: Vector3, colour: Color, collide: bool = false,
 	return instance
 
 
-func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D) -> void:
+## The fittings inside a station. A hall under the street gets no sun, and a platform four metres
+## under it gets none at all: without its own lights the busiest room in the district is a cave. The
+## fittings are placed from the station's own report, over the concourse and along the platform, and
+## the count is kept small because every one of them is a light the renderer has to carry.
+const STATION_LIGHT_GROUP := "station_light"
+const STATION_LIGHT_ENERGY := 3.4
+const STATION_LIGHT_RANGE_M := 16.0
+
+
+## The station the player is standing in is the one that has to be lit. The fittings are capped at
+## three stations, so which three matters: taking them in build order lit whichever stations happened
+## to be built first and left the rest of the network as caves. Set the focus to the player's
+## position before the build and the cap falls on the nearest stations instead.
+var lighting_focus := Vector2.ZERO
+var has_lighting_focus := false
+
+
+var _last_light_at := Vector2(INF, INF)
+
+
+## Keep the lit room where the player is. The fittings are capped at three stations' worth, so a
+## fixed choice leaves the other eleven stations in the district dark; this re-aims them at the
+## nearest station whenever the player has moved far enough for it to matter.
+func _light_follow() -> void:
+	if streamer == null or streamer.target == null or station_reports.is_empty():
+		return
+	var at := Vector2(streamer.target.global_position.x, streamer.target.global_position.z)
+	if at.distance_to(_last_light_at) < 12.0:
+		return
+	_last_light_at = at
+	var nearest := at
+	var best := INF
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var centre: Vector2 = report.get("centre", Vector2.ZERO)
+		var gap := centre.distance_to(at)
+		if gap < best:
+			best = gap
+			nearest = centre
+	if best > 140.0:
+		return
+	relight_for(nearest)
+
+
+## Re-aim the station fittings at the room the player is in. The lights are rebuilt rather than
+## accumulated, so a walk through the network does not leave a lamp behind at every station passed.
+func relight_for(focus: Vector2) -> void:
+	# By group, not by name: two lights with the same name are renamed by the scene tree, so a name
+	# search finds one and leaves the rest behind.
+	for node in get_tree().get_nodes_in_group(STATION_LIGHT_GROUP):
+		if is_ancestor_of(node):
+			node.queue_free()
+	lighting_focus = focus
+	has_lighting_focus = true
+	_station_lighting()
+
+
+func _station_lighting() -> void:
+	var placed := 0
+	var ordered: Array = station_reports
+	if has_lighting_focus:
+		ordered = station_reports.duplicate()
+		ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return (a.get("centre", Vector2.ZERO) as Vector2).distance_to(lighting_focus) 				< (b.get("centre", Vector2.ZERO) as Vector2).distance_to(lighting_focus))
+	for report_value in ordered:
+		var report: Dictionary = report_value
+		if not report.has("stair_drop_m"):
+			continue
+		if placed >= MAX_LIT_STATIONS:
+			break
+		placed += 1
+		var centre: Vector2 = report.get("centre", Vector2.ZERO)
+		var face := float(report.get("face_yaw", 0.0))
+		var out := Vector2(sin(face), cos(face))
+		var along := Vector2(-out.y, out.x)
+		_add_station_fill(Vector3(centre.x, 2.2, centre.y))
+		# The stairwell: a passenger walking down four metres under the street is in a shaft with no
+		# sky in it, and without a fitting of its own the flight is a black hole between two lit rooms.
+		if report.has("stair_pos"):
+			var stair: Vector3 = report["stair_pos"]
+			_add_station_lamp(Vector3(stair.x, stair.y + 2.2, stair.z))
+		for step: float in [-5.0, 0.0, 5.0]:
+			var at: Vector2 = centre + along * step
+			_add_station_lamp(Vector3(at.x, 3.1, at.y))
+		for platform_value in (report.get("platforms", []) as Array):
+			var platform: Vector3 = platform_value
+			# The platform is long and its lamps are spread thin: without a fill under it the far end
+			# of the ceiling is a black band, because nothing in the room faces the lamp.
+			_add_station_fill(Vector3(platform.x, platform.y + 2.0, platform.z))
+			for step: float in [-8.0, 0.0, 8.0]:
+				_add_station_lamp(Vector3(platform.x + step, platform.y + 3.0, platform.z))
+
+
+## A dim fill in the middle of the room, standing in for the light that bounces off a tiled floor and
+## back up. Six point lamps and no fill leave every corner of a hall black.
+func _add_station_fill(at: Vector3) -> void:
+	var fill := OmniLight3D.new()
+	fill.position = at
+	fill.light_energy = 1.1
+	fill.omni_range = 26.0
+	fill.light_color = Color(0.93, 0.95, 1.0)
+	fill.name = "StationFill"
+	fill.add_to_group(STATION_LIGHT_GROUP)
+	add_child(fill)
+
+
+func _add_station_lamp(at: Vector3) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.position = at
+	lamp.light_energy = STATION_LIGHT_ENERGY
+	lamp.omni_range = STATION_LIGHT_RANGE_M
+	lamp.light_color = Color(1.0, 0.96, 0.88)
+	lamp.name = "StationLamp"
+	lamp.add_to_group(STATION_LIGHT_GROUP)
+	add_child(lamp)
+
+
+## The ground collider, with a hole over every station well. A tunnel station's stair passes
+## through the street slab, and a slab that runs across the top of the well is a lid: the player
+## walks down the flight and stands on the street without ever reaching the platform. The pavement
+## above still looks solid, because this cuts the collider and not the ground.
+func _ground_with_holes() -> void:
+	var size: Vector2 = city["size"]
+	var whole := Rect2(-80.0, -80.0, size.x + 160.0, size.y + 160.0)
+	var holes: Array = []
+	for report_value in station_reports:
+		var report: Dictionary = report_value
+		var flight: Dictionary = report.get("flight_platform", {})
+		if flight.is_empty():
+			continue
+		if not report.has("stair_drop_m"):
+			continue
+		var mouth: Vector3 = flight["mouth"]
+		var bottom: Vector3 = flight["bottom"]
+		var platforms: Array = report.get("platforms", [])
+		var far: Vector3 = platforms[0] if not platforms.is_empty() else bottom
+		var a := Vector2(minf(mouth.x, minf(bottom.x, far.x)), minf(mouth.z, minf(bottom.z, far.z)))
+		var b := Vector2(maxf(mouth.x, maxf(bottom.x, far.x)), maxf(mouth.z, maxf(bottom.z, far.z)))
+		var pad := 2.4
+		holes.append(Rect2(a - Vector2(pad, pad), (b - a) + Vector2(pad, pad) * 2.0))
+	var pieces: Array = [whole]
+	for hole_value in holes:
+		var hole: Rect2 = hole_value
+		var next: Array = []
+		for piece_value in pieces:
+			var piece: Rect2 = piece_value
+			if not piece.intersects(hole):
+				next.append(piece)
+				continue
+			var cut: Array = _subtract(piece, hole)
+			for part in cut:
+				next.append(part)
+		pieces = next
+	for piece_value in pieces:
+		var piece: Rect2 = piece_value
+		if piece.size.x <= 0.05 or piece.size.y <= 0.05:
+			continue
+		_add_collision(Vector3(piece.size.x, 0.4, piece.size.y),
+			Vector3(piece.position.x + piece.size.x * 0.5, -0.2, piece.position.y + piece.size.y * 0.5), null)
+
+
+## One rectangle with another taken out of it, as up to four rectangles around the hole.
+func _subtract(piece: Rect2, hole: Rect2) -> Array:
+	var out: Array = []
+	var left := hole.position.x - piece.position.x
+	if left > 0.05:
+		out.append(Rect2(piece.position, Vector2(left, piece.size.y)))
+	var right := (piece.position.x + piece.size.x) - (hole.position.x + hole.size.x)
+	if right > 0.05:
+		out.append(Rect2(Vector2(hole.position.x + hole.size.x, piece.position.y), Vector2(right, piece.size.y)))
+	var inner_x0 := maxf(piece.position.x, hole.position.x)
+	var inner_x1 := minf(piece.position.x + piece.size.x, hole.position.x + hole.size.x)
+	var inner_w := inner_x1 - inner_x0
+	if inner_w > 0.05:
+		var below := hole.position.y - piece.position.y
+		if below > 0.05:
+			out.append(Rect2(Vector2(inner_x0, piece.position.y), Vector2(inner_w, below)))
+		var above := (piece.position.y + piece.size.y) - (hole.position.y + hole.size.y)
+		if above > 0.05:
+			out.append(Rect2(Vector2(inner_x0, hole.position.y + hole.size.y), Vector2(inner_w, above)))
+	return out
+
+
+## The station's own collision body, in its own group: the city's body already exists by the time
+## the metro is built, and a walker standing four metres under the street has to be able to tell a
+## platform from the road plane it pins itself to.
+func _station_body() -> StaticBody3D:
+	if _station_floor == null:
+		_station_floor = StaticBody3D.new()
+		_station_floor.name = "StationFloor"
+		_station_floor.collision_layer = 1
+		_station_floor.collision_mask = 1
+		_station_floor.add_to_group("station_floor")
+		add_child(_station_floor)
+	return _station_floor
+
+
+func _add_collision(size: Vector3, pos: Vector3, body: StaticBody3D, yaw: float = 0.0) -> void:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
 	shape.shape = box
 	shape.position = pos
+	shape.rotation = Vector3(0.0, yaw, 0.0)
 	(body if body != null else _collision).add_child(shape)
 
 
