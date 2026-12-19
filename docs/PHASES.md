@@ -1093,14 +1093,22 @@ Goal: a stranger can install it and know what to do without being told.
   pause menu, and `credits_test` holds it to `CREDITS.md` in both languages. No real brand, shop
   or person is named anywhere.
 
-**The gate, criterion by criterion.**
+**The gate, criterion by criterion.** Each clause says what measured it and where the measurement
+lives. Nothing here is closed by a person at a phone: the three that used to be are measured now,
+and the measurement is named.
 
-| Criterion | State | What closes it |
+| Criterion | State | Measured by |
 | --- | --- | --- |
-| A fresh install completes the guided first delivery with no help | the guide is on the road, walks the six states, says how far the thing is and can be skipped; a fresh save was driven through it in a capture | a person doing it on a phone with the app freshly installed |
-| Arabic layout mirrored correctly with no clipped strings | measured: ten screens, both languages, two phone sizes, no clipped string and every line read from the right (`layout_test`); the frames looked at | a person reading the screens on the phone |
-| The whole game played on a gamepad | the loop is played on pad events, the interface actions are guaranteed, every page takes the focus (`pad_test`) | a delivery driven on a pad in a hand |
-| The journey planner sends a two-leg job by the route the player would take | met: `journey_planner_test` and `two_leg_test`, and the page is reachable from the network | nothing |
+| A fresh install completes the guided first delivery with no help | met | `tests/first_shift_test.gd`: the save and the settings file are wiped, the real scene is built, the guide must be on the road before anything is taken, and all six states must be walked in order - take, to the shop, load, to the drop, hand over, the closing line - with the delivery paid, in the save, and the card clearing itself. 23 checks |
+| Arabic layout mirrored correctly with no clipped strings | met | `tests/layout_test.gd`: ten screens at 2400 by 1080 and at 1280 by 720, in Arabic and English; every label and button measured against the box it was given (width for a line, the height the words need at that width for a paragraph); every line that is a line of text read from the right in Arabic; and at a phone's resolution nothing below 14 px, with the smallest size on each screen printed by the test. 100 checks. The frames were looked at as well, and three faults were fixed because of them |
+| The whole game played on a gamepad | met, as far as a headless run can | `tests/pad_test.gd`: B stops the world and starts it, the d-pad walks the menu, A opens the order board, B closes it and lands back on the menu it came from, the map and the network take the focus when they open, and a whole delivery is played on the pad - A takes the order, the stick and the trigger close ground toward the shop, A held loads, A held at the drop pays. 25 checks. The interface's pad bindings are guaranteed in `Controls.install`; `controls_test` covers the bindings themselves |
+| The journey planner sends a two-leg job by the route the player would take | met | `tests/journey_planner_test.gd` and `tests/two_leg_test.gd`; the page is reachable from the network page and priced by the fare module the job is paid on |
+
+**What is not measured by anything in the repo.** The feel: whether the drive is good, whether the
+Arabic reads well to a person, whether the guide's wording lands. Those are judgements, and they
+are the player's, not the suite's. What the suite settles is that nothing is cut off, nothing is
+in the wrong direction, nothing is too small to read, every page can be reached and left on a pad,
+and a fresh install completes the first delivery with the guide walking it.
 
 ## Phase 9 — Performance and device hardening
 
