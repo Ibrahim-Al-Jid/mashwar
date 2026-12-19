@@ -251,6 +251,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 	var sign_kit: Dictionary = part.call("sign")
 	var light_kit: Dictionary = part.call("light")
 	var name := str(station.get("name", ""))
+	var slug := name.to_lower().replace(" ", "_").replace("'", "").replace("-", "_")
 	var depth := str(station.get("depth", MetroAlignment.DEPTH_AT_GRADE))
 	var lines: Array = station.get("lines", [])
 	var interchange := lines.size() > 1
@@ -260,6 +261,7 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		"name": name, "parts": [], "footprint": Rect2(),
 		"street_width": width, "street_class": String(parts["id"]),
 		"gates": 0, "machines": 0, "steps": 0, "door": centre, "yaw": yaw, "depth": depth, "side": side,
+		"fittings": [],
 		"centre": centre, "long_m": long_m, "deep_m": deep_m,
 		"layout": String(layout.get("id", "ordinary")), "platforms": [],
 		"name_ar": str(station.get("name_ar", "")), "sign_pos": Vector3.ZERO,
@@ -468,8 +470,17 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var row := gate_offset - float(line_index) * 2.4
 		for i in gates:
 			var x := gate_start + (float(i) + 0.5) * (gate_width + gate_gap)
-			_add(out, Vector3(gate_width, gate_height, 1.1),
-				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1), yaw, STEEL)
+			var gate_at := _place(centre, direction, across, x, row, CONCOURSE_Y + gate_height * 0.5 + 0.1)
+			_add(out, Vector3(gate_width, gate_height, 1.1), gate_at, yaw, STEEL)
+			# A gate is published by id the way a door is: the walker reads a list, it never walks
+			# the scene tree looking for a box that happens to be gate-sized.
+			report["fittings"].append({
+				"id": "%s.gate.%d.%d" % [slug, line_index, i], "kind": "gate",
+				"station": name, "line": line_index,
+				"position": Vector2(gate_at.x, gate_at.z), "yaw": yaw,
+				"width_m": gate_width, "height_m": gate_height,
+				"stand_m": Vector2.ZERO,
+			})
 			_add(out, Vector3(gate_width * 0.5, 0.1, 0.1),
 				_place(centre, direction, across, x, row, CONCOURSE_Y + gate_height + 0.15), yaw, DARK)
 	# The gap between two gates, nearest the middle of the hall: a passenger walks through it, so
@@ -494,6 +505,15 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		var row := gate_offset + (float(i) - float(bank - 1) * 0.5) * (machine_d + 0.5)
 		var at := _place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.5 + 0.1)
 		_add(out, Vector3(machine_w, machine_h, machine_d), at, yaw, DARK)
+		# Where a passenger stands to use it: in front of the face, not inside the box.
+		var stand := _place(centre, direction, across, bank_x - to_street * (machine_d * 0.5 + 0.45), row,
+			CONCOURSE_Y + 0.1)
+		report["fittings"].append({
+			"id": "%s.machine.%d" % [slug, i], "kind": "machine",
+			"station": name, "position": Vector2(at.x, at.z), "yaw": yaw,
+			"width_m": machine_w, "height_m": machine_h,
+			"stand_m": Vector2(stand.x, stand.z),
+		})
 		_add(out, Vector3(machine_w * 0.8, screen_h, 0.06),
 			_place(centre, direction, across, bank_x, row, CONCOURSE_Y + machine_h * 0.72), yaw, GLASS)
 		_add(out, Vector3(machine_w * 0.7, 0.1, 0.12),

@@ -38,6 +38,32 @@ func _initialize() -> void:
 	check(int(report.get("machines", 0)) > 0, "the hall carries a bank of %d ticket machines" % int(report.get("machines", 0)))
 	check(int(report.get("gates", 0)) > 0, "the hall carries a gate line of %d gates" % int(report.get("gates", 0)))
 	check(int(report.get("steps", 0)) > 0, "the stair between the hall and the platform is drawn (%d steps)" % int(report.get("steps", 0)))
+	# The fittings reach the game as a published list, the way doors do: an id, a kind and a place
+	# to stand. Nothing downstream is allowed to find a gate by looking for a gate-shaped box.
+	var fittings: Array = report.get("fittings", [])
+	var ids := {}
+	var gate_ids := 0
+	var machine_ids := 0
+	var placed := 0
+	for fitting_value in fittings:
+		var fitting: Dictionary = fitting_value
+		var fitting_id := String(fitting.get("id", ""))
+		if fitting_id == "" or ids.has(fitting_id):
+			continue
+		ids[fitting_id] = true
+		var at: Vector2 = fitting.get("position", Vector2(INF, INF))
+		if at.is_finite() and at.distance_to(Vector2(INF, INF)) > 1.0:
+			placed += 1
+		match String(fitting.get("kind", "")):
+			"gate":
+				gate_ids += 1
+			"machine":
+				machine_ids += 1
+	check(fittings.size() == ids.size() and ids.size() > 0,
+		"every gate and machine is published once, by id (%d)" % ids.size())
+	check(placed == ids.size(), "every published fitting carries a place to walk to (%d of %d)" % [placed, ids.size()])
+	check(gate_ids == int(report.get("gates", 0)), "the gate list matches the gate line (%d)" % gate_ids)
+	check(machine_ids == int(report.get("machines", 0)), "the machine list matches the bank (%d)" % machine_ids)
 	# The hall floor, the stair treads and the platform slabs carry colliders, because a passenger
 	# who cannot stand on them cannot walk the stair at all.
 	var walkable := 0
