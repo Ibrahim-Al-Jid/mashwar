@@ -1083,6 +1083,9 @@ func _rest() -> void:
 			hud.toast(why)
 		return
 	_rest_refused_day = -2
+	# The day ends: a soft note, not a fanfare. The summary that follows is the reward.
+	if ui_audio != null:
+		ui_audio.play("notice")
 	if life != null:
 		life.clock.set_minutes(float(night["wake_minutes"]))
 		life.clock.day = int(night["wake_day"])

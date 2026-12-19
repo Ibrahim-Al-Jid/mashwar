@@ -782,9 +782,10 @@ with its license.
 **Signage.** Generated in engine: Arabic and English shop names from a data list, rendered
 with an OFL Arabic font (Cairo or Noto Naskh Arabic), shaped by Godot's text server.
 
-**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic, district
-ambience, UI clicks, cargo rattle on hard hits, two radio loops. All CC0, all short, mono where
-positional, compressed for mobile.
+**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic, the vehicle's
+door and the hit itself, cargo rattle on hard hits, the player's own footsteps, district ambience,
+the train's roll, doors and chime, the station's gate and ticket machine, UI clicks, two radio loops.
+All CC0, all short, mono where positional, compressed for mobile.
 
 **The mix.** Five buses — Master, Music, UI, Engine and Ambience — and every part sends to
 Master, which carries a compressor (threshold -18 dB, ratio 3:1, attack 6 ms, release 120 ms) and

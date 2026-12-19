@@ -153,6 +153,24 @@ The same harness runs the hour in the other two vehicles. The motorcycle keeps m
 cheaper fuel and a cheaper body; the microbus keeps less, because it burns twice the fuel and its
 body costs two and a half times as much to put right, and this hour's jobs are tuk-tuk sized.
 
+## The mix
+
+`tests/audio_mix_test.gd` plays the worst stack the game can reach - a loaded microbus at full
+throttle on the Engine bus, the horn over it, a payout on the interface, a radio station and the
+district bed - through the real five buses, and captures Master twice on this machine:
+
+| Where the capture sits | Peak | Against the budget |
+|---|---|---|
+| After the compressor and the limiter | -4.55 dBFS | inside the -1 dBFS ceiling |
+| At the front of Master, before both | +0.98 dBFS | over it, so the chain is what holds it |
+
+`scripts/dev/mix_probe.gd` builds the same five buses with a stated number of looping voices and
+reports the layout, the frames mixed and the peak, so a profiler run on a phone has a workload
+somebody can repeat. On this machine, headless, with twelve voices on the four part buses and the
+compressor and limiter on Master, the mixer produced 43,534 frames a second against the 44,100 it
+has to produce: it keeps real time here. That is a statement about this machine and not about a
+phone, and it is not the 2 ms.
+
 ## What is not measured
 
 - **Anything on a phone.** Frame time at four viewpoints and four times of day, cold start to menu,
