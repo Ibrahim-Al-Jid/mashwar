@@ -12,7 +12,7 @@ Everything below was run, not assumed.
 | JDK | Temurin 17.0.21+2 | `~/tools/jdk-17.0.21.1+2/` |
 | Android SDK | command-line tools, platform-tools, build-tools 36.0.0, platform android-36 | `~/tools/android-sdk/` |
 | Export templates | 4.7.2.stable (android_debug.apk, android_release.apk) | `~/.local/share/godot/export_templates/4.7.2.stable/` |
-| Signing key | local release keystore, not in the repo | `~/keys/mashwar-release.keystore` |
+| Signing key | 0.8.0 release keystore, PKCS12, not in the repo | `~/keys/mashwar-release-0.8.0.keystore` |
 
 The machine is a single core container with 2 GB of RAM. It builds fine; it cannot run an
 Android emulator (no KVM, no device attached).
@@ -128,11 +128,11 @@ and the release page agree without anyone typing the number twice.
 | 0.4.0 | 4 | 18 Dec 2026 | 1 to 4 | `9b48910` |
 | 0.5.0 | 5 | 19 Dec 2026 | 5 and 6, published and withdrawn | `0828e04` |
 | 0.6.0 | 6 | 19 Dec 2026 | 5 and 6 | `ecc81de` |
-| 0.8.0 | 8 | not cut yet | 7 and 8, both merged | - |
+| 0.8.0 | 8 | 19 Dec 2026 | 7 and 8 | `aac3dcd` |
 
-**0.8.0 is set in `export_presets.cfg` and not cut.** The number and the code are in the preset, so the
-first build after phase 8 lands carries them without anyone typing the number twice. It is not tagged
-and there is no APK: the release is cut once both phases are in, so there is one install and not two.
+**0.8.0 is cut.** The number and the code are in the preset, so the APK, the tag and the release
+page agree without anyone typing the number twice. It is signed with a new key (see below), so it
+does not install over 0.6.0.
 
 The remote carries two tags, `v0.4.0` and `v0.6.0`. The earlier releases remain on the releases
 page, which names the commit each one was cut from.
@@ -151,20 +151,38 @@ lines with 84 stations, depots, trains to the published counts, dressing and sig
 screen. 0.4.0: phases 1 to 4 closed together, with the clock, traffic, crowds and the timetable.
 0.6.0: phases 5 and 6 closed, with the economy, fares and progression, the station interior you can
 walk through, the carriage you can ride in, the trains at their real proportions, the night lit and
-the weather.
+the weather. 0.8.0: phases 7 and 8 closed, with the sound pack and the mix, the title screen, the
+guided first delivery, the network and the journey planner reachable from the map, the accessibility
+settings, and Arabic mirrored across every screen.
 
 **Artifact numbers live on the release page**, because they change with every build of the same
 tree. The one this file states is the one that was verified against the page rather than against
 the build directory: 0.6.0 is 60,786,575 bytes, sha256
 `6727ab5b8a28a56ac6b4a6b924c7492a3597ebbbfd461f90f06024abc79de0f5`, downloaded back from the
-release and compared byte for byte.
+release and compared byte for byte. 0.8.0 is 61,336,107 bytes, sha256
+`fc812d738c753634eb1da2ddcddf9657e08361db248df50d6f7ed8d3f5402112`, downloaded back from the
+release, compared byte for byte, and its signature and manifest read off that downloaded file.
 
-**The signing key changed at 0.4.0**, and that is the one discontinuity in the install chain: 0.4.0
-was signed with a new release key, so it did not install over 0.3.0 and did not carry an older
-save across, and the phone had to be uninstalled first. 0.6.0 is signed with the same key as
-0.4.0, certificate SHA-256
+**The signing key changed at 0.4.0**: 0.4.0 was signed with a new release key, so it did not install
+over 0.3.0 and did not carry an older save across, and the phone had to be uninstalled first. 0.6.0
+is signed with the same key as 0.4.0, certificate SHA-256
 `3df54b0f758fcc4859588a4376b8b2d49576fe94fdf78b15897a85772e2cd8bc`, so it installs over 0.4.0
 without an uninstall and keeps its saves.
+
+**The signing key changed again at 0.8.0, because the old one was lost.** That key existed only as
+`~/keys/mashwar-release.keystore` on the build machine, and a machine reset took the file with it;
+the vault held the store password and not the key, and a certificate cannot be rebuilt from its
+public half. 0.8.0 is signed with a new key, same distinguished name
+`CN=Mashwar, OU=Games, O=Ibrahim-Al-Jid, L=Cairo, C=EG`, certificate SHA-256
+`3cff7363d6f98fecc43c3dfea00eeab52f38db92808d562a889bae1bcdd8267c`. **0.8.0 does not install over
+0.6.0**: the phone has to be uninstalled first, which clears the local save, the same break as
+0.3.0 to 0.4.0. This key is not kept on one machine again: the keystore file is in the owner's
+Google Drive as `mashwar-release-0.8.0.keystore` (unshared, 2,698 bytes), and the store password is
+the vault login `Mashwar release keystore v0.4.0`, whose name is historical and whose value is the
+one this key uses. To sign on a fresh machine: copy that file back to
+`~/keys/mashwar-release-0.8.0.keystore`, copy the vault password to
+`~/keys/mashwar-release.pass`, and run `scripts/build_android.sh` with `MASHWAR_KEYSTORE` and
+`MASHWAR_KEYSTORE_PASS_FILE` pointing at the two.
 
 ## What the headless suite covers before the APK is built
 
