@@ -10,7 +10,29 @@ Rules for every sub-phase:
   install and the play test happen once per phase, at the gate below the sub-phase list.
 
 Status key: `[x]` done, `[~]` in progress, `[ ]` not started. This file is the single
-source of truth for progress; the repo history is the record of how it got there.
+source of truth for progress; the repo history is the record of how it got there. A box's status
+appears once, in its marker, and the count at the head of a phase is counted from the markers rather
+than typed beside them.
+
+**What this file holds, and what it points at.** A box says what it ships, who owns it, what has to
+be true for it to be done, and the test that holds it. The numbers a box turned on are in the box
+when the box is the thing that measured them; the build's own measurements are in `docs/PERF.md`,
+the real-world figures in `docs/METRO.md`, the design in `docs/PLAN.md` and the reasoning for each
+call in `docs/DECISIONS.md`.
+
+**The frames.** `docs/screenshots/` holds the renders a visual box is judged by, and `.gdignore`
+keeps them out of the APK. Which frame evidences which box:
+
+| Frame | Box it evidences |
+| --- | --- |
+| `ain_shams.png`, `matariya.png`, `el_marg.png`, `shubra.png`, `downtown.png`, `heliopolis.png`, `nasr_city.png` | 3.1, the seven briefed districts from one camera, one seed and one light; and 6.8, that they read as one game |
+| `vehicle_tuk_tuk.png`, `vehicle_motorcycle.png`, `vehicle_microbus.png` | 6.3, the three hero vehicles at the distance the player sees them from, from the chase camera the game uses |
+| `stock_lineup.png` | 6.5, the four generations of stock side by side at a rider's height |
+| `weather_clear.png`, `weather_haze.png`, `weather_khamsin.png` | 6.7, the same street at 14:00 in three weathers |
+
+**Files this one absorbed.** `docs/PHASE3-GATE.md` and `docs/PHASE7-CLOSEOUT.md` were the state of a
+phase kept beside the phase; both are folded in here, at phase 3's gate table and at phase 7. Their
+content is in the git history if it is ever wanted back.
 
 ---
 
