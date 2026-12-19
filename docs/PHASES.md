@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 8 done, 0 open and 2 not started (6.6, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 9 done, 0 open and 1 not started (6.6).** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -723,7 +723,7 @@ own source and the geometry puts the platform where the data says.
   and shot from the head of the well. The walkthrough itself, ground to gate to platform, is
   6.10's, and it is where that proof lives.
 
-- [ ] **6.10 Through the station.** Deliverable: the way through a station at every station, from
+- [x] **6.10 Through the station.** Deliverable: the way through a station at every station, from
 the street entrance down to the platform and out again. Owns: `scripts/world/station_builder.gd`,
 `data/metro/station_doors.json`. Done when: the player walks in at any station, puts a ticket in a
 machine, passes a gate, boards, alights where he chose and walks out, and the gates and machines
@@ -732,6 +732,20 @@ reach the walker as a published list.
   platform, the boarding edge and the exit, with the gates and machines carrying their collision
   and their interaction points and published by node id the way the doors are. What a machine
   takes, refuses and says is `MetroTicket`'s, and the machine calls it.
+  Progress: the way through is walked, not looked at. `station_through_test` drives the walker on
+  the station's own colliders: in from the pavement, a ticket bought at a published machine, the
+  gate line opening on it, through the gap in the line, down the station's flight, onto the
+  platform, into the open doorway, the doors shutting on him, 207 m along the line, and off where
+  the set stands at the stop the ticket named. Every leg is a check, so it fails on whichever one
+  stops working. Building it found the faults a camera cannot: the entrance had no floor under it,
+  the first street step was taller than the walker can take, the gate line had no gap a body fits
+  through, the hall's street side was open along its whole width, the platform stood a step above
+  the floor and a metre beyond it with nothing joining the two, the ticket bank stood behind the
+  gates, and a second set running past the platform shut the doorway the standing set had opened.
+  The rail is the line's own path clipped to the district, so a district the line passes once
+  through still carries it, and `station_rail_test` fails a district with a station and no rail
+  (56 of 56 now draw it). The take is `docs/screenshots`-adjacent: shot by
+  `scripts/dev/station_walk_take.gd`, the same path with the walker's feet.
 
 ## Phase 7 — Audio
 
