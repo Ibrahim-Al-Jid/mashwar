@@ -240,8 +240,10 @@ Goal: the whole city and three real metro lines in one place, holding their fram
   AC units, water tanks, crates, palms, and metro signage in the operator line colours, built
   to the quality bar in PLAN 10.5: every street-facing building carries its four facade
   features, every window is authored so it can light at night, and street furniture is placed
-  by rule at four pieces per 100 m. Owns: `scripts/world/dressing.gd`,
-  `data/shop_names.json`, `data/time/shop_hours.json`. Done when: signs render shaped Arabic at
+  by rule at four pieces per 100 m. Owns: `scripts/world/street_dressing.gd`,
+  `scripts/world/building_dressing.gd`, `scripts/world/furniture.gd`,
+  `scripts/world/shop_signs.gd`, `scripts/world/sign_shapes.gd`, `data/shop_names.json`,
+  `data/time/shop_hours.json`. Done when: signs render shaped Arabic at
   40 visible maximum with each sign shaped by its own trade, the facade and furniture rules in
   PLAN 10.5 pass, and shop hours are data.
   Builds: lane markings, crossings, speed bumps, street name plates, road signs, billboards,
@@ -597,6 +599,21 @@ vehicle is at the same kerb when the next day starts.
   inside the address's range and resting runs the sequence, and the refusal to rest twice in one
   day is held in `scripts/main.gd`.
 
+**Gate (end of phase).** A scripted hour of clean driving lands inside the earnings band in the
+tuk-tuk, and the same harness runs it in the other two vehicles. A two-leg job is accepted, ridden
+and delivered, with the ticket bought at a machine or the window, the fare charged once, and the
+clock running through the ride. Reputation moves in both directions and a district gate actually
+blocks. A version 1 save loads into version 2 with the money, the reputation and the ticket intact.
+The day ends with a summary whose arithmetic is the change in the wallet. The APK installs.
+
+**What holds it.** `economy_test` for the hour and the formula, `fares_test` for the two-leg
+comparison in both directions, `ticket_office_test` and `metro_ticket_test` for the ticket, the
+gates and the excess fare, `progression_test` for reputation and the gates, `save_v2` and its test
+for the migration, and `summary_test` for the end of day. The hour's number is in `docs/PERF.md`.
+
+**The observation is his.** Whether the money feels right in the hand is a play test, and it is the
+one thing here that no test holds.
+
 ## Phase 6 — The world's assets, light and weather
 
 **Boxes: 10, of which 10 done, 0 open and 0 not started.** Counted from the boxes below, not typed beside them.
@@ -871,6 +888,23 @@ list.
   (56 of 56 now draw it). The film of the path is the flow take delivered at 1:32, which is the
   one to watch; the walk itself is proven by the test rather than by a camera.
 
+**Gate (end of phase).** No block-out box is visible in the detail ring. The three hero vehicles
+read at a glance and their wheels sit on the ground at every suspension travel. A khamsin is
+recognisable from a frame and costs no more than one quality step. Noon and 22:00 of the same street
+are different games, the night reads as lit rather than dark, and both hold the frame budget. Every
+station's platform sits at the depth its register entry gives, with a source for that entry. The
+player walks in at any station, buys a ticket, passes a gate, rides and walks out, on the station's
+own colliders. No photograph ships in the APK.
+
+**What holds it.** `landmark_test` for the last two block-out boxes, `vehicle_model_bounds_test` and
+`wheel_contact_test` for the vehicles, the three frames in `docs/screenshots/` for how they read,
+`weather_test` and the matched weather frames for the khamsin's cost, `lights_test` and
+`city_hours_frames_test` for the two hours, `station_depth_register_test` for all 89 line stops, and
+`station_through_test` for the walk.
+
+**The observation is his.** Whether the night is playable in a dark room and whether the station
+feels like a station are his to say; the frames and the tests hold everything else.
+
 ## Phase 7 — Audio
 
 **Boxes: 6, of which 0 done, 6 in progress and 0 not started.** Counted from the boxes below, not typed beside them.
@@ -883,14 +917,43 @@ Goal: the phone tells you what the vehicle is doing without looking.
 
 **What the tree holds.** All six sub-phases are built, wired and tested: `scripts/main.gd` builds the five parts once (`_build_audio`) and connects the interface sounds to the job signals, so the horn, the engine, the ambience, the train and the radio are in the running game rather than in a test only. The recordings are in: `data/audio/pack.json` is the register of every one, 39 entries, each with its source page, its licence and what was done to it, and all 39 files are on disk. Ten of them are marked `stand_in` because the sound is not Cairo-specific. What a full pack still needs is one file, `call.ogg`, and that is a decision rather than a task.
 
-| Box | Code | Tests | What is built | What remains |
-| --- | --- | --- | --- | --- |
-| 7.1 | `scripts/core/vehicle_audio.gd`, `data/audio/vehicles.json` | `vehicle_audio_test`, `vehicle_engine_audio_test`, `vehicle_horn_audio_test` | three engines pitched by speed and load, tyre, skid and a horn per kind, and the horn held from a key, a pad button and the on-screen button | "you can hear the load on the engine" is an ear: a listen on the phone |
-| 7.2 | `scripts/core/ambience.gd`, `data/audio/ambience.json`, `data/time/calls.json` | `ambience_test` | seven district beds, crowd, traffic that follows the hour, five shopfront families, and the calls as a one-shot at the times in the table with a distance falloff and a switch | the five calls are silent until `call.ogg` lands, and that is his decision |
-| 7.3 | `scripts/metro/train_audio.gd`, `data/audio/metro.json` | `train_audio_test` | the roll, the doors, the chime and the platform, placed by the station the set is at, with the metro stepped by the running game | "heard before it is seen" is an ear: a session on the phone |
-| 7.4 | `scripts/ui/ui_audio.gd`, `data/audio/ui.json` | `ui_audio_test` | eleven interface events, each with its recording and its generated tone under it | "none are fatiguing" is an ear |
-| 7.5 | `scripts/ui/radio.gd`, `data/audio/radio.json` | `radio_test` | two stations, tellable apart by design, adopted from the settings and cycled from the button | where the music comes from is a decision and a cost |
-| 7.6 | `scripts/core/audio_director.gd` | `audio_director_test`, `audio_pack_test` | five buses, the compressor and the limiter on Master, ducking that keeps the deeper of two overlapping ducks, and the formats the engine can decode | no clipping on a phone speaker and the 2 ms bus are both phone measurements |
+- [~] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
+  skid, horn, one set per vehicle. Owns: `scripts/core/vehicle_audio.gd`,
+  `data/audio/vehicles.json`. Done when: you can hear the load on the engine.
+  Built: three engines pitched by speed and load, tyre, skid and a horn per kind, and the horn
+  held from a key, a pad button and the on-screen button (`vehicle_audio_test`,
+  `vehicle_engine_audio_test`, `vehicle_horn_audio_test`). What remains: a listen on the phone.
+- [~] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and crowd,
+  the shopfront and cafe beds that follow the shop hours, and the five calls at the times in
+  `data/time/calls.json`, each a one-shot with a distance falloff and a setting to turn it off.
+  Owns: `scripts/core/ambience.gd`, `data/audio/ambience.json`, `data/time/calls.json`. Done
+  when: districts sound different, and the city sounds like the hour it is.
+  Built: seven district beds, crowd, traffic that follows the hour, five shopfront families, and
+  the calls wired to their table with a falloff and a switch (`ambience_test`). What remains: the
+  five calls are silent until `call.ogg` lands, and that is his decision.
+- [~] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving and
+  leaving, doors, and the announcement chime. Owns: `scripts/metro/train_audio.gd`,
+  `data/audio/metro.json`. Done when: a train can be heard approaching before it is visible.
+  Built: the roll, the doors, the chime and the platform, placed by the station the set is at,
+  with the metro stepped by the running game (`train_audio_test`). What remains: a session on the
+  phone, because "heard before it is seen" is an ear.
+- [~] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout, error,
+  menu. Owns: `scripts/ui/ui_audio.gd`, `data/audio/ui.json`. Done when: every action has a
+  sound and none are fatiguing.
+  Built: eleven interface events, each with its recording and its generated tone under it, and the
+  job signals in `main.gd` wired to them (`ui_audio_test`). What remains: "none are fatiguing" is
+  an ear.
+- [~] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning UI.
+  Owns: `scripts/ui/radio.gd`, `data/audio/radio.json`. Done when: radio is optional, cheap and
+  does not fight the engine.
+  Built: two stations, tellable apart by design, adopted from the settings and cycled from the
+  button (`radio_test`). What remains: where the music comes from is a decision and a cost.
+- [~] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
+  compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/PLAN.md` section 10.
+  Done when: no clipping on phone speakers and the audio bus costs under 2 ms.
+  Built: five buses, the compressor and the limiter on Master, ducking that keeps the deeper of
+  two overlapping ducks, and the formats the engine can decode (`audio_director_test`,
+  `audio_pack_test`). What remains: both halves of the done-when are phone measurements.
 
 **The gate, criterion by criterion.**
 
@@ -917,17 +980,54 @@ Goal: a stranger can install it and know what to do without being told.
 
 **The observation is his.** Three of the four gate clauses are a person at a screen or a pad. They cannot be closed from the repo, and the boxes below name each one.
 
-**What the tree holds.** The screens, the router, the Arabic and English tables, the accessibility settings and the gamepad mapping are built and wired into the running game, not only into tests. The two boxes that were recorded as not started are the two that moved furthest: 8.4 has 339 keys in each language and 8.6 has the text steps and the night slider on the screen.
+**What the tree holds.** The screens, the router, the Arabic and English tables, the accessibility settings and the gamepad mapping are built and wired into the running game, not only into tests. The two boxes that were recorded as not started are the two that moved furthest: 8.4 has 339 keys in each language, and 8.6 has the text steps and the night slider on the screen.
 
-| Box | Code | Tests | What is built | What remains |
-| --- | --- | --- | --- | --- |
-| 8.1 | `scripts/ui/` — main menu, pause, garage, job board, map, metro map, settings, summary | `screens_test` 36, `line_strip_test`, `touch_pad_test` | every screen opens through `screen_router.gd` and has a way back; the pause menu steps aside for the page and returns; the HUD is a money chip and an objective card; the pad is one row of even controls; the map opens with the player on it and a metro strip along the bottom | nothing |
-| 8.2 | `scripts/ui/onboarding.gd` | `onboarding_test` 18 | `Onboarding.attach` watches the six states the job already passes through and prompts the first delivery | a person completing the first job on a fresh save with no help |
-| 8.3 | `scripts/ui/metro_map.gd`, `scripts/ui/journey_planner.gd`, `scripts/ui/station_finder.gd` | `metro_map_test` 114, `journey_planner_test`, `two_leg_test` | the network drawn from the line data, the interchange and the fare for a chosen route, and a planner that sends a two-leg job by the route the player would take | nothing |
-| 8.4 | `data/locale/ar.csv`, `data/locale/en.csv`, `scripts/ui/locale.gd` | `locale_test`, `arabic_shaping_test` | 339 keys in each language, Arabic as the default, the right-to-left list, the Cairo font on the root window, the language set from the settings, and a miss recorded rather than shown as a key; cargo and HUD labels are localised | the layout proof: no string cut off in Arabic and the HUD mirrored correctly, looked at on a phone |
-| 8.5 | `scripts/core/controls.gd`, `scripts/ui/settings.gd`, `scripts/ui/settings_screen.gd` | `controls_test` 46, `settings_test` 43 | seven input actions fed by keyboard, gamepad and the touch pad alike, the gamepad buttons mapped, the pad hidden when a gamepad is in use, and the settings rows for sensitivity, invert and vibration | a delivery driven end to end on a real pad |
-| 8.6 | `scripts/ui/a11y.gd`, `scripts/ui/settings.gd` | `a11y_test` | text scale in three steps, the night brightness floor, the left and right handed pad offset, and the dim overlay, all applied in one place and saved the moment they change | colourblind-safe markers, reduced motion, a flash limit, subtitles for the sounds the player must act on, and hold-or-tap interact: the rest of the box |
-| 8.7 | none | none | nothing: there is no `data/content/`, and a job has no customer name and no flavour text | the whole sub-phase |
+- [x] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
+  summary, settings. Owns: `scripts/ui/` — the router, the screens and the HUD. Done when: every
+  screen is reachable and back-navigable.
+  Built: every screen opens through `screen_router.gd` and has a way back, and the pause menu
+  steps aside for the page and returns when the last one closes (`screens_test`). The HUD is a
+  money chip and an objective card rather than debug lines, the on-screen pad is one row of even
+  controls, the map opens with the player on it and a strip for the line he is nearest, and the
+  strip is only ever as wide as the gap it sits in (`line_strip_test`, `touch_pad_test`).
+- [~] **8.2 First shift onboarding.** Deliverable: a short guided first delivery. Owns:
+  `scripts/ui/onboarding.gd`. Done when: a new save completes the first job with no help.
+  Built: `Onboarding.attach` watches the six states the job already passes through and prompts the
+  first delivery (`onboarding_test`). What remains: a person doing it on a fresh save.
+- [x] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line data,
+  with the interchange and the fare shown for a chosen route. Owns: `scripts/ui/metro_map.gd`,
+  `scripts/ui/journey_planner.gd`, `scripts/ui/station_finder.gd`. Done when: the planner sends a
+  two-leg job by the route the player would take.
+  Built: the network from the line data, the interchange and the fare for a chosen route, and a
+  planner that sends a two-leg job the way the player would drive and ride it (`metro_map_test`,
+  `journey_planner_test`, `two_leg_test`).
+- [~] **8.4 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
+  switch at runtime. Owns: `data/locale/ar.csv`, `data/locale/en.csv`, `scripts/ui/locale.gd`.
+  Done when: no string is cut off in Arabic and the HUD mirrors correctly.
+  Built: 339 keys in each language, Arabic as the default, the right-to-left list, the Cairo font
+  on the root window, the language set from the settings, a key that misses recorded rather than
+  shown as a key, and cargo and HUD labels localised (`locale_test`, `arabic_shaping_test`). What
+  remains: the layout proof, looked at screen by screen in Arabic on the phone.
+- [~] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
+  sensitivity, invert, vibration. Owns: `scripts/core/controls.gd`, `scripts/ui/settings.gd`,
+  `scripts/ui/settings_screen.gd`. Done when: a gamepad plays the whole game.
+  Built: seven input actions fed by keyboard, gamepad and the touch pad alike, the gamepad buttons
+  mapped, the pad hidden when a gamepad is in use, and the settings rows for sensitivity, invert
+  and vibration (`controls_test`, `settings_test`). What remains: a delivery driven on a real pad.
+- [~] **8.6 Accessibility.** Deliverable: text scale in three steps, colourblind-safe markers
+  that carry a shape and an icon as well as a colour, haptics toggle, reduced motion, a flash
+  limit, subtitles and on-screen cues for every sound the player must act on, hold-or-tap
+  interact, left and right handed layouts, and a night brightness slider. Owns:
+  `scripts/ui/a11y.gd`, `scripts/ui/settings.gd`. Done when: the game is playable with sound off,
+  in large text, one handed, and at night on a dim screen.
+  Built: the text scale in three steps, the night brightness floor, the left and right handed pad
+  offset and the dim overlay, applied in one place and saved the moment they change (`a11y_test`).
+  What remains: colourblind-safe markers, reduced motion, the flash limit, subtitles and cues, and
+  hold-or-tap interact.
+- [ ] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
+  credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
+  Nothing is built: there is no `data/content/`, and a job carries no customer name and no flavour
+  text, so the whole sub-phase is open.
 
 **The gate, criterion by criterion.**
 

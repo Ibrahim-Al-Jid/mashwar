@@ -197,7 +197,8 @@ no published list settles it station by station. Guessing silently would be wors
 so.
 
 Cost: some stations will be on the wrong side of a portal until a better source turns up. The
-depth lives in one field per station in `data/metro/lineN.json`, so correcting it is a data
+depth lives in one field per station in `data/metro/line1.json` and its two siblings, so
+correcting it is a data
 edit, not a code change.
 
 ## D-021 The corridor decides where the districts sit
@@ -368,12 +369,9 @@ beside each number, and the upgrade ladder in `data/upgrades.json`. `scripts/eco
 run.
 
 The plan asks for an hour of clean driving inside an earnings band without saying what the band
-is. The band is 800 to 1,100 EGP kept per real hour, target 950, and it is derived from what an
-hour costs and what the vehicles cost rather than from what the formula happens to pay: 300 EGP
-of any hour goes on a tank, the wear and the rent, 800 still buys the motorcycle in seven and a
-half hours, and 1,100 puts the microbus at 24. The measured hour is in `docs/PERF.md`; the
-band and the derivation above are this entry's, and the number that comes off the harness is
-that file's.
+is. This entry decides that the band is derived from what an hour costs and what the vehicles
+cost, rather than from what the formula happens to pay; the derivation and the three figures it
+rests on are in `docs/PLAN.md` section 8, and the hour the harness measures is in `docs/PERF.md`.
 
 Five calls inside that:
 
@@ -388,11 +386,11 @@ Five calls inside that:
   in pay.
 - The district gate counts the player's reputation across every district while the number stays
   per district, so a player can open the city by working the neighbourhood they like.
-- The fare is the published Cairo Metro tariff, checked against the operator's own table: 10 EGP
-  up to nine stations, 12 up to sixteen, 15 up to twenty-three and 20 up to thirty-nine, with a
+- The fare is the published Cairo Metro tariff, checked against the operator's own table, with a
   change of line costing nothing extra because that is what the operator charges. The prices, the
   boundaries, the date they took effect and the source are in `data/economy.json` under
-  `_metro_source`, and a station count is what the journey planner knows.
+  `_metro_source`, the table is in `docs/METRO.md`, and a station count is what the journey
+  planner knows.
 - A ride is timed from the line's own published run and dwell and converted to real seconds at
   the clock's own rate, so the ride is measured on the same clock as the job's limit.
 
@@ -405,13 +403,12 @@ Cost: the balance pass is a data edit plus a test run, and the band goes red whe
 the job limits move away from it.
 
 **Corrected 19 December, and what was wrong.** This entry first said the measured hour sat below
-the band because no delivery earned the plan's time bonus, and the fix it proposed was to widen
-the job limits. That was the wrong lever. The limit was already built from the loaded distance
-plus a 600 m allowance for the empty leg and 1.7 times a clean run, so a clean run uses about 59
-per cent of its limit and the plan's 0.6 bonus line made the bonus a coin flip on the pace alone.
-The line is now 0.9 of the limit, written beside the number in `data/economy.json` and read from
-there by `tests/job_time_test.gd`; every clean delivery in the measured hour earns it, and the
-hour sits inside the band. The reasoning is in `docs/PLAN.md` section 8.
+the band because no delivery earned the plan's time bonus, and the fix it proposed was to widen the
+job limits. That was the wrong lever: the limit was already built from the loaded distance plus an
+allowance for the empty leg, so a clean run used about 59 per cent of it and the plan's bonus line
+made the bonus a coin flip on the pace alone. The line was re-derived and written beside the number
+in `data/economy.json`, where `tests/job_time_test.gd` reads it, and the measured hour now sits
+inside the band. The reasoning is in `docs/PLAN.md` section 8.
 
 ## D-030 A fare is a ticket for a journey, bought once, used at two gates
 
@@ -654,9 +651,8 @@ district rather than once for the line, which costs geometry in every district t
 ## D-037 Every district the lines reach is authored from its own place
 
 The world was seven districts around Line 1's inner stretch, and the rest of the three lines was a
-line on a map. It is now 56 profiles, 55 of them station districts: one for every district the
-three lines run through, each authored from its own place on its own line rather than generated
-from a shared template. `scripts/dev/derive_district.py` is the only thing that writes a station
+line on a map. It is now one profile for every district the three lines run through, each authored
+from its own place on its own line rather than generated from a shared template. `scripts/dev/derive_district.py` is the only thing that writes a station
 profile, and the keys a profile carries and what each one decides are in
 `data/districts/README.md`.
 

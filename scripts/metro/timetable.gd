@@ -3,7 +3,7 @@ extends RefCounted
 ## The metro as a function of the hour: first and last departures, a headway per band, and the
 ## 01:00 to 05:00 shutdown as a state other systems read.
 ##
-## D-024 and D-009: the numbers come from docs/METRO.md section 6.4, which cites the operator,
+## D-024 and D-009: the numbers come from the headway table in docs/METRO.md, which cites the operator,
 ## and the places where no source settles a figure are stated in data/time/metro_service.json
 ## rather than guessed in code. A full day is generated from the data, so the test can compare
 ## what the game runs against the published table instead of against a loop.

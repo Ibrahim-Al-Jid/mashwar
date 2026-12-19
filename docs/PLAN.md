@@ -964,7 +964,7 @@ can be checked against a number instead of an impression.
 
 | Item | Made by | Phase | Notes |
 | --- | --- | --- | --- |
-| Station entrance: canopy, stairs, signage, line colour | O from licensed reference | 3.6 / 6.4 | Every station has a register entry in `data/metro/reference.json` |
+| Station entrance: canopy, stairs, signage, line colour | O, built from the station's own file | 3.6 / 6.4 | Every station has an entry in `data/metro/stations/` naming what it was derived from |
 | Platform, track bed, third rail, tunnel portal, viaduct pier | O | 3.5 / 6.4 | Underground, at grade and elevated marked as such |
 | Metro signage, route boards, ticket gates, turnstiles | O | 3.8 | Line colours from the operator, station names from `docs/METRO.md` |
 | Station kiosks, vendors, litter, seating | O | 6.4 | |

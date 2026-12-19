@@ -9,7 +9,7 @@ extends SceneTree
 ##     --resolution 1280x720 --script res://scripts/dev/shadow_step.gd -- before old
 ##
 ## Two renders of the same world in one process are identical even when the light changed between
-## them (docs/DEV-NOTES.md), so a before and after pair is two processes.
+## them (the traps in docs/BUILD.md), so a before and after pair is two processes.
 ##
 ## Measured with it and scripts/dev/measure_shadow_step.py on 9 December, a 9 m wall square to the
 ## sun, the camera ten metres straight above the edge, the shipped 4096 map over 120 m, median / p90 /
