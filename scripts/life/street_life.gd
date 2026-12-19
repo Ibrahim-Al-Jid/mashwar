@@ -31,6 +31,10 @@ const WALK_POSE_DIR := "res://assets/models/characters"
 ## poses. They do not walk, so they are placed once and cost no per-frame work.
 const VENDORS := 4
 const VENDOR_IDLE_POSES := 3
+## A stall with nobody at the counter reads as a prop rather than as a shop: one customer stands at
+## each cart, facing the vendor, in the idle clip. They are placed once with the stalls, in slots of
+## their own past the waiting ones, so they cost no per-frame work.
+const STALL_CUSTOMERS := VENDORS
 ## A person waiting at a kerb for the light wears the same idle clip as a vendor, and is drawn on
 ## the same layers rather than in a second set of them: nine layers of one shirt-and-pose each is
 ## already nine draw calls, and paying nine more to draw a handful of people standing still is a
@@ -116,6 +120,9 @@ var _vendor_layers: Array = []
 var _waiting_drawn := 0
 var _cart_layer: MultiMeshInstance3D
 var _vendors: Array = []
+## Where each stall's customer sits: a layer index and a slot, placed once with the stalls.
+var _stall_customer_slots: Array = []
+var _customer_per_layer := PackedInt32Array()
 var _kind_layers: Array = []
 var _kind_index: Dictionary = {}
 var _kind_triangles: Array = []
@@ -781,10 +788,15 @@ func _refresh_meshes() -> void:
 		var layer: MultiMeshInstance3D = _people_layers[b]
 		layer.multimesh.instance_count = maxi(layer.multimesh.instance_count, 1)
 		layer.multimesh.visible_instance_count = used_pose[b]
-	# The vendor layers are visible up to their vendors plus whoever is waiting on them.
+	# The vendor layers are visible up to their vendors plus whoever is waiting on them, and past
+	# that the stall customers, whose slots sit above the waiting block.
 	for b in _vendor_layers.size():
 		var layer: MultiMeshInstance3D = _vendor_layers[b]
-		layer.multimesh.visible_instance_count = VENDORS + int(waiting[b])
+		var customers: int = int(_customer_per_layer[b]) if b < _customer_per_layer.size() else 0
+		if customers > 0:
+			layer.multimesh.visible_instance_count = VENDORS + WAITING_CAPACITY + customers
+		else:
+			layer.multimesh.visible_instance_count = VENDORS + int(waiting[b])
 
 
 ## A stall on the pavement and the person behind it. Four of them stand inside the ring, each on
@@ -803,7 +815,7 @@ func _place_vendors() -> void:
 				push_error("street_life: no baked idle pose at %s" % path)
 				continue
 			_vendor_layers.append(_make_pose_layer("Vendor_%d_%02d" % [shirt, pose], mesh,
-				VENDORS + WAITING_CAPACITY))
+				VENDORS + WAITING_CAPACITY + STALL_CUSTOMERS))
 	if _vendor_layers.is_empty():
 		return
 	_cart_layer = _make_pose_layer("VendorCarts", _vendor_cart_mesh(), VENDORS)
@@ -876,6 +888,38 @@ func _place_vendor_meshes() -> void:
 			layer.multimesh.set_instance_transform(slot, COLLAPSED)
 	_cart_layer.multimesh.instance_count = maxi(_cart_layer.multimesh.instance_count, 1)
 	_cart_layer.multimesh.visible_instance_count = _vendors.size()
+	_place_stall_customers()
+
+
+## One customer at each counter, on the road side of the cart and facing the vendor, which is what
+## a stall looks like when it is trading. Drawn from the same idle poses and the same layers as the
+## vendors, in slots past the waiting block, so the whole street still costs what it cost.
+func _place_stall_customers() -> void:
+	_stall_customer_slots.clear()
+	var per_layer := PackedInt32Array()
+	per_layer.resize(_vendor_layers.size())
+	for index in _vendors.size():
+		if index >= STALL_CUSTOMERS:
+			break
+		var vendor: Dictionary = _vendors[index]
+		var at: Vector2 = vendor["pos"]
+		var heading: Vector2 = vendor["heading"]
+		var shirt: int = (index + 1) % WALK_SHIRTS
+		var pose: int = (index + 1) % VENDOR_IDLE_POSES
+		var bucket: int = shirt * VENDOR_IDLE_POSES + pose
+		if bucket >= _vendor_layers.size():
+			continue
+		var layer: MultiMeshInstance3D = _vendor_layers[bucket]
+		var slot: int = VENDORS + WAITING_CAPACITY + int(per_layer[bucket])
+		if slot >= int(layer.multimesh.instance_count):
+			continue
+		# Facing the vendor, a step back from the counter so the two are not in each other.
+		var stand: Vector2 = at + heading * (STALL_COUNTER_M + 1.05)
+		var facing := Basis(Vector3.UP, atan2(heading.x, heading.y))
+		layer.multimesh.set_instance_transform(slot, Transform3D(facing, Vector3(stand.x, 0.0, stand.y)))
+		per_layer[bucket] = int(per_layer[bucket]) + 1
+		_stall_customer_slots.append({"layer": bucket, "slot": slot})
+	_customer_per_layer = per_layer
 
 
 ## A street stall: a counter at waist height, a canopy over it on four posts, and a crate of

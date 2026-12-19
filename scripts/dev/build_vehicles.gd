@@ -123,9 +123,25 @@ func _tuk_tuk() -> Node3D:
 	_box(body, Vector3(1.00, 0.06, 0.40), Vector3(0, 0.60, 0.34), body_colour.darkened(0.35), "bench_cushion")
 	_box(body, Vector3(1.04, 0.34, 0.09), Vector3(0, 0.76, 0.58), TRIM, "bench_back")
 	_box(body, Vector3(1.00, 0.28, 0.05), Vector3(0, 0.76, 0.53), body_colour.darkened(0.35), "bench_back_cushion")
-	_box(body, Vector3(0.54, 0.10, 0.40), Vector3(0, 0.58, -0.52), TRIM, "driver_seat")
-	_box(body, Vector3(0.54, 0.38, 0.10), Vector3(0, 0.78, -0.32), TRIM, "driver_back")
-	_box(body, Vector3(1.00, 0.12, 0.22), Vector3(0, 0.86, -0.84), TRIM, "dash")
+	# The driver sits on the right, because the machine is a Bajaj: the kit arrives in Egypt from
+	# India as knocked-down units and GB Auto assembles them as they were designed, for a country
+	# that keeps left. Egypt keeps right, so the driver ends up on the kerb side, and the door that
+	# is his is the right-hand one. The left side is the passengers': open above the sill, which is
+	# how a tok-tok is boarded from the pavement.
+	var driver_x := 0.28
+	_box(body, Vector3(0.54, 0.10, 0.40), Vector3(driver_x, 0.58, -0.52), TRIM, "driver_seat")
+	_box(body, Vector3(0.54, 0.38, 0.10), Vector3(driver_x, 0.78, -0.32), TRIM, "driver_back")
+	_box(body, Vector3(0.60, 0.12, 0.22), Vector3(driver_x, 0.86, -0.84), TRIM, "dash")
+	# The driver's door: a skin from the sill to the waist, the window above it, and a handle, on the
+	# right only. The left side keeps its rail and stays open.
+	_box(body, Vector3(0.045, 0.30, 0.94), Vector3(0.625, 0.99, -0.45), body_colour, "door_waist_r")
+	_box(body, Vector3(0.03, 0.40, 0.72), Vector3(0.625, 1.34, -0.45), GLASS, "door_glass_r")
+	_box(body, Vector3(0.045, 0.08, 0.94), Vector3(0.625, 1.60, -0.45), body_colour, "door_top_r")
+	_box(body, Vector3(0.045, 0.30, 0.07), Vector3(0.625, 0.99, -0.90), body_colour.darkened(0.18), "door_front_r")
+	_box(body, Vector3(0.045, 0.30, 0.07), Vector3(0.625, 0.99, 0.0), body_colour.darkened(0.18), "door_rear_r")
+	_box(body, Vector3(0.045, 0.06, 0.94), Vector3(0.625, 1.14, -0.45), body_colour, "door_belt_r")
+	_box(body, Vector3(0.07, 0.05, 0.16), Vector3(0.655, 0.95, -0.08), METAL, "door_handle_r")
+	_box(body, Vector3(0.05, 0.05, 0.44), Vector3(-0.625, 0.92, 0.30), TRIM, "board_handle_l")
 	_cylinder(body, 0.11, 0.06, Vector3(0, 0.62, -1.355), 16, GLASS, "headlight", Vector3(90, 0, 0))
 	_cylinder(body, 0.13, 0.03, Vector3(0, 0.62, -1.335), 16, METAL, "headlight_ring", Vector3(90, 0, 0))
 	for side in [-1.0, 1.0]:
