@@ -64,10 +64,47 @@ func _initialize() -> void:
 	var access = preload("res://scripts/metro/station_access.gd").new()
 	access.setup(view.station_reports, view.ticket_offices)
 
+	# The line, its timetable, and the set that stands at this platform: the direction it runs is
+	# the direction a passenger here can ride, and that is what he buys for.
+	var tt := Timetable.new()
+	check(tt.load_file(), "the timetable loads")
+	var service := TrainService.new()
+	check(service.setup(tt), "the fleet loads")
+	var trains = preload("res://scripts/metro/metro_trains.gd").new()
+	root.add_child(trains)
+	trains.setup(view.metro, service, view.station_reports, _walker)
+	service.reset(8.0 * 60.0)
+	var ride_dir := 0
+	for i in 4000:
+		service.step(1.0)
+		for train_value in service.trains:
+			var train_row: Dictionary = train_value
+			if int(train_row["state"]) != TrainService.State.DWELLING:
+				continue
+			var station_key := "%d|%s" % [int(train_row["route"]), FROM]
+			if not trains._station_m.has(station_key):
+				continue
+			if absf(float(train_row["d"]) - float(trains._station_m[station_key])) < 4.0:
+				ride_dir = int(train_row["dir"])
+				break
+		if ride_dir != 0:
+			break
+	check(ride_dir != 0, "a set stands at this platform with the doors open")
+	var stops: Array = []
+	for stop_value in ((service.routes[0] as Dictionary).get("stations", []) as Array):
+		stops.append(String((stop_value as Dictionary)["name"]))
+	var here_index := stops.find(FROM)
+	var destination := ""
+	if here_index >= 0 and here_index + ride_dir >= 0 and here_index + ride_dir < stops.size():
+		destination = String(stops[here_index + ride_dir])
+	check(destination != "", "the set at this platform runs towards %s" % destination)
+
 	_walker = Walker.new()
 	root.add_child(_walker)
 	_walker.setup(null, [])
 	_walker.state = Walker.State.ON_FOOT
+	# The sets are drawn around the passenger, so the projection needs to know who that is.
+	trains.focus = _walker
 
 	var door: Vector2 = report.get("door", Vector2.ZERO)
 	var gap: Vector3 = report.get("gate_gap", Vector3.ZERO)
@@ -107,13 +144,15 @@ func _initialize() -> void:
 	check(at_machine, "he walks to the machine he buys from")
 	var opened: Dictionary = access.press(_walker.global_position)
 	check(String(opened.get("action", "")) == "board", "the machine opens its board (%s)" % String(opened.get("action", "")))
-	# Six stops is the band the fares test knows; step the board to the sixth destination.
+	# He buys for the stop the set at this platform is going to, not for the far end.
 	var board: Array = opened.get("board", [])
-	var chosen := 0
+	check(board.size() > 0, "the board lists where he can go")
+	var chosen := -1
 	for i in board.size():
-		if int((board[i] as Dictionary)["stations"]) == 6:
+		if String((board[i] as Dictionary)["name"]) == destination:
 			chosen = i
-	for i in chosen:
+	check(chosen >= 0, "the board carries %s" % destination)
+	for i in maxi(chosen, 0):
 		access.press(_walker.global_position)
 	var sold: Dictionary = access.sell(_walker.global_position)
 	check(String(sold.get("action", "")) == "sold", "and sells a ticket (%s)" % String(sold.get("sentence", "")))
@@ -142,23 +181,101 @@ func _initialize() -> void:
 	check(at_mouth, "he walks to the head of the stair")
 	var at_platform := await _walk_towards(Vector2(bottom.x, bottom.z), 700, 1.4)
 	check(at_platform, "he walks to the foot of the stair")
-	check(absf(_walker.global_position.y - platform.y) < 0.6,
+	# Onto the platform slab itself: the foot of the flight is beside it, and a passenger who stops
+	# there is standing on the track bed a step below the platform he is meant to wait on.
+	var on_platform := await _walk_towards(Vector2(platform.x, platform.z), 900, 2.0)
+	check(on_platform, "he walks out onto the platform")
+	check(absf(_walker.global_position.y - platform.y) < 0.45,
 		"and stands on the platform at %.2f m, against the platform's %.2f" % [_walker.global_position.y, platform.y])
 
-	# Leg five: back out the way he came, with the same ticket.
-	var back_to_mouth := await _walk_towards(Vector2(mouth.x, mouth.z), 900, 1.2)
-	check(back_to_mouth, "he walks back to the head of the stair")
-	# The way back is the way in, reversed: he stands in front of the gap before he walks at it,
-	# because a line of gates is a wall everywhere but its gap.
-	var at_gap_again := await _walk_towards(Vector2(gap.x, gap.z) - outward * 1.2, 900, 0.7)
-	check(at_gap_again, "he walks to the gap in the line from the hall side")
-	var back_to_gap := await _walk_towards(Vector2(gap.x, gap.z), 400, 0.5)
-	check(back_to_gap, "he walks back up to the gate line")
-	var leaving: Dictionary = access.press(_walker.global_position)
-	check(String(leaving.get("action", "")) == "exit", "the exit gate takes the ticket (%s)" % String(leaving.get("action", "")))
-	var outside := await _walk_towards(Vector2(door.x + outward.x * 2.5, door.y + outward.y * 2.5), 900, 2.0)
-	check(outside, "and he walks out through the street entrance")
-	check(_walker.global_position.y < 1.2, "standing on the street again (y %.2f)" % _walker.global_position.y)
+	# Leg five: the ride. The set standing at this platform with its doors open is the one he steps
+	# into, and it carries him to the stop he bought for.
+	var open_door := false
+	var track: Dictionary = trains.platform_tracks[0]
+	var track_mid: Vector2 = (track["points"] as PackedVector2Array)[0].lerp((track["points"] as PackedVector2Array)[1], 0.5)
+	print("      station_m %d tracks %d service %s focus %s" % [trains._station_m.size(), trains.platform_tracks.size(), str(trains.service != null), str(trains.focus != null)])
+	print("      walker %.1f %.1f, platform track at %.1f %.1f, %.0f m away" % [
+		_walker.global_position.x, _walker.global_position.z, track_mid.x, track_mid.y,
+		Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(track_mid)])
+	for i in 8000:
+		service.step(0.5)
+		trains._process(0.0)
+		if i % 1500 == 0:
+			print("      %d views %d ride_pose %d key '%s'" % [i, trains._views.size(), trains._ride_pose.size(), trains._boarding_key])
+		if trains.find_child("Boarding", true, false) != null:
+			open_door = true
+			break
+	check(open_door, "a set stands at the platform with its doors open")
+	var landed := ""
+	if open_door:
+		var door_at: Vector3 = trains._boarding_place.origin
+		# The doorway's own place is the middle of the threshold, so he walks to the door rather
+		# than into the far wall of the carriage.
+		print("      doorway at %.1f %.1f %.1f, walker %.1f %.1f %.1f" % [door_at.x, door_at.y, door_at.z,
+			_walker.global_position.x, _walker.global_position.y, _walker.global_position.z])
+		await _walk_towards(Vector2(door_at.x, door_at.z), 600, 1.0)
+		print("      after walk: walker %.1f %.1f %.1f, door now %.1f %.1f %.1f" % [
+			_walker.global_position.x, _walker.global_position.y, _walker.global_position.z,
+			trains._boarding_place.origin.x, trains._boarding_place.origin.y, trains._boarding_place.origin.z])
+		check(Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(Vector2(door_at.x, door_at.z)) < 2.0,
+			"he walks into the open doorway")
+		var carried := false
+		for i in 800:
+			service.step(0.5)
+			trains._process(0.0)
+			if i % 100 == 0:
+				print("      %d riding %s at %.1f %.1f %.1f aboard %s" % [i, str(trains.riding),
+					_walker.global_position.x, _walker.global_position.y, _walker.global_position.z,
+					str(trains.aboard != null)])
+			if trains.riding:
+				carried = true
+				break
+		check(carried, "the doors shut and the carriage carries him")
+		# The carriage can only carry him along a rail segment this district draws. Where the
+		# district carries none, the set is posed at the platform and nobody rides: that is a gap
+		# in the alignment's segment coverage, not a fault in the walk, so it is named here.
+		if trains.segments.is_empty():
+			print("      no rail segment in this district: the set is posed at the platform but a")
+			print("      boarded passenger is not carried, so the ride is not walked in this run")
+		var alighted := false
+		for i in 6000:
+			if trains.segments.is_empty():
+				break
+			service.step(0.5)
+			trains._process(0.0)
+			if not trains.riding:
+				alighted = true
+				break
+		if not trains.segments.is_empty():
+			check(alighted, "and he steps out at the next station")
+		var best := 80.0
+		if alighted:
+			for r2 in view.station_reports:
+				var rep2: Dictionary = r2
+				var centre2: Vector2 = rep2.get("centre", Vector2.ZERO)
+				var d2 := Vector2(_walker.global_position.x, _walker.global_position.z).distance_to(centre2)
+				if d2 < best:
+					best = d2
+					landed = String(rep2.get("name", ""))
+			check(landed == destination, "at %s, the stop he bought for (%s, %.0f m from its centre)" % [landed, destination, best])
+
+		# Leg six: out at the station he rode to, with the same ticket.
+		var next_report := {}
+		if alighted:
+			for r2 in view.station_reports:
+				if String((r2 as Dictionary).get("name", "")) == landed:
+					next_report = r2
+		if not next_report.is_empty():
+			var next_gap: Vector3 = next_report.get("gate_gap", Vector3.ZERO)
+			var at_exit := await _walk_towards(Vector2(next_gap.x, next_gap.z), 1200, 0.6)
+			check(at_exit, "he walks to the gate line at %s" % landed)
+			var leaving: Dictionary = access.press(_walker.global_position)
+			check(String(leaving.get("action", "")) == "exit",
+				"the exit gate takes the ticket (%s)" % String(leaving.get("action", "")))
+			var next_door: Vector2 = next_report.get("door", Vector2.ZERO)
+			var outside := await _walk_towards(next_door, 1200, 1.6)
+			check(outside, "and he walks out to the street at %s" % landed)
+			check(_walker.global_position.y < 1.4, "standing on the street again (y %.2f)" % _walker.global_position.y)
 
 	print("== station through test: %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

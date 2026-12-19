@@ -750,6 +750,12 @@ static func _build_into(station: Dictionary, graph: CityGraph, out: Array, stree
 		_add(out, Vector3(platform_len, slab, PLATFORM_WIDTH_M),
 			platform_centre - Vector3.UP * slab * 0.5, yaw, WALL_DARK)
 		out[out.size() - 1]["walk"] = true
+		# The platform edge stands a metre beyond the hall floor and a step above it. Without a
+		# bridge the two never meet, and a passenger walking out of the hall to wait for a set fell
+		# into the gap between them: half a step, then the last half onto the platform.
+		_add(out, Vector3(PLATFORM_WIDTH_M, 0.2, 1.6),
+			_place(centre, direction, across, along, (half_deep + 0.5) * side, deck_top - 0.175), yaw, HALL_FLOOR)
+		out[out.size() - 1]["walk"] = true
 		if this_depth == MetroAlignment.DEPTH_ELEVATED:
 			for footing in [-0.3, 0.3]:
 				var pier_height := deck_top - slab
