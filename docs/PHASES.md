@@ -487,9 +487,9 @@ Goal: a reason to keep driving past the first hour, with the metro as a route yo
   in one leg (`tests/job_sweep_test.gd`).
 - [x] **5.2 Payout formula and balance pass.** Deliverable: the formula in the plan, tuned so
   an hour of clean driving pays for a repair and a tank. Owns:
-  `scripts/economy/payout.gd`, `scripts/economy/earnings_sim.gd`, `data/economy.json`,
-  `docs/BALANCE.md`. Done when: a scripted one hour simulation lands inside the target earnings
-  band.
+  `scripts/economy/payout.gd`, `scripts/economy/earnings_sim.gd`, `data/economy.json`. Done
+  when: a scripted one hour simulation lands inside the target earnings band, which is derived
+  in `docs/PLAN.md` section 8.
   Builds: the formula as pure functions over `data/economy.json`, the band derived from the
   sinks and the vehicle ladder, and a scripted hour driven through the real job generator that
   lands inside it. The band and the hour are in `docs/PLAN.md` section 8 and `docs/PERF.md`. The wiring step is closed:
@@ -956,8 +956,8 @@ Goal: v1.0.
 **Gate (end of phase).** The release candidate signed, installed over the previous build, played for a session by you, and shipped with a changelog and a licence register that passes the check.
 
 - [ ] **10.1 Balance rounds.** Deliverable: three tuned playtest passes with recorded
-  numbers. Owns: `docs/BALANCE.md`. Done when: earnings per hour land in the target band for
-  all three vehicles.
+  numbers. Owns: `data/economy.json`, and the measured hour in `docs/PERF.md`. Done when:
+  earnings per hour land in the target band for all three vehicles.
 - [ ] **10.2 Bug bash.** Deliverable: a burn-down list, empty at release. Owns: a new
   `docs/BUGS.md` (to be written).
   Done when: no open blocker or major bug.

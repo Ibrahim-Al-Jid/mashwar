@@ -116,8 +116,13 @@ districts would build the same ground, the block belongs to the district whose s
 nearer.
 
 
-Seven districts in v1, each a data file, not hand-placed geometry. The unlock order is the
-order the metro reaches them, because a district is worth unlocking when its line arrives.
+Every district the three lines run through is a data file, not hand-placed geometry: 56 profiles
+today, 55 of them station districts, one for each district the metro reaches. The unlock order is
+the order the metro reaches them, because a district is worth unlocking when its line arrives.
+`scripts/dev/derive_district.py` is the only thing that writes a station profile, and
+`data/districts/README.md` lists the keys a profile carries and what each one decides. The seven
+below are the ones this plan briefs in full; the other 49 carry the same keys, authored from
+their own place on their own line.
 
 | District | Feel | Metro | Block size | Street width | Density | Unlock |
 |---|---|---|---|---|---|---|
@@ -191,8 +196,9 @@ The city is cut into 64 m chunks. Each chunk owns its geometry, its collision bo
 prop instances, so a chunk that streams out takes all three with it.
 
 - Full detail ring: 3x3 chunks around the player (192 m).
-- Blockout ring: 5x5 (320 m), one merged low-poly mesh, no props, no signs.
-- Beyond that: fog and nothing.
+- Blockout ring: 7x7 (448 m), one merged low-poly mesh, no props, no signs.
+- Beyond that: fog to a 480 m far plane, saturating at 98 per cent of the view and coloured from
+  the sky's own horizon, so the edge of the world is never a visible line.
 - Budget: at most one chunk built per frame, 4 ms ceiling. Chunk build work is queued by
   distance so a fast vehicle never outruns the build.
 - Every box a chunk draws is committed into one MultiMesh with the colour carried per
@@ -475,30 +481,36 @@ part of the fare.
 Four generations of stock are in service, and the game runs them as four different things you
 can see and ride.
 
-**Line 1, old stock, 5000 Series.** 140 three-car sets sets. No air conditioning, built on the Paris RER MS61 pattern, run as 46 nine-car trains plus two spare sets: 52 sets by Alsthom and ANF in 1980 and 1981, 42 more in 1989 assembled at SEMAF in Helwan, 30 by Mitsubishi, Kinki Sharyo and Toshiba in 1992, then 9 in 1998 and 7 in 2001.
+**Line 1, old stock, 5000 Series.** 140 three-car sets. No air conditioning, built on the Paris RER MS61 pattern, run as 46 nine-car trains plus two spare sets: 52 sets by Alsthom and ANF in 1980 and 1981, 42 more in 1989 assembled at SEMAF in Helwan, 30 by Mitsubishi, Kinki Sharyo and Toshiba in 1992, then 9 in 1998 and 7 in 2001.
 
-**Line 1, air-conditioned stock, 1000 Series.** 20 sets sets. Hyundai Rotem, nine cars a set, ordered in December 2013 for E£2.16bn, in service from 2015.
+**Line 1, air-conditioned stock, 1000 Series.** 20 sets. Hyundai Rotem, nine cars a set, ordered in December 2013 for E£2.16bn, in service from 2015.
 
-**Line 2, 6000 Series.** original batch plus 4 sets sets. Kinki Sharyo and Toshiba, eight cars a set, delivered from 1996 through the extensions to 2005. Four more sets, 32 cars, ordered in 2010 for delivery in 2013. The size of the original batch is not published.
+**Line 2, 6000 Series.** An original batch of unstated size plus 4 sets. Kinki Sharyo and Toshiba, eight cars a set, delivered from 1996 through the extensions to 2005. Four more sets, 32 cars, ordered in 2010 for delivery in 2013. The size of the original batch is not published.
 
 **Line 3, 7000 Series.** 14 sets plus up to 32 sets. Kinki Sharyo and Toshiba, eight cars a set: seven sets for phase 1 and seven for phase 2. Then 32 sets, 256 cars, from Hyundai Rotem under the 2017 contract, of which 18 had been delivered by January 2022, plus 40 more trains ordered in 2022.
 
 ### 6.4 Headways and the working day
 
-| | Line 1 | Line 2 | Line 3 |
+| What the game runs | Line 1 | Line 2 | Line 3 |
 |---|---|---|---|
-| Peak | 2.5 to 4 min | 2.7 to 3 min | 4:30 min, 9:00 on the west legs |
-| Off-peak | not published | not published | 6:30 min, 13:00 on the west legs |
-| First trains | from 05:00 | from 05:00 | 05:15 and 05:20 |
-| Last trains | until 01:00 | until 01:00 | 23:29 to 23:55 |
-| End to end | not published | not published | 58 and 60 min |
+| Peak headway | 3.5 min | 2.45 min | 4:30 on the trunk, 9:00 on each west leg |
+| Off-peak headway | 4.0 min | 3.0 min | 6:30 on the trunk, 13:00 on each west leg |
+| First trains | 05:15 | 05:15 | 05:15 and 05:20 |
+| Last trains | 01:00 | 00:00 | 23:29 to 23:33 |
+| End to end | 79 min | 38 min | 58 and 60 min |
+| Formation | 9 cars | 8 cars | 8 cars |
+| Sets in service | 47 | 34 | 14 a branch, 28 both |
+| Fleet with spares | 55 | 40 | 33 |
 
-Trains in service, derived from the headways and the run times:
+Every figure above is the operator's own where the operator publishes one, and each is cited
+station by station in `data/time/metro_service.json`. The sources and the assumptions are in
+`docs/METRO.md`, which owns them. `tests/train_test.gd` recomputes the sets a line needs from
+that timetable on every run, so a headway that moves without the fleet following it fails the
+suite instead of drifting here.
 
-- Line 1: about 38 nine-car trains at a 3.5 minute headway, plus spares.
-- Line 2: about 23 eight-car trains at a 3 minute headway, plus spares.
-- Line 3: about 26 eight-car trains on the trunk at a 4.5 minute headway, plus spares.
-- Spares: a 15 percent spare ratio, a planning assumption, not an operator figure.
+The round trip is two runs plus two turnarounds, the turnaround being the three minutes a set
+takes to change ends at a terminus, which is what `data/metro/fleet.json` carries. The spare
+ratio is 15 per cent, a planning assumption and not an operator figure.
 
 Three shifts: early 05:00 to 13:00, late 13:00 to 21:00, night 21:00 to 01:00. Sets rotate
 off at the end of a shift and the depot takes them: Line 1 at El Shohadaa and Helwan yards,
@@ -542,13 +554,12 @@ mid-line, and the shift change sends it to its depot.
 No photograph of a Cairo station ships in the game. Every station is geometry we build
 ourselves, from licensed reference.
 
-- **A reference register.** For each of the 89 stations, one to three licensed photographs
-  and a note of what is taken from each: platform width, canopy structure, entrance shape,
-  tile and paint colours, signage placement, stair and escalator layout, and the street
-  outside. Wikimedia Commons has a Cairo Metro stations category, and every file is checked
-  for its own licence before it enters the register. The register lives in
-  `data/metro/reference.json`, and the photographs stay in the repo as evidence, never in the
-  APK.
+- **A reference register.** For each of the 89 line stops, what the geometry was built from:
+  the name it was derived from, its Arabic name, its coordinates and the derivation that
+  produced it, held in the station's own file under `data/metro/stations/`, with the depth of
+  every platform and a source URL per entry in `data/metro/station_depths.json`. No photograph
+  is stored in the project and none ships in the APK: the register names what was read, and the
+  geometry is ours.
 - **A station kit.** About a dozen parametric parts: entrance canopy, ticket hall, stair and
   escalator run, platform slab, canopy bay, column, bench, bin, information board, line
   colour roundel, track bed, tunnel mouth. A station is an arrangement of those parts sized
@@ -565,11 +576,9 @@ ourselves, from licensed reference.
 These are the holes in the metro data. Each is stated as an assumption in the game data or
 left as a range, and none of them is invented.
 
-- Line 1 headway: one source says 2.5 minutes, the same source also says 3.5 to 4 minutes, and
-  no operator page settles it. The game plans on 3.5 minutes at peak.
-- Line 2 off-peak headway: not published anywhere found. Assumed 6 minutes.
-- Line 1 and Line 2 end to end times: not published. Assumed 66 and 35 minutes, which makes
-  the derived train counts assumptions too.
+- Line 1 headway: one source gives 2.5 minutes and the same source also gives 3.5 to 4. The
+  game runs 3.5 at peak, the figure the JICA study settles on, and the 2.5 is flagged in the
+  data as possible rather than used.
 - Commercial speed: the 100 km/h figure is the top speed of the stock from a Wikipedia
   infobox, not the operator, and not an average with stops. The timetable uses about 40 km/h
   average, an assumption for all three lines.
@@ -578,8 +587,10 @@ left as a range, and none of them is invented.
 - Line 3 length and station count: 41.2 km and 34 stations come from Wikipedia, not from the
   operator.
 - Shift pattern: the operating window is published, the three shift split is our assumption.
-- Fares: real Cairo Metro fares are banded by distance and change with policy. The game uses
-  its own banded fare, a game number, not a claim about the real tariff.
+- Per-station depth: assigned from the published totals and the governorate's classification,
+  not surveyed, and the register flags the one station the sources disagree about.
+- Fares: the ticket bands are the operator's own table, read in December 2026 and cited in
+  `data/economy.json`; the rechargeable card the network also sells is not modelled.
 
 Every source is listed in `docs/METRO.md`.
 
@@ -658,8 +669,35 @@ Every rate above is data. `data/economy.json` holds the per km rate, the cargo f
 vehicle class multipliers, the fuel price, the damage share, the repair curve, the rent, the tow
 fee, the fare bands, the reputation weights and the district gates, each with the reasoning
 beside it, plus the earnings band the balance pass is measured against. `data/upgrades.json`
-holds the four upgrades, their levels and their prices. `docs/BALANCE.md` records what a
-scripted hour of clean driving actually pays, and the tests that measure it.
+holds the four upgrades, their levels and their prices.
+
+**The band, and where it comes from.** A clean hour has to keep between 800 and 1,100 EGP, with
+950 as the target, and the band is derived from what an hour costs and what the vehicles cost
+rather than from what the formula happens to pay:
+
+- About 300 EGP of any hour is spoken for before the player saves anything: a tank (104 on the
+  tuk-tuk), the wear the hour puts on the body (3 per cent of a 6,000 rebuild, so 180) and the
+  15 of rent.
+- The floor of 800 leaves 500 clear, which is the 6,000 motorcycle in seven and a half clean
+  hours, and a full rebuild in the same. Below it a clean hour stops being progress.
+- The ceiling of 1,100 puts the 26,000 microbus at 24 clean hours. Above it the upgrade ladder
+  is a formality and the three vehicles arrive in one evening.
+
+"Kept" means the net of every delivery after fuel and damage, less the body wear the hour put on
+the vehicle, less the day's rent. Gross is not the measure, because it leaves out the two sinks
+that arrive later. The measured hour is in `docs/PERF.md`, and `tests/economy_test.gd` is what
+goes red when the band and the job limits drift apart in silence.
+
+**The time limit has to pay for the empty leg.** Delivery time runs from the moment the job is
+accepted, which includes the drive to the pickup, and on sixty real offers that empty leg ran
+from 0 to 994 m against a loaded leg of 363 to 1,063. So the limit is
+`(loaded distance + 600 m) / 6 * 1.7`, clamped to 90 and 600 seconds: 600 m of empty leg for the
+mean, a fifth of the time again for the traffic the pace does not model, and 1.7 times a clean
+run. The bonus line is 0.9 of the limit rather than 0.6, because at 1.7 times a clean run a clean
+run already uses about 59 per cent of it: measured over forty offers a clean run used 0.37 to
+0.84, median 0.60, so at 0.6 the bonus was a coin flip on the pace alone. At 0.9 every clean run
+earns it and a run that stands still for a tenth of its limit does not. The line is written beside
+the number in `data/economy.json`, and `tests/job_time_test.gd` reads it from there.
 
 **Progression**: reputation per district rises with clean deliveries and falls with
 wrecks and abandoned jobs. Reputation gates districts. Money gates vehicles and upgrades
@@ -744,9 +782,38 @@ with its license.
 **Signage.** Generated in engine: Arabic and English shop names from a data list, rendered
 with an OFL Arabic font (Cairo or Noto Naskh Arabic), shaped by Godot's text server.
 
-**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic,
-district ambience, UI clicks, cargo rattle on hard hits, two radio loops. All CC0, all
-short, mono where positional, compressed for mobile.
+**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic, district
+ambience, UI clicks, cargo rattle on hard hits, two radio loops. All CC0, all short, mono where
+positional, compressed for mobile.
+
+**The mix.** Five buses — Master, Music, UI, Engine and Ambience — and every part sends to
+Master, which carries a compressor (threshold -18 dB, ratio 3:1, attack 6 ms, release 120 ms) and
+a hard limiter at a -1 dBFS ceiling. `scripts/core/audio_director.gd` builds them and nothing
+else does; `AudioDirector.ensure()` is idempotent and safe to call from anything about to make a
+sound.
+
+| Bus | Trim | What plays on it |
+|---|---|---|
+| Music | -6 dB | the radio, whose own -8 dB puts a station 14 dB down |
+| UI | -2 dB | every interface sound, four voices |
+| Engine | -3 dB | engine, tyre, skid, horn |
+| Ambience | -9 dB | district beds, positional traffic and crowd, platforms |
+
+Ducking is a bus stepping back and lifting itself; overlapping ducks keep the deeper one and the
+later one owns the release. The interface sounds that must be heard — payout, delivery, error,
+purchase — duck Music by 6 dB for 1.2 s, and the engine's duck follows speed and load.
+
+The loudness target is a peak and not a loudness unit: nothing leaves Master above -1 dBFS, which
+is what keeps a phone speaker inside the format when a payout lands on a horn on top of a radio
+station. A loudness unit needs an analyser over a real programme, and the trims above are the mix
+until one exists. Long loops are Ogg Vorbis and one-shots are 16-bit PCM WAV, because the engine
+refuses IMA ADPCM WAV at import and at load. Loops are levelled to about -26 dBFS A-weighted and
+decode under -1.5 dBFS.
+
+The recordings themselves are in `data/audio/pack.json`, one entry per file with its source page,
+its licence, what was done to it and its measured peak, built by `tools/audio_pack.py` from CC0
+sources. A file that arrives replaces the one stream it names and leaves the rest generated, so
+the game is audible with no pack at all.
 
 ### 10.1 Asset sources and licences
 
@@ -988,17 +1055,30 @@ gate, and the fix is the geometry, not the budget.
 ```
 res://
   project.godot
-  scenes/        main.tscn, world.tscn, vehicle.tscn, ui/
+  scenes/        main.tscn, map_screen.tscn, metro_map.tscn
   scripts/
-    core/        game_state.gd, save_system.gd, balance.gd, input_map
-    world/       city_generator.gd, district_spec.gd, chunk.gd, road_graph.gd
-    vehicles/    vehicle_spec.gd, arcade_vehicle.gd, chase_camera.gd, cargo.gd
-    agents/      traffic_agent.gd, pedestrian.gd
-    jobs/        job.gd, job_system.gd
-    ui/          hud.gd, job_feed.gd, map_screen.gd, garage.gd, summary.gd
+    main.gd      the application root: the world, the clock, the jobs, the audio, the screens
+    core/        game_state, save_system, balance, controls, vehicle_condition, the audio nodes
+    world/       city_generator, city_graph, district_spec, chunk, chunk_manager, street_section,
+                 lot_builder, building_archetypes, facade, dressing, station_builder, metro_alignment
+    vehicles/    vehicle, vehicle_spec, motorcycle, tuktuk, microbus, chase_camera, cargo
+    life/        walker, traffic_agent, street_life, pedestrian_agent, station_crowd, home
+    agents/      junction_controller, traffic_reactions, agent_pool
+    time/        clock, sky, city_lights, weather
+    metro/       timetable, train_service, train_agent, train_audio, metro_stock
+    jobs/        job, job_system
+    economy/     payout, fares, metro_ticket, earnings_sim
+    progression/ reputation, shift, day_summary, lifetime, upgrades, vehicle_shop, save_v2, stats
+    ui/          hud, screen_router, main_menu, pause_menu, garage_screen, job_board, map_screen,
+                 metro_map, line_strip, station_finder, journey_planner, minimap, settings,
+                 locale, a11y, onboarding, radio, touch_controls, ui_audio
+    import/      asset_rules, asset_import
+    dev/         the probes and captures: perf_probe, draw_call_probe, hour_street_shot, build_vehicles
   assets/        models/, textures/, audio/, fonts/
-  data/          districts/*.json, cargo.json, vehicle_specs.json, shop_names.json
-  tests/         run_tests.gd (headless suite), smoke.md
+  data/          districts/, metro/, streets/, time/, audio/, locale/, jobs/, economy.json,
+                 cargo.json, vehicle_specs.json, upgrades.json, shop_names.json
+  tests/         *_test.gd, run_all.sh
+  tools/         audio_pack.py
 ```
 
 **Autoloads**: `Game` (state, money, reputation, current vehicle), `SaveSystem`,
@@ -1106,8 +1186,8 @@ phase, and each gate says what it checks. The full list is in `docs/PHASES.md`.
 
 1. Playable core: tuk-tuk, one district, one job loop, save.
 2. Three vehicles with distinct handling and cargo.
-3. The city and the metro on the map: seven districts, three lines, 89 stations, streaming,
-   the map screen.
+3. The city and the metro on the map: every district the lines run through, three lines, 89
+   stations, streaming, the map screen.
 4. The clock, traffic, people and the timetable: the day and its light, lane AI, crowds,
    trains running to the published headways.
 5. Economy, fares and progression: jobs, two-leg metro orders, upgrades, reputation, saves.
