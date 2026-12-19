@@ -164,14 +164,14 @@ func show_plan(comparison: Dictionary, route: Dictionary) -> void:
 		locale.t("journey.no_change") if changes <= 0 else locale.tf(locale.count_key("journey.changes.", float(changes)), [changes])]))
 	# The two legs that get the load to the platform and away from it. They are the ones the
 	# player actually drives, so a route without them is half a route.
-	_set_row("drive_to", "%d m" % int(round(float(comparison.get("drive_to_station_m", 0.0)))))
-	_set_row("drive_from", "%d m" % int(round(float(comparison.get("drive_from_station_m", 0.0)))))
+	_set_row("drive_to", locale.tf("journey.value.metres", [int(round(float(comparison.get("drive_to_station_m", 0.0))))]))
+	_set_row("drive_from", locale.tf("journey.value.metres", [int(round(float(comparison.get("drive_from_station_m", 0.0))))]))
 	_set_row("ticket", _money(float(comparison.get("fare", 0.0))))
-	_set_row("ride", "%.1f game min" % float(comparison.get("ride_game_min", 0.0)))
-	_set_row("wait", "%.1f game min" % float(comparison.get("wait_game_min", 0.0)))
-	_set_row("walk", "%.1f game min" % float(comparison.get("walk_game_min", 0.0)))
-	_set_row("ridden_time", "%d s" % int(round(float(metro.get("elapsed_s", 0.0)))))
-	_set_row("driven_time", "%d s" % int(round(float(drive.get("elapsed_s", 0.0)))))
+	_set_row("ride", locale.tf("journey.value.game_min", [float(comparison.get("ride_game_min", 0.0))]))
+	_set_row("wait", locale.tf("journey.value.game_min", [float(comparison.get("wait_game_min", 0.0))]))
+	_set_row("walk", locale.tf("journey.value.game_min", [float(comparison.get("walk_game_min", 0.0))]))
+	_set_row("ridden_time", locale.tf("journey.value.seconds", [int(round(float(metro.get("elapsed_s", 0.0))))]))
+	_set_row("driven_time", locale.tf("journey.value.seconds", [int(round(float(drive.get("elapsed_s", 0.0))))]))
 	_set_row("ridden_net", _money(float(metro.get("net", 0.0))))
 	_set_row("driven_net", _money(float(drive.get("net", 0.0))))
 	_set_row("ridden_rate", _rate(float(metro.get("net_per_hour", 0.0))))
@@ -186,11 +186,12 @@ func _verdict(metro: Dictionary, drive: Dictionary) -> String:
 	var by_metro := float(metro.get("net_per_hour", 0.0))
 	var by_road := float(drive.get("net_per_hour", 0.0))
 	var gap := absf(by_metro - by_road)
+	var locale := Locale.shared()
 	if gap < 1.0:
-		return "the same either way"
+		return locale.t("journey.verdict.same")
 	if by_metro > by_road:
-		return "the metro, %s better" % _rate(gap)
-	return "driving, %s better" % _rate(gap)
+		return locale.tf("journey.verdict.metro", [_rate(gap)])
+	return locale.tf("journey.verdict.driving", [_rate(gap)])
 
 
 func _set_row(key: String, text: String) -> void:
@@ -199,20 +200,20 @@ func _set_row(key: String, text: String) -> void:
 		label.text = text
 
 
-## "EGP 12.00", and "EGP -168.72" when a route costs more than it pays.
+## "EGP 12.00", and "EGP -168.72" when a route costs more than it pays, in the language in force.
 func _money(value: float) -> String:
 	var whole := int(floor(absf(value)))
 	var cents := int(round((absf(value) - float(whole)) * 100.0))
 	if cents >= 100:
 		whole += 1
 		cents -= 100
-	return "EGP %s%d.%02d" % ["-" if value < 0.0 else "", whole, cents]
+	return Locale.shared().money("-" if value < 0.0 else "", whole, cents)
 
 
 ## "933 an hour", which is the unit the earnings band is set in.
 func _rate(value: float) -> String:
 	var sign_text := "-" if value < 0.0 else ""
-	return "%s%d an hour" % [sign_text, int(round(absf(value)))]
+	return Locale.shared().tf("journey.value.rate", ["%s%d" % [sign_text, int(round(absf(value)))]] )
 
 
 ## Every row as it reads on screen, top to bottom.
