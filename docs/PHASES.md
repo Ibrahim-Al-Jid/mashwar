@@ -1011,71 +1011,96 @@ sound is not Cairo-specific, which is a cost rather than a task.
 
 ## Phase 8 — UI, onboarding, localisation
 
-**Boxes: 7, of which 2 done, 4 in progress and 1 not started.** Counted from the boxes below, not typed beside them.
+**Boxes: 7, of which 3 done, 4 in progress and 0 not started.** Counted from the boxes below, not typed beside them.
 
 Goal: a stranger can install it and know what to do without being told.
 
 **Gate (end of phase).** A fresh install completes the guided first delivery with no help. Arabic layout mirrored correctly with no clipped strings. The whole game played on a gamepad. The journey planner sends a two-leg job by the route the player would take.
 
-**The observation is his.** Three of the four gate clauses are a person at a screen or a pad. They cannot be closed from the repo, and the boxes below name each one.
+**The observation is his.** Three of the four gate clauses are a person at a screen or a pad. What this phase did was make each of them true in the build and measure the half a machine can measure; the boxes below say exactly which half that is.
 
-**What the tree holds.** The screens, the router, the Arabic and English tables, the accessibility settings and the gamepad mapping are built and wired into the running game, not only into tests. The two boxes that were recorded as not started are the two that moved furthest: 8.4 has 339 keys in each language, and 8.6 has the text steps and the night slider on the screen.
+**What the tree holds.** Every screen the plan names is reachable from the game and back-navigable, including three that were built and tested and never opened by anything but a test: the title screen, the three-line network and the journey planner. The guide's prompts are on the road rather than in a function that does nothing. The accessibility choices are on the settings page and each one is wired to the thing it names. The content pass is done: `data/content/` carries the customer names, the customers' lines, a line per district and the credits, in both languages.
 
 - [x] **8.1 Menus and screens.** Deliverable: main menu, garage, job board, map, pause,
   summary, settings. Owns: `scripts/ui/` — the router, the screens and the HUD. Done when: every
   screen is reachable and back-navigable.
-  Built: every screen opens through `screen_router.gd` and has a way back, and the pause menu
-  steps aside for the page and returns when the last one closes (`screens_test`). The HUD is a
-  money chip and an objective card rather than debug lines, the on-screen pad is one row of even
-  controls, the map opens with the player on it and a strip for the line he is nearest, and the
-  strip is only ever as wide as the gap it sits in (`line_strip_test`, `touch_pad_test`).
+  Built: the title screen is the front door (`Continue`, `New game`, `Settings`, `Credits`, `Quit`),
+  and a fresh install is not offered a dead `Continue`. The pause menu reaches the board, the map,
+  the settings, the credits and the radio; the map reaches the network; the network reaches the
+  planner. Every page closes with its own button, with B, with Escape and with the phone's back,
+  and the world is paused while a page is up, so reading a map never costs a delivery
+  (`screens_test`, `layout_test`, `pad_test`).
 - [~] **8.2 First shift onboarding.** Deliverable: a short guided first delivery. Owns:
   `scripts/ui/onboarding.gd`. Done when: a new save completes the first job with no help.
-  Built: `Onboarding.attach` watches the six states the job already passes through and prompts the
-  first delivery (`onboarding_test`). What remains: a person doing it on a fresh save.
+  Built: the six states the job passes through drive a card along the bottom edge — the step
+  count, the line, the distance to the thing it names, and a skip that is remembered in the
+  settings file (`onboarding_test`, and the frame in `docs/screenshots/`). It was wired to
+  `Hud.set_hint`, which does nothing, so until this phase a stranger was guided by silence.
+  What remains: a person doing it on a fresh install.
 - [x] **8.3 Metro map and journey planner.** Deliverable: the network drawn from the line data,
   with the interchange and the fare shown for a chosen route. Owns: `scripts/ui/metro_map.gd`,
   `scripts/ui/journey_planner.gd`, `scripts/ui/station_finder.gd`. Done when: the planner sends a
   two-leg job by the route the player would take.
   Built: the network from the line data, the interchange and the fare for a chosen route, and a
   planner that sends a two-leg job the way the player would drive and ride it (`metro_map_test`,
-  `journey_planner_test`, `two_leg_test`).
+  `journey_planner_test`, `two_leg_test`). The network page and the planner are reachable from the
+  map now, and the planner is priced on the two stations the player picked; its numbers are in the
+  language it is read in, and money goes through the bidi-safe formatter the payout uses.
 - [~] **8.4 Arabic and English.** Deliverable: full localisation, RTL-safe layout, language
   switch at runtime. Owns: `data/locale/ar.csv`, `data/locale/en.csv`, `scripts/ui/locale.gd`.
   Done when: no string is cut off in Arabic and the HUD mirrors correctly.
-  Built: 339 keys in each language, Arabic as the default, the right-to-left list, the Cairo font
-  on the root window, the language set from the settings, a key that misses recorded rather than
-  shown as a key, and cargo and HUD labels localised (`locale_test`, `arabic_shaping_test`). What
-  remains: the layout proof, looked at screen by screen in Arabic on the phone.
+  Built: 339 keys in each language at the start of the phase and 393 now, Arabic as the default,
+  the Cairo font on the root window, the language set from the settings, a key that misses
+  recorded rather than shown as a key. The mirror is one pass in `Locale` that every screen calls
+  after it is built and again when the language changes. `layout_test` builds all ten screens at
+  2400 by 1080 and at 1280 by 720 in both languages and measures every label and button against
+  its box: 80 checks, no clipped string, every line read from the right in Arabic. The frames of
+  the Arabic screens were looked at and three faults were fixed because of them (the map's district
+  line drawn through the station names, English district names in an Arabic card, and the network
+  page's journey column on top of the diagram in Arabic).
+  What remains: a person reading the screens on the phone.
 - [~] **8.5 Settings and controls.** Deliverable: quality tier, touch and gamepad, steering
   sensitivity, invert, vibration. Owns: `scripts/core/controls.gd`, `scripts/ui/settings.gd`,
   `scripts/ui/settings_screen.gd`. Done when: a gamepad plays the whole game.
-  Built: seven input actions fed by keyboard, gamepad and the touch pad alike, the gamepad buttons
-  mapped, the pad hidden when a gamepad is in use, and the settings rows for sensitivity, invert
-  and vibration (`controls_test`, `settings_test`). What remains: a delivery driven on a real pad.
+  Built: seven driving actions fed by keyboard, gamepad and the touch pad alike, and the six
+  interface actions guaranteed in `Controls.install` rather than assumed from the engine's
+  defaults - on this build B was not bound to `ui_cancel`, so a pad could not open the pause menu
+  or close a page at all. `pad_test` plays the loop: B stops the world, the d-pad walks the menu,
+  A opens the order board, B closes it and lands back where it came from, the right trigger drives
+  the vehicle. Every page takes the focus when it opens.
+  What remains: a delivery driven on a pad in a hand.
 - [~] **8.6 Accessibility.** Deliverable: text scale in three steps, colourblind-safe markers
   that carry a shape and an icon as well as a colour, haptics toggle, reduced motion, a flash
   limit, subtitles and on-screen cues for every sound the player must act on, hold-or-tap
   interact, left and right handed layouts, and a night brightness slider. Owns:
   `scripts/ui/a11y.gd`, `scripts/ui/settings.gd`. Done when: the game is playable with sound off,
   in large text, one handed, and at night on a dim screen.
-  Built: the text scale in three steps, the night brightness floor, the left and right handed pad
-  offset and the dim overlay, applied in one place and saved the moment they change (`a11y_test`).
-  What remains: colourblind-safe markers, reduced motion, the flash limit, subtitles and cues, and
-  hold-or-tap interact.
-- [ ] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
+  Built: eight choices, each a row on the settings page and each wired to the thing it names -
+  the text in three steps applied to every screen at once, the screen dim, the hand (the on-screen
+  pad mirrors), hold or tap (a tap counts as the whole hold at the one place every hold goes
+  through), reduced motion (the impact shake is skipped), the flash limit (the payout flash is
+  capped), and on-screen words for every sound the player must act on (`a11y_test`,
+  `settings_test`). Markers carry their colour and a shape: the pickup is a round column and the
+  drop a square one, and the minimap draws them the same way.
+  What remains: a person playing with the sound off, in large text, with one hand.
+- [x] **8.7 Content pass.** Deliverable: customer names, job flavour text, district blurbs,
   credits screen. Owns: `data/content/`. Done when: no placeholder text ships.
-  Nothing is built: there is no `data/content/`, and a job carries no customer name and no flavour
-  text, so the whole sub-phase is open.
+  Built: `data/content/customers.json` (40 invented names), `job_flavour.json` (a line per cargo
+  in the customer's own voice), `district_blurbs.json` (a line for each of the 56 districts) and
+  `credits.json`, all in both languages. A job carries its customer and its line from the offer
+  to the hand-over, chosen from its own id; the order card shows both and the map names the
+  district the player is standing in. The credits page is reachable from the title screen and the
+  pause menu, and `credits_test` holds it to `CREDITS.md` in both languages. No real brand, shop
+  or person is named anywhere.
 
 **The gate, criterion by criterion.**
 
 | Criterion | State | What closes it |
 | --- | --- | --- |
-| A fresh install completes the guided first delivery with no help | the prompts are built and wired; nobody has done it | a fresh save played by someone who has not read this file |
-| Arabic layout mirrored correctly with no clipped strings | the tables and the mirroring are built and tested; the layout is not | a screen-by-screen look in Arabic on the phone |
-| The whole game played on a gamepad | every action is mapped and tested; no pad has been in a hand | a session on a pad |
-| The journey planner sends a two-leg job by the route the player would take | met: `journey_planner_test` and `two_leg_test` | nothing |
+| A fresh install completes the guided first delivery with no help | the guide is on the road, walks the six states, says how far the thing is and can be skipped; a fresh save was driven through it in a capture | a person doing it on a phone with the app freshly installed |
+| Arabic layout mirrored correctly with no clipped strings | measured: ten screens, both languages, two phone sizes, no clipped string and every line read from the right (`layout_test`); the frames looked at | a person reading the screens on the phone |
+| The whole game played on a gamepad | the loop is played on pad events, the interface actions are guaranteed, every page takes the focus (`pad_test`) | a delivery driven on a pad in a hand |
+| The journey planner sends a two-leg job by the route the player would take | met: `journey_planner_test` and `two_leg_test`, and the page is reachable from the network | nothing |
 
 ## Phase 9 — Performance and device hardening
 

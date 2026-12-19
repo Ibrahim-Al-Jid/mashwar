@@ -808,3 +808,87 @@ background.
 
 Cost: the criterion is recorded as met in the mix and impossible in the screen, rather than quietly
 restated as met. If a later phase wants audio with the screen off, this is the decision to reopen.
+## D-047 The game opens on a title screen, and a scripted run does not
+
+A fresh install opens on the title screen: `Continue` when there is a save, `New game` which
+wipes the save and rebuilds the scene, the settings, the credits and quit. A run driven by a
+SceneTree script - the suite, a capture - starts in the game itself, because a title screen nobody
+can press would stall every test that boots the real scene.
+
+Reason: the title screen existed, was tested, and nothing in the running game opened it, so the
+plan's "every screen reachable" was true only inside a test. A cold start to the menu is also the
+number `docs/PERF.md` measures.
+
+Cost: one more thing between the player and the road, and every test that boots the scene now
+depends on the scripted-run rule rather than on the menu never appearing.
+
+## D-048 The first shift is guided on the road, in a card that can be dismissed
+
+The guide's six states are a card along the bottom edge: the step count, the line, the distance to
+the thing it names, and a skip. Skipping writes `guide_on = false` into the settings file, so a
+player who knows how to drive is not told again on a new game.
+
+Reason: every prompt already existed and went to `Hud.set_hint`, which is an empty function, so a
+stranger was guided by silence. A guide that is a line of text over the road is also the debug
+overlay this replaced; a card with a step count says it is one step of a few.
+
+Cost: the card takes the bottom edge, above the metro strip, so the strip and the guide have to
+keep clear of each other. The distance needs the target, so the guide reads the job's positions
+each frame rather than only on a state change.
+
+## D-049 Content lives in data/content, and a job keeps its customer by id
+
+The customer names, the customers' lines about the order, the district blurbs and the credits are
+files under `data/content/`, in both languages. A job stores which cargo its line belongs to and
+takes its customer from its own id, so the same order reads the same way from the offer to the
+hand-over, after a reload, and after a line is rewritten.
+
+Reason: the plan asks for a content pass with no placeholder text, and text in a screen file is
+text that cannot be rewritten without a code change. Choosing the row from the id rather than
+storing the words means a save written before the names existed still reads with one.
+
+Cost: a job is not self-contained - `Job.from_dict` needs `Content` to name the customer - and a
+line changed in the file changes an order that was already on the board.
+
+## D-050 The mirror is one pass in Locale, called by every screen
+
+`Locale.mirror(root)` puts every label under a screen on the side the language reads from, and
+every screen calls it after it is built and again when the language changes. A centred heading
+stays centred.
+
+Reason: the layout test found the order card's values, the settings, the garage, the network and
+the planner all left-aligned in Arabic, each for the same reason - every file set its own
+alignment, or forgot to. One pass in one place is the only version of this that the next screen
+cannot forget.
+
+Cost: a screen that builds a label after the pass has to call it again (the garage's rows do, and
+defer it by a frame because a row added in the same call is not in the tree yet).
+
+## D-051 The interface's pad bindings are guaranteed, not assumed
+
+`Controls.install` adds B, A and the d-pad to `ui_cancel`, `ui_accept` and `ui_up/down/left/right`
+if the engine's default map does not already carry them.
+
+Reason: a pad could not stop the game. On this build `ui_cancel` had no pad button, so B did
+nothing, the pause menu could not be opened from a pad and no page could be closed from one. The
+game relied on a default that was not there.
+
+Cost: the game now owns six interface bindings it used to inherit, so a future Godot that changes
+its defaults changes nothing here - which is the point - and a player rebinding them keeps their
+binding because the install only fills in what is missing.
+
+## D-052 The metro diagram keeps its own direction, and the planner is priced on chosen stations
+
+The network page's diagram stays on the left in both languages: the row that holds the diagram and
+the journey column is laid out left to right, while the words inside the column still read right
+to left. The journey planner is reached from the network page, on the two stations the player
+picked; the order card keeps its own entry, which only compares when a job's two ends resolve to
+different stations.
+
+Reason: the map area is a rect in the page's own coordinates, so a mirrored row put the journey
+column on top of the lines in Arabic. And a job's pickup and drop are in the same district, so
+their nearest stations are usually the same one - the card's entry almost never had a comparison
+to show, which made the planner a screen a player could not reach.
+
+Cost: the network page is not mirrored as a layout, only as text. The card's entry stays as a
+shortcut that usually says there is nothing to compare.
