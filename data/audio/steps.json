@@ -1,0 +1,27 @@
+{
+  "_what": "The player's own footsteps: the three recordings, the stride each speed takes, and the band a step sits in. Nothing here is a vehicle; he walks the city and this is what that sounds like.",
+  "_source": "Authored for the game. The walk and sprint speeds are the walker's own numbers (scripts/life/walker.gd), and a stride is about a third of a person's height at a walk and half at a run.",
+  "files": [
+    "res://assets/audio/player/footstep_1.wav",
+    "res://assets/audio/player/footstep_2.wav",
+    "res://assets/audio/player/footstep_3.wav"
+  ],
+  "stride_m": {
+    "walk": 0.72,
+    "sprint": 1.05
+  },
+  "speed_mps": {
+    "walk": 1.3,
+    "sprint": 2.4
+  },
+  "min_speed_mps": 0.12,
+  "db": {
+    "walk": -20.0,
+    "sprint": -14.0
+  },
+  "pitch": [
+    0.94,
+    1.06
+  ],
+  "voices": 2
+}

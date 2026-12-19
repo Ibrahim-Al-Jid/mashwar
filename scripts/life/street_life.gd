@@ -131,6 +131,17 @@ var _next_id := 1
 var _centre := Vector2.ZERO
 var _node_edges: Dictionary = {}
 var _leg_clips: Dictionary = {}
+## Who hears the street. Set by main.gd to the ambience, as two callables rather than a reference:
+## the traffic knows when a car passes the player and when a driver loses patience, and it does not
+## need to know what a bus is to say so.
+var on_pass: Callable = Callable()
+var on_honk: Callable = Callable()
+## How close a car has to come to the player to be heard passing, and how long before the same car
+## can pass him again.
+const PASS_M := 14.0
+const PASS_GAP_S := 6.0
+var _passed: Dictionary = {}
+var _seconds := 0.0
 
 
 func setup(city: Dictionary, density_data: DensityCurve, life: Dictionary, clock_data: GameClock,
@@ -317,6 +328,10 @@ func step(delta: float) -> void:
 					break
 		if blocked:
 			car.patience_s += delta
+			# A driver held at a junction for half his patience sounds the horn: the street's own
+			# impatience, and the reason a horn belongs to the traffic rather than to the mix.
+			if car.patience_s > patience * 0.5 and not car.honked:
+				car.honked = true
 			if car.patience_s > patience:
 				blocked = false
 				car.patience_s = 0.0
@@ -373,6 +388,8 @@ func step(delta: float) -> void:
 			_reroute_person(person)
 		if corner_rule:
 			_walk_corner_to_corner(person)
+	_seconds += delta
+	_sound()
 	# A car that cannot find a route out of where it stands would sit in the lane for ever and
 	# hold up everything behind it, so it is taken off the road and the director replaces it.
 	for i in range(cars.size() - 1, -1, -1):
@@ -380,6 +397,26 @@ func step(delta: float) -> void:
 			_release_car(cars[i])
 			cars.remove_at(i)
 			stalls += 1
+
+
+## The two calls the traffic owns: a car passing the player, and a driver who has lost patience.
+## Both are handed to whoever is listening with the place they happened, and neither is played here.
+func _sound() -> void:
+	if not on_pass.is_valid() and not on_honk.is_valid():
+		return
+	for car in cars:
+		if on_honk.is_valid() and car.honked:
+			car.honked = false
+			on_honk.call(car.pos)
+		if not on_pass.is_valid():
+			continue
+		if car.pos.distance_to(_centre) > PASS_M:
+			continue
+		var last := float(_passed.get(car.id, -1000.0))
+		if _seconds - last < PASS_GAP_S:
+			continue
+		_passed[car.id] = _seconds
+		on_pass.call(car.pos)
 
 
 func _reroute(car: TrafficAgent) -> void:

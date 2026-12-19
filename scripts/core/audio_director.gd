@@ -28,9 +28,21 @@ const TRIM_DB := {
 	AMBIENCE: -9.0,
 }
 
-## -1 dBFS is the ceiling: a phone speaker distorts well before a headphone does, and the limiter is
-## what keeps a delivery payout plus a horn plus the radio inside the format.
-const CEILING_DB := -1.0
+## The ceiling is -1.5 dBFS rather than -1: a limiter that holds the samples under -1 still lets the
+## waveform between two samples reach about -0.9, and it is the between-samples peak that a converter
+## and a small driver see. Half a decibel of margin is what makes the mix's own -1 dBTP true-peak
+## criterion true rather than nearly true, and a phone speaker distorts well before a headphone does.
+const CEILING_DB := -1.5
+## What a phone's own speaker cannot move: below about this, the driver is spending excursion and
+## headroom on sound the player does not hear, and the limiter is ducking the part they can. The
+## high-pass is on Master, in front of everything, and it is the reason the mix keeps its ceiling.
+const HIGH_PASS_HZ := 150.0
+## The makeup the chain adds back after the compressor. The pack is levelled conservatively (loops to
+## -26 dBFS A-weighted, one-shots to -6 dBFS peak) and the trims are low on purpose, so without this
+## the whole programme sits about 12 dB under the ceiling and a phone at full volume is quiet. The
+## number is set so the worst stack the game can reach lands just under the ceiling and the limiter
+## catches what is left.
+const MAKEUP_DB := 10.0
 const COMPRESSOR_THRESHOLD_DB := -18.0
 const COMPRESSOR_RATIO := 3.0
 const COMPRESSOR_ATTACK_US := 6000.0
@@ -171,12 +183,21 @@ static func _ensure_master() -> void:
 		return
 	var has_compressor := false
 	var has_limiter := false
+	var has_high_pass := false
 	for i in AudioServer.get_bus_effect_count(master):
 		var effect := AudioServer.get_bus_effect(master, i)
 		if effect is AudioEffectCompressor:
 			has_compressor = true
 		elif effect is AudioEffectHardLimiter:
 			has_limiter = true
+		elif effect is AudioEffectHighPassFilter:
+			has_high_pass = true
+	# The band a phone speaker cannot reproduce comes out first, so the compressor and the limiter
+	# are working on what can be heard rather than on a bass line nobody hears.
+	if not has_high_pass:
+		var high_pass := AudioEffectHighPassFilter.new()
+		high_pass.cutoff_hz = HIGH_PASS_HZ
+		AudioServer.add_bus_effect(master, high_pass, 0)
 	# Compression before the ceiling: the compressor does the gentle work on a phone speaker, the
 	# limiter is the guarantee that nothing leaves over -1 dBFS.
 	if not has_compressor:
@@ -185,7 +206,7 @@ static func _ensure_master() -> void:
 		compressor.ratio = COMPRESSOR_RATIO
 		compressor.attack_us = COMPRESSOR_ATTACK_US
 		compressor.release_ms = COMPRESSOR_RELEASE_MS
-		compressor.gain = 0.0
+		compressor.gain = MAKEUP_DB
 		AudioServer.add_bus_effect(master, compressor)
 	if not has_limiter:
 		var limiter := AudioEffectHardLimiter.new()

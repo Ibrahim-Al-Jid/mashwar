@@ -22,6 +22,7 @@ Requires ffmpeg, numpy and scipy. Run from the repository root:
 
     python3 tools/audio_pack.py            # build every file the pack names
     python3 tools/audio_pack.py --measure  # measure what is in the tree, write nothing else
+    python3 tools/audio_pack.py --only gate,ticket  # build named slots and touch nothing else
 """
 
 import argparse
@@ -80,6 +81,18 @@ SLOTS = [
     ("toggle", "ui", "toggle.wav", "oneshot", 0.25, 22050, "wav", 0.0),
     ("notice", "ui", "notice.wav", "oneshot", 1.2, 22050, "wav", 0.0),
     ("purchase", "ui", "purchase.wav", "oneshot", 1.6, 22050, "wav", 0.0),
+    # 7.7: the sounds the gate names that the pack did not carry - the player on foot, the
+    # vehicle's door, the hit, the load in the back, and the two things a station does to a
+    # player's ticket. Every one is a one-shot: an action, not a state.
+    ("footstep_1", "player", "footstep_1.wav", "oneshot", 0.8, 22050, "wav", 0.0),
+    ("footstep_2", "player", "footstep_2.wav", "oneshot", 0.8, 22050, "wav", 0.0),
+    ("footstep_3", "player", "footstep_3.wav", "oneshot", 0.8, 22050, "wav", 0.0),
+    ("door_car", "vehicles", "door_car.wav", "oneshot", 1.2, 22050, "wav", 0.0),
+    ("impact", "vehicles", "impact.wav", "oneshot", 1.6, 22050, "wav", 0.0),
+    ("cargo", "vehicles", "cargo.wav", "oneshot", 1.2, 22050, "wav", 0.0),
+    ("call", "ambience", "call.ogg", "whole", 64.2, 22050, "ogg", 0.0),
+    ("gate", "metro", "gate.wav", "oneshot", 1.0, 22050, "wav", 0.0),
+    ("ticket", "metro", "ticket.wav", "oneshot", 1.8, 22050, "wav", 0.0),
     ("cairo_one", "radio", "cairo_one.ogg", "loop", 14.0, 44100, "ogg", 0.0),
     ("shaabi", "radio", "shaabi.ogg", "loop", 15.0, 44100, "ogg", 0.0),
 ]
@@ -313,11 +326,13 @@ def source_path(entry: dict) -> str:
     return path
 
 
-def build(measure_only: bool) -> int:
+def build(measure_only: bool, only: list = None) -> int:
     pack = json.load(open(PACK_JSON))
     by_slot = {entry["slot"]: entry for entry in pack["files"]}
     failures = 0
     for slot, directory, name, kind, seconds, rate, fmt, prefer in SLOTS:
+        if only and slot not in only:
+            continue
         entry = by_slot.get(slot)
         if entry is None:
             print("missing slot in pack.json: %s" % slot, file=sys.stderr)
@@ -330,6 +345,11 @@ def build(measure_only: bool) -> int:
             samples = highpass(samples, rate)
             if kind == "loop":
                 chunk, start_s = cut_loop(samples, rate, seconds, prefer)
+            elif kind == "whole":
+                # A recording that is the sound in its entirety: the adhan is one call from the
+                # first takbir to the last, and cutting it from its loudest transient would start
+                # it in the middle. Highpass and level only.
+                chunk, start_s = samples, 0.0
             else:
                 chunk, start_s = cut_oneshot(samples, rate, seconds)
             scaled, gain = level_for(chunk, kind, rate)
@@ -345,7 +365,7 @@ def build(measure_only: bool) -> int:
                 gain *= 10.0 ** (-(over + 0.3) / 20.0)
                 encode(scaled, rate, out_path, fmt)
             entry["processing"] = {
-                "cut": "steadiest %0.1f s" % seconds if kind == "loop" else "loudest transient, %0.1f s cap" % seconds,
+                "cut": ("steadiest %0.1f s" % seconds) if kind == "loop" else ("the whole recording" if kind == "whole" else "loudest transient, %0.1f s cap" % seconds),
                 "source_start_s": round(start_s, 2),
                 "crossfade_s": FADE_SECONDS if kind == "loop" else 0.0,
                 "highpass_hz": HIGHPASS_HZ,
@@ -373,8 +393,10 @@ def build(measure_only: bool) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--measure", action="store_true", help="measure the files in the tree and write nothing")
+    parser.add_argument("--only", default="", help="build only these slots, comma separated, and leave the rest of the tree alone")
     args = parser.parse_args()
-    failures = build(args.measure)
+    only = [slot.strip() for slot in args.only.split(",") if slot.strip()]
+    failures = build(args.measure, only)
     if failures:
         print("%d files are missing or unnamed" % failures, file=sys.stderr)
     return 1 if failures else 0

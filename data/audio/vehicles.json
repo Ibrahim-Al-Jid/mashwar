@@ -1,5 +1,5 @@
 {
-  "_what": "The voice of each vehicle: the pitch its engine sits at, the horn it has, and the band the engine works in. The pack's own loops replace the generated ones when they land; the numbers here are what the mix and the pitch are built from either way.",
+  "_what": "The voice of each vehicle: the pitch its engine sits at, the horn it has, and the band the engine works in. The pack's own loops replace the generated ones when they land; the numbers here are what the mix and the pitch are built from either way. The three events of 7.7 - the door, the hit and the load shifting - are here too, because they are the vehicle's own voice and not the interface's.",
   "_source": "Authored for the game. Three vehicles, three engines that are tellable apart by ear: a motorcycle buzzes, a tuk-tuk rattles, a microbus is low and heavy.",
   "engine": {
     "floor_pitch": 0.7,
@@ -25,17 +25,47 @@
     "motorcycle": {
       "base_hz": 105.0,
       "engine_db": 0.0,
-      "horn_hz": [392.0, 494.0]
+      "horn_hz": [
+        392.0,
+        494.0
+      ]
     },
     "tuk_tuk": {
       "base_hz": 68.0,
       "engine_db": 1.0,
-      "horn_hz": [330.0, 415.0]
+      "horn_hz": [
+        330.0,
+        415.0
+      ]
     },
     "microbus": {
       "base_hz": 47.0,
       "engine_db": 2.0,
-      "horn_hz": [262.0, 330.0]
+      "horn_hz": [
+        262.0,
+        330.0
+      ]
     }
+  },
+  "impact": {
+    "min_speed_mps": 1.5,
+    "full_speed_mps": 18.0,
+    "min_db": -18.0,
+    "max_db": -1.0,
+    "pitch_high": 1.12,
+    "pitch_low": 0.86,
+    "cargo_speed_mps": 4.0,
+    "cargo_db": -9.0,
+    "cargo_pitch": [
+      0.92,
+      1.06
+    ]
+  },
+  "door": {
+    "db": -12.0,
+    "pitch": [
+      0.96,
+      1.04
+    ]
   }
 }

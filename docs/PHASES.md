@@ -907,68 +907,107 @@ feels like a station are his to say; the frames and the tests hold everything el
 
 ## Phase 7 — Audio
 
-**Boxes: 6, of which 0 done, 6 in progress and 0 not started.** Counted from the boxes below, not typed beside them.
+**Boxes: 7, of which 1 done, 6 in progress and 0 not started.** Counted from the boxes below, not typed beside them.
 
 Goal: the phone tells you what the vehicle is doing without looking.
 
 **Gate (end of phase).** Every vehicle, station and action has a sound. No clipping on phone speakers. The audio bus costs under 2 ms in the profiler. Announcements and platform ambience are distinguishable with the screen off.
 
-**The observation is his.** Four of the six boxes end in an ear, and three of the four gate criteria are a phone measurement. They are the owner's to make and none of them can be closed from the repo.
+**The observation is his.** Three of the four gate criteria are a phone measurement and four of the
+seven boxes end in an ear. They are the owner's to make and none of them can be closed from the repo.
 
-**What the tree holds.** All six sub-phases are built, wired and tested: `scripts/main.gd` builds the five parts once (`_build_audio`) and connects the interface sounds to the job signals, so the horn, the engine, the ambience, the train and the radio are in the running game rather than in a test only. The recordings are in: `data/audio/pack.json` is the register of every one, 39 entries, each with its source page, its licence and what was done to it, and all 39 files are on disk. Ten of them are marked `stand_in` because the sound is not Cairo-specific. What a full pack still needs is one file, `call.ogg`, and that is a decision rather than a task.
+**What the tree holds.** All seven sub-phases are built, wired and tested: `scripts/main.gd` builds
+the six parts once (`_build_audio`) and connects the interface sounds and the station's to the
+signals and presses the game already had, so the horn, the engine, the door, the hit, the ambience,
+the traffic's horns, the train, the gate, the machine, the radio and his own footsteps are in the
+running game rather than in a test only. The recordings are in: `data/audio/pack.json` is the
+register of every one, 48 entries, each with its source page, its licence and what was done to it,
+and all 48 files are on disk, `call.ogg` among them. Ten of them are marked `stand_in` because the
+sound is not Cairo-specific, which is a cost rather than a task.
 
 - [~] **7.1 Vehicle audio.** Deliverable: engine loops pitched by speed and load, tyre and
   skid, horn, one set per vehicle. Owns: `scripts/core/vehicle_audio.gd`,
   `data/audio/vehicles.json`. Done when: you can hear the load on the engine.
   Built: three engines pitched by speed and load, tyre, skid and a horn per kind, and the horn
   held from a key, a pad button and the on-screen button (`vehicle_audio_test`,
-  `vehicle_engine_audio_test`, `vehicle_horn_audio_test`). What remains: a listen on the phone.
+  `vehicle_engine_audio_test`, `vehicle_horn_audio_test`). The vehicle's own events are here too:
+  the door when he gets in or out, the hit, and the load shifting in the back on a hard one
+  (`vehicle_event_audio_test`). What remains: a listen on the phone.
 - [~] **7.2 City ambience.** Deliverable: district ambience beds, positional traffic and crowd,
   the shopfront and cafe beds that follow the shop hours, and the five calls at the times in
   `data/time/calls.json`, each a one-shot with a distance falloff and a setting to turn it off.
   Owns: `scripts/core/ambience.gd`, `data/audio/ambience.json`, `data/time/calls.json`. Done
   when: districts sound different, and the city sounds like the hour it is.
-  Built: seven district beds, crowd, traffic that follows the hour, five shopfront families, and
-  the calls wired to their table with a falloff and a switch (`ambience_test`). What remains: the
-  five calls are silent until `call.ogg` lands, and that is his decision.
+  Built: seven district beds, crowd, traffic that follows the hour, five shopfront families, the
+  five calls wired to their table with a falloff, the adhan recorded in Cairo and in the tree as
+  `call.ogg`, and the horns of the traffic
+  (`ambience_test`, `ambience_horn_test`). The pass-by voices are called from the traffic that
+  owns them, which they were not: `StreetLife` hands the ambience the place of a car that passes
+  and of a driver who has lost patience, and the ambience decides what that sounds like. What
+  remains: a listen with the calls in and the screen off, which is his.
 - [~] **7.3 Station and train audio.** Deliverable: platform ambience, the train arriving and
   leaving, doors, and the announcement chime. Owns: `scripts/metro/train_audio.gd`,
   `data/audio/metro.json`. Done when: a train can be heard approaching before it is visible.
   Built: the roll, the doors, the chime and the platform, placed by the station the set is at,
-  with the metro stepped by the running game (`train_audio_test`). What remains: a session on the
+  with the metro stepped by the running game, and the gate line and the ticket machine on voices
+  of their own (`train_audio_test`, `train_gate_audio_test`). What remains: a session on the
   phone, because "heard before it is seen" is an ear.
 - [~] **7.4 UI and feedback audio.** Deliverable: job accept, pickup, delivery, payout, error,
   menu. Owns: `scripts/ui/ui_audio.gd`, `data/audio/ui.json`. Done when: every action has a
   sound and none are fatiguing.
-  Built: eleven interface events, each with its recording and its generated tone under it, and the
-  job signals in `main.gd` wired to them (`ui_audio_test`). What remains: "none are fatiguing" is
-  an ear.
+  Built: eleven interface events, each with its recording and its generated tone under it, and
+  the job signals in `main.gd` wired to them (`ui_audio_test`). The offer had a sound in the table
+  and nothing playing it; it is wired now, and so are the refuel, the repair and the end of the
+  day. What remains: "none are fatiguing" is an ear.
 - [~] **7.5 Radio and music.** Deliverable: two in-game radio loops with a simple tuning UI.
   Owns: `scripts/ui/radio.gd`, `data/audio/radio.json`. Done when: radio is optional, cheap and
   does not fight the engine.
   Built: two stations, tellable apart by design, adopted from the settings and cycled from the
-  button (`radio_test`). What remains: where the music comes from is a decision and a cost.
+  button (`radio_test`). Both stations ship CC0 music, so shipping them is licensed and costs
+  nothing; whether they are the music he wants is taste. What remains: that call.
 - [~] **7.6 Mix and mobile compression.** Deliverable: buses, ducking, loudness target,
   compressed formats. Owns: `scripts/core/audio_director.gd`, `docs/PLAN.md` section 10.
   Done when: no clipping on phone speakers and the audio bus costs under 2 ms.
-  Built: five buses, the compressor and the limiter on Master, ducking that keeps the deeper of
-  two overlapping ducks, and the formats the engine can decode (`audio_director_test`,
-  `audio_pack_test`). What remains: both halves of the done-when are phone measurements.
+  Built: five buses, a high-pass at 150 Hz, the compressor with 10 dB of makeup and the limiter at
+  -1.5 dBFS on Master, ducking that keeps the deeper of two overlapping ducks, and the formats the
+  engine can decode (`audio_director_test`, `audio_pack_test`). The ceiling is measured rather than
+  restated: the worst stack the game can reach leaves Master at -3.46 dBTP, and 6 dB hotter than the
+  game can reach it still holds at -1.50 dBTP (`audio_mix_test`). What remains: nothing this machine
+  can do, and a phone's own speaker is not a bus.
+- [x] **7.7 The player on foot and the actions the six did not name.** Deliverable: the sounds a
+  walking player makes and the station actions that had none. Owns:
+  `scripts/core/footstep_audio.gd`, `data/audio/steps.json`, `scripts/life/street_life.gd`.
+  Done when: every one of them is wired at the place the action happens, and a test shows it
+  playing.
+  Built: footsteps per metre walked rather than per second, three recordings with a wander in
+  pitch and level, silent in the vehicle and standing still (`footstep_audio_test`); the door and
+  the hit on the vehicle; the traffic's horns; the gate and the machine at the station; the
+  interface events that had none. `audio_mix_test` holds the ceiling the whole of it lands under.
 
 **The gate, criterion by criterion.**
 
-| Criterion | State | What closes it |
+| Criterion | State | Measured by |
 | --- | --- | --- |
-| Every vehicle, station and action has a sound | met in code: three vehicles, eleven interface events, five shopfronts, seven district beds, the train's roll, doors and chime, and the calls wired to their table | nothing; the tests hold it |
-| No clipping on phone speakers | unverified. The limiter at -1 dBFS is in the mix and tested, which is not the same thing as a phone speaker | a session on his phone |
-| The audio bus under 2 ms in the profiler | unverified. What is measured today is the cost of the duck and release calls, not the mixer | a profiler run on the phone, recorded in `docs/PERF.md` |
-| Announcements and platform ambience distinguishable with the screen off | unverified, and it needs the calls as well as the platform | `call.ogg`, then a listen with the screen off |
+| Every vehicle, station and action has a sound | met: three vehicles with an engine, tyre, skid, horn, door, hit and load; eleven interface events plus the offer, the refuel, the repair and the day's end; five shopfronts; seven district beds; the traffic's pass-by and horn; the train's roll, doors and chime; the station's gate and machine; and the player's own footsteps | `vehicle_audio_test`, `vehicle_engine_audio_test`, `vehicle_horn_audio_test`, `vehicle_event_audio_test`, `footstep_audio_test`, `ui_audio_test`, `ambience_test`, `ambience_horn_test`, `train_audio_test`, `train_gate_audio_test`, `radio_test` |
+| No clipping on phone speakers | met in the mix and measured: the worst stack the game can reach leaves Master at **-3.46 dBTP** and, driven 6 dB hotter than the game can reach, at **-1.50 dBTP**, both under the -1 dBTP ceiling; the band a phone speaker cannot move sits 6.5 dB under the rest. A phone speaker is not a bus, so its own distortion at volume is not measured | `audio_mix_test` |
+| The audio bus under 2 ms in the profiler | measured: **0.19 ms per 1024-frame buffer** at twelve voices and 0.42 ms at forty-eight, from the mixer thread's own CPU time, on a single-core container; the mixer sustains 43,500 frames a second against the 44,100 it must produce | `scripts/dev/mix_probe.gd` with the thread sample recorded in `docs/PERF.md` |
+| Announcements and platform ambience distinguishable with the screen off | the distinguishable half is met and measured: the call sits **6.8 dB above** the platform bed and its spectral centre is 2084 Hz against the bed's 1210 Hz. The screen-off half is **not achievable on this engine**: Godot 4.7 pauses the audio driver when an Android app loses focus, `AudioServer` has no setting for it (its properties are `bus_count`, `output_device`, `input_device` and `playback_speed_scale`), and keeping sound alive with the screen off would take a foreground service plus an engine or native change | `station_call_mix_test` for the mix; nothing for the screen, which is recorded in D-046 rather than claimed |
 
 **The three decisions.**
 
-1. **The adhan.** One CC0 recording is prepared and waiting: 87 s, mono 22.05 kHz, 485 KB, complete and in the right order, transcribed to check it. It is his city and his voice, so it is not in the tree until he says so. One file named `call.ogg` closes the five calls at once, and `call_<name>.ogg` wins over it for a call that wants its own recording, which is the dawn one.
-2. **The seven district beds.** The generated beds were replaced by recorded ones from the pack, each matched by character rather than by neighbourhood and marked `stand_in` in the register. A bed that is really that street means recording it or buying it, and that is a cost rather than a task.
-3. **The radio's music.** Two stations exist so the feature can be used and judged. Music needs a licensed source or an original one, which is a decision and a cost.
+1. **The adhan: decided, and in the tree.** A CC0 recording made in Cairo, at Al-Azhar Park: 64 s,
+   mono 22.05 kHz, 354 KB, complete, high-passed at 25 Hz and levelled to the pack's one-shot peak.
+   It is a call heard across a park with the city under it rather than a studio recitation, which is
+   what makes it the place and not a sample. One file named `call.ogg` closes the five calls at once,
+   and `call_<name>.ogg` wins over it for a call that wants its own recording, which is the dawn one.
+   A switch that turns the calls off on their own belongs to the settings screen, and that screen is
+   phase 8's, so it lands there.
+2. **The seven district beds.** The generated beds were replaced by recorded ones from the pack, each
+   matched by character rather than by neighbourhood and marked `stand_in` in the register. A bed
+   that is really that street means recording it or buying it, and that is a cost rather than a task.
+3. **The radio's music.** Two stations exist so the feature can be used and judged, and both are CC0
+   music, so nothing about shipping them is a licensing question. Whether they are the right music
+   is his ear, and original music is a cost rather than a task.
 
 ## Phase 8 — UI, onboarding, localisation
 

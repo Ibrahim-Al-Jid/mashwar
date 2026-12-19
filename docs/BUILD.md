@@ -128,6 +128,11 @@ and the release page agree without anyone typing the number twice.
 | 0.4.0 | 4 | 18 Dec 2026 | 1 to 4 | `9b48910` |
 | 0.5.0 | 5 | 19 Dec 2026 | 5 and 6, published and withdrawn | `0828e04` |
 | 0.6.0 | 6 | 19 Dec 2026 | 5 and 6 | `ecc81de` |
+| 0.8.0 | 8 | not cut yet | 7, and 8 when its lane lands | - |
+
+**0.8.0 is set in `export_presets.cfg` and not cut.** The number and the code are in the preset, so the
+first build after phase 8 lands carries them without anyone typing the number twice. It is not tagged
+and there is no APK: the release is cut once both phases are in, so there is one install and not two.
 
 The remote carries two tags, `v0.4.0` and `v0.6.0`. The earlier releases remain on the releases
 page, which names the commit each one was cut from.

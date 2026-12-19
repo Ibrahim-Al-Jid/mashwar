@@ -153,12 +153,64 @@ The same harness runs the hour in the other two vehicles. The motorcycle keeps m
 cheaper fuel and a cheaper body; the microbus keeps less, because it burns twice the fuel and its
 body costs two and a half times as much to put right, and this hour's jobs are tuk-tuk sized.
 
+## The mix
+
+The chain on Master is a high-pass at 150 Hz, a compressor (-18 dB, 3:1, 6 ms attack, 120 ms release)
+with 10 dB of makeup, and a hard limiter at -1.5 dBFS. `tests/audio_mix_test.gd` plays the worst stack
+the game can reach - out of the pack rather than out of an oscillator: a loaded microbus at full
+throttle with its tyre noise, the horn over it, a payout, a radio station, the district bed, the
+traffic and the dawn call - and captures Master after the chain.
+
+| Measure | Value | Held to |
+|---|---|---|
+| Sample peak | -3.53 dBFS | - |
+| True peak (4x oversampled, BS.1770 shape) | -3.46 dBTP | -1 dBTP |
+| True peak, driven 6 dB hotter than the game can reach | -1.50 dBTP | -1 dBTP |
+| Full-band RMS | -15.6 dBFS | -18 to -12 dBFS |
+| Energy under 200 Hz | 6.5 dB under the rest of the mix | at least 6 dB under |
+
+Before the high-pass and the makeup the same stack peaked at -13.55 dBFS and its band under 200 Hz was
+only 2.4 dB under the rest: the programme sat 12 dB under the ceiling, so a phone at full volume was
+quiet, and a third of its energy was in a band a phone speaker cannot move. The two numbers that
+changed are the reason the chain has a high-pass and a makeup at all.
+
+The call and the platform bed, which is the fourth gate criterion: `tests/station_call_mix_test.gd`
+reads both recordings' measured A-weighted level and spectral centre out of the pack register and
+applies the tables. The call sits **6.8 dB above** the platform bed it plays over (it sat 2.2 dB
+below it until the call's level in `ambience.json` was corrected) and its spectral centre is 2084 Hz
+against the bed's 1210 Hz, so the two are not the same sound.
+
+## What the mixer costs
+
+`scripts/dev/mix_probe.gd` builds the game's five buses with a stated number of looping voices and
+reports the layout, the frames mixed and the peak. The engine exposes no mix-time monitor, so the
+audio thread's own CPU time is read from `/proc` while the probe runs, and the per-buffer cost is that
+time divided by the buffers it produced:
+
+| Voices on the four part buses | Audio thread CPU, 5 s window | Buffers in that window | Cost per 1024-frame buffer |
+|---|---|---|---|
+| 0 | 0.00 s | 212 | under the timer's resolution |
+| 12 | 0.04 s | 212 | **0.19 ms** |
+| 48 | 0.09 s | 212 | **0.42 ms** |
+
+The thread that grows with the voice count is the mixer, and the main thread does not grow with it,
+which is how it was identified without a name to read. On this machine the mixer keeps real time at
+43,500 frames a second against the 44,100 it has to produce. The budget is 2 ms a buffer; at twelve
+voices the mix costs about a tenth of it, and at forty-eight about a fifth.
+
+This is a single-core container with a software driver. A phone's CPU is not this one, and the number
+that would settle the phone is the phone's own profiler - but the workload is in the tree and the
+measurement is reproducible, so the number read there has something to be read against.
+
 ## What is not measured
 
 - **Anything on a phone.** Frame time at four viewpoints and four times of day, cold start to menu,
   memory ceiling, battery drain, thermal throttle over twenty minutes, and whether the APK installs
   at all. There is no device and no usable emulator on this machine, and no virtual machine can
   stand in for one: it has no mobile GPU, no thermal throttle and no phone CPU.
-- **The audio bus's 2 ms.** The mix is tested; the mixer's cost on a phone is not.
+- **A phone's CPU.** The mixer's cost per buffer is measured here (0.19 ms at twelve voices); a phone's
+  own number is not, and no desktop bus can stand in for one.
+- **A phone's speaker.** The mix's true peak, its loudness and its band under 200 Hz are measured on
+  this machine's output; whether a particular phone's speaker distorts at volume is not measured.
 - **The station crowd's worst frame** in the running scene at a busy station at the rush, which is
   the frame the next quality tier has to fit.

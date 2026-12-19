@@ -782,13 +782,17 @@ with its license.
 **Signage.** Generated in engine: Arabic and English shop names from a data list, rendered
 with an OFL Arabic font (Cairo or Noto Naskh Arabic), shaped by Godot's text server.
 
-**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic, district
-ambience, UI clicks, cargo rattle on hard hits, two radio loops. All CC0, all short, mono where
-positional, compressed for mobile.
+**Audio.** Engine loops pitched by speed and load, tyre and skid, horns from traffic, the vehicle's
+door and the hit itself, cargo rattle on hard hits, the player's own footsteps, district ambience,
+the train's roll, doors and chime, the station's gate and ticket machine, UI clicks, two radio loops.
+All CC0, all short, mono where positional, compressed for mobile.
 
 **The mix.** Five buses — Master, Music, UI, Engine and Ambience — and every part sends to
-Master, which carries a compressor (threshold -18 dB, ratio 3:1, attack 6 ms, release 120 ms) and
-a hard limiter at a -1 dBFS ceiling. `scripts/core/audio_director.gd` builds them and nothing
+Master, which carries a high-pass at 150 Hz, a compressor (threshold -18 dB, ratio 3:1, attack 6 ms,
+release 120 ms) with 10 dB of makeup, and a hard limiter at a -1.5 dBFS ceiling. The high-pass takes
+out the band a phone's own speaker cannot move, so the compressor and the limiter work on what can be
+heard; the makeup is what puts the programme near the ceiling instead of 12 dB under it; and the
+ceiling sits half a decibel below -1 so that the waveform between two samples stays under -1 dBTP. `scripts/core/audio_director.gd` builds them and nothing
 else does; `AudioDirector.ensure()` is idempotent and safe to call from anything about to make a
 sound.
 
@@ -803,9 +807,9 @@ Ducking is a bus stepping back and lifting itself; overlapping ducks keep the de
 later one owns the release. The interface sounds that must be heard — payout, delivery, error,
 purchase — duck Music by 6 dB for 1.2 s, and the engine's duck follows speed and load.
 
-The loudness target is a peak and not a loudness unit: nothing leaves Master above -1 dBFS, which
-is what keeps a phone speaker inside the format when a payout lands on a horn on top of a radio
-station. A loudness unit needs an analyser over a real programme, and the trims above are the mix
+The loudness target is a true peak and not a loudness unit: nothing leaves Master above -1 dBTP,
+measured four times oversampled, which is what keeps a phone speaker inside the format when a payout
+lands on a horn on top of a radio station. A loudness unit needs an analyser over a real programme, and the trims above are the mix
 until one exists. Long loops are Ogg Vorbis and one-shots are 16-bit PCM WAV, because the engine
 refuses IMA ADPCM WAV at import and at load. Loops are levelled to about -26 dBFS A-weighted and
 decode under -1.5 dBFS.

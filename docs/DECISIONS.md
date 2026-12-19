@@ -694,3 +694,117 @@ moves with the hour rather than sitting at a fixed grey.
 Cost: more chunks exist at once, and the fog now decides how far the player can see, so a weather
 change moves the visible world rather than tinting it. The frame got cheaper in the same change
 because the batching landed with it, and the numbers are in `docs/PERF.md`.
+
+## D-040 A sound belongs to whoever owns the thing that made it
+
+The six sounds the gate named and the tree did not make could each have gone into one "sound events"
+node. They went to the file that already owns the thing instead: the door, the hit and the load
+shifting to `VehicleAudio`, because they are the vehicle's voice; the traffic's horn to `Ambience`,
+because it is the street's; the gate line and the ticket machine to `TrainAudio`, because they are
+what a station does to a passenger; the footsteps to a new `FootstepAudio`, because the player is
+neither the vehicle nor the street; and the interface events to the signals `main.gd` already had.
+
+The traffic is the one place where the split needed a wire. Only the traffic knows when a car comes
+close to the player and when a driver has lost patience, and only the ambience knows what a horn
+sounds like, so `StreetLife` carries two callables and neither file learns about the other. It is the
+same rule `pass_at` already stated and nothing called: whoever moves the traffic owns the call.
+
+Cost: one more node in the scene, and the Engine bus now carries the player's feet as well as the
+machine, which is a name that stretches. The alternative was a single events node that knows about
+six unrelated things, and the next sound would have made it worse.
+
+The recordings this needed went into the pack the same way the other thirty-nine did, and
+`tools/audio_pack.py` grew an `--only` flag so adding a slot does not re-cut the files already in the
+tree: re-cutting them would re-encode files that nobody asked to change and put forty-nine files in a
+diff that added eight.
+
+## D-041 A footstep is per metre walked, not per second
+
+`FootstepAudio` counts metres and plays a step when the count passes a stride, which is about 0.72 m
+walking and 1.05 m at a sprint. A timer would have been two numbers to keep in step with the walker's
+two speeds and would drift the moment either changed; distance is the thing the player can see, and
+the cadence follows it for free.
+
+Cost: a player standing still is completely silent, with no idle breathing or shifting weight, and a
+very slow walk is nearly silent because the stride is long relative to the speed. That is the honest
+half of the trade: the alternative is an idle loop that hums through every job offer, which is the
+same argument 7.1 already made about the engine.
+
+## D-042 The ceiling is measured rather than restated
+
+`tests/audio_mix_test.gd` plays the worst stack the game can reach through the real buses and captures
+Master twice: after its effects, where the peak is -4.55 dBFS, and at the front of the chain, where
+the same stack reads +0.98 dBFS. The second number is the one that makes the first mean something: it
+shows the stack would clip without the compressor and the limiter, so a green test is the chain
+holding the ceiling rather than the stack being quiet.
+
+Cost: the numbers are this machine's and move with the trims, so a mix change has to move them in the
+same commit. The phone speaker is still not measured, and no test on a desktop bus can stand in for
+one.
+
+## D-043 The adhan is a Cairo recording
+
+The five calls were silent because a recording of a person reciting is not something to approximate
+with an oscillator, and the call is the owner's city and his ear. The call is answered: the game
+carries one CC0 recording made in Cairo, at Al-Azhar Park, as `assets/audio/ambience/call.ogg`, and
+one file closes all five times. A call that wants its own recording drops in beside it as
+`call_<name>.ogg` and wins over the shared one, which is what the dawn call is most likely to want.
+
+The file is the whole recording rather than a cut: 64 s from the first takbir to the last, high-passed
+at 25 Hz and levelled to the pack's one-shot peak. `tools/audio_pack.py` grew a `whole` kind for it,
+because every other one-shot is cut from its loudest transient and a call cut that way would start in
+the middle of the adhan.
+
+Cost: a religious recording ships with the game, so a player who does not want it needs a way to turn
+it off. The city's sound switch already turns the whole ambience off; a switch for the calls on their
+own belongs to the settings screen, which is phase 8's file, and it lands there rather than here.
+The recording is a place and not a studio: the park and the traffic are under the voice, which is
+what it is for and also what would have to change if a cleaner recitation is ever wanted.
+
+## D-044 The master chain gets a high-pass and a makeup, and the ceiling moves to -1.5 dBFS
+
+Measuring the mix against a criterion rather than restating the trims found two things. The worst
+stack the game can reach peaked at -13.55 dBFS, twelve decibels under the ceiling the plan named, so a
+phone at full volume was quiet; and a third of its energy sat under 200 Hz, which is the band a phone's
+own speaker cannot move. The chain on Master is now a high-pass at 150 Hz, the same compressor with
+10 dB of makeup, and a limiter whose ceiling moved from -1 to -1.5 dBFS.
+
+The high-pass is the fix for the band: the compressor and the limiter now work on what the player can
+hear, and the band under 200 Hz sits 6.5 dB under the rest instead of 2.4. The makeup is the fix for
+the level: the pack is levelled conservatively on purpose, so the programme needed lifting rather than
+the recordings re-cutting. The ceiling moved because a limiter that holds the samples under -1 still
+lets the waveform between two samples reach about -0.9 dBTP, and -1 dBTP is the number the mix is held
+to.
+
+Cost: the mix is thinner below 150 Hz on a headphone, which is the trade a phone-first game makes. The
+loudness target in `docs/PLAN.md` is now a true peak rather than a sample peak, so a future change to
+the trims has to be measured rather than reasoned about.
+
+## D-045 The call was buried, and its level is the fix
+
+The call's recording is a call heard across a park, so its A-weighted level is twelve decibels under a
+platform bed's at the same setting. At the table's -12 dB the announcement sat 2.2 dB *below* the bed
+it plays over, which is a call nobody hears. It is now -3 dB, which puts it 6.8 dB above the bed, and
+`tests/station_call_mix_test.gd` reads both recordings' measured level and spectral centre out of the
+pack register and holds the separation at 6 dB.
+
+Cost: a louder call is a call that lands on top of whatever else is playing at 05:10. The mix test
+includes it in the worst stack for that reason, and the ceiling holds at -3.46 dBTP with it in.
+
+## D-046 With the screen off is not something this engine can do
+
+The fourth gate criterion asks for announcements and platform ambience to be distinguishable with the
+screen off. The distinguishable half is measured (D-045). The screen-off half cannot be: Godot 4.7
+pauses the audio driver when an Android app loses focus, and `AudioServer` in 4.7.2 exposes no setting
+for it - its properties are `bus_count`, `output_device`, `input_device` and `playback_speed_scale`,
+and the proposal that asked for a `pause_on_focus_out` switch was closed without one. Nothing in the
+project changes it: there is no pause-on-focus-loss setting, the game does not handle focus loss, and
+the export declares no permission and no service.
+
+What it would take is a foreground service, an audio-focus request and a native or engine-side change
+to keep the driver alive while the activity is paused. That is a different piece of work from the
+phase, and it would be the same work for a build that wanted the radio to keep playing in the
+background.
+
+Cost: the criterion is recorded as met in the mix and impossible in the screen, rather than quietly
+restated as met. If a later phase wants audio with the screen off, this is the decision to reopen.

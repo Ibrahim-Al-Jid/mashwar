@@ -225,8 +225,17 @@
     "db": -23.0
   },
   "calls": {
-    "db": -12.0,
+    "db": -3.0,
     "max_m": 220.0,
-    "enabled_by_default": true
+    "enabled_by_default": true,
+    "_why": "The call's own level. The recording is a call heard across a park, so its A-weighted level is 12 dB under a platform bed's at the same setting; at -12 dB the announcement sat 2.2 dB BELOW the bed it plays over. At -3 it sits about 7 dB above it, which is what makes it an announcement (tests/station_call_mix_test.gd)."
+  },
+  "horn": {
+    "db": -10.0,
+    "floor_db": -34.0,
+    "range_m": 45.0,
+    "min_gap_ms": 900,
+    "voices": 2,
+    "_what": "The horns of the traffic. A car that honks is an event at a place, not a bed: the level is at the table's db eight metres away and falls 6 dB per doubling, and the gap is the least time between two of them however many drivers are impatient."
   }
 }

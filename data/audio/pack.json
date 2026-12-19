@@ -1645,6 +1645,384 @@
         "bytes": 134009,
         "sha256": "12f0aa37d6670a20a0da4ae151db9f8eb1884b270c85bb1c4b9446bafc81d70b"
       }
+    },
+    {
+      "slot": "footstep_1",
+      "path": "res://assets/audio/player/footstep_1.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 0.8,
+      "use": "the first of three pavement footsteps under the player on foot",
+      "source": {
+        "title": "Footsteps_Pavement_Single_01.wav",
+        "creator": "BenDrain",
+        "page": "https://freesound.org/people/BenDrain/sounds/488078",
+        "preview": "https://cdn.freesound.org/previews/488/488078_4763661-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: BenDrain",
+      "stand_in": false,
+      "note": "a single step on a hard pavement, close-miked",
+      "processing": {
+        "cut": "loudest transient, 0.8 s cap",
+        "source_start_s": 0.06,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -2.69,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.608,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -25.52,
+        "a_weighted_rms_dbfs": -38.66,
+        "centroid_hz": 1645.1,
+        "seam_rms_dbfs": -35.48,
+        "seam_vs_body_db": -9.96,
+        "bytes": 26870,
+        "sha256": "6d5adb96b44c36b7b964d7c89855c82485b54ade108562d964fcd08cb09ab589"
+      }
+    },
+    {
+      "slot": "footstep_2",
+      "path": "res://assets/audio/player/footstep_2.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 0.8,
+      "use": "the second of three pavement footsteps under the player on foot",
+      "source": {
+        "title": "Footsteps_Pavement_Single_02.wav",
+        "creator": "BenDrain",
+        "page": "https://freesound.org/people/BenDrain/sounds/488081",
+        "preview": "https://cdn.freesound.org/previews/488/488081_4763661-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: BenDrain",
+      "stand_in": false,
+      "note": "the same shoe and the same pavement as the first, one step later",
+      "processing": {
+        "cut": "loudest transient, 0.8 s cap",
+        "source_start_s": 0.07,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -0.45,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.592,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -24.57,
+        "a_weighted_rms_dbfs": -37.23,
+        "centroid_hz": 1835.1,
+        "seam_rms_dbfs": -30.41,
+        "seam_vs_body_db": -5.84,
+        "bytes": 26192,
+        "sha256": "0376814324870cfddaedc4c2c26fdf5ff982390dc223858cc8193d19b1380a47"
+      }
+    },
+    {
+      "slot": "footstep_3",
+      "path": "res://assets/audio/player/footstep_3.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 0.8,
+      "use": "the third of three pavement footsteps under the player on foot",
+      "source": {
+        "title": "Footsteps_Pavement_Single_03.wav",
+        "creator": "BenDrain",
+        "page": "https://freesound.org/people/BenDrain/sounds/488080",
+        "preview": "https://cdn.freesound.org/previews/488/488080_4763661-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: BenDrain",
+      "stand_in": false,
+      "note": "the third of the set, a little shorter and duller",
+      "processing": {
+        "cut": "loudest transient, 0.8 s cap",
+        "source_start_s": 0.0,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -2.4,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.5,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -25.96,
+        "a_weighted_rms_dbfs": -37.79,
+        "centroid_hz": 1863.3,
+        "seam_rms_dbfs": -30.9,
+        "seam_vs_body_db": -4.94,
+        "bytes": 22128,
+        "sha256": "03aecb45eb7503ea177259444923421bed432be3f7c734979c15d5d501344953"
+      }
+    },
+    {
+      "slot": "door_car",
+      "path": "res://assets/audio/vehicles/door_car.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 1.8,
+      "use": "the door of the vehicle shutting when the player gets in or out",
+      "source": {
+        "title": "Car_Door_Closing_Dull_04",
+        "creator": "BlondPanda",
+        "page": "https://freesound.org/people/BlondPanda/sounds/778421",
+        "preview": "https://cdn.freesound.org/previews/778/778421_8927049-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: BlondPanda",
+      "stand_in": false,
+      "note": "one door shutting, dull rather than a slam: a tuk-tuk and a microbus door are thin metal, not a car's",
+      "processing": {
+        "cut": "loudest transient, 1.2 s cap",
+        "source_start_s": 0.0,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -5.49,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.374,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -21.09,
+        "a_weighted_rms_dbfs": -31.9,
+        "centroid_hz": 1027.3,
+        "seam_rms_dbfs": -26.35,
+        "seam_vs_body_db": -5.26,
+        "bytes": 16572,
+        "sha256": "2d7ff86531562ba8e19a8e58734dddc47c8f2e347b7d140ca3a6462c6c2ed5a3"
+      }
+    },
+    {
+      "slot": "impact",
+      "path": "res://assets/audio/vehicles/impact.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 1.8,
+      "use": "the hit when the vehicle strikes something, louder and brighter with the speed of the hit",
+      "source": {
+        "title": "Car Crash (with Glass)",
+        "creator": "magnuswaker",
+        "page": "https://freesound.org/people/magnuswaker/sounds/592388",
+        "preview": "https://cdn.freesound.org/previews/592/592388_11537497-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: magnuswaker",
+      "stand_in": false,
+      "note": "a collision with glass breaking in it, cut to the impact itself so the speed of the hit sets how much of it is heard",
+      "processing": {
+        "cut": "loudest transient, 1.6 s cap",
+        "source_start_s": 0.51,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -8.31,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 1.6,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -25.81,
+        "a_weighted_rms_dbfs": -30.26,
+        "centroid_hz": 4122.2,
+        "seam_rms_dbfs": -26.22,
+        "seam_vs_body_db": -0.4,
+        "bytes": 70638,
+        "sha256": "d0767631d2ac8c9639ed4f833ac932a290dd5ec0dd411a59e5f8d33dcc73af0a"
+      }
+    },
+    {
+      "slot": "cargo",
+      "path": "res://assets/audio/vehicles/cargo.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 1.8,
+      "use": "the load shifting in the back on a hard hit, when the vehicle is carrying something",
+      "source": {
+        "title": "box of stuff falls.wav",
+        "creator": "animationIsaac",
+        "page": "https://freesound.org/people/animationIsaac/sounds/136887",
+        "preview": "https://cdn.freesound.org/previews/136/136887_2368212-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: animationIsaac",
+      "stand_in": false,
+      "note": "a box of loose things landing, which is what the cargo in this game is",
+      "processing": {
+        "cut": "loudest transient, 1.2 s cap",
+        "source_start_s": 0.35,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": -10.93,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.992,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -19.9,
+        "a_weighted_rms_dbfs": -24.53,
+        "centroid_hz": 2371.4,
+        "seam_rms_dbfs": -38.68,
+        "seam_vs_body_db": -18.78,
+        "bytes": 43830,
+        "sha256": "3145f308c0539c2fa7c4e48d028ccef91d43d2e2b97e829988e5f4b2ae120e39"
+      }
+    },
+    {
+      "slot": "gate",
+      "path": "res://assets/audio/metro/gate.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 1.8,
+      "use": "the ticket gate at a station taking a ticket and letting the player through",
+      "source": {
+        "title": "04 - Turnstile",
+        "creator": "14GSionJ",
+        "page": "https://freesound.org/people/14GSionJ/sounds/419380",
+        "preview": "https://cdn.freesound.org/previews/419/419380_8364734-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: 14GSionJ",
+      "stand_in": false,
+      "note": "one pass through a turnstile, recorded for a game",
+      "processing": {
+        "cut": "loudest transient, 1.0 s cap",
+        "source_start_s": 0.06,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": 5.34,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 0.863,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -23.7,
+        "a_weighted_rms_dbfs": -30.86,
+        "centroid_hz": 1822.1,
+        "seam_rms_dbfs": -20.12,
+        "seam_vs_body_db": 3.58,
+        "bytes": 38144,
+        "sha256": "5d52e489f83e10c7a3b00a52b1f5a2b30bb0c769aa8ab90797a714f2104d9105"
+      }
+    },
+    {
+      "slot": "ticket",
+      "path": "res://assets/audio/metro/ticket.wav",
+      "kind": "oneshot",
+      "format": "wav",
+      "rate": 22050,
+      "target_seconds": 1.8,
+      "use": "the machine or the window selling a ticket: the beep and the card coming out",
+      "source": {
+        "title": "Subway ticket machine, insert bills with beeps and dispense single-ride card.wav",
+        "creator": "SpliceSound",
+        "page": "https://freesound.org/people/SpliceSound/sounds/369857",
+        "preview": "https://cdn.freesound.org/previews/369/369857_1480854-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "freesound: SpliceSound",
+      "stand_in": false,
+      "note": "a ticket machine taking money and dispensing a card, cut to the beep and the card",
+      "processing": {
+        "cut": "loudest transient, 1.8 s cap",
+        "source_start_s": 28.67,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": 4.2,
+        "encoder": "wav pcm_s16le"
+      },
+      "measured": {
+        "duration_s": 1.8,
+        "peak_dbfs": -6.0,
+        "rms_dbfs": -37.53,
+        "a_weighted_rms_dbfs": -42.59,
+        "centroid_hz": 2759.0,
+        "seam_rms_dbfs": -46.92,
+        "seam_vs_body_db": -9.39,
+        "bytes": 79458,
+        "sha256": "fd7bd9c4bfa029adf8eaacd3a7fbb91bf67341e20efdaf378151a5c6d5f1bd1c"
+      }
+    },
+    {
+      "slot": "call",
+      "path": "res://assets/audio/ambience/call.ogg",
+      "kind": "whole",
+      "format": "ogg",
+      "rate": 22050,
+      "target_seconds": 64.2,
+      "use": "the five calls, one recording for all of them: the adhan at fajr, dhuhr, asr, maghrib and isha, until a call has one of its own",
+      "source": {
+        "title": "​Adhan in Al-Azhar Park - Cairo",
+        "creator": "AhmadAiuby",
+        "page": "https://freesound.org/people/AhmadAiuby/sounds/683120",
+        "preview": "https://cdn.freesound.org/previews/683/683120_8105512-hq.mp3",
+        "licence": "CC0 1.0 Universal (public domain dedication)",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "licence_seen": "the page showed \"Creative Commons 0\" when it was checked on 19 December 2026",
+        "source_sha256": null
+      },
+      "recorded_in": "Cairo: Al-Azhar Park",
+      "stand_in": false,
+      "note": "a call heard across a park in Cairo with the city under it: the recording is the place, not a studio recitation, and the noise floor is part of what it is",
+      "processing": {
+        "cut": "the whole recording",
+        "source_start_s": 0.0,
+        "crossfade_s": 0.0,
+        "highpass_hz": 25.0,
+        "target": "peak -6.0 dBFS",
+        "gain_db": 5.32,
+        "encoder": "ogg vorbis q3"
+      },
+      "measured": {
+        "duration_s": 64.16,
+        "peak_dbfs": -5.94,
+        "rms_dbfs": -30.09,
+        "a_weighted_rms_dbfs": -38.09,
+        "centroid_hz": 2083.9,
+        "seam_rms_dbfs": -34.97,
+        "seam_vs_body_db": -4.88,
+        "bytes": 354147,
+        "sha256": "909e84e07754bbf0253a5069d89bd471ed1bbbc29a975b3023f5db6b6ccc8622"
+      }
     }
   ],
   "not_supplied": [
@@ -1661,5 +2039,5 @@
       "state": "open: follows the call decision"
     }
   ],
-  "built_at": "2026-12-09T11:35:29+02:00"
+  "built_at": "2026-12-19T11:43:52+02:00"
 }

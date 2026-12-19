@@ -72,6 +72,15 @@ var _call: AudioStreamPlayer3D
 ## every vehicle in the street owning a player.
 var _passes: Array[AudioStreamPlayer3D] = []
 var _next_pass := 0
+## The horns of the traffic, on their own voices: a car that passes is a bed swelling, a car that
+## honks is an event with a place. They are separate because they are separate things.
+var _horns: Array[AudioStreamPlayer3D] = []
+var _horn_streams: Array = []
+var _next_horn := 0
+var _last_honk_ms := -1000000
+## How many horns the street has sounded, so a report can say the traffic is audible rather than
+## that the code that would make it audible exists.
+var honks := 0
 var _bed_streams := {}
 var _shop_streams := {}
 var _district := ""
@@ -174,6 +183,23 @@ func _build_voices() -> void:
 		_call.unit_size = 40.0
 		_call.max_distance = float(table.get("calls", {}).get("max_m", 220.0))
 		add_child(_call)
+		var horn_row: Dictionary = table.get("horn", {})
+		for i in maxi(int(horn_row.get("voices", 2)), 1):
+			var horn := AudioStreamPlayer3D.new()
+			horn.name = "Horn%d" % i
+			horn.bus = bus
+			horn.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+			horn.max_distance = float(horn_row.get("range_m", 45.0))
+			horn.volume_db = QUIET_DB
+			add_child(horn)
+			_horns.append(horn)
+		for kind in ["motorcycle", "tuk_tuk", "microbus"]:
+			var horn_stream := AudioDirector.pack_stream("res://assets/audio/vehicles/horn_%s.wav" % kind)
+			if horn_stream != null:
+				_horn_streams.append(horn_stream)
+		if _horn_streams.is_empty():
+			for hz in [[330.0, 415.0], [262.0, 330.0]]:
+				_horn_streams.append(_horn_tone(hz))
 		_crowd.stream = _crowd_bed()
 		for district in table.get("districts", {}):
 			_bed_streams[district] = _district_bed_for(district)
@@ -369,6 +395,73 @@ func _scan(flat: Vector2, minutes: float) -> void:
 
 
 ## A vehicle going past at a position: one whoosh from where it is, so a microbus behind the player
+## A horn, at a place: the traffic sounding at the player rather than around him. The same rule as
+## the pass-by below - whoever moves the traffic owns the call - and the same reason: the ambience
+## does not guess at traffic it cannot see. A gap keeps a junction full of impatient drivers from
+## turning into one continuous horn, and a horn past the range is not played at all.
+func honk_at(pos: Vector2, kind: String = "") -> bool:
+	if not enabled or _horns.is_empty() or _horn_streams.is_empty():
+		return false
+	var row: Dictionary = table.get("horn", {})
+	var now := Time.get_ticks_msec()
+	if now - _last_honk_ms < int(row.get("min_gap_ms", 900)):
+		return false
+	var reach := float(row.get("range_m", 45.0))
+	var distance := 0.0
+	if target != null:
+		var at := target.global_position
+		distance = pos.distance_to(Vector2(at.x, at.z))
+		if distance > reach:
+			return false
+	_last_honk_ms = now
+	var voice := _horns[_next_horn % _horns.size()]
+	_next_horn += 1
+	voice.stream = _horn_streams[_horn_index(kind)]
+	voice.global_position = Vector3(pos.x, 1.2, pos.y)
+	voice.volume_db = _horn_level(distance, row, reach)
+	voice.pitch_scale = randf_range(0.95, 1.05)
+	voice.play()
+	honks += 1
+	return true
+
+
+## How loud a horn is at this distance: the table's level at eight metres and 6 dB down for every
+## doubling after that, floored where the table says the street stops carrying it.
+func _horn_level(distance_m: float, row: Dictionary, reach: float) -> float:
+	var near := maxf(distance_m, 8.0)
+	var db := float(row.get("db", -10.0)) - 20.0 * log(near / 8.0) / log(10.0)
+	return clampf(db, float(row.get("floor_db", -34.0)), float(row.get("db", -10.0)))
+
+
+func _horn_index(kind: String) -> int:
+	var order := ["motorcycle", "tuk_tuk", "microbus"]
+	var at := order.find(kind)
+	if at >= 0 and at < _horn_streams.size():
+		return at
+	return randi() % _horn_streams.size()
+
+
+## A two-tone horn, for a build with no pack: the stand-in the recordings replace.
+func _horn_tone(hz: Array) -> AudioStreamWAV:
+	var seconds := 0.42
+	var frames := int(seconds * float(RATE))
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	var low := float(hz[0]) if hz.size() > 0 else 330.0
+	var high := float(hz[1]) if hz.size() > 1 else low * 1.26
+	for i in frames:
+		var t := float(i) / float(RATE)
+		var envelope := minf(minf(t / 0.01, 1.0), minf((seconds - t) / 0.03, 1.0))
+		var sample := (sin(TAU * low * t) + sin(TAU * high * t)) * 0.5 * maxf(envelope, 0.0)
+		data.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+
 ## is behind the player. Whoever moves the traffic owns the call, because only they know when one
 ## comes close - the ambience does not guess at traffic it cannot see.
 func pass_at(pos: Vector2, loud: float = 1.0) -> bool:
