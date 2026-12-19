@@ -514,7 +514,7 @@ vehicle is at the same kerb when the next day starts.
 
 ## Phase 6 — The world's assets, light and weather
 
-**Boxes: 10, of which 7 done, 0 open and 3 not started (6.4, 6.6, 6.10).** Counted from the boxes below, not typed beside them.
+**Boxes: 10, of which 8 done, 0 open and 2 not started (6.6, 6.10).** Counted from the boxes below, not typed beside them.
 
 - [x] **6.1 Asset import pipeline.** Deliverable: glTF import with scale, pivot, LOD and
   compression conventions, plus the credits check. Owns: `scripts/import/`,
@@ -628,17 +628,28 @@ vehicle is at the same kerb when the next day starts.
   three wheels, the motorcycle as a red bike with bars and mirrors, the microbus as a tall white
   van with a rear window: three different silhouettes at the distance the player sees them from.
   The people are `tests/character_poses_test.gd` (126 checks) and `tests/character_rig_test.gd`.
-- [ ] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
+- [x] **6.4 Stations from licensed reference.** Deliverable: the station kit and the 89
   station files, each built from its register entry. Owns: `scripts/world/station_kit.gd`,
   `data/metro/reference.json`, `data/metro/stations/*.json`. Done when: every station has a
   register entry and no photograph ships in the APK.
-  In progress on the station lane, which has the interior, the ceiling, the tiling, the platform
-  walls and the platform-edge strip. Two pieces of vehicle and street polish carried here from
-  6.3 so they are not lost under a ticked box: **which of the tuk-tuk's doors is the driver's**,
-  and **whether anyone stands at a stall as a customer** rather than only vendors behind them.
   Builds: entrance canopy, stairs, signage, line colours, platforms, track bed, third rail,
   tunnel portals, viaduct piers, route boards, ticket gates and turnstiles, and the station
   kiosks and seating.
+  Progress: the 89 line stops are 84 stations, because an interchange stands on more than one
+  line, and each of the 84 has its own file under `data/metro/stations/`; `station_files_test`
+  holds the three places the roster lives - the station files, the line files and the geo data -
+  to one another, so a name, an Arabic name, a coordinate or a position that drifts between them
+  fails. No photograph ships: the project holds no photograph at all, and the only images in it
+  are the fourteen renders in `docs/screenshots/`, which are ours. The two pieces of vehicle and
+  street polish carried here from 6.3 are closed with it. **The tuk-tuk's door is the
+  right-hand one**: the kit is a Bajaj, imported to Egypt knocked down and assembled as designed
+  for a country that keeps left, so the driver sits on the kerb side here, and the model carries
+  his door with a framed window and a handle on the right while the left side stays open the way
+  a tok-tok is boarded from the pavement. That the assembled kit is not re-handed for Egypt is a
+  reading of what knocked-down assembly is, not a line in a source. **Someone stands at every
+  stall as a customer**: one per cart, at the end of the counter on the pavement and facing it,
+  drawn from the same idle poses in slots past the waiting block, so the street still costs 43
+  draw calls and 23,668 triangles.
 - [x] **6.5 Trains.** Deliverable: the four generations of stock at their real proportions:
   the flat-fronted 5000 Series, the 1000 Series, the 6000 Series and the 7000 Series. Owns:
   `assets/models/trains/`. Done when: a player can tell the stock apart from the platform.
