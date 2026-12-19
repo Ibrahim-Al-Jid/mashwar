@@ -76,6 +76,10 @@ func _start() -> void:
 	_capture = AudioEffectCapture.new()
 	_capture.buffer_length = 4.0
 	AudioServer.add_bus_effect(master, _capture)
+	# Cleared before anything plays rather than after: the loudest moment of a one-shot is its attack,
+	# and a window that opens after `play()` returns can miss it. That is why the same stack measured
+	# 1.8 dB apart on two runs of the same code.
+	_capture.clear_buffer()
 	# The worst case the game can actually reach, out of the pack rather than out of an oscillator:
 	# a loaded microbus at full throttle with its tyre noise under it, the horn over that, a payout
 	# landing on the interface, a radio station, and the district bed with the traffic on top.
@@ -88,7 +92,6 @@ func _start() -> void:
 	_voice(AudioDirector.AMBIENCE, "res://assets/audio/ambience/traffic.ogg", -14.0, true)
 	# And the call, because the loudest moment in this game is a dawn delivery with the radio on.
 	_voice(AudioDirector.AMBIENCE, "res://assets/audio/ambience/call.ogg", -3.0, false)
-	_capture.clear_buffer()
 
 
 ## One voice from the pack, at the level the mix gives it. A missing file is a failure of the test

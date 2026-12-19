@@ -163,16 +163,17 @@ traffic and the dawn call - and captures Master after the chain.
 
 | Measure | Value | Held to |
 |---|---|---|
-| Sample peak | -3.53 dBFS | - |
-| True peak (4x oversampled, BS.1770 shape) | -3.46 dBTP | -1 dBTP |
-| True peak, driven 6 dB hotter than the game can reach | -1.50 dBTP | -1 dBTP |
-| Full-band RMS | -15.6 dBFS | -18 to -12 dBFS |
-| Energy under 200 Hz | 6.5 dB under the rest of the mix | at least 6 dB under |
+| Sample peak | -1.65 dBFS | - |
+| True peak (4x oversampled, BS.1770 shape) | -1.60 dBTP | -1 dBTP |
+| True peak, driven 6 dB hotter than the game can reach | -1.49 dBTP | -1 dBTP |
+| Full-band RMS | -14.8 dBFS | -18 to -12 dBFS |
+| Energy under 200 Hz | 6.9 dB under the rest of the mix | at least 6 dB under |
 
-Before the high-pass and the makeup the same stack peaked at -13.55 dBFS and its band under 200 Hz was
-only 2.4 dB under the rest: the programme sat 12 dB under the ceiling, so a phone at full volume was
-quiet, and a third of its energy was in a band a phone speaker cannot move. The two numbers that
-changed are the reason the chain has a high-pass and a makeup at all.
+The same stack with the high-pass and the compressor taken out of the chain - which is where the mix
+was before D-044 - measured a peak of -7.15 dBFS, an RMS of -23.0 dBFS and a band under 200 Hz only
+1.5 dB under the rest. So the chain is worth 5.5 dB of level and 5.4 dB of headroom in the audible
+band, and before it the programme was quiet on a phone with half its energy in a band a phone speaker
+cannot move. Three runs of the test read the same numbers to a hundredth of a decibel.
 
 The call and the platform bed, which is the fourth gate criterion: `tests/station_call_mix_test.gd`
 reads both recordings' measured A-weighted level and spectral centre out of the pack register and
